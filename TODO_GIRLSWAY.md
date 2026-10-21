@@ -1,0 +1,60 @@
+# Girlsway Romance & Cinema Vault — Roadmap & TODO
+
+Dedicated tracking document for completed milestones, active features, and planned future enhancements for the **Girlsway Narrative Romance & Cinema Vault** (Port 3005).
+
+- **Local Path**: `c:\Users\User\Desktop\Girlsway`
+- **Port**: `3005` (`http://localhost:3005` / `girlsway.localhost`)
+- **Master Index**: [TODO.md](file:///c:/Users/User/Desktop/AdultSite/TODO.md)
+
+---
+
+## 📌 Architecture & Design Milestones
+
+### Core Lifecycle & Twilight Mauve Design System
+- [ ] **Collision-Free Server Architecture (Port 3005)**:
+  - Independent native SQLite WAL database (`data/library.sqlite`) and Express 206 video streaming server on port 3005.
+  - Dedicated lifecycle scripts (`start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`).
+  - Desktop shortcuts (`Start Girlsway.lnk`, `Stop Girlsway.lnk`).
+  - Multi-path storage configuration in `config.json`.
+- [ ] **Containerization & Docker Deployment (Port 3005)**:
+  - Production `Dockerfile` and `docker-compose.yml` deploying the romantic cinema vault on port 3005.
+  - Volume mounting for episodic video libraries, series metadata, and persistent SQLite database (`/data/library.sqlite`).
+  - Containerized ffmpeg keyframe ingestion worker.
+- [ ] **Twilight Mauve & Velvet Design System**:
+  - Deep carbon violet `#0a0812` with twilight mauve `#9333ea`, luminous orchid, and blush rose `#fb7185` accents.
+  - Romantic editorial typography (*Playfair Display* + *Outfit*).
+  - Cinematic widescreen cards with episode badges and storyline tags.
+
+---
+
+## 📌 Narrative Cinema, Chemistry Matrix & Series Engine
+
+- [ ] **Comprehensive 4-Tab Settings Modal (`#settingsModal` & `server/config.js`)**:
+  - Implement the unified 4-tab Settings Modal from day one:
+    - **📁 Storage Paths & Database**: Multi-path storage mounting for *Girlsway*, *Sweetheart Video*, *Girlfriends Films*, and *We Like Girls* libraries, live async `ffmpeg` thumbnail & 5-point scrubber worker telemetry (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
+    - **🌐 Official Metadata & Dates**: 1-click **Sync Official Girlsway Algolia API** (`TSMKFA364Q-dsn.algolia.net` for 70,617+ scenes, series arcs, director credits, co-star pairings, and official ratings), Wikidata + StashDB GraphQL fallback settings, and local container timestamp fallback.
+    - **🎨 Display Preferences**: Twilight Mauve theme palette selector (*Twilight Mauve*, *Blush Rose*, *Velvet Orchid*, *Daylight Romance*), configurable Date Format selector, **Show Missing Series Episodes (Gap Analysis)** toggle, continuous binge-player auto-advance countdown settings, and **Zero-Crop Hero & Duo VIP Backdrop** mode selectors.
+    - **🤖 AI & Hardware Preferences**: DirectML/CUDA/CPU ONNX execution provider selector, live GPU benchmark, automatic duo/co-star face recognition (`Identify Co-Stars`), and batch Performer Face Enrollment.
+- [ ] **Duo & Co-Star Chemistry Matrix (`#/pairings`)**:
+  - Relational co-star pairing grid calculating mutual screen time, shared releases, and duo ratings for favorite pairings (e.g. *Charlotte Stokely & Kenna James*, *Abigail Mac & Riley Reid*, *Bree Daniels & Dana DeArmond*).
+  - 1-click filter for shoots featuring specific performer pairings with duo chemistry badges.
+- [ ] **Episodic Mini-Series & Story Arc Explorer (`#/series`)**:
+  - Automatic grouping of multi-part narrative episodes (*The Real Me*, *Vampires*, *First Love*, *Besties*, *Girls In White*, *Sweet Sin*) with story synopsis cards, season/episode ordering, and continuous binge player.
+  - Dedicated series landing pages with storyline summaries and chronological watch order.
+- [ ] **Director & Auteur Spotlight**:
+  - Profiling female-centric directorial vision (Bree Mills) and tone tagging (*Passionate, Romantic Drama, Playful, Slow-Burn, Fantasy, Emotional*).
+  - Filter catalog by director or emotional tone.
+- [ ] **Continuous Binge Player & Story Player Mode**:
+  - Auto-play next episode in sequence upon video completion with customizable countdown.
+  - Integrated episodic chapter navigation bar inside the video player.
+- [ ] **Official Girlsway / Gamma Algolia API Provider (`server/providers/girlsway.js`)**:
+  - Auto-extracts the embedded Algolia `applicationID` (`TSMKFA364Q`) and signed `apiKey` from `https://www.girlsway.com/en` (`200 OK`, 70,617+ records across `all_scenes_latest_desc`, `all_actors`, and `all_photosets`).
+  - Syncs official Girlsway & sub-studio (*Sweetheart Video*, *Girlfriends Films*, *We Like Girls*) scenes, episodic series arcs, director credits (Bree Mills, etc.), co-star pairings, and high-res widescreen posters without requiring an external API key.
+- [ ] **Girlsway Missing Episodes & Romance Series Gap Analysis Engine (Grayscale Covers & Toggle)**:
+  - Cross-references local SQLite archive against official Girlsway catalog via Algolia (`TSMKFA364Q-dsn.algolia.net` filtered by `sitename:girlsway` and sister imprints, with StashDB fallback).
+  - **Series Episode Gap Detection**: Automatically detects missing episodes in multi-part series (e.g. *Women Seeking Women Vol. X*, *Vampires: Episode 3*), showing missing installments in grayscale directly in the series timeline.
+  - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
+  - **Grayscale Cover Presentation**: Missing releases displayed with authentic cover art cached via local proxy (`/api/gap/cover/:id`), styled with twilight mauve grayscale filter (`filter: grayscale(100%) opacity(0.62)`).
+  - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
+  - **Performer & Pairing Completion**: Profiles and Chemistry Matrix feature archive completion progress bars and pairing gap tracking.
+  - **Missing Release Details Modal**: Shows release date, credited cast, storyline summary, copy title shortcut, and official Girlsway / StashDB link.

@@ -1,0 +1,364 @@
+# InTheCrack Vault — Roadmap & TODO
+
+Comprehensive tracking document for completed milestones, active features, and planned future enhancements for the **InTheCrack 4K Cinema & Macro Studio Archive** (Port 3000).
+
+- **Local Path**: `c:\Users\User\Desktop\AdultSite`
+- **Port**: `3000` (`http://localhost:3000` / `inthecrack.localhost`)
+- **Master Index**: [TODO.md](file:///c:/Users/User/Desktop/AdultSite/TODO.md)
+
+---
+
+## 🚀 Completed Milestones
+
+### Core Architecture & Media Engine
+- [x] **Native SQLite WAL Database**: High-concurrency SQLite storage via Node.js native `node:sqlite` with foreign key enforcement and WAL journal mode.
+- [x] **Multi-Path Storage Configuration**: Dynamic secondary storage, external hard drive, and SSD folder mounting via `config.json` with live directory watching (`fs.watch`).
+- [x] **HTTP 206 Partial Content Video Streaming**: Full seekable streaming support for ultra-high-definition MP4/MKV video releases.
+- [x] **Lightweight Thumbnail Generation & High-Speed Async Scanner Pipeline**:
+  - Preloaded in-memory index lookup and fast-path folder skip (`14 ms` incremental library scans across 426 folders—`407x` faster than baseline).
+  - Single SQLite WAL transaction batching with hoisted prepared statements.
+  - Non-blocking multi-core asynchronous `ffmpeg` background worker pool (`spawn`) with `GET /api/scan/status` real-time progress reporting (`41 ms` single-set rescan response for 200-photo collections).
+- [x] **Authentic Studio Ratings (`itc_rating`) Across Sets & Performers**:
+  - Replaced artificial `5.00` placeholder set ratings with official 9-category InTheCrack Studio Ratings (`8.68–9.68`, vault avg `9.42`) via `syncSetStudioRatings()`, including automatic co-star rating averaging for multi-performer (Duo/Lesbian) sets.
+  - Replaced `Avg Rating` (`5.00`) on VIP Performer Profiles with **Studio Rating**, added `★ Highest Studio Rating` sorting in the Performers Directory, and added a 1-click `↺` restore-to-studio-rating button on Set Detail views.
+- [x] **Zero-Collision Server Lifecycle & Desktop Shortcuts**:
+  - `start.bat` & `stop.bat` one-click batch scripts and desktop `.lnk` shortcuts to launch and stop the gallery server.
+  - Automatic collision resolution (`scripts/stop_server.js`): detects and cleanly terminates any zombie/orphaned node instances holding port 3000 before launching to prevent `EADDRINUSE` port bugs.
+  - Automatic browser launch upon successful server readiness.
+- [x] **Containerization**: Production and development Docker configurations (`Dockerfile`, `docker-compose.yml`, `docker-compose.dev.yml`).
+
+### Universal Multi-Studio Metadata & Authentic Date Engine
+- [x] **InTheCrack Official Catalog Ingestion & Live Sync**:
+  - Direct connection to official catalog API (`api.inthecrack.com/Collection`) caching 2,083 releases locally (`cache/metadata/collections.json`).
+  - Automatic synchronization of all 206 local archive sets with exact historical release dates (spanning 2007–2026), official production shoot dates, and filming locations (`sets.shoot_location`, `sets.shoot_date`).
+  - Filming location and shoot date pills rendered cleanly on set detail headers and collection showcases.
+- [x] **Multi-Studio Provider Architecture (`server/providers/`)**:
+  - `local_media.js`: 100% offline fallback extracting `DateTimeOriginal` from JPEG APP1 EXIF headers and MP4 `creation_time` via `ffprobe` to prevent sets from defaulting to directory scan timestamps.
+  - `stashdb.js`: StashDB GraphQL API client (`https://stashdb.org/graphql`) with disk caching under `cache/metadata/stashdb/` for studios without direct public APIs (Digital Desire, Twistys, MetArt, GiveMePink, etc.).
+  - `inthecrack.js`: Official direct API catalog provider.
+  - `index.js`: Master coordinator providing automatic studio detection (`detectStudio`), set number extraction, and synchronous/asynchronous cascading resolution.
+- [x] **Database Schema & Scanner Integration**:
+  - Added `sets.studio` (default `'InTheCrack'`), `sets.shoot_date`, `sets.shoot_location`, and `sets.metadata_source` columns to SQLite `sets` table.
+  - Scanner auto-populates authentic studio metadata during library directory scans.
+- [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal` in `client/index.html` & `server/config.js`)**:
+  - **📁 Tab 1 — Storage Paths & Database**: Multi-path media source manager (`Pictures` + `Videos` hybrid merging), live disk path verification, incremental/force rescan triggers with background `ffmpeg` worker queue status, and 1-click **Recreate Clean Database**.
+  - **🌐 Tab 2 — Official Metadata & Dates**: Dedicated **Official Metadata & Dates** tab with InTheCrack catalog status (`2,083` releases cached, `209` library sets synced), 1-click **Sync Release Dates**, **Sync Official Covers**, **Sync Performer Biometrics & Studio Ratings**, **Sync Editorial Scene Synopses**, and **StashDB Integration Card** (API key input + live connection test).
+  - **🎨 Tab 3 — Display Preferences**: Curated 4-theme palette switcher (*Minimal Studio Light*, *Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*), live-preview Date Format selector, **Show Missing Sets** toggle, and **Zero-Crop Hero Banner & Performer VIP Backdrop** mode selectors (`Showcase` vs `Classic`, `Mosaic` / `Full Fit` / `Focal Y%` / `Classic`).
+  - **🤖 Tab 4 — AI & Hardware Preferences**: ONNX execution provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), live GPU vs CPU benchmark utility, WD14 tagger confidence slider, Ollama synopsis model config, and batch ArcFace Performer Face Enrollment.
+  - [ ] **Upcoming Settings Enhancements**: Multi-drive storage health/free-space meter, 1-click SQLite snapshot backup & restore download, and optional local vault PIN lock.
+
+### Model & Performer Directory (`#/models`)
+- [x] **Luxe Performers Directory**: Responsive auto-fill grid displaying resident models with studio counts and statistics banner.
+- [x] **Instant Real-Time Filtering**: Live search by name, origin country, or bio text.
+- [x] **Alphabet Quick-Jump Bar**: One-click navigation across letters (`ALL`, `A` through `Z`).
+- [x] **Smart Sorting & Full Catalog Ranking**: Filter by *Most Releases*, *Alphabetical (A → Z)*, *Age (Youngest First)*, *Age (Oldest First)*, *Nationality / Origin*, *Most Stills*, *Most Viewed*, and *Recently Added* without artificial 10-item cutoffs, listing every archive model.
+- [x] **InTheCrack Mutually Exclusive Filter Bars**:
+  - Dynamically activates the signature **Sort by Nationality** 39-country picker when sorting by country.
+  - Dynamically activates the signature **Sort by Age** picker (`18 19 20 21 22...`) when sorting by age.
+  - Hides the A-Z letter jump bar while age or nationality bars are engaged, matching the InTheCrack experience.
+- [x] **Cleaned Model Card Layout**:
+  - Centered country flag and origin on Line 1 with hover highlight.
+  - Centered birthdate and computed age on Line 2 (`Born: Feb 3, 1998 (28 years)`).
+  - Omitted measurements from cards to keep the visual grid elegant and uncluttered.
+  - Reduced recent release filmstrip previews from 5 to 4 items for a clean single-line fit on desktop.
+- [x] **Country Filter with National Flags**:
+  - Searchable dropdown in the performers toolbar with country flag icons, names, and active archive performer counts.
+  - Elevated z-index stacking ensuring dropdown renders cleanly above performer cards without clipping.
+  - One-click filter to display performers exclusively from any origin country (e.g. Latvia, United States, Czech Republic, International).
+  - Clickable country badges on performer cards and VIP detail pages to instantly filter the directory.
+- [x] **Country Flag Dropdown Editor**: Searchable dropdown list with country flags and country names in the Performer Profile Editor modal.
+- [x] **Automated Performer Metadata Enrichment (StashDB + Wikidata)**:
+  - Multi-tiered provider architecture in `server/providers/performers.js` cascading StashDB GraphQL API (`searchPerformers`) into Wikidata Open API (`searchPerformer`).
+  - Fetches exact birthdates, date of death (for lifespan freezing), measurements (`32A-24-34`), country of origin (with flag resolution), and stage aliases.
+  - Interactive **"✨ Auto-Fill Info"** button in Performer Profile Editor modal with live loading feedback, instant age preview recomputation, and visual confirmation toast/banner.
+  - REST endpoints: `GET /api/performers/lookup?name=...` and `POST /api/performers/enrich-all`.
+  - Batch command-line utility `scripts/enrich_performers.js` with `--dry-run` and `--force` options to automatically scan and backfill missing performer metadata across the entire database.
+
+### InTheCrack Collections Architecture (`#/collections`, `#/collections/1..7`)
+- [x] **InTheCrack Collections Switcher Bar**:
+  - Top navigation pill bar (`📁 All Collections`, `📸 #1 Photo Sets`, `🎬 #2 4K Videos`, `👑 #3 Performers (A-Z)`, `🎂 #4 Sort by Age`, `🌍 #5 Nationalities`, `🏝️ #6 Exotic Destinations`, `👭 #7 Lesbian`) with active ruby glow.
+  - Consistent across all collection views for instant 1-click switching with zero page reloads.
+- [x] **Collections Hub Portal (`#/collections`)**:
+  - Overview showcase cards for all 7 signature collections detailing release volume, performer counts, and direct entry points.
+- [x] **Collection #1: Photo Sets (`#/collections/1`)**: Dedicated high-res photo gallery collection with Switcher Bar.
+- [x] **Collection #2: 4K Videos (`#/collections/2`)**: Dedicated 4K cinema video collection with Switcher Bar.
+- [x] **Collection #3: Performers A-Z (`#/collections/3`)**: Dedicated alphabetical performer archive with Switcher Bar.
+- [x] **Collection #4: Sort by Age (`#/collections/4`)**:
+  - Signature single-line `SORT BY AGE: [ALL] 18 19 20 21 22 23...` horizontal selector bar.
+  - **No alphabetical A-Z jump bar** (exclusive age navigation matching InTheCrack Collection 4).
+  - Dedicated active age hero statistics, release counts, and dual Performers / Studio Sets tabs.
+- [x] **Collection #5: Nationalities (`#/collections/5`)**:
+  - Signature 39-country nationality picker bar with national flags, live country search, and active cyan glow.
+  - Active country hero statistics, performer directory, and associated catalog releases.
+- [x] **Collection #6: Exotic Filming Destinations Hub (`#/collections/6`, `#/destinations`, `/Region`)**:
+  - Dedicated showcase for all 24 official InTheCrack filming regions worldwide (Mayan Riviera, French Polynesia, Palau, Faroe Islands, Costa Rica, Croatia, New Zealand, etc.).
+  - Automatic ingestion and caching of studio regions via `api.inthecrack.com/Region` with local SQLite vault aggregation (`sets.region_id`).
+  - Active Region Hero card with region badges, vault release counters, and 1-click filter reset.
+  - Interactive destination cards with territory badges, vault availability pills, descriptions, and sample set thumbnail filmstrips.
+  - Top navigation pill switcher connecting all 7 collections seamlessly.
+- [x] **Collection #7: Lesbian & Multi-Performer Auto-Classification (`#/collections/7`, `#/lesbian`, `#/sets?tag=lesbian`)**:
+  - Scanner (`server/scanner.js`) and database (`server/db.js` `syncLesbianCollectionForSet`) automatically detect when 2 or more performers appear in a set (via folder name, `meta.json`, `.nfo` `<actor>` tags, official InTheCrack catalog lookup, or AI Face Recognition `[+ Add as Co-Star]`) and assign the set to the **Lesbian** (`#lesbian`, `#duo` / `#trio`) collection while removing any contradictory `#solo` tag.
+  - Dedicated `#/collections/7` (`#/lesbian`) collection view, `👭 Lesbian` filter pill in the Sets toolbar, `👭 Lesbian` card badges, and Missing Sets Gap Analysis support (`3` local vault releases + `94` missing official Lesbian duo releases).
+- [x] **Performer Physical Specs & Biometrics Sync (`/Model`)**:
+  - Ingestion from `api.inthecrack.com/Model` caching 678 official studio models (`cache/metadata/models.json`).
+  - Automatic synchronization of local performers: height (cm + ft/in), weight (kg + lbs), ethnicity, birthdate, country, and official subscriber rating (`itc_rating`).
+  - VIP Performer Profiles display studio rating badges (`★ 9.61 Studio Rating`), physical specs pills, and a direct `⚡ Sync Studio Stats` button.
+  - Performer Profile Editor modal features fields for height, weight, ethnicity, and auto-sync capabilities.
+  - Batch synchronizer in Settings (*Performer Physical Stats & Biometrics*) with live summary.
+- [x] **Authentic Editorial Scene Synopses & Multi-Clip Breakdown (`/Collection/:id`)**:
+  - Direct retrieval of multi-clip breakdowns from `api.inthecrack.com/Collection/:id` cached under `cache/details/`.
+  - Parses scene chapters: titles, durations (`formatDuration()`), scene numbers, and rich editorial writeups.
+  - Populates authentic studio descriptions into local SQLite sets database and local `meta.json` files.
+  - Set Detail pages render a dedicated **Multi-Scene Breakdown** card with scene badges, timestamps, and chapters.
+  - Header actions include `🎬 Official Scenes` for on-demand 1-click single set synchronization.
+  - Batch synchronizer in Settings (*Editorial Scene Synopses & Multi-Scene Breakdown*) with live summary.
+- [x] **Unified Router & Cache Resilience**:
+  - Robust regex router matching both singular (`/collection/:id`) and plural (`/collections/:id`), normalized trailing slashes, and query params.
+  - Cache-busting script queries (`?v=2.6`) and Express `Cache-Control: no-store` headers to eliminate stale browser caching issues.
+
+### VIP Model Profile Pages (`#/models/:slug`)
+- [x] **Cinematic VIP Header**: Immersive full-width hero backdrop with gradient vignette and breadcrumb navigation.
+- [x] **Performer Statistics Strip**: Floating glass strip detailing Total Sets, Photo Sets, 4K Videos, Total Stills, Video Run Time, and Average Rating.
+- [x] **Smart Avatar/Banner Fallback**: Automatic selection of the latest release cover thumbnail when custom avatars are unassigned.
+- [x] **Signature Tags Strip**: Clickable tag chips indicating top attributes for that performer with set frequency counts.
+- [x] **Portfolio Releases Tab Navigation**:
+  - Filter tabs for *All Releases*, *Photo Sets*, and *4K Videos*.
+  - Inline search, sorting, and Release Year Quick-Jump bar (`ALL`, `2026`, `2025`...) within performer's catalog.
+  - **Single Number Set Cards**: On profile pages, cards cleanly display just `#Number` (e.g. `#1910`, `#100`) without redundant model name repetition.
+- [x] **Release Year Quick-Jump Bar & Multi-Field Sorting (Catalog & Profiles)**:
+  - Dynamic release year quick-jump bar aggregating available release years via `GET /api/years`.
+  - Multi-criteria sorting (Newest, Oldest, Highest Rated, Most Views, Set Number #).
+  - Fast reset filter buttons and active filter counters.
+- [x] **"Discover More Performers" Section**: Recommended resident models at the bottom of profile pages.
+- [x] **Performer Profile Editor**: Modal dialog to live-edit display name, origin country (with flag dropdown), birthdate, measurements, biography, and custom avatar/banner paths.
+- [x] **Performer Birthdate & Age Calculation**:
+  - SQLite database migration adding `birthdate` column to `models` table.
+  - Robust `PATCH /api/models/:id` endpoint handling birthdate validation and persistence.
+  - Interactive HTML5 date picker in the profile editor with dynamic live age badge preview (`🎂 X years`).
+  - Dynamic age calculation accounting for leap years and exact month/day boundaries.
+  - Automatic `🎂 Born: [Date] (X years)` badge on model directory cards and cinematic VIP profile headers.
+  - **Deceased Performer Lifespan & Age Freezing**: Added `deathdate` column to freeze age at date of death (`deathdate - birthdate`), tasteful `🕊️ IN MEMORIAM` badges, black & white monochrome avatar filters (`grayscale(100%)`), date-of-death picker in editor modal, and lifespan display (`19xx – 20xx (Aged X)`).
+- [x] **Configurable Gallery Date Format Preferences**:
+  - User-configurable date format in Settings modal (`⚙ Settings > 🎨 Display Preferences`).
+  - Supports `MM-DD-YYYY`, `MM/DD/YYYY`, `DD-MM-YYYY`, `DD/MM/YYYY`, `YYYY-MM-DD`, `MMM D, YYYY`, and `D MMMM YYYY`.
+  - Live interactive preview showing formatted release dates and birthdates.
+  - Persisted in browser `localStorage` and dynamically applied across all sets, cards, and profile views.
+
+### Set Titles & In-Place Editing
+- [x] **Standardized Set Title Pattern**: Database and scanner normalization to `#Number Model Name` (e.g. `#1910 Alexis Crystal`).
+- [x] **Calculated Performer Age at Shoot / Release Date**:
+  - Dynamically calculates performer age when the shoot was released based on `models.birthdate` and `sets.release_date`.
+  - Clean `Released:` label with formatted date (`formatDate()`) replacing verbose `Release Date:`.
+  - Subtle gold chip (`Age: 27`) on performer portfolio cards (`#/models/:slug`) and set cards.
+  - Dedicated `🎂 Age at Shoot: X years` specification on Set Detail pages (`#/sets/:slug`), supporting multi-performer co-star age breakdowns.
+  - Immediate dynamic recalculation when editing release date or performer birthdate with zero database desynchronization.
+- [x] **Editable Release Date**:
+  - Interactive date badge next to *Released:* on set detail pages.
+  - Inline HTML5 calendar date picker (`<input type="date">`) with keyboard shortcut support (<kbd>Enter</kbd> to save, <kbd>Escape</kbd> to cancel).
+  - REST endpoint `PATCH /api/sets/:id` with instant SQLite persistence.
+- [x] **Inline Rating Modifier**:
+  - Interactive 5-star rating widget on Set Detail page with hover preview and click-to-save.
+  - Numeric score badge updating in real-time (`★ 4.80`).
+- [x] **Inline Title & Description Editing**:
+  - In-place title editor with pencil toggle (`✏`), <kbd>Enter</kbd> / <kbd>Escape</kbd> shortcuts, and instant persistence.
+  - In-place editorial synopsis editor with textarea and quick save/cancel controls.
+- [x] **Manual Tagging Management**:
+  - "+ Add Tag" toggle button opening an inline input form with category selector.
+  - Real-time autocomplete dropdown matching existing catalog tags.
+  - Instant chip injection with category styling, confidence indicator, and one-click deletion (`&times;`).
+- [x] **Video-Exclusive Quality Tags**:
+  - Quality tags and resolution badges (`4K`, `1080p`, `720p`, `60fps`) are strictly scoped to video and hybrid releases.
+  - Photo sets omit video resolution badges on cards and detail pages, displaying actual still counts instead.
+  - Backend and AI queue automatically exclude video quality terms from picture galleries.
+
+### File Uploads & Local Media Management
+- [x] **Direct Image Upload for Models**:
+  - Interactive drag-and-drop avatar and banner image uploader in the *Edit Performer Profile* modal.
+  - Native base64 streaming with backend disk persistence (`/media/models/<slug>/avatar.<ext>`) and live preview.
+- [x] **Manual Set Re-scanner**:
+  - Dedicated "↺ Re-scan Set" action on set detail pages.
+  - Endpoint `POST /api/sets/:id/rescan` to re-sync media items, frame counts, thumbnails, and resolution on demand.
+- [x] **Performer Stage Aliases**:
+  - Dedicated `aliases` column in `models` table with automatic database migration.
+  - Stage name / spelling aliases editable in profile modal and displayed on VIP model headers.
+  - Full-text search matching across performers directory (`/models?search=...`) and set catalog (`/sets?search=...`).
+
+### AI Tagging & Vision Synopsis
+- [x] **WD14 ONNX Computer Vision Tagger**: Automatic tag classification across general, character, and visual style categories.
+- [x] **Ollama Local LLM Editorial Writer**: Automated editorial release synopses based on tags and video resolution.
+- [x] **Background Job Queue**: Multi-set asynchronous tagging queue with real-time status polling.
+
+### Multi-Performer Releases & Catalog Scaling
+- [x] **Relational Multi-Performer Support (`set_models` Junction Table)**:
+  - Database schema migration introducing `set_models` table linking sets to multiple models with auto-populating migration.
+  - Multi-performer scanner detecting title patterns (e.g. `#1910 Model A & Model B` or `Model A and Model B`) and binding releases to each respective performer record.
+  - Set cards, detail views, and hero banners cleanly link to all co-stars without creating artificial combined performer profiles.
+- [x] **Infinite Scrolling & Smooth Batch Loading**:
+  - Sets catalog (`#/sets`) implements high-performance `IntersectionObserver` infinite scrolling replacing hard limits.
+  - Batch pagination (36-48 items per slice) with bottom sentinel, dynamic DOM append, and "Loaded all X releases" footer indicator.
+- [x] **Dedicated Home (`#/`) & Featured Leaderboard (`#/featured`) Split**:
+  - **Home Page (`#/`)**: Features the latest studio release hero banner, 5 latest Ultra-HD Photo Sets, 5 latest 4K Cinema Videos, and an Archive Overview quick-explore stat strip.
+  - **Featured Page (`#/featured`)**: Highlights the **Top 5 performers** filtered by most releases (`set_count DESC`), all rendered in consistent luxurious spotlight showcase cards with Olympic metallic avatar rings (Gold for #1, Silver for #2, Bronze for #3), rank badges, full metadata, metrics strip, and recent release filmstrip previews.
+  - Top navigation bar cleanly separates "Home" and "Featured" views with active route indicators.
+- [x] **InTheCrack Upcoming Drops & Scheduled Sets Carousel (`#/`)**:
+  - Live reverse-engineered InTheCrack front page upcoming releases carousel (`https://api.inthecrack.com/Home/coming_soon`).
+  - Native multi-card horizontal slider placed directly below Latest 4K 60fps Videos and above the Archive Overview.
+  - Pre-cached high-resolution teaser images with zero-latency local proxy (`/api/upcoming/image/:id`).
+  - Real-time countdown badges (`🎉 RELEASING TODAY`, `⚡ TOMORROW`, `⏳ In X days`).
+  - Dynamic local vault correlation: detects if upcoming performers already exist in local archive, highlighting `⭐ In Vault (X Releases)` with direct 1-click links to their VIP Performer Profiles (`#/models/:slug`).
+  - Interactive controls: smooth Prev (`◀`) & Next (`▶`) navigation, auto-advance with hover pause, touch swipe & mouse drag gestures, pagination dots, slide counter, and 1-click `↻ Refresh Schedule` synchronizer.
+  - Fully responsive across mobile (1 card), tablet (2 cards), desktop (3 cards), and ultrawide (4 cards), with support for all 4 gallery themes.
+- [x] **InTheCrack Missing Sets & Gap Analysis Engine (Grayscale Covers & Toggle)**:
+  - Cross-references local SQLite archive (190 sets) against all 2,083 official releases from `api.inthecrack.com/Collection` to detect 1,874 unarchived release gaps.
+  - **Enable / Disable Control**: Dedicated toggle switch in Settings (*Display Preferences* tab) and an interactive 1-click pill button in the catalog toolbar (`Missing Sets: ON / OFF`) persisting state in `localStorage`.
+  - **Grayscale Cover Presentation**: Missing releases display with authentic official cover art loaded via server-side cached image proxy (`/api/itc/cover/:setNumber`), styled with high-contrast grayscale (`filter: grayscale(100%) opacity(0.62)`), transitioning smoothly towards partial color on hover.
+  - **3-Way Catalog Scope Switcher**: Segmented toggle in catalog toolbar when enabled: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
+  - **Performer Discography Completion**: Profiles feature an archive completion progress bar (e.g. `2 / 13 Releases Archived — 15% Complete`) and sub-tabs (`In Vault`, `Photos`, `Videos`, `Missing Gaps`, `Discography`).
+  - **Missing Release Details Modal**: Interactive modal showing official set number, shoot dates, filming locations, photo counts, video runtimes, a toggle between Grayscale and Full Color cover preview, a copy release name shortcut, and direct links to InTheCrack.com.
+- [x] **Official InTheCrack Studio Cover Scraping & Auto-Ingestion**:
+  - Direct scraping and caching of official high-resolution studio poster covers from InTheCrack's CDN (`api.inthecrack.com/image/resize/images/posters/collections/${padded}.jpg?w=800` and master fallback).
+  - **Batch 1-Click Sync**: "🖼️ Sync Official Covers" and "🔄 Force Re-download" in Settings (*Official Metadata & Dates*) syncing all vault releases with numerical set numbers (209 sets) and updating local `meta.json` files.
+  - **Automated Scanner Ingestion**: Automatic assignment of official studio poster covers during folder scans and single-set rescans whenever a valid `set_number` is detected.
+  - **Single Set Detail Action**: "🖼️ Official Cover" button in set detail header actions to immediately pull and assign official studio art on demand.
+  - **Resilient Fallback Proxy (`/api/itc/cover/:setNumber`)**: High-speed disk-cached proxy under `cache/thumbs/itc_covers/` with seamless fallback to set's generated thumbnail if remote CDN is unreachable.
+
+### Client UX & Lightbox
+- [x] **Full-Featured Photo Lightbox**: Zoom in/out, pan, keyboard arrows, auto-advancing slideshow, fullscreen mode, and bottom filmstrip scrubber.
+- [x] **Playback State Preservation**: Automatic video timestamp checkpointing in `localStorage` with prompt to resume playback.
+- [x] **Dual Favorites Hub (`#/favorites`)**: Tabbed bookmarking for *Saved Releases* and *★ Favorite Performers*.
+
+---
+
+## 📌 Active & High-Priority Next Steps
+
+### 1. Universal Multi-Studio Metadata & Release Date Engine (Hybrid StashDB + Local EXIF)
+- [x] **Hybrid Metadata Provider Architecture (`server/providers/`)**:
+  - **InTheCrack Direct Provider (`server/providers/inthecrack.js`)**: Direct connection to `api.inthecrack.com/Collection` for all 2,083 releases (zero API key required, 100% offline cache).
+  - **StashDB GraphQL Provider (`server/providers/stashdb.js`)**:
+    - Connect to open StashDB GraphQL API (`https://stashdb.org/graphql`) for studios without public APIs (**Digital Desire**, **MetArt**, **Vixen**, **Evil Angel**, etc.).
+    - Query scenes and releases by studio name and performer/title; fetch exact official release dates, descriptions, and performer line-ups.
+    - Persistent disk caching in `/cache/metadata/stashdb/` to prevent redundant network calls.
+  - **Local Media & EXIF Inspector (`server/providers/local_media.js`)**:
+    - 100% offline fallback when network/APIs are unavailable.
+    - Extracts `DateTimeOriginal` / `CreateDate` EXIF tags from original high-resolution photo JPEGs.
+    - Extracts MP4 container `creation_time` and `quicktime:creation_date` via `ffprobe`.
+    - Automatically falls back to earliest preserved file modification/birth timestamp, guaranteeing no set defaults to the directory scan date.
+  - **Provider Coordinator & Studio Routing (`server/providers/index.js`)**:
+    - Automatic studio detection from folder names (e.g. `[Digital Desire]`, `DD_...`, `#1058 ...`).
+    - Cascading priority: `meta.json` override → Direct Studio API (InTheCrack) → StashDB GraphQL → Local EXIF/Container timestamps → Scan date fallback.
+  - **Database Schema Enhancements**:
+    - Add `studio` column (`TEXT DEFAULT 'InTheCrack'`) and `metadata_source` column (`TEXT DEFAULT 'local'`) to `sets` table in SQLite with safe migrations.
+    - Display studio branding badges across Set Cards and Set Detail headers.
+  - **Settings UI Integration**:
+    - Expand Settings Modal ("Official Metadata & Dates" tab) with a **StashDB Integration Card**: API Key input field (link to StashDB.org), connection status indicator, and local EXIF fallback toggle.
+
+### 2. Video Playback & Cinema Player Innovations
+- [x] **Universal 5-Point Hover Video Scrubber**:
+  - Ingestion pipeline using ffmpeg to extract 5 equidistant keyframe stills from 4K videos (`0%`, `20%`, `40%`, `60%`, `80%`) saved into `/cache/thumbs/sets/<slug>/scrub_%d.webp` with mirroring to `/cache/thumbs/<setId>/`.
+  - On-demand server route in `server/app.js` generating missing scrub frames dynamically.
+  - Dynamic card hover scrubbing: as cursor moves across any video set card, thumbnail instantly swaps between the 5 keyframes with frame preloading on enter.
+  - Multi-segment active position indicator bar (`si-indicator`) displaying live scrubbing progress.
+  - Smooth fallback to primary cover thumbnail on mouse leave and error.
+- [ ] **Keyboard Shortcuts for Video Player**:
+  - <kbd>Space</kbd> / <kbd>K</kbd>: Play / Pause
+  - <kbd>J</kbd> / <kbd>L</kbd>: Seek backward / forward 10 seconds
+  - <kbd>F</kbd>: Toggle Fullscreen
+  - <kbd>M</kbd>: Toggle Mute
+  - <kbd>[</kbd> / <kbd>]</kbd>: Decrease / increase playback speed (0.25x to 2x)
+- [ ] **Continuous Playback & Sequence Queue**:
+  - "Play All Videos by Performer" mode.
+  - Auto-play next release in sequence upon video completion with customizable countdown.
+- [ ] **Picture-in-Picture (PiP) Floating Mini-Player**:
+  - Float playing video in a draggable corner viewport while continuing to browse photo sets and model profiles.
+- [ ] **Timestamp Bookmarks & Chapter Markers**:
+  - Allow user to bookmark specific highlight timestamps in a video with custom labels and thumbnail snapshots.
+
+---
+
+## 🎯 Medium-Term Roadmap
+
+### 2. Smart Discovery, Geolocation & AI Computer Vision
+- [ ] **Interactive Global World Map Explorer (`#/map`)**:
+  - Full-screen interactive dark-mode map (Leaflet.js with CartoDB Dark Matter / vector SVG) plotting geographic pins for all shoot locations worldwide.
+  - Smart marker clustering (e.g. `Riga (85)`, `Prague (140)`, `Miami (30)`) that smoothly expands into individual pins upon zooming in.
+  - Floating glass release preview popups with cover thumbnail, release title, performer names, runtime, and 1-click launch to player/lightbox.
+  - Filter pins dynamically by Performer, Year, Studio, or Media Type (Photo Sets vs 4K Videos).
+- [ ] **Editable Shoot Location & City Autocomplete Engine**:
+  - In-place location badge and editor on Set Detail page (`📍 Riga, Latvia` or `📍 + Add Location`) with pencil edit toggle.
+  - SQLite schema update adding `location_name`, `latitude`, `longitude`, `city`, and `country_code` columns to `sets` table.
+  - Fast search-as-you-type city geocoding autocomplete (e.g. typing "Prague" auto-attaches `50.0755, 14.4378` without looking up coordinates).
+  - Mini interactive pin-dropper popup map for manual precision positioning.
+  - Automatic EXIF GPS extraction fallback during directory scans when camera GPS headers are present.
+  - Catalog multi-select batch location assigner for multi-shoot travel sets and villa sessions.
+- [ ] **Visual Similarity Engine ("Find Similar Stills / Sets")**:
+  - Compute lightweight visual embeddings (MobileNet/CLIP) via ONNX Runtime for photo stills.
+  - "Find Visually Similar" button in lightbox to discover matching poses, outfits, and lighting styles across all 25,000+ photos.
+- [ ] **Natural Language & Mood Search**:
+  - Semantic text search querying tags, descriptions, and visual metadata (e.g. "outdoor sunlight", "black lace", "studio solo").
+- [x] **AI Performer Identification & Co-Star Suggestions**:
+  - Pure Node.js local facial recognition via UltraFace ONNX (detector) and ArcFace ONNX (512-dimensional facial embedding extractor).
+  - SQLite `performer_faces` vector database with cosine similarity dot-product matching.
+  - Interactive "Identify Co-Stars" tool on Set Detail page scanning representative stills, verifying credited performers, and highlighting suggested uncredited co-stars with match confidence scores.
+  - 1-click `[+ Add as Co-Star]` action button dynamically updating `set_models` relationships.
+  - Full performer facial vector enrollment tool in Settings with background indexing.
+
+### 3. Next-Gen VIP Performer Profile Pages Overhaul
+- [x] **VIP Header Decluttering & 1-Line Frequent Co-Stars Pill**:
+  - Stripped redundant filler badges (`RESIDENT EXCLUSIVE`, `VERIFIED ARCHIVE`, and marketing quality strings) for an uncluttered editorial look.
+  - Omitted boilerplate placeholder bio paragraphs when unedited, allowing the visual layout to breathe.
+  - Implemented sleek 1-line **✨ Frequent Co-Stars** chip row dynamically aggregating shared releases from `set_models` with country flags and click-to-view navigation (hidden automatically for solo-only models).
+- [x] **"Signature Release" Spotlight Banner**:
+  - Single prominent showcase card featuring the performer's top-rated or latest flagship 4K release above the portfolio grid to establish an immediate visual focal point.
+- [ ] **Cinematic Ambient Hero Reel & Ken Burns Slideshow**:
+  - Dynamic slow-panning Ken Burns crossfade of model's master stills and optional 10-second muted looping 4K teaser reel.
+- [ ] **Compact Signature Stills Filmstrip (Single-Line Highlight Reel)**:
+  - Subtle single-line horizontal preview strip (5–6 curated master shots) or optional "Stills" tab, keeping the main profile clean, lightweight, and uncluttered.
+- [ ] **Interactive Chronological Career Timeline & Age Progression**:
+  - Visual timeline charting releases from debut shoot to present day, displaying age-at-shoot badges (`Age 19` → `Age 28`) and career milestones.
+- [ ] **Interactive Physical Dossier & Career Milestone Badges**:
+  - Structured dossier card (measurements, height, hair, eyes, tattoos) + award badges (*Century Club 100+ Stills*, *10+ Hours 4K*, *Debut Shoot*, *Resident Legend*).
+- [ ] **Performer Versus / Co-Star Comparison**:
+  - Side-by-side performer comparison tool (release counts, stills volume, video footage, shared sets together).
+- [ ] **Custom Curated Collections & Playlists**:
+  - User-created playlists and custom moodboards (e.g., "All-Time Best Stills", "Favorite 4K 60fps", "Latvia Studio Favorites") with custom drag-and-drop order.
+- [ ] **Interactive Avatar & Banner Cropper**:
+  - In-browser crop and positioning tool allowing the user to select any photo from a performer's catalog to perfectly frame their avatar or banner.
+
+### 4. Library Management, Duplicate Cleaning & Batch Tools
+- [ ] **Perceptual Duplicate & Corrupt File Detector**:
+  - Scan library for identical or resized duplicate photos (using dHash / pHash) and zero-byte or unplayable video files to free SSD space.
+- [ ] **Batch Metadata & Tag Operations**:
+  - Multi-select set cards in catalog to bulk-apply tags, modify release years, or re-assign performers at once.
+- [ ] **Kodi / Jellyfin / Stash NFO Metadata Exporter**:
+  - Export and sync `.nfo` metadata and `poster.jpg` files directly into media folders for cross-platform compatibility.
+- [ ] **Automated Folder Ingestion Normalizer**:
+  - Web UI staging area to detect messy incoming folder names and automatically rename/restructure them into standard `#Number Performer Name` format before scanning.
+
+---
+
+## 💡 Long-Term & Infrastructure Considerations
+
+### 5. UI Personalization & Power-User Controls
+- [x] **Curated Theme Accents & Light Mode**:
+  - Multi-theme engine supporting *Minimal Studio Light*, *Gold Luxury* (default dark), *Ruby Velvet* (crimson noir), and *Cyber Obsidian* (OLED laser cyan).
+  - Header quick-toggle button with theme emoji/indicator to cycle themes in one click.
+  - Interactive theme palette picker in `Settings > 🎨 Display Preferences` with color preview swatches.
+  - Full persistence in browser storage (`localStorage`) with zero page-flash on initial load.
+- [ ] **Master Keyboard Navigation (Vim & Media Center Shortcuts)**:
+  - <kbd>/</kbd> to instantly focus search.
+  - <kbd>G</kbd> then <kbd>H</kbd> for Home, <kbd>G</kbd> then <kbd>F</kbd> for Featured, <kbd>G</kbd> then <kbd>M</kbd> for Models, <kbd>G</kbd> then <kbd>S</kbd> for Sets.
+  - Arrow keys and <kbd>Enter</kbd> to traverse media grid without mouse.
+
+### 6. Performance, Hardware & Storage Architecture
+- [x] **Hardware-Accelerated ONNX Inference**:
+  - Integrated `server/ai/onnxConfig.js` resolving native DirectML (`dml` for DirectX 12 GPU on Windows) and CUDA execution providers with graceful multi-threaded CPU fallback.
+  - Accelerated WD14 computer vision tagger, UltraFace detector, and ArcFace embedding extractor with 3x–5x latency reduction (~89ms vs ~432ms per inference).
+  - Configurable in `Settings > 🤖 AI Preferences` with provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), live hardware status badge, and real-time GPU vs CPU benchmark tool (`/api/config/ai/benchmark`).
+- [ ] **Faststart MOOV Automated Optimization**:
+  - Run `ffmpeg -c copy -movflags +faststart` check during directory scan for instant progressive HTTP streaming without loading entire video index.
+- [ ] **Multi-Drive Storage Health Dashboard**:
+  - Visual disk space meter in Settings showing used and free capacity across all configured external storage paths.
+- [ ] **Local Vault PIN / Password Lock**:
+  - Optional privacy PIN code screen to unlock gallery access.
+- [ ] **One-Click SQLite Backup & Restore Utility**:
+  - Download or restore compressed database snapshots directly from the Settings modal.

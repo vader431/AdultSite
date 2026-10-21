@@ -1,0 +1,94 @@
+# MetArt & MetArtX Atelier Vault — Roadmap & TODO
+
+Dedicated tracking document for completed milestones, active features, and planned future enhancements for the **MetArt & MetArtX Dual-Brand Fine-Art Atelier Vault** (Port 3002).
+
+- **Local Path**: `c:\Users\User\Desktop\MetArtArchive`
+- **Port**: `3002` (`http://localhost:3002` / `metart.localhost`)
+- **Master Index**: [TODO.md](file:///c:/Users/User/Desktop/AdultSite/TODO.md)
+
+---
+
+## 🚀 Completed Milestones
+
+### Atelier Architecture & Dual-Brand Experience
+- [x] **Dual-Brand Atelier Architecture (Port 3002)**:
+  - Standalone server on port 3002 with seamless 1-click brand switcher between:
+    - 🏛️ **MetArt**: Classical fine-art nude photo galleries, sensual cinematic art films, and outdoor natural studies.
+    - ⚔️ **MetArtX**: Explicit 4K cinema releases, high-intensity erotic encounters, and director-driven hardcore art scenes.
+  - Dynamic colorway transitions: MetArt (deep obsidian `#0a0908`, antique bronze `#c29b62`, and champagne gold) vs MetArtX (obsidian noir `#09080b`, electric violet `#a855f7`, and platinum).
+  - Unified SQLite WAL database with `brand` column (`metart`, `metartx`) allowing isolated browsing or combined catalog view.
+- [x] **Collision-Free Server Architecture & Desktop Shortcuts**:
+  - Dedicated port 3002 server lifecycle (`start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`).
+  - Automatic collision cleanup terminating zombie node instances holding port 3002 before launching.
+  - One-click Windows desktop shortcuts (`Start MetArt.lnk`, `Stop MetArt.lnk`).
+- [x] **Multi-Path Storage & Zero-Copy Volume Mounting**:
+  - Mount external hard drives (`F:\Met-Art`, `F:\MetArt-X`) via `config.json` with live directory watching (`fs.watch`).
+  - Active scanner indexing 12 releases across resident muses and studio artists.
+- [x] **Containerization & Docker Deployment (Port 3002)**:
+  - Production `Dockerfile` and `docker-compose.yml` isolating the dual-brand Atelier server on port 3002.
+  - Bind mounts for high-resolution photo archives, 4K video cinema roots, and persistent SQLite WAL database (`/data/library.sqlite`).
+  - Container healthchecks and automatic container restart policies (`restart: unless-stopped`).
+- [x] **5-Point Hover Video Scrubber for MetArt & MetArtX Films**:
+  - Ingestion pipeline extracting 5 keyframe stills (`0%`, `20%`, `40%`, `60%`, `80%`) into `/cache/thumbs/sets/<slug>/scrub_%d.webp` for all fine-art sensual films and MetArtX 4K cinema scenes.
+  - On-demand server route in `server/app.js` generating missing scrub frames dynamically on-the-fly.
+  - Interactive 5-zone card hover scrubber with luxury bronze/violet position indicator bar (`si-indicator`), frame preloading on hover, and smooth fallback on video release cards.
+
+---
+
+## 📌 Active & Upcoming Enhancements
+
+### Settings Modal & Configuration System
+- [ ] **Comprehensive 4-Tab Atelier Settings Modal (`#settingsModal` & `server/config.js`)**:
+  - Implement the complete in-app Settings Modal (replacing static `config.json`-only editing) with 4 dedicated tabs:
+    - **📁 Storage Paths & Database**: Multi-path volume manager for `MetArt` and `MetArtX` directories (`GET/POST /api/config`), brand assignment per source path, non-blocking multi-core `ffmpeg` scan & thumbnail queue status (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
+    - **🌐 Official Metadata & Dates**: 1-click **Sync Official MetArt & MetArtX API** (`www.metart.com/api/*` & `www.metartx.com/api/*` for release dates, high-res headshots, photographer credits, and studio ratings), StashDB GraphQL fallback configuration, and EXIF camera/lens extraction toggle.
+    - **🎨 Display Preferences**: Default brand startup mode (*Combined Atelier*, *MetArt Classical*, *MetArtX Explicit*), colorway selector (*Antique Bronze*, *Electric Violet*, *Museum Ivory Light*), Date Format preferences, **Show Missing Exhibitions (Gap Analysis)** toggle, Master Loupe default magnification (`2x–5x`), and **Zero-Crop Hero & Muse VIP Backdrop** mode selectors.
+    - **🤖 AI & Hardware Preferences**: Hardware-accelerated ONNX provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), WD14 fine-art aesthetic tagger controls, and batch Muse Face Recognition enrollment.
+
+### Fine-Art Museum UI & Inspection Tools
+- [ ] **Museum Exhibition UI Architecture**:
+  - Refined gallery design with classical serif typography (*Cormorant Garamond*, *Cinzel*, and *Inter*).
+  - Minimalist framing with generous negative space, subtle warm shadows, and dark velvet backdrops.
+  - Clean top navigation: *Gallery*, *Artists (Photographers)*, *Musings (Models)*, *Collections*, *Films (Videos)*, *★ Favorites*.
+- [ ] **Exhibition Detail Page & 4K Cinema Player (`#/sets/:slug`)**:
+  - Dedicated exhibition showcase page replacing the stub `alert()` click handler.
+  - Integrated 4K video cinema player with seekable HTTP 206 range streaming, resume playback checkpointing, and hotkey controls (<kbd>Space</kbd>/<kbd>K</kbd>, <kbd>J</kbd>/<kbd>L</kbd>, <kbd>F</kbd>, <kbd>M</kbd>).
+  - High-resolution photo stills contact sheet grid with click-to-lightbox view.
+  - Full-featured photo lightbox with smooth zoom, pan, keyboard arrow navigation, and auto-slideshow.
+- [ ] **Resident Muses (Models) Directory & Profile Pages (`#/models`)**:
+  - Implement missing `loadModels()` navigation view: curated fine-art muses directory with instant search, nationality flags, shoot counters, and measurements.
+  - Muse profile pages (`#/models/:slug`) showcasing artist collaborations, debut exhibition, and resident photo sets/films.
+- [ ] **High-Magnification Master Loupe Lens (100% Pixel Inspection)**:
+  - Interactive circular loupe magnifying glass (2x to 5x zoom) for inspecting 60+ megapixel master stills.
+  - Realistic curved glass refraction edge, highlight reflection, and smooth cursor tracking.
+  - Split-screen side-by-side photo comparison for multi-shot lighting variations.
+- [ ] **Ambient Soundscape Audio Player**:
+  - Built-in atmospheric audio player with curated ambient soundscapes (lo-fi studio rain, classical piano, acoustic strings, natural breezes).
+  - Floating mini-player in bottom corner with volume slider, track selection, and mute toggle.
+
+### Artists, Taxonomy & EXIF Camera Pipeline
+- [ ] **First-Class Photographer & Director Directory (`#/artists`)**:
+  - Dedicated Artists directory alongside models, indexing renowned studio photographers (*Leonardo, Arkisi, Luca, Romy, Christian, Alex, Rion, etc.*).
+  - Artist profile pages featuring biography, signature camera bodies, lighting styles, shoot counts, and their frequent muses.
+  - Filter releases and sets by photographer or directorial aesthetic.
+- [ ] **Architectural & Natural Setting Taxonomy**:
+  - Comprehensive setting categorization: *Parisian Apartments, Tuscan Stone Villas, Mediterranean Sea Cliffs, Modernist Glass Lofts, Sunlit Woodlands, Classical Marble Baths, Private Gardens*.
+  - Visual setting badge strip on release cards and detail pages.
+- [ ] **EXIF Lens & Camera Metadata Inspector Engine**:
+  - Ingestion pipeline extracting EXIF headers: Camera Body (*Sony A7R V, Hasselblad H6D, Canon EOS R5*), Lens Model, Focal Length (e.g. *85mm $f/1.4*), Aperture ($f$-stop), Exposure Time, and ISO.
+  - Interactive "EXIF Specs" badge on photo sets and lightbox display.
+- [ ] **Dual Aspect-Ratio Compositions Filter**:
+  - 1-click filter between *Portrait / Vertical* (fine-art figure studies) and *Landscape / Panoramic* (architectural and wide-angle cinema).
+- [ ] **Multi-Part Art Series Grouping**:
+  - Multi-part session grouping (e.g. *Presenting Elena Parts I, II, & III*, *The Tuscan Suite*) with unified series overview cards.
+- [ ] **Official MetArt & MetArtX Open JSON API Provider (`server/providers/metart.js`)**:
+  - Direct zero-key integration with `https://www.metart.com/api/galleries`, `/api/movies`, `/api/models` (`total: 4,584` models) and `https://www.metartx.com/api/galleries`, `/api/movies` (`200 OK` unauthenticated JSON).
+  - Auto-sync official release dates, high-res model headshots (`/media/headshots/<slug>.jpg`), countries, ratings, photographer credits, and exhibition synopses into SQLite (`sets`, `models`, `artists`).
+- [ ] **MetArt & MetArtX Dual-Brand Missing Releases & Gap Analysis Engine (Grayscale Covers & Toggle)**:
+  - Cross-references local SQLite archive against official MetArt (`www.metart.com/api/*`) and MetArtX (`www.metartx.com/api/*`) JSON catalogs (with StashDB fallback).
+  - **Brand-Aware Gap Detection**: Gap analysis respects active brand filter (`metart` vs `metartx`), showing missing classical art photo sets or missing explicit cinema releases.
+  - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
+  - **Grayscale Cover Presentation**: Missing releases displayed with authentic cover art cached via local proxy (`/api/gap/cover/:id`), styled with antique bronze / electric violet grayscale filter (`filter: grayscale(100%) opacity(0.62)`).
+  - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
+  - **Performer & Artist Discography Completion**: Profiles feature an archive completion progress bar (e.g. *Elena — 3 / 11 MetArt Galleries Archived*) and photographer shoot completion tracking.
+  - **Missing Release Details Modal**: Shows release date, credited muse, photographer, shoot location, copy title shortcut, and official MetArt / StashDB link.
