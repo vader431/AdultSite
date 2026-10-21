@@ -297,8 +297,8 @@ function seedDemoDataIfEmpty() {
   console.log('⚡ Library is empty. Generating initial demo showcase data...');
 
   const insertModel = db.prepare(`
-    INSERT INTO models (id, name, slug, bio, avatar_url, banner_url, measurements, country)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO models (id, name, slug, bio, avatar_url, banner_url, measurements, country, birthdate, itc_rating, height, weight, ethnicity)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const insertSet = db.prepare(`
@@ -324,7 +324,12 @@ function seedDemoDataIfEmpty() {
       avatar_url: '/assets/demo/avatars/elena.webp',
       banner_url: '/assets/demo/banners/elena_banner.webp',
       measurements: '34D-24-35',
-      country: 'Czech Republic'
+      country: 'Czech Republic',
+      birthdate: '1998-04-12',
+      itc_rating: 9.62,
+      height: 172,
+      weight: 54,
+      ethnicity: 'Caucasian'
     },
     {
       id: 'm-scarlett',
@@ -334,7 +339,12 @@ function seedDemoDataIfEmpty() {
       avatar_url: '/assets/demo/avatars/scarlett.webp',
       banner_url: '/assets/demo/banners/scarlett_banner.webp',
       measurements: '32C-23-34',
-      country: 'United States'
+      country: 'United States',
+      birthdate: '2000-08-23',
+      itc_rating: 9.74,
+      height: 168,
+      weight: 51,
+      ethnicity: 'Caucasian'
     },
     {
       id: 'm-chloe',
@@ -344,7 +354,12 @@ function seedDemoDataIfEmpty() {
       avatar_url: '/assets/demo/avatars/chloe.webp',
       banner_url: '/assets/demo/banners/chloe_banner.webp',
       measurements: '34B-25-36',
-      country: 'France'
+      country: 'France',
+      birthdate: '2001-03-15',
+      itc_rating: 9.48,
+      height: 165,
+      weight: 49,
+      ethnicity: 'Caucasian'
     },
     {
       id: 'm-aria',
@@ -354,12 +369,17 @@ function seedDemoDataIfEmpty() {
       avatar_url: '/assets/demo/avatars/aria.webp',
       banner_url: '/assets/demo/banners/aria_banner.webp',
       measurements: '36D-26-37',
-      country: 'United Kingdom'
+      country: 'United Kingdom',
+      birthdate: '1999-11-05',
+      itc_rating: 9.55,
+      height: 170,
+      weight: 52,
+      ethnicity: 'Caucasian'
     }
   ];
 
   for (const m of demoModels) {
-    insertModel.run(m.id, m.name, m.slug, m.bio, m.avatar_url, m.banner_url, m.measurements, m.country);
+    insertModel.run(m.id, m.name, m.slug, m.bio, m.avatar_url, m.banner_url, m.measurements, m.country, m.birthdate, m.itc_rating, m.height, m.weight, m.ethnicity);
   }
 
   const tagsList = ['Close-up', '4K UHD', '60fps', 'Solo', 'Studio', 'Natural Light', 'Macro', 'Lingerie', 'Golden Hour'];

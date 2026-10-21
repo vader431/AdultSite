@@ -4,16 +4,12 @@
   "description": "",
   "main": "server/app.js",
   "scripts": {
-    "prestart": "node scripts/stop_server.js",
+    "dev": "node server/app.js",
+    "build": "echo 'No build step required'",
+    "lint": "node -c server/app.js server/db.js server/config.js server/scanner.js",
     "start": "node server/app.js",
-    "stop": "node scripts/stop_server.js",
-    "restart": "npm start",
     "scan": "node .agents/skills/local-media-manager/scripts/scan_and_index.js",
-    "demo:remove": "node -e \"require('./server/scanner').removeDemoShowcaseData()\"",
-    "docker:build": "docker compose build",
-    "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down",
-    "docker:logs": "docker compose logs -f"
+    "demo:remove": "node -e \"require('./server/scanner').removeDemoShowcaseData()\""
   },
   "keywords": [],
   "author": "",

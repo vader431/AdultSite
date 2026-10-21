@@ -1,16 +1,18 @@
-3<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CRACK ARCHIVE — Local Studio & 4K Media Gallery</title>
   <meta name="description" content="Local private ultra-high-definition photo sets and 4K 60fps video studio archive.">
+  <meta property="og:title" content="CRACK ARCHIVE — Local Studio & 4K Media Gallery">
+  <meta property="og:description" content="Local private ultra-high-definition photo sets and 4K 60fps video studio archive.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css?v=3.0">
 </head>
-<body class="dark-theme">
+<body class="dark-theme theme-nexora">
   <!-- Top Navigation Header -->
   <header class="app-header" id="appHeader">
     <div class="header-inner">
@@ -48,9 +50,14 @@
           <span>Scan</span>
         </button>
 
-        <button id="themeToggleBtn" class="btn-scan" onclick="cycleGalleryTheme()" title="Switch Theme (Light / Gold / Ruby / Cyber)">
-          <span id="themeToggleIcon" style="font-size:15px; display:inline-block; line-height:1;">🌙</span>
-          <span id="themeToggleText" style="display:inline-block; margin-left:4px;">Theme</span>
+        <button id="staggerAnimToggleBtn" class="btn-scan stagger-header-btn active" onclick="toggleStaggerAnimations()" title="Toggle Staggered Card Fade-In Animation (ON / OFF)">
+          <span id="staggerAnimToggleIcon" style="font-size:14px; display:inline-block; line-height:1;">✨</span>
+          <span id="staggerAnimToggleText" style="display:inline-block; margin-left:4px;">Motion: ON</span>
+        </button>
+
+        <button id="themeToggleBtn" class="btn-scan" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber)">
+          <span id="themeToggleIcon" style="font-size:15px; display:inline-block; line-height:1;">🔮</span>
+          <span id="themeToggleText" style="display:inline-block; margin-left:4px;">Nexora</span>
         </button>
 
         <button id="settingsBtn" class="btn-scan" title="Storage & Media Paths Settings">
@@ -348,6 +355,19 @@
             <div style="font-size:13px; color:var(--text-main); font-weight:600; margin-bottom:12px;">Choose gallery color palette:</div>
             
             <div class="theme-picker-grid" id="themePickerGrid">
+              <!-- Swatch 0: Nexora Dark -->
+              <div class="theme-card-option active" id="themeOptNexora" onclick="setGalleryTheme('theme-nexora')">
+                <div class="theme-swatch-preview swatch-nexora">
+                  <div class="swatch-bar"></div>
+                  <div class="swatch-accent"></div>
+                </div>
+                <div class="theme-card-info">
+                  <div class="theme-card-title">🔮 Nexora Dark</div>
+                  <div class="theme-card-desc">Midnight indigo &amp; neon violet</div>
+                </div>
+                <span class="theme-check-icon">✓</span>
+              </div>
+
               <!-- Swatch 1: Gold Luxury -->
               <div class="theme-card-option" id="themeOptGold" onclick="setGalleryTheme('theme-gold')">
                 <div class="theme-swatch-preview swatch-gold">
@@ -356,7 +376,7 @@
                 </div>
                 <div class="theme-card-info">
                   <div class="theme-card-title">👑 Gold Luxury</div>
-                  <div class="theme-card-desc">Obsidian dark & gold</div>
+                  <div class="theme-card-desc">Obsidian dark &amp; gold</div>
                 </div>
                 <span class="theme-check-icon">✓</span>
               </div>
@@ -457,6 +477,22 @@
                   <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
                 </select>
               </div>
+            </div>
+          </div>
+
+          <div class="settings-section-title">Card Grid Motion & Staggered Fade-In</div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
+              <div>
+                <div style="font-size:14px; color:var(--text-main); font-weight:700;">Staggered Card Fade-In Animation</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
+                  Subtly fades and slides in cards across <code>.media-grid</code> and <code>.models-grid-luxe</code> with a cascading delay when pages load or when filters and sorts are applied.
+                </div>
+              </div>
+              <label class="switch-toggle" style="position:relative; display:inline-block; width:48px; height:26px; flex-shrink:0;">
+                <input type="checkbox" id="staggerAnimToggleCheckbox" onchange="toggleStaggerAnimations(this.checked)" checked style="opacity:0; width:0; height:0;">
+                <span class="slider-toggle-round"></span>
+              </label>
             </div>
           </div>
 

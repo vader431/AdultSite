@@ -313,10 +313,10 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Dynamic slow-panning Ken Burns crossfade of model's master stills and optional 10-second muted looping 4K teaser reel.
 - [ ] **Compact Signature Stills Filmstrip (Single-Line Highlight Reel)**:
   - Subtle single-line horizontal preview strip (5–6 curated master shots) or optional "Stills" tab, keeping the main profile clean, lightweight, and uncluttered.
-- [ ] **Interactive Chronological Career Timeline & Age Progression**:
-  - Visual timeline charting releases from debut shoot to present day, displaying age-at-shoot badges (`Age 19` → `Age 28`) and career milestones.
-- [ ] **Interactive Physical Dossier & Career Milestone Badges**:
-  - Structured dossier card (measurements, height, hair, eyes, tattoos) + award badges (*Century Club 100+ Stills*, *10+ Hours 4K*, *Debut Shoot*, *Resident Legend*).
+- [x] **Interactive Chronological Career Timeline & Age Progression**:
+  - Visual timeline charting releases from debut shoot to present day, displaying age-at-shoot badges (`Age 19` → `Age 28`), career horizon metrics, chronological/reverse sorting, and direct jump anchors.
+- [x] **Interactive Physical Dossier & Career Milestone Badges**:
+  - Structured dossier card (measurements, height, weight, ethnicity) + accolade badges (*Studio Debut*, *Century Club / Archival Titan*, *4K Cinema Master*, *Studio Resident*, *Hall of Fame / Premier Rating*, *Co-Star Chemistry*).
 - [ ] **Performer Versus / Co-Star Comparison**:
   - Side-by-side performer comparison tool (release counts, stills volume, video footage, shared sets together).
 - [ ] **Custom Curated Collections & Playlists**:

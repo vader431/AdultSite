@@ -14,6 +14,7 @@ const onnxConfig = require('./ai/onnxConfig');
 const upcomingManager = require('./upcoming');
 const metadataSync = require('./metadata_sync');
 const providers = require('./providers');
+const metadataStore = require('./metadata_store');
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -22,8 +23,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
-// Seed demo catalog and start live watcher
+// Seed demo catalog, restore user ratings from metadata.json, and start live watcher
 seedDemoDataIfEmpty();
+metadataStore.restoreUserRatingsOnStartup(db);
 startMediaWatcher();
 
 // 1. API Routes
@@ -479,8 +481,32 @@ app.get('/api/sets/:slug', (req, res) => {
 app.patch('/api/sets/:id', (req, res) => {
   const success = db.updateSet(req.params.id, req.body || {});
   if (!success) return res.status(404).json({ error: 'Set not found or no changes made' });
+  
+  if (req.body.user_rating !== undefined) {
+    metadataStore.saveSetUserRating(db, req.params.id, req.body.user_rating);
+  }
+
   const updated = db.getSetBySlug(req.params.id);
   res.json({ success: true, set: updated });
+});
+
+// User-based Star Rating endpoint persisting into metadata.json
+app.post('/api/sets/:id/rating', (req, res) => {
+  try {
+    const { rating } = req.body || {};
+    const updated = metadataStore.saveSetUserRating(db, req.params.id, rating);
+    if (!updated) {
+      return res.status(404).json({ error: 'Set not found' });
+    }
+    res.json({ success: true, user_rating: updated.user_rating, set: updated });
+  } catch (err) {
+    console.error('[API] /api/sets/:id/rating error:', err);
+    res.status(500).json({ error: 'Failed to save star rating: ' + err.message });
+  }
+});
+
+app.get('/api/metadata/ratings', (req, res) => {
+  res.json(metadataStore.loadGlobalMetadata());
 });
 
 app.post('/api/sets/:id/rescan', (req, res) => {

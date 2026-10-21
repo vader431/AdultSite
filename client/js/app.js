@@ -20,6 +20,7 @@ const state = {
   currentModelSetSearch: '',
   currentModelSetSort: 'newest',
   currentModelSetYear: 'all',
+  modelTimelineSort: 'chronological',
   setFilterYear: 'all',
   setFilterCountry: 'all',
   setSortBy: 'newest',
@@ -30,11 +31,12 @@ const state = {
   ageCollectionActiveTab: 'models',
   favActiveTab: 'releases', // 'releases' | 'performers'
   dateFormat: localStorage.getItem('vault_date_format') || 'MMM D, YYYY',
-  theme: localStorage.getItem('vault_theme') || 'theme-gold',
+  theme: localStorage.getItem('vault_theme') || 'theme-nexora',
   showMissingSets: localStorage.getItem('vault_show_missing_sets') === 'true',
   catalogScope: 'vault', // 'vault' | 'missing' | 'unified'
   heroBannerStyle: localStorage.getItem('vault_hero_banner_style') || 'showcase', // 'showcase' | 'classic'
-  vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic' // 'mosaic' | 'fit' | 'focal' | 'classic'
+  vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic', // 'mosaic' | 'fit' | 'focal' | 'classic'
+  staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false'
 };
 
 // Utilities
@@ -70,6 +72,84 @@ window.toggleMissingSetsEnabled = function(customVal) {
 window.switchCatalogScope = function(scope) {
   state.catalogScope = scope;
   handleRoute();
+};
+
+// Staggered Card Fade-In Animation Controller (.media-grid & .models-grid-luxe)
+window.syncStaggerAnimUI = function() {
+  const enabled = Boolean(state.staggerAnimations);
+  if (document.body) {
+    document.body.classList.toggle('stagger-anim-enabled', enabled);
+    document.body.classList.toggle('stagger-anim-disabled', !enabled);
+  }
+
+  const headerBtn = document.getElementById('staggerAnimToggleBtn');
+  const headerIcon = document.getElementById('staggerAnimToggleIcon');
+  const headerText = document.getElementById('staggerAnimToggleText');
+  if (headerBtn) headerBtn.classList.toggle('active', enabled);
+  if (headerIcon) headerIcon.textContent = enabled ? '✨' : '▫';
+  if (headerText) headerText.textContent = enabled ? 'Motion: ON' : 'Motion: OFF';
+
+  const settingsChk = document.getElementById('staggerAnimToggleCheckbox');
+  if (settingsChk) settingsChk.checked = enabled;
+
+  document.querySelectorAll('.stagger-toolbar-toggle').forEach(btn => {
+    btn.classList.toggle('active', enabled);
+    const valEl = btn.querySelector('.stagger-status-val');
+    if (valEl) {
+      valEl.textContent = enabled ? 'ON' : 'OFF';
+      valEl.style.color = enabled ? 'var(--accent-gold)' : 'var(--text-muted)';
+    }
+  });
+};
+
+window.applyGridStaggerAnimations = function(root = document, forceReplay = false) {
+  const container = root || document;
+  if (!container || typeof container.querySelectorAll !== 'function') return;
+
+  const grids = container.querySelectorAll('.media-grid, .models-grid-luxe, .sets-grid');
+  grids.forEach(grid => {
+    const children = Array.from(grid.children);
+    if (forceReplay) {
+      children.forEach(card => {
+        card.classList.remove('stagger-card-enter');
+        delete card.dataset.staggerReady;
+      });
+      void grid.offsetWidth;
+    }
+
+    let batchIdx = 0;
+    children.forEach(card => {
+      if (!card.dataset.staggerReady) {
+        card.dataset.staggerReady = '1';
+        const cappedIdx = Math.min(batchIdx, 20);
+        card.style.setProperty('--stagger-idx', String(cappedIdx));
+        if (state.staggerAnimations) {
+          card.classList.add('stagger-card-enter');
+        } else {
+          card.classList.remove('stagger-card-enter');
+        }
+        batchIdx++;
+      }
+    });
+  });
+};
+
+window.toggleStaggerAnimations = function(customVal) {
+  if (typeof customVal === 'boolean') {
+    state.staggerAnimations = customVal;
+  } else {
+    state.staggerAnimations = !state.staggerAnimations;
+  }
+  localStorage.setItem('vault_stagger_animations', state.staggerAnimations ? 'true' : 'false');
+  window.syncStaggerAnimUI();
+
+  if (state.staggerAnimations) {
+    window.applyGridStaggerAnimations(document, true);
+    showToast('✨ Staggered Card Fade-In Animation: Enabled');
+  } else {
+    document.querySelectorAll('.stagger-card-enter').forEach(el => el.classList.remove('stagger-card-enter'));
+    showToast('Staggered Card Fade-In Animation: Disabled');
+  }
 };
 
 // Hero Banner & VIP Performer Backdrop Layout Configuration Handlers
@@ -603,6 +683,7 @@ async function handleRoute() {
       </div>
     `;
   } finally {
+    window.applyGridStaggerAnimations(main);
     setTimeout(attachScrubberEvents, 100);
   }
 }
@@ -1507,6 +1588,13 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
       sets.sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '') || (a.set_number || 0) - (b.set_number || 0));
     } else if (sortBy === 'title') {
       sets.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    } else if (sortBy === 'user_rating' || sortBy === 'userRating') {
+      sets.sort((a, b) => {
+        const rA = (a.user_rating != null && a.user_rating > 0) ? a.user_rating : -1;
+        const rB = (b.user_rating != null && b.user_rating > 0) ? b.user_rating : -1;
+        if (rB !== rA) return rB - rA;
+        return (b.rating || 0) - (a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || '');
+      });
     } else {
       sets.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
     }
@@ -1617,6 +1705,12 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             <span>Missing Sets: <strong style="color:${shouldShowGaps ? 'var(--accent-cyan)' : 'var(--text-muted)'}">${shouldShowGaps ? 'ON' : 'OFF'}</strong></span>
           </button>
 
+          <!-- Staggered Card Fade-In Quick Toggle -->
+          <button type="button" class="btn-missing-toggle stagger-toolbar-toggle ${state.staggerAnimations ? 'active' : ''}" onclick="toggleStaggerAnimations()" title="Toggle subtle staggered card fade-in animation when loading or filtering">
+            <span class="missing-toggle-dot"></span>
+            <span>Stagger Fade: <strong class="stagger-status-val" style="color:${state.staggerAnimations ? 'var(--accent-gold)' : 'var(--text-muted)'}">${state.staggerAnimations ? 'ON' : 'OFF'}</strong></span>
+          </button>
+
           <!-- Scope Switcher (Vault | Missing | Unified) -->
           ${shouldShowGaps ? `
             <div class="catalog-scope-switcher">
@@ -1633,17 +1727,8 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
           ` : ''}
 
           <div class="sets-filter-pills">
-            <a href="${getSetFilterUrl({ type: null, tag: isLesbianFilter ? null : tagFilter })}" class="sets-filter-pill ${!typeFilter && !isLesbianFilter ? 'active' : ''}">
-              All Sets
-            </a>
-            <a href="${getSetFilterUrl({ type: 'photo' })}" class="sets-filter-pill ${typeFilter === 'photo' ? 'active' : ''}">
-              Photo Sets
-            </a>
-            <a href="${getSetFilterUrl({ type: 'video' })}" class="sets-filter-pill ${typeFilter === 'video' ? 'active' : ''}">
-              Videos
-            </a>
-            <a href="${getSetFilterUrl({ tag: isLesbianFilter ? null : 'lesbian' })}" class="sets-filter-pill ${isLesbianFilter ? 'active' : ''}" title="InTheCrack Collection #7: Multi-Performer / Lesbian Releases">
-              👭 Lesbian
+            <a href="${getSetFilterUrl({ sort: sortBy === 'user_rating' ? null : 'user_rating' })}" class="sets-filter-pill ${sortBy === 'user_rating' ? 'active' : ''}" title="Sort releases by your personal star rating">
+              ★ My Rated Sets
             </a>
           </div>
 
@@ -1652,8 +1737,9 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             <select class="sets-sort-select" onchange="setSetSort(this.value)">
               <option value="newest" ${sortBy === 'newest' ? 'selected' : ''}>Newest First</option>
               <option value="oldest" ${sortBy === 'oldest' ? 'selected' : ''}>Oldest First</option>
+              <option value="user_rating" ${(sortBy === 'user_rating' || sortBy === 'userRating') ? 'selected' : ''}>★ My Star Rating (Highest First)</option>
               <option value="country" ${sortBy === 'country' ? 'selected' : ''}>🌍 Nationality / Origin</option>
-              <option value="rating" ${sortBy === 'rating' ? 'selected' : ''}>Highest Rated</option>
+              <option value="rating" ${sortBy === 'rating' ? 'selected' : ''}>Highest Studio Rating</option>
               <option value="views" ${sortBy === 'views' ? 'selected' : ''}>Most Views</option>
               <option value="title" ${sortBy === 'title' ? 'selected' : ''}>Title (A → Z)</option>
               ${typeFilter === 'photo' ? `<option value="photos" ${sortBy === 'photos' ? 'selected' : ''}>Most Stills</option>` : ''}
@@ -1831,6 +1917,7 @@ window.loadMoreSets = async function() {
         newSets.map(s => createSetCardHtml(s)).join('')
       );
       grid.appendChild(fragment);
+      window.applyGridStaggerAnimations(grid.parentElement || document);
     }
 
     const countLabel = document.getElementById('setsLoadedCount');
@@ -2038,26 +2125,30 @@ async function renderSetDetail(container, slug, urlParams = null) {
               const perfRatings = (set.models || []).map(m => Number(m.itc_rating)).filter(r => r > 0);
               const studioScore = perfRatings.length > 0
                 ? Number((perfRatings.reduce((a, b) => a + b, 0) / perfRatings.length).toFixed(2))
-                : (Number(set.model_itc_rating) || null);
-              const effectiveRating = Number(set.rating) || studioScore || 0;
-              const isStudioScale = effectiveRating > 5 || (studioScore && Math.abs(effectiveRating - studioScore) < 0.01);
-              const normalizedFiveStar = effectiveRating > 5 ? Math.round(effectiveRating / 2) : Math.round(effectiveRating);
-              const canResetToStudio = studioScore && Math.abs(effectiveRating - studioScore) >= 0.01;
+                : (Number(set.model_itc_rating || set.rating) || null);
+              const userStar = (set.user_rating !== null && set.user_rating !== undefined && set.user_rating > 0)
+                ? Number(set.user_rating)
+                : null;
               return `
-                <div class="set-rating-interactive" id="setRatingWidget" title="${isStudioScale ? `Official Studio Rating: ${effectiveRating.toFixed(2)} / 10 (Click stars to set a custom 1–5 rating)` : 'Custom 5-star rating (Click ↺ to restore Studio Rating)'}">
-                  <span>${isStudioScale ? 'Studio Rating:' : 'Rating:'}</span>
-                  <div class="stars-picker" id="starsPicker" data-set-id="${set.id}" data-rating="${effectiveRating}" data-studio-rating="${studioScore || ''}">
+                <div class="set-rating-interactive" id="setRatingWidget">
+                  <span class="set-rating-label">My Rating:</span>
+                  <div class="stars-picker" id="starsPicker" data-set-id="${set.id}" data-user-rating="${userStar || ''}" title="Rate this release (1–5 stars, click selected star to clear)">
                     ${[1, 2, 3, 4, 5].map(starNum => `
-                      <span class="star-item ${starNum <= normalizedFiveStar ? 'filled' : ''}" 
+                      <span class="star-item ${(userStar && starNum <= userStar) ? 'filled' : ''}" 
                             data-value="${starNum}" 
                             onclick="applyStarRating('${set.id}', ${starNum})"
                             onmouseenter="hoverStarRating(${starNum})" 
                             onmouseleave="resetStarRating()">★</span>
                     `).join('')}
                   </div>
-                  <strong class="rating-value-badge" id="setRatingBadge">★ ${effectiveRating.toFixed(2)}</strong>
-                  ${canResetToStudio ? `
-                    <button type="button" onclick="resetSetToStudioRating('${set.id}', ${studioScore})" title="Reset to Official Studio Rating (★ ${studioScore.toFixed(2)})" style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:12px; padding:0 4px;">↺</button>
+                  <strong class="rating-value-badge" id="setRatingBadge">${userStar ? `★ ${userStar} / 5` : 'Not rated'}</strong>
+                  ${userStar ? `
+                    <button type="button" class="btn-clear-rating" onclick="applyStarRating('${set.id}', null)" title="Clear Star Rating" style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:12px; padding:0 4px; line-height:1;">✕</button>
+                  ` : ''}
+                  ${studioScore ? `
+                    <span class="studio-rating-meta" title="Official Studio Catalog Rating: ${studioScore.toFixed(2)}">
+                      Studio: <strong>★ ${studioScore.toFixed(2)}</strong>
+                    </span>
                   ` : ''}
                 </div>
               `;
@@ -2855,24 +2946,112 @@ window.resetStarRating = function() {
 
 window.applyStarRating = async function(setId, score) {
   try {
-    showToast(`Saving rating (${score} ★)...`);
-    await API.updateSet(setId, { rating: score });
-
     const picker = document.getElementById('starsPicker');
+    const currentRating = picker && picker.dataset.userRating ? Number(picker.dataset.userRating) : null;
+    const targetScore = (score === currentRating || score === null || score === undefined) ? null : Number(score);
+
+    if (targetScore) {
+      showToast(`Saving star rating (${targetScore} ★)...`);
+    } else {
+      showToast('Clearing star rating...');
+    }
+
+    const res = await API.rateSet(setId, targetScore);
+    const newRating = res.user_rating;
+
+    // Update in-memory set object if cached
+    if (window.currentSetDetailData && (window.currentSetDetailData.id === setId || window.currentSetDetailData.slug === setId)) {
+      window.currentSetDetailData.user_rating = newRating;
+    }
+    if (Array.isArray(window.currentSetsList)) {
+      const match = window.currentSetsList.find(s => s.id === setId || s.slug === setId);
+      if (match) match.user_rating = newRating;
+    }
+
     if (picker) {
-      picker.dataset.rating = score;
+      picker.dataset.userRating = newRating || '';
       const stars = picker.querySelectorAll('.star-item');
       stars.forEach((star, index) => {
-        star.classList.toggle('filled', index < score);
+        star.classList.toggle('filled', Boolean(newRating && (index + 1) <= newRating));
+        star.classList.remove('hover-active');
       });
     }
 
     const badge = document.getElementById('setRatingBadge');
     if (badge) {
-      badge.textContent = `★ ${Number(score).toFixed(2)}`;
+      badge.textContent = newRating ? `★ ${newRating} / 5` : 'Not rated';
     }
 
-    showToast(`Rating updated to ${score} stars! ★`);
+    // Update or remove clear button
+    const widget = document.getElementById('setRatingWidget');
+    if (widget) {
+      let clearBtn = widget.querySelector('.btn-clear-rating');
+      if (newRating) {
+        if (!clearBtn) {
+          clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'btn-clear-rating';
+          clearBtn.title = 'Clear Star Rating';
+          clearBtn.style.cssText = 'background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:12px; padding:0 4px; line-height:1;';
+          clearBtn.textContent = '✕';
+          clearBtn.onclick = () => applyStarRating(setId, null);
+          if (badge && badge.nextSibling) {
+            widget.insertBefore(clearBtn, badge.nextSibling);
+          } else {
+            widget.appendChild(clearBtn);
+          }
+        }
+      } else if (clearBtn) {
+        clearBtn.remove();
+      }
+    }
+
+    // Synchronize cards on page
+    document.querySelectorAll(`.set-card[data-id="${setId}"]`).forEach(card => {
+      let b = card.querySelector('.badge-user-rating');
+      if (newRating) {
+        if (!b) {
+          const badgesWrap = card.querySelector('.card-badges');
+          if (badgesWrap) {
+            b = document.createElement('span');
+            b.className = 'badge-user-rating';
+            badgesWrap.appendChild(b);
+          }
+        }
+        if (b) {
+          b.textContent = `★ ${newRating}`;
+          b.title = `Your Star Rating: ${newRating} / 5 stars`;
+          b.style.display = 'inline-flex';
+        }
+      } else if (b) {
+        b.remove();
+      }
+
+      let footerStar = card.querySelector('.card-user-stars');
+      if (newRating) {
+        if (!footerStar) {
+          const footer = card.querySelector('.card-footer');
+          if (footer) {
+            footerStar = document.createElement('span');
+            footerStar.className = 'card-user-stars';
+            footer.appendChild(footerStar);
+          }
+        }
+        if (footerStar) {
+          footerStar.textContent = `★ ${newRating}`;
+          footerStar.title = `Your Star Rating: ${newRating} / 5`;
+          footerStar.style.display = 'inline-flex';
+        }
+      } else if (footerStar) {
+        footerStar.remove();
+      }
+    });
+
+    if (targetScore) {
+      showToast(`Rating saved to metadata.json (${newRating} ★)!`);
+    } else {
+      showToast('Rating cleared and updated in metadata.json');
+    }
   } catch (err) {
     showToast('Failed to save rating: ' + err.message);
   }
@@ -3237,15 +3416,17 @@ async function renderModels(container) {
 
         <!-- Filter Pills, Country Selector & Sort Selector -->
         <div class="models-toolbar-controls">
+          <button type="button" class="btn-missing-toggle stagger-toolbar-toggle ${state.staggerAnimations ? 'active' : ''}" onclick="toggleStaggerAnimations()" title="Toggle subtle staggered card fade-in animation when loading or filtering">
+            <span class="missing-toggle-dot"></span>
+            <span>Stagger Fade: <strong class="stagger-status-val" style="color:${state.staggerAnimations ? 'var(--accent-gold)' : 'var(--text-muted)'}">${state.staggerAnimations ? 'ON' : 'OFF'}</strong></span>
+          </button>
+
           <div class="models-filter-pills">
             <button class="models-filter-pill ${state.modelFilterType === 'all' ? 'active' : ''}" onclick="setModelFilterType('all')">
               All (${models.length})
             </button>
             <button class="models-filter-pill ${state.modelFilterType === 'favorites' ? 'active' : ''}" onclick="setModelFilterType('favorites')">
               ★ Favorites (${state.favoriteModels.length})
-            </button>
-            <button class="models-filter-pill ${state.modelFilterType === 'videos' ? 'active' : ''}" onclick="setModelFilterType('videos')">
-              4K Videos
             </button>
           </div>
 
@@ -3875,7 +4056,7 @@ async function renderAgeCollection(container, selectedAge = null) {
             <button onclick="selectAgeCollectionAge('all')" class="btn-primary" style="margin-top:16px;">View All Releases</button>
           </div>
         ` : `
-          <div class="sets-grid" id="setsGridContainer">
+          <div class="media-grid sets-grid" id="setsGridContainer">
             ${matchingSets.map(createSetCardHtml).join('')}
           </div>
         `}
@@ -4056,7 +4237,7 @@ async function renderNationalities(container, selectedCountry = null) {
             <button onclick="clearNationalitiesViewCountry()" class="btn-primary" style="margin-top:16px;">View All Releases</button>
           </div>
         ` : `
-          <div class="sets-grid" id="setsGridContainer">
+          <div class="media-grid sets-grid" id="setsGridContainer">
             ${sets.map(createSetCardHtml).join('')}
           </div>
         `}
@@ -4176,7 +4357,7 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
               <a href="#/destinations" class="btn-primary" style="margin-top:16px;">Back to All Regions</a>
             </div>
           ` : `
-            <div class="sets-grid" id="setsGridContainer">
+            <div class="media-grid sets-grid" id="setsGridContainer">
               ${regionSets.map(createSetCardHtml).join('')}
             </div>
           `}
@@ -4212,6 +4393,402 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
           `).join('')}
         </div>
       `}
+    </div>
+  `;
+}
+
+/**
+ * Compute comprehensive career milestones and accolades for a performer
+ */
+function computePerformerMilestones(model) {
+  const sets = [...(model.sets || [])];
+  const chronologicalSets = [...sets].sort((a, b) => {
+    const dateA = a.shoot_date || a.release_date || '';
+    const dateB = b.shoot_date || b.release_date || '';
+    if (dateA && dateB && dateA !== dateB) return dateA.localeCompare(dateB);
+    return (a.set_number || 0) - (b.set_number || 0);
+  });
+
+  const debutSet = chronologicalSets.length > 0 ? chronologicalSets[0] : null;
+  const latestSet = chronologicalSets.length > 0 ? chronologicalSets[chronologicalSets.length - 1] : null;
+
+  const debutDate = debutSet ? (debutSet.shoot_date || debutSet.release_date) : null;
+  const latestDate = latestSet ? (latestSet.shoot_date || latestSet.release_date) : null;
+
+  const debutAge = (model.birthdate && debutDate) ? calculateAgeAtShoot(model.birthdate, debutDate) : null;
+  const latestAge = (model.birthdate && latestDate) ? calculateAgeAtShoot(model.birthdate, latestDate) : null;
+
+  let careerSpanYears = null;
+  if (debutDate && latestDate && debutDate.length >= 4 && latestDate.length >= 4) {
+    const debutY = parseInt(debutDate.slice(0, 4), 10);
+    const latestY = parseInt(latestDate.slice(0, 4), 10);
+    if (!isNaN(debutY) && !isNaN(latestY)) {
+      careerSpanYears = Math.max(0, latestY - debutY);
+    }
+  }
+
+  const totalPhotos = sets.reduce((sum, s) => sum + (s.photo_count || 0), 0);
+  const totalVideoDuration = sets.reduce((sum, s) => sum + (s.video_duration || 0), 0);
+  const rating = Number(model.itc_rating) || Number(model.stats?.studioRating) || 0;
+
+  const duoSets = sets.filter(s => (s.models && s.models.length > 1));
+  const distinctLocations = Array.from(new Set(sets.map(s => s.shoot_location).filter(Boolean)));
+
+  const badges = [];
+
+  if (debutSet) {
+    badges.push({
+      id: 'debut',
+      icon: '🌟',
+      label: 'Studio Debut',
+      value: `Set #${debutSet.set_number || 1}${debutDate ? ` (${debutDate.slice(0, 4)})` : ''}`,
+      detail: debutAge ? `Debut release filmed at age ${debutAge}` : (debutDate ? `Released ${formatDate(debutDate)}` : 'First studio appearance'),
+      color: 'gold'
+    });
+  }
+
+  if (debutAge !== null && latestAge !== null && latestAge > debutAge) {
+    badges.push({
+      id: 'age_progression',
+      icon: '📈',
+      label: 'Age Progression',
+      value: `Age ${debutAge} → ${latestAge}`,
+      detail: `Career shoots documented over ${careerSpanYears ? `${careerSpanYears}+ years` : 'vault catalog'}`,
+      color: 'cyan'
+    });
+  } else if (debutAge !== null) {
+    badges.push({
+      id: 'debut_age',
+      icon: '🎂',
+      label: 'Debut Shoot Age',
+      value: `Age ${debutAge}`,
+      detail: `Filmed first release at age ${debutAge}`,
+      color: 'cyan'
+    });
+  }
+
+  if (totalPhotos >= 500) {
+    badges.push({
+      id: 'stills_volume',
+      icon: '📸',
+      label: 'Archival Titan',
+      value: `${totalPhotos.toLocaleString()} Stills`,
+      detail: 'Extensive 500+ Ultra-HD photo collection',
+      color: 'ruby'
+    });
+  } else if (totalPhotos >= 100) {
+    badges.push({
+      id: 'stills_volume',
+      icon: '📸',
+      label: 'Century Club',
+      value: `${totalPhotos} Stills`,
+      detail: 'Over 100+ Ultra-HD master stills archived',
+      color: 'ruby'
+    });
+  }
+
+  if (totalVideoDuration >= 7200) {
+    badges.push({
+      id: 'cinema_master',
+      icon: '🎬',
+      label: '4K Cinema Master',
+      value: `${formatDuration(totalVideoDuration)}`,
+      detail: '2+ Hours of ultra-HD 4K 60fps video',
+      color: 'cyan'
+    });
+  } else if (totalVideoDuration >= 1800) {
+    badges.push({
+      id: 'cinema_feature',
+      icon: '🎬',
+      label: '4K Cinema Vault',
+      value: `${formatDuration(totalVideoDuration)}`,
+      detail: 'Featured in high-definition 4K video releases',
+      color: 'cyan'
+    });
+  }
+
+  if (rating >= 9.5) {
+    badges.push({
+      id: 'hall_of_fame',
+      icon: '👑',
+      label: 'Studio Hall of Fame',
+      value: `★ ${rating.toFixed(2)}`,
+      detail: 'Top-tier official studio rating (9.5+)',
+      color: 'gold'
+    });
+  } else if (rating >= 9.0) {
+    badges.push({
+      id: 'premier_rating',
+      icon: '⭐',
+      label: 'Premier Rating',
+      value: `★ ${rating.toFixed(2)}`,
+      detail: 'Official studio rating (9.0+)',
+      color: 'gold'
+    });
+  }
+
+  if (careerSpanYears !== null && careerSpanYears >= 3) {
+    badges.push({
+      id: 'veteran',
+      icon: '🏛️',
+      label: 'Studio Resident',
+      value: `${careerSpanYears}+ Years Active`,
+      detail: `Releases spanning ${debutDate ? debutDate.slice(0, 4) : ''} to ${latestDate ? latestDate.slice(0, 4) : ''}`,
+      color: 'purple'
+    });
+  }
+
+  if (duoSets.length > 0) {
+    badges.push({
+      id: 'chemistry',
+      icon: '👯',
+      label: 'Co-Star Chemistry',
+      value: `${duoSets.length} ${duoSets.length === 1 ? 'Duo Set' : 'Duo Sets'}`,
+      detail: 'Featured in collaborative multi-performer releases',
+      color: 'pink'
+    });
+  }
+
+  if (distinctLocations.length > 1) {
+    badges.push({
+      id: 'globe_trotter',
+      icon: '✈️',
+      label: 'Global Filming',
+      value: `${distinctLocations.length} Cities`,
+      detail: `Filmed in ${distinctLocations.slice(0, 3).join(', ')}`,
+      color: 'green'
+    });
+  }
+
+  return {
+    chronologicalSets,
+    debutSet,
+    latestSet,
+    debutDate,
+    latestDate,
+    debutAge,
+    latestAge,
+    careerSpanYears,
+    totalPhotos,
+    totalVideoDuration,
+    rating,
+    duoSets,
+    distinctLocations,
+    badges
+  };
+}
+
+function renderModelMilestonesDossierHtml(milestones) {
+  if (!milestones || !milestones.badges || milestones.badges.length === 0) return '';
+  return `
+    <div class="model-vip-milestones-row">
+      <span class="milestones-label">🏅 Milestones & Accolades:</span>
+      <div class="milestones-list">
+        ${milestones.badges.map(b => `
+          <div class="milestone-badge milestone-${b.color}" title="${b.detail}">
+            <span class="milestone-icon">${b.icon}</span>
+            <span class="milestone-text"><strong>${b.label}:</strong> ${b.value}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderCareerTimelineHtml(model, milestones, options = {}) {
+  const isReverse = state.modelTimelineSort === 'reverse';
+  const sets = isReverse
+    ? [...milestones.chronologicalSets].reverse()
+    : [...milestones.chronologicalSets];
+
+  const debutId = milestones.debutSet ? milestones.debutSet.id : null;
+  const latestId = milestones.latestSet ? milestones.latestSet.id : null;
+
+  return `
+    <div class="career-timeline-section">
+      <!-- Career Horizon Dashboard Card -->
+      <div class="career-horizon-card">
+        <div class="career-horizon-header">
+          <div class="career-horizon-title-wrap">
+            <span class="career-horizon-icon">📅</span>
+            <div>
+              <div class="career-horizon-title">Career Trajectory & Chronological Timeline</div>
+              <div class="career-horizon-subtitle">Tracking ${model.name}'s studio progression from debut shoot to latest release</div>
+            </div>
+          </div>
+          <div class="timeline-anchors-wrap">
+            <button type="button" class="timeline-anchor-btn" onclick="jumpToTimelineAnchor('timeline-debut-node')" title="Jump directly to first studio shoot">
+              🌟 Jump to Debut
+            </button>
+            <button type="button" class="timeline-anchor-btn" onclick="jumpToTimelineAnchor('timeline-latest-node')" title="Jump directly to most recent studio release">
+              🎬 Jump to Latest
+            </button>
+          </div>
+        </div>
+
+        <div class="career-horizon-grid">
+          <div class="career-horizon-tile">
+            <div class="career-horizon-tile-label">🌟 Studio Debut</div>
+            <div class="career-horizon-tile-val">Set #${milestones.debutSet ? (milestones.debutSet.set_number || 1) : '–'}</div>
+            <div class="career-horizon-tile-sub">${milestones.debutDate ? formatDate(milestones.debutDate) : 'Archive Debut'}${milestones.debutAge ? ` • Age ${milestones.debutAge}` : ''}</div>
+          </div>
+
+          <div class="career-horizon-tile">
+            <div class="career-horizon-tile-label">🎬 Latest Release</div>
+            <div class="career-horizon-tile-val">Set #${milestones.latestSet ? (milestones.latestSet.set_number || 1) : '–'}</div>
+            <div class="career-horizon-tile-sub">${milestones.latestDate ? formatDate(milestones.latestDate) : 'Latest'}${milestones.latestAge ? ` • Age ${milestones.latestAge}` : ''}</div>
+          </div>
+
+          <div class="career-horizon-tile">
+            <div class="career-horizon-tile-label">⏳ Career Span</div>
+            <div class="career-horizon-tile-val">${milestones.careerSpanYears !== null ? `${milestones.careerSpanYears}+ Years` : `${milestones.chronologicalSets.length} Releases`}</div>
+            <div class="career-horizon-tile-sub">${milestones.chronologicalSets.length} Total Releases</div>
+          </div>
+
+          <div class="career-horizon-tile">
+            <div class="career-horizon-tile-label">🎂 Age Progression</div>
+            <div class="career-horizon-tile-val">${(milestones.debutAge && milestones.latestAge && milestones.latestAge > milestones.debutAge) ? `${milestones.debutAge} → ${milestones.latestAge}` : (milestones.debutAge ? `Age ${milestones.debutAge}` : 'Documented')}</div>
+            <div class="career-horizon-tile-sub">${milestones.debutAge ? 'Age at studio shoots' : 'Birthdate in profile'}</div>
+          </div>
+
+          <div class="career-horizon-tile">
+            <div class="career-horizon-tile-label">📍 Filming Hubs</div>
+            <div class="career-horizon-tile-val">${milestones.distinctLocations.length > 0 ? milestones.distinctLocations.length : 1} ${milestones.distinctLocations.length === 1 ? 'City' : 'Cities'}</div>
+            <div class="career-horizon-tile-sub">${milestones.distinctLocations.slice(0, 2).join(', ') || 'Studio Production'}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls: Sort & Trajectory direction -->
+      <div class="career-timeline-controls">
+        <div class="timeline-sort-toggle-wrap">
+          <button type="button" class="timeline-toggle-btn ${!isReverse ? 'active' : ''}" onclick="setTimelineSortOrder('chronological', '${model.slug}')">
+            ⏳ Debut → Latest (Chronological)
+          </button>
+          <button type="button" class="timeline-toggle-btn ${isReverse ? 'active' : ''}" onclick="setTimelineSortOrder('reverse', '${model.slug}')">
+            🔄 Latest → Debut (Reverse)
+          </button>
+        </div>
+
+        <div style="font-size:12px; color:var(--text-dim);">
+          Showing <strong>${sets.length}</strong> releases in sequence
+        </div>
+      </div>
+
+      <!-- Vertical Timeline Track -->
+      <div class="career-timeline-track">
+        ${sets.map((s, idx) => {
+          const isDebut = String(s.id) === String(debutId);
+          const isLatest = String(s.id) === String(latestId);
+          const shootAge = calculateAgeAtShoot(model.birthdate, s.shoot_date || s.release_date);
+          const anchorId = isDebut ? 'timeline-debut-node' : (isLatest ? 'timeline-latest-node' : `timeline-node-${s.id}`);
+          const sequenceNumber = isReverse ? (sets.length - idx) : (idx + 1);
+
+          const mediaSummary = s.type === 'hybrid'
+            ? `📷 ${s.photo_count || 0} Ultra-HD Stills • 🎬 ${formatDuration(s.video_duration)} (4K 60fps)`
+            : (s.type === 'photo' ? `📷 ${s.photo_count || 0} Ultra-HD Stills` : `🎬 ${formatDuration(s.video_duration)} (4K UHD)`);
+
+          const isDuo = s.models && s.models.length > 1;
+          const coStars = isDuo ? s.models.filter(m => m.slug !== model.slug && m.id !== model.id) : [];
+
+          return `
+            <div class="timeline-entry ${isDebut ? 'is-debut' : ''} ${isLatest ? 'is-latest' : ''}" id="${anchorId}">
+              <div class="timeline-marker-dot" title="Release #${sequenceNumber}">
+                ${isDebut ? '🌟' : (isLatest ? '🎬' : sequenceNumber)}
+              </div>
+
+              <div class="timeline-card">
+                <div class="timeline-thumb-wrapper">
+                  <a href="#/sets/${s.slug}">
+                    <img src="${s.cover_image || '/assets/demo/covers/default.webp'}" alt="${s.title}" class="timeline-thumb-img" loading="lazy">
+                  </a>
+                  <span class="timeline-thumb-badge-set">#${s.set_number || sequenceNumber}</span>
+                  <span class="timeline-thumb-badge-format">${s.resolution || (s.type === 'photo' ? 'UHD' : '4K')}</span>
+                </div>
+
+                <div class="timeline-content">
+                  <div>
+                    <div class="timeline-top-meta">
+                      <div class="timeline-badges-group">
+                        ${isDebut ? '<span class="timeline-badge-debut">🌟 STUDIO DEBUT</span>' : ''}
+                        ${isLatest ? '<span class="timeline-badge-latest">🎬 LATEST RELEASE</span>' : ''}
+                        ${s.type === 'hybrid' ? '<span class="timeline-badge-flagship">💎 PHOTO + VIDEO</span>' : ''}
+                        ${isDuo ? '<span class="badge-type" style="background:rgba(236, 72, 153, 0.15); color:#f472b6; border:1px solid rgba(236, 72, 153, 0.35); font-size:10px; padding:2px 8px; border-radius:4px;">👯 DUO CO-STAR</span>' : ''}
+                      </div>
+
+                      ${shootAge !== null ? `
+                        <div class="timeline-age-pill" title="Performer age when filmed / released">
+                          <span>🎂 Age at Shoot:</span>
+                          <strong>${shootAge} years</strong>
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <div class="timeline-title-row">
+                      <a href="#/sets/${s.slug}" class="timeline-title-link">
+                        ${s.title}
+                      </a>
+                    </div>
+
+                    <div class="timeline-pills-row">
+                      <span>Release Date: <strong>${s.release_date ? formatDate(s.release_date) : 'Undated'}</strong></span>
+                      ${(s.shoot_date && s.shoot_date !== s.release_date) ? `
+                        <span>•</span>
+                        <span>Filmed: <strong>${formatDate(s.shoot_date)}</strong></span>
+                      ` : ''}
+                      ${s.shoot_location ? `
+                        <span>•</span>
+                        <span>Location: <strong>📍 ${s.shoot_location}</strong></span>
+                      ` : ''}
+                      <span>•</span>
+                      <span>Format: <strong>${mediaSummary}</strong></span>
+                      ${s.rating ? `
+                        <span>•</span>
+                        <span style="color:var(--accent-gold); font-weight:700;">★ ${Number(s.rating).toFixed(2)}</span>
+                      ` : ''}
+                    </div>
+
+                    ${coStars.length > 0 ? `
+                      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span style="color:var(--text-dim);">Co-starring:</span>
+                        ${coStars.map(cs => `
+                          <a href="#/models/${cs.slug}" style="color:var(--accent-cyan); text-decoration:underline;">${cs.name}</a>
+                        `).join(', ')}
+                      </div>
+                    ` : ''}
+
+                    ${s.description ? `
+                      <div class="timeline-desc-snippet">${s.description}</div>
+                    ` : ''}
+                  </div>
+
+                  <div class="timeline-actions-row">
+                    <div class="timeline-actions-group">
+                      <a href="#/sets/${s.slug}" class="btn-timeline-action primary">
+                        View Release Details &rarr;
+                      </a>
+                      ${(s.type === 'video' || s.type === 'hybrid' || (s.video_duration && s.video_duration > 0)) ? `
+                        <a href="#/sets/${s.slug}?tab=videos" class="btn-timeline-action secondary">
+                          ▶ Play 4K Video
+                        </a>
+                      ` : ''}
+                      ${(s.type === 'photo' || s.type === 'hybrid' || (s.photo_count && s.photo_count > 0)) ? `
+                        <a href="#/sets/${s.slug}?tab=photos" class="btn-timeline-action secondary">
+                          📷 Open Photos (${s.photo_count || 0})
+                        </a>
+                      ` : ''}
+                    </div>
+
+                    <span style="font-size:11px; color:var(--text-dim); font-family:var(--font-mono);">
+                      Sequence #${sequenceNumber} of ${sets.length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
     </div>
   `;
 }
@@ -4260,6 +4837,8 @@ async function renderModelDetail(container, slug) {
     studioRating: studioRatingVal || null,
     avgRating: studioRatingVal || 0
   };
+
+  const milestones = computePerformerMilestones(model);
 
   // Find latest video release if any
   const firstVideoSet = model.sets.find(s => s.type === 'video' || s.type === 'hybrid');
@@ -4491,6 +5070,9 @@ async function renderModelDetail(container, slug) {
             <span>Latest: <strong>${model.sets.length > 0 ? formatDate(model.sets[0].release_date) : 'Active'}</strong></span>
           </div>
 
+          <!-- Milestones & Accolades Dossier Bar -->
+          ${renderModelMilestonesDossierHtml(milestones)}
+
           ${coStars.length > 0 ? `
             <div class="model-vip-costars-row">
               <span class="costars-label">✨ Frequent Co-Stars:</span>
@@ -4613,6 +5195,9 @@ async function renderModelDetail(container, slug) {
           <button class="portfolio-tab-btn ${state.currentModelTab === 'all' ? 'active' : ''}" onclick="switchModelTab('all', '${model.slug}')">
             In Vault (${model.sets.length})
           </button>
+          <button class="portfolio-tab-btn ${state.currentModelTab === 'timeline' ? 'active' : ''}" onclick="switchModelTab('timeline', '${model.slug}')" title="Chronological career timeline with age progression at each shoot">
+            📅 Career Timeline (${model.sets.length})
+          </button>
           <button class="portfolio-tab-btn ${state.currentModelTab === 'photo' ? 'active' : ''}" onclick="switchModelTab('photo', '${model.slug}')">
             Photo Sets (${stats.photoSets})
           </button>
@@ -4629,21 +5214,23 @@ async function renderModelDetail(container, slug) {
           ` : ''}
         </div>
 
-        <div class="portfolio-controls">
-          <input type="text" class="portfolio-search-input" id="modelSetSearchInput" placeholder="Filter releases..." value="${state.currentModelSetSearch || ''}">
+        ${state.currentModelTab !== 'timeline' ? `
+          <div class="portfolio-controls">
+            <input type="text" class="portfolio-search-input" id="modelSetSearchInput" placeholder="Filter releases..." value="${state.currentModelSetSearch || ''}">
 
-          <select class="models-sort-select" onchange="setModelSetSort(this.value, '${model.slug}')">
-            <option value="newest" ${state.currentModelSetSort === 'newest' ? 'selected' : ''}>Newest First</option>
-            <option value="oldest" ${state.currentModelSetSort === 'oldest' ? 'selected' : ''}>Oldest First</option>
-            <option value="rating" ${state.currentModelSetSort === 'rating' ? 'selected' : ''}>Highest Rated</option>
-            <option value="views" ${state.currentModelSetSort === 'views' ? 'selected' : ''}>Most Views</option>
-            <option value="setNumber" ${state.currentModelSetSort === 'setNumber' ? 'selected' : ''}>Set Number (#)</option>
-          </select>
-        </div>
+            <select class="models-sort-select" onchange="setModelSetSort(this.value, '${model.slug}')">
+              <option value="newest" ${state.currentModelSetSort === 'newest' ? 'selected' : ''}>Newest First</option>
+              <option value="oldest" ${state.currentModelSetSort === 'oldest' ? 'selected' : ''}>Oldest First</option>
+              <option value="rating" ${state.currentModelSetSort === 'rating' ? 'selected' : ''}>Highest Rated</option>
+              <option value="views" ${state.currentModelSetSort === 'views' ? 'selected' : ''}>Most Views</option>
+              <option value="setNumber" ${state.currentModelSetSort === 'setNumber' ? 'selected' : ''}>Set Number (#)</option>
+            </select>
+          </div>
+        ` : ''}
       </div>
 
       <!-- Release Year Jump Bar for Model Portfolio -->
-      ${modelYears.length > 0 ? `
+      ${(state.currentModelTab !== 'timeline' && modelYears.length > 0) ? `
         <div class="year-jump-bar" style="margin-top: 14px; margin-bottom: 20px;">
           <span class="alphabet-jump-label">Release Year:</span>
           <button class="year-btn ${state.currentModelSetYear === 'all' ? 'active' : ''}" onclick="setModelSetYear('all', '${model.slug}')">ALL</button>
@@ -4653,8 +5240,10 @@ async function renderModelDetail(container, slug) {
         </div>
       ` : ''}
 
-      <!-- Sets Grid -->
-      ${portfolioSets.length === 0 ? `
+      <!-- Sets Content (Timeline or Grid) -->
+      ${state.currentModelTab === 'timeline' ? `
+        ${renderCareerTimelineHtml(model, milestones)}
+      ` : (portfolioSets.length === 0 ? `
         <div class="loader-container">
           <h3>No releases found in this view</h3>
           <p style="margin-top:8px;">${state.currentModelSetYear !== 'all' ? `No releases found for year <strong>${state.currentModelSetYear}</strong>.` : 'Try switching tabs or clearing your filter search.'}</p>
@@ -4664,7 +5253,7 @@ async function renderModelDetail(container, slug) {
         <div class="media-grid">
           ${portfolioSets.map(s => createSetCardHtml(s, { isProfilePage: true, modelBirthdate: model.birthdate })).join('')}
         </div>
-      `}
+      `)}
     </section>
 
     <!-- Discover More Performers -->
@@ -4703,6 +5292,26 @@ window.switchModelTab = function(tab, slug) {
   state.currentModelTab = tab;
   const main = document.getElementById('appMain');
   renderModelDetail(main, slug);
+};
+
+window.setTimelineSortOrder = function(order, slug) {
+  state.modelTimelineSort = order;
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.jumpToTimelineAnchor = function(anchorId) {
+  const el = document.getElementById(anchorId);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.style.transition = 'box-shadow 0.3s ease, border-color 0.3s ease';
+    el.style.borderColor = 'var(--accent-ruby)';
+    el.style.boxShadow = '0 0 25px var(--accent-ruby-glow)';
+    setTimeout(() => {
+      el.style.borderColor = '';
+      el.style.boxShadow = '';
+    }, 2200);
+  }
 };
 
 window.setModelSetSort = function(sort, slug) {
@@ -5309,11 +5918,14 @@ function createSetCardHtml(set, options = {}) {
   }
 
   return `
-    <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}">
+    <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}" data-id="${set.id}" data-slug="${set.slug}">
       <a href="#/sets/${set.slug}" class="card-media" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-cover="${set.cover_image}"` : ''}>
         <img src="${set.cover_image}" alt="${displayTitle}" class="card-thumb" loading="lazy">
         <div class="card-badges">
           <span class="badge-type ${badgeClass}">${badgeText}</span>
+          ${(set.user_rating && set.user_rating > 0) ? `
+            <span class="badge-user-rating" title="Your Star Rating: ${set.user_rating} / 5 stars">★ ${set.user_rating}</span>
+          ` : ''}
           ${(set.models && set.models.length > 1) ? `
             <span class="badge-studio" style="background:rgba(244, 63, 94, 0.22); color:#fb7185; border:1px solid rgba(244, 63, 94, 0.45); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;" title="Multi-Performer Release (${set.models.length} Performers)">👭 Lesbian</span>
           ` : ''}
@@ -5376,6 +5988,7 @@ function createSetCardHtml(set, options = {}) {
               <div class="card-footer card-footer-profile">
                 <span class="card-released-text">${set.release_date ? `Released: <strong>${formatDate(set.release_date)}</strong>` : `Set #${set.set_number || 1}`}</span>
                 ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
+                ${(set.user_rating && set.user_rating > 0) ? `<span class="card-user-stars" title="Your Star Rating: ${set.user_rating} / 5">★ ${set.user_rating}</span>` : ''}
                 <span class="card-media-count-text">${mediaSummary}</span>
               </div>
             `;
@@ -5385,6 +5998,7 @@ function createSetCardHtml(set, options = {}) {
             <div class="card-footer">
               <span>Set #${set.set_number || 1}</span>
               ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
+              ${(set.user_rating && set.user_rating > 0) ? `<span class="card-user-stars" title="Your Star Rating: ${set.user_rating} / 5">★ ${set.user_rating}</span>` : ''}
               <span>${mediaSummary}</span>
             </div>
           `;
@@ -5535,6 +6149,7 @@ async function openSettingsModal() {
   const missingChk = document.getElementById('missingSetsToggleCheckbox');
   if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   await renderMediaPathsList();
 }
 
@@ -5763,6 +6378,7 @@ window.switchSettingsTab = async function(tab) {
     if (btnPrefs) btnPrefs.classList.add('active');
     updateDateFormatPreview();
     if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+    if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   }
 };
 
@@ -6177,6 +6793,7 @@ function updateDateFormatPreview() {
 
 // Multi-Theme Controller
 const THEMES = [
+  { key: 'theme-nexora', name: 'Nexora Dark', icon: '🔮', desc: 'Midnight indigo & neon violet' },
   { key: 'theme-gold', name: 'Gold Luxury', icon: '👑', desc: 'Obsidian & champagne gold' },
   { key: 'theme-light', name: 'Minimal Studio Light', icon: '☀️', desc: 'Porcelain white & amber' },
   { key: 'theme-ruby', name: 'Ruby Velvet', icon: '🍷', desc: 'Burgundy & velvet rose' },
@@ -6184,13 +6801,17 @@ const THEMES = [
 ];
 
 function initTheme() {
-  const currentTheme = localStorage.getItem('vault_theme') || 'theme-gold';
+  if (!localStorage.getItem('vault_nexora_default_v1')) {
+    localStorage.setItem('vault_theme', 'theme-nexora');
+    localStorage.setItem('vault_nexora_default_v1', '1');
+  }
+  const currentTheme = localStorage.getItem('vault_theme') || 'theme-nexora';
   state.theme = currentTheme;
   applyThemeToBody(currentTheme);
 }
 
 function applyThemeToBody(themeKey) {
-  document.body.classList.remove('theme-gold', 'theme-light', 'theme-ruby', 'theme-cyber', 'dark-theme');
+  document.body.classList.remove('theme-nexora', 'theme-gold', 'theme-light', 'theme-ruby', 'theme-cyber', 'dark-theme');
   document.body.classList.add(themeKey);
   if (themeKey !== 'theme-light') {
     document.body.classList.add('dark-theme');
@@ -6222,23 +6843,28 @@ window.cycleGalleryTheme = function() {
 };
 
 function updateThemePickerState() {
-  const currentTheme = state.theme || 'theme-gold';
+  const currentTheme = state.theme || 'theme-nexora';
   const cards = document.querySelectorAll('.theme-card-option');
   cards.forEach(card => card.classList.remove('active'));
 
+  const optNexora = document.getElementById('themeOptNexora');
   const optGold = document.getElementById('themeOptGold');
   const optLight = document.getElementById('themeOptLight');
   const optRuby = document.getElementById('themeOptRuby');
   const optCyber = document.getElementById('themeOptCyber');
 
-  if (currentTheme === 'theme-light' && optLight) optLight.classList.add('active');
+  if (currentTheme === 'theme-nexora' && optNexora) optNexora.classList.add('active');
+  else if (currentTheme === 'theme-light' && optLight) optLight.classList.add('active');
   else if (currentTheme === 'theme-ruby' && optRuby) optRuby.classList.add('active');
   else if (currentTheme === 'theme-cyber' && optCyber) optCyber.classList.add('active');
   else if (optGold) optGold.classList.add('active');
 }
 
-// Initial theme application
-try { initTheme(); } catch (e) {}
+// Initial theme & motion application
+try {
+  initTheme();
+  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+} catch (e) {}
 
 window.renderAiSettings = async function() {
   const container = document.getElementById('aiSettingsContent');
@@ -6492,8 +7118,18 @@ window.triggerBatchTagging = async function() {
 
 // Global Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize theme
+  // Initialize theme & staggered motion state
   initTheme();
+  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+
+  // Observe #appMain so any page load or filter re-render on .media-grid and .models-grid-luxe triggers staggered fade-in
+  const appMainEl = document.getElementById('appMain');
+  if (appMainEl && window.MutationObserver) {
+    const gridObserver = new MutationObserver(() => {
+      window.applyGridStaggerAnimations(appMainEl);
+    });
+    gridObserver.observe(appMainEl, { childList: true, subtree: true });
+  }
 
   // Routing
   window.addEventListener('hashchange', handleRoute);

@@ -46,6 +46,7 @@ db.exec(`
     video_duration INTEGER DEFAULT 0, -- in seconds
     resolution TEXT DEFAULT '4K UHD',
     rating REAL DEFAULT 5.0,
+    user_rating REAL,
     views INTEGER DEFAULT 0,
     folder_path TEXT,
     source_id TEXT DEFAULT 'primary',
@@ -57,6 +58,10 @@ db.exec(`
 // Safe migration for existing databases
 try {
   db.exec(`ALTER TABLE sets ADD COLUMN source_id TEXT DEFAULT 'primary';`);
+} catch (e) {}
+
+try {
+  db.exec(`ALTER TABLE sets ADD COLUMN user_rating REAL;`);
 } catch (e) {}
 
 try {
@@ -658,7 +663,7 @@ module.exports = {
   },
 
   updateSet(id, updates) {
-    const allowed = ['release_date', 'title', 'description', 'rating', 'set_number', 'shoot_date', 'shoot_location', 'studio', 'metadata_source', 'region_id', 'scenes'];
+    const allowed = ['release_date', 'title', 'description', 'rating', 'user_rating', 'set_number', 'shoot_date', 'shoot_location', 'studio', 'metadata_source', 'region_id', 'scenes'];
     const fields = [];
     const values = [];
 
@@ -831,6 +836,8 @@ module.exports = {
     let orderClause = 'ORDER BY s.release_date DESC, s.set_number DESC';
     if (sortBy === 'oldest') {
       orderClause = 'ORDER BY s.release_date ASC, s.set_number ASC';
+    } else if (sortBy === 'user_rating' || sortBy === 'userRating') {
+      orderClause = 'ORDER BY (CASE WHEN s.user_rating IS NOT NULL AND s.user_rating > 0 THEN 0 ELSE 1 END), s.user_rating DESC, s.rating DESC, s.release_date DESC';
     } else if (sortBy === 'rating') {
       orderClause = 'ORDER BY s.rating DESC, s.release_date DESC';
     } else if (sortBy === 'views') {

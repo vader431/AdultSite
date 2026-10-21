@@ -118,6 +118,19 @@ const API = {
     return res.json();
   },
 
+  async rateSet(id, rating) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(id)}/rating`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to save rating');
+    }
+    return res.json();
+  },
+
   async rescanSet(id) {
     const res = await fetch(`/api/sets/${encodeURIComponent(id)}/rescan`, {
       method: 'POST'

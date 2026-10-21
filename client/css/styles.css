@@ -2,14 +2,47 @@
    THEME PALETTES & DESIGN TOKENS
    ========================================================================== */
 
-/* 👑 Gold Luxury (Default Dark) */
+/* 🔮 Nexora Dark (Modern Midnight Indigo & Electric Violet — Default) */
 :root,
-body.theme-gold,
-body.dark-theme {
+body.theme-nexora {
+  --bg-primary: #0b0a13;
+  --bg-secondary: #12111f;
+  --bg-tertiary: #19172b;
+  --bg-surface: #221f3a;
+  --bg-card: #141323;
+  --bg-glass: rgba(16, 15, 28, 0.88);
+  --bg-glass-card: rgba(21, 19, 36, 0.86);
+
+  --accent-ruby: #9333ea;
+  --accent-ruby-glow: rgba(168, 85, 247, 0.45);
+  --accent-gold: #c084fc;
+  --accent-cyan: #818cf8;
+
+  --text-main: #f4f3ff;
+  --text-muted: #9ea3c8;
+  --text-dim: #6c7198;
+
+  --border-light: rgba(139, 92, 246, 0.22);
+  --border-accent: rgba(168, 85, 247, 0.55);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  --shadow-card: 0 12px 32px rgba(4, 3, 10, 0.82), 0 0 20px rgba(139, 92, 246, 0.12);
+  --shadow-glow: 0 0 24px rgba(168, 85, 247, 0.48);
+  --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-smooth: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 👑 Gold Luxury */
+body.theme-gold {
   --bg-primary: #090a0d;
   --bg-secondary: #121319;
   --bg-tertiary: #1a1b24;
   --bg-surface: #222430;
+  --bg-card: #161720;
   --bg-glass: rgba(18, 19, 25, 0.78);
   --bg-glass-card: rgba(26, 27, 36, 0.65);
 
@@ -25,15 +58,8 @@ body.dark-theme {
   --border-light: rgba(255, 255, 255, 0.08);
   --border-accent: rgba(255, 42, 95, 0.3);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-full: 9999px;
-
   --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.6);
   --shadow-glow: 0 0 25px var(--accent-ruby-glow);
-  --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-smooth: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ☀️ Minimal Studio Light */
@@ -307,6 +333,20 @@ body.theme-light .lightbox-modal {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
+}
+
+.theme-swatch-preview.swatch-nexora {
+  background: #0b0a13;
+  border-color: rgba(168, 85, 247, 0.45);
+  box-shadow: 0 0 10px rgba(147, 51, 234, 0.3);
+}
+.theme-swatch-preview.swatch-nexora .swatch-bar {
+  height: 50%;
+  background: #19172b;
+}
+.theme-swatch-preview.swatch-nexora .swatch-accent {
+  height: 50%;
+  background: linear-gradient(90deg, #a855f7, #6366f1);
 }
 
 .theme-swatch-preview.swatch-gold {
@@ -3449,6 +3489,79 @@ body.theme-light .model-meta-birth-line .birth-date {
   font-size: 13px;
   color: var(--accent-gold);
   margin-left: 2px;
+  font-weight: 700;
+}
+
+.badge-user-rating {
+  background: rgba(244, 196, 48, 0.22);
+  color: var(--accent-gold);
+  border: 1px solid rgba(244, 196, 48, 0.45);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 0 10px rgba(244, 196, 48, 0.2);
+  letter-spacing: 0.2px;
+}
+
+.card-user-stars {
+  color: var(--accent-gold);
+  font-weight: 700;
+  font-size: 11px;
+  background: rgba(244, 196, 48, 0.12);
+  border: 1px solid rgba(244, 196, 48, 0.25);
+  border-radius: 4px;
+  padding: 1px 5px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.set-rating-interactive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.set-rating-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.btn-clear-rating {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 4px;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.btn-clear-rating:hover {
+  color: var(--accent-ruby);
+}
+
+.studio-rating-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  padding-left: 6px;
+  margin-left: 2px;
+}
+
+.studio-rating-meta strong {
+  color: var(--text-main);
 }
 
 /* 3. Video Synopsis & Clip Guide */
@@ -7307,6 +7420,842 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
   margin-top: -54px;
   padding-top: 8px;
 }
+
+/* ==========================================================================
+   PERFORMER MILESTONE DOSSIER & CHRONOLOGICAL CAREER TIMELINE
+   ========================================================================== */
+
+.model-vip-milestones-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.milestones-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--accent-gold, #f59e0b);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.milestones-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.milestone-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full, 9999px);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  transition: var(--transition-fast);
+  cursor: default;
+}
+
+.milestone-badge:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.milestone-badge strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+.milestone-badge.milestone-gold {
+  border-color: rgba(245, 196, 48, 0.35);
+  background: rgba(245, 196, 48, 0.08);
+  color: #fce79a;
+}
+.milestone-badge.milestone-gold strong {
+  color: var(--accent-gold);
+}
+
+.milestone-badge.milestone-cyan {
+  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.08);
+  color: #99f4ff;
+}
+.milestone-badge.milestone-cyan strong {
+  color: var(--accent-cyan);
+}
+
+.milestone-badge.milestone-ruby {
+  border-color: rgba(255, 42, 95, 0.35);
+  background: rgba(255, 42, 95, 0.08);
+  color: #ff94b1;
+}
+.milestone-badge.milestone-ruby strong {
+  color: var(--accent-ruby);
+}
+
+.milestone-badge.milestone-purple {
+  border-color: rgba(168, 85, 247, 0.35);
+  background: rgba(168, 85, 247, 0.08);
+  color: #d8b4fe;
+}
+.milestone-badge.milestone-purple strong {
+  color: #c084fc;
+}
+
+.milestone-badge.milestone-pink {
+  border-color: rgba(236, 72, 153, 0.35);
+  background: rgba(236, 72, 153, 0.08);
+  color: #fbcfe8;
+}
+.milestone-badge.milestone-pink strong {
+  color: #f472b6;
+}
+
+.milestone-badge.milestone-green {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.08);
+  color: #a7f3d0;
+}
+.milestone-badge.milestone-green strong {
+  color: #34d399;
+}
+
+/* Career Horizon Dashboard Card */
+.career-horizon-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.career-horizon-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.career-horizon-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.career-horizon-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.career-horizon-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+
+.career-horizon-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.career-horizon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.career-horizon-tile {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.career-horizon-tile-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.career-horizon-tile-val {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.career-horizon-tile-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Timeline Controls Bar */
+.career-timeline-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.timeline-sort-toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  padding: 3px;
+}
+
+.timeline-toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.timeline-toggle-btn.active {
+  background: var(--accent-ruby);
+  color: #fff;
+  box-shadow: 0 2px 8px var(--accent-ruby-glow);
+}
+
+.timeline-anchors-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-anchor-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-light);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.timeline-anchor-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Vertical Chronological Timeline Layout */
+.career-timeline-track {
+  position: relative;
+  margin-left: 20px;
+  padding-left: 36px;
+  border-left: 2px solid rgba(255, 255, 255, 0.1);
+}
+
+.career-timeline-track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--accent-gold) 0%, var(--accent-ruby) 50%, var(--accent-cyan) 100%);
+  opacity: 0.6;
+}
+
+.timeline-entry {
+  position: relative;
+  margin-bottom: 28px;
+  transition: var(--transition-fast);
+}
+
+.timeline-entry:last-child {
+  margin-bottom: 0;
+}
+
+/* Marker Dot on Vertical Track */
+.timeline-marker-dot {
+  position: absolute;
+  left: -48px;
+  top: 18px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-primary);
+  border: 2px solid var(--accent-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  box-shadow: 0 0 12px rgba(244, 196, 48, 0.4);
+  z-index: 2;
+}
+
+.timeline-entry.is-debut .timeline-marker-dot {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold);
+  color: #0c0d12;
+  box-shadow: 0 0 16px rgba(244, 196, 48, 0.8);
+}
+
+.timeline-entry.is-latest .timeline-marker-dot {
+  border-color: var(--accent-cyan);
+  background: var(--accent-cyan);
+  color: #0c0d12;
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.8);
+}
+
+/* Timeline Card */
+.timeline-card {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 20px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition-smooth);
+}
+
+.timeline-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
+}
+
+.timeline-entry.is-debut .timeline-card {
+  border-color: rgba(244, 196, 48, 0.4);
+  background: linear-gradient(135deg, rgba(244, 196, 48, 0.06) 0%, var(--bg-tertiary) 100%);
+}
+
+.timeline-entry.is-latest .timeline-card {
+  border-color: rgba(0, 229, 255, 0.4);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.06) 0%, var(--bg-tertiary) 100%);
+}
+
+/* Timeline Thumbnail */
+.timeline-thumb-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #000;
+}
+
+.timeline-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.timeline-card:hover .timeline-thumb-img {
+  transform: scale(1.04);
+}
+
+.timeline-thumb-badge-set {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.timeline-thumb-badge-format {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  color: var(--accent-cyan);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* Timeline Content */
+.timeline-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.timeline-top-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.timeline-badges-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.timeline-badge-debut {
+  background: rgba(244, 196, 48, 0.18);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.timeline-badge-latest {
+  background: rgba(0, 229, 255, 0.18);
+  border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.timeline-badge-flagship {
+  background: rgba(255, 42, 95, 0.18);
+  border: 1px solid var(--accent-ruby);
+  color: var(--accent-ruby);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* Age at Shoot Pill */
+.timeline-age-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(244, 196, 48, 0.14);
+  border: 1px solid rgba(244, 196, 48, 0.45);
+  color: #fce79a;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+}
+
+.timeline-age-pill strong {
+  color: var(--accent-gold);
+}
+
+.timeline-title-row {
+  margin-bottom: 6px;
+}
+
+.timeline-title-link {
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.timeline-title-link:hover {
+  color: var(--accent-ruby);
+}
+
+.timeline-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.timeline-pills-row span strong {
+  color: #fff;
+}
+
+.timeline-desc-snippet {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.timeline-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.timeline-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-timeline-action {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: var(--transition-fast);
+}
+
+.btn-timeline-action.primary {
+  background: var(--accent-ruby);
+  color: #fff;
+  border: 1px solid transparent;
+}
+.btn-timeline-action.primary:hover {
+  filter: brightness(1.15);
+}
+
+.btn-timeline-action.secondary {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-light);
+  color: var(--text-main);
+}
+.btn-timeline-action.secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* Light Theme Overrides for Milestones & Timeline */
+body.theme-light .milestone-badge {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.12);
+  color: #141721;
+}
+body.theme-light .milestone-badge strong {
+  color: #000;
+}
+body.theme-light .career-horizon-card,
+body.theme-light .timeline-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  color: #141721;
+}
+body.theme-light .career-horizon-title,
+body.theme-light .timeline-title-link,
+body.theme-light .career-horizon-tile-val {
+  color: #141721;
+}
+body.theme-light .career-horizon-tile {
+  background: #f8fafc;
+  border-color: rgba(0, 0, 0, 0.06);
+}
+body.theme-light .timeline-marker-dot {
+  background: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .timeline-card {
+    grid-template-columns: 1fr;
+  }
+  .career-timeline-track {
+    margin-left: 10px;
+    padding-left: 24px;
+  }
+  .timeline-marker-dot {
+    left: -33px;
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+}
+
+/* ==========================================================================
+   Subtle Staggered Card Fade-In Animation (.media-grid & .models-grid-luxe)
+   ========================================================================== */
+
+@keyframes cardStaggerFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+body.stagger-anim-enabled .media-grid > .stagger-card-enter,
+body.stagger-anim-enabled .models-grid-luxe > .stagger-card-enter,
+body.stagger-anim-enabled .sets-grid > .stagger-card-enter {
+  animation: cardStaggerFadeIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--stagger-idx, 0) * 32ms);
+  will-change: opacity, transform;
+}
+
+body.stagger-anim-disabled .media-grid > *,
+body.stagger-anim-disabled .models-grid-luxe > *,
+body.stagger-anim-disabled .sets-grid > * {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+.stagger-header-btn:not(.active) {
+  opacity: 0.72;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-light);
+}
+
+.stagger-header-btn.active {
+  border-color: rgba(244, 196, 48, 0.42);
+}
+
+.btn-missing-toggle.stagger-toolbar-toggle.active {
+  border-color: rgba(244, 196, 48, 0.45);
+  background: rgba(244, 196, 48, 0.08);
+}
+
+.btn-missing-toggle.stagger-toolbar-toggle.active .missing-toggle-dot {
+  background: var(--accent-gold);
+  box-shadow: 0 0 8px rgba(244, 196, 48, 0.8);
+}
+
+body.theme-light .stagger-header-btn:not(.active) {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* ==========================================================================
+   🔮 NEXORA DARK THEME — Midnight Indigo, Chrome Silver & Electric Violet
+   ========================================================================== */
+
+body.theme-nexora {
+  background-color: #0b0a13;
+  background-image:
+    radial-gradient(ellipse 85% 50% at 50% -12%, rgba(147, 51, 234, 0.18), transparent 70%),
+    radial-gradient(ellipse 65% 45% at 88% 102%, rgba(99, 102, 241, 0.14), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 10% 95%, rgba(168, 85, 247, 0.11), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* Header & Metallic Brand Logo (Nexora Dark Look) */
+body.theme-nexora .app-header {
+  background: linear-gradient(180deg, rgba(22, 20, 38, 0.94) 0%, rgba(14, 13, 25, 0.92) 100%);
+  border-bottom: 1px solid rgba(168, 85, 247, 0.34);
+  box-shadow: 0 4px 28px rgba(8, 6, 18, 0.75), 0 1px 18px rgba(139, 92, 246, 0.16);
+}
+
+body.theme-nexora .brand-logo .logo-accent {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 52%, #a5b4fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.38));
+}
+
+body.theme-nexora .brand-logo .logo-light {
+  background: linear-gradient(180deg, #d8b4fe 0%, #a855f7 52%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 12px rgba(147, 51, 234, 0.55));
+}
+
+body.theme-nexora .logo-badge {
+  background: rgba(147, 51, 234, 0.18);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  color: #e9d5ff;
+  box-shadow: 0 0 12px rgba(147, 51, 234, 0.28);
+}
+
+/* Navigation Links & Header Controls */
+body.theme-nexora .nav-item {
+  color: #a5accf;
+}
+
+body.theme-nexora .nav-item:hover {
+  color: #ffffff;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+body.theme-nexora .nav-item.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.34), rgba(99, 102, 241, 0.22));
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  box-shadow: 0 0 16px rgba(147, 51, 234, 0.32);
+}
+
+/* Recessed Search Boxes (Nexora Forum Search Style) */
+body.theme-nexora .search-box input,
+body.theme-nexora .models-search-input,
+body.theme-nexora .sets-search-input,
+body.theme-nexora .portfolio-search-input {
+  background: #0c0b16;
+  border: 1px solid rgba(139, 92, 246, 0.32);
+  color: #f4f3ff;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+body.theme-nexora .search-box input:focus,
+body.theme-nexora .models-search-input:focus,
+body.theme-nexora .sets-search-input:focus,
+body.theme-nexora .portfolio-search-input:focus {
+  border-color: #a855f7;
+  box-shadow: 0 0 16px rgba(168, 85, 247, 0.42), inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Buttons & Action Controls */
+body.theme-nexora .btn-scan {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.22), rgba(99, 102, 241, 0.08));
+  border: 1px solid rgba(168, 85, 247, 0.38);
+  color: #f4f3ff;
+}
+
+body.theme-nexora .btn-scan:hover {
+  background: linear-gradient(135deg, #9333ea, #6366f1);
+  border-color: #c084fc;
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
+}
+
+body.theme-nexora .btn-primary {
+  background: linear-gradient(135deg, #a855f7 0%, #7e22ce 55%, #6366f1 100%);
+  border: 1px solid rgba(216, 180, 254, 0.42);
+  box-shadow: 0 4px 20px rgba(147, 51, 234, 0.45);
+}
+
+body.theme-nexora .btn-primary:hover {
+  box-shadow: 0 6px 26px rgba(168, 85, 247, 0.65);
+}
+
+/* Framed Nexora Panels, Toolbars & Cards */
+body.theme-nexora .models-header-banner,
+body.theme-nexora .models-toolbar,
+body.theme-nexora .sets-toolbar,
+body.theme-nexora .nationality-hero-card,
+body.theme-nexora .sig-spotlight-card,
+body.theme-nexora .featured-spotlight-card,
+body.theme-nexora .hero-banner {
+  background: linear-gradient(180deg, rgba(27, 25, 46, 0.92) 0%, rgba(17, 16, 30, 0.96) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  box-shadow: 0 14px 36px rgba(4, 3, 10, 0.82), 0 0 22px rgba(139, 92, 246, 0.12);
+}
+
+body.theme-nexora .set-card,
+body.theme-nexora .model-card-luxe,
+body.theme-nexora .home-explore-card,
+body.theme-nexora .collection-portal-card,
+body.theme-nexora .upcoming-card {
+  background: linear-gradient(180deg, rgba(25, 23, 43, 0.9) 0%, rgba(17, 16, 29, 0.95) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.24);
+  box-shadow: 0 10px 28px rgba(4, 3, 10, 0.78), 0 0 14px rgba(139, 92, 246, 0.08);
+}
+
+body.theme-nexora .set-card:hover,
+body.theme-nexora .model-card-luxe:hover,
+body.theme-nexora .home-explore-card:hover,
+body.theme-nexora .collection-portal-card:hover {
+  border-color: rgba(192, 132, 252, 0.68);
+  box-shadow: 0 16px 36px rgba(4, 3, 10, 0.9), 0 0 24px rgba(168, 85, 247, 0.34);
+}
+
+/* Nexora Signature Rounded-Square Glowing Icon Containers */
+body.theme-nexora .home-explore-card-icon {
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(147, 51, 234, 0.15);
+  border: 1px solid rgba(168, 85, 247, 0.4);
+  box-shadow: inset 0 0 12px rgba(168, 85, 247, 0.18), 0 0 14px rgba(139, 92, 246, 0.22);
+}
+
+/* Filter Pills, Year/Age/Alphabet Buttons & Media Badges */
+body.theme-nexora .models-filter-pill.active,
+body.theme-nexora .sets-filter-pill.active,
+body.theme-nexora .alphabet-btn.active,
+body.theme-nexora .year-btn.active,
+body.theme-nexora .age-btn.active,
+body.theme-nexora .portfolio-tab-btn.active,
+body.theme-nexora .fav-tab-btn.active {
+  background: linear-gradient(135deg, #9333ea, #6366f1);
+  border-color: #c084fc;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.48);
+}
+
+body.theme-nexora .badge-video {
+  background: linear-gradient(135deg, #9333ea, #6366f1);
+  color: #ffffff;
+}
+
+body.theme-nexora .badge-photo {
+  background: rgba(129, 140, 248, 0.9);
+  color: #0b0a13;
+}
+
+body.theme-nexora .card-model-link {
+  color: #c084fc;
+}
+
+body.theme-nexora .card-model-link:hover {
+  color: #f4f3ff;
+  text-shadow: 0 0 10px rgba(192, 132, 252, 0.6);
+}
+
+
+
 
 
 

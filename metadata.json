@@ -1,0 +1,17 @@
+{
+  "name": "CRACK ARCHIVE — Local Studio & 4K Media Gallery",
+  "description": "Local private ultra-high-definition photo sets and 4K 60fps video studio archive.",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "set_ratings": {
+    "set-003": {
+      "id": "set-003",
+      "slug": "chloe-noir-parisian-morning-95",
+      "set_number": 95,
+      "title": "#95 Chloe Noir",
+      "user_rating": 5,
+      "user_rated_at": "2026-10-21T08:07:43.013Z"
+    }
+  }
+}
