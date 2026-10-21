@@ -1,0 +1,1087 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('node:path');
+const fs = require('node:fs');
+const db = require('./db');
+const configManager = require('./config');
+const { seedDemoDataIfEmpty, removeDemoShowcaseData, scanLocalMediaDirectory, rescanSingleSet, getScanStatus } = require('./scanner');
+const { startMediaWatcher } = require('./watcher');
+const taggerQueue = require('./ai/queue');
+const tagger = require('./ai/tagger');
+const describer = require('./ai/describer');
+const faceAi = require('./ai/face');
+const onnxConfig = require('./ai/onnxConfig');
+const upcomingManager = require('./upcoming');
+const metadataSync = require('./metadata_sync');
+const providers = require('./providers');
+
+const app = express();
+const PORT = parseInt(process.env.PORT || '3000', 10);
+const HOST = process.env.HOST || '0.0.0.0';
+
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
+
+// Seed demo catalog and start live watcher
+seedDemoDataIfEmpty();
+startMediaWatcher();
+
+// 1. API Routes
+app.get('/api/stats', (req, res) => {
+  res.json(db.getStats());
+});
+
+// InTheCrack Upcoming Drops & Scheduled Sets
+app.get('/api/upcoming', async (req, res) => {
+  try {
+    const data = await upcomingManager.getUpcomingReleases(false);
+    res.json(data);
+  } catch (err) {
+    console.error('[API] /api/upcoming error:', err);
+    res.status(500).json({ error: 'Failed to fetch upcoming releases' });
+  }
+});
+
+app.post('/api/upcoming/refresh', async (req, res) => {
+  try {
+    const data = await upcomingManager.getUpcomingReleases(true);
+    res.json({ success: true, ...data });
+  } catch (err) {
+    console.error('[API] /api/upcoming/refresh error:', err);
+    res.status(500).json({ error: 'Failed to refresh upcoming releases' });
+  }
+});
+
+app.get('/api/upcoming/image/:id', async (req, res) => {
+  try {
+    const buffer = await upcomingManager.getUpcomingImage(req.params.id);
+    if (!buffer) {
+      return res.status(404).send('Image not found');
+    }
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.send(buffer);
+  } catch (err) {
+    console.error('[API] /api/upcoming/image/:id error:', err);
+    res.status(500).send('Failed to serve upcoming image');
+  }
+});
+
+// InTheCrack Missing Releases & Gap Analysis API
+app.get('/api/catalog/missing', async (req, res) => {
+  try {
+    const data = await metadataSync.getMissingSets(req.query);
+    res.json(data);
+  } catch (err) {
+    console.error('[API] /api/catalog/missing error:', err);
+    res.status(500).json({ error: 'Failed to retrieve missing sets' });
+  }
+});
+
+// Official InTheCrack Poster Cover Proxy & Local Disk Cache
+app.get('/api/itc/cover/:setNumber', async (req, res) => {
+  try {
+    const buffer = await metadataSync.getItcCover(req.params.setNumber);
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      return res.send(buffer);
+    }
+    // Fallback: check if local set exists with a generated thumbnail
+    const set = db.db.prepare('SELECT id FROM sets WHERE set_number = ?').get(req.params.setNumber);
+    if (set) {
+      const item = db.db.prepare('SELECT thumb_path FROM media_items WHERE set_id = ? ORDER BY order_index ASC LIMIT 1').get(set.id);
+      if (item && item.thumb_path) {
+        return res.redirect(item.thumb_path);
+      }
+    }
+    return res.status(404).send('Cover image not found');
+  } catch (err) {
+    console.error('[API] /api/itc/cover/:setNumber error:', err);
+    res.status(500).send('Failed to serve cover image');
+  }
+});
+
+// InTheCrack Official Metadata & Release Date Sync
+app.get('/api/metadata/status', async (req, res) => {
+  try {
+    const status = await metadataSync.getStatus();
+    const studios = db.getAllStudios();
+    const stashConfig = configManager.getConfig().stashdb || {};
+    res.json({
+      ...status,
+      studios,
+      stashdb: {
+        hasApiKey: !!stashConfig.apiKey,
+        endpoint: stashConfig.endpoint || 'https://stashdb.org/graphql'
+      }
+    });
+  } catch (err) {
+    console.error('[API] /api/metadata/status error:', err);
+    res.status(500).json({ error: 'Failed to retrieve metadata status' });
+  }
+});
+
+app.get('/api/studios', (req, res) => {
+  res.json(db.getAllStudios());
+});
+
+app.get('/api/stashdb/test', async (req, res) => {
+  try {
+    const result = await providers.stashdb.testConnection();
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/config/stashdb', async (req, res) => {
+  try {
+    const { apiKey, endpoint } = req.body || {};
+    const updated = configManager.updateStashDbConfig({ apiKey, endpoint });
+    let testResult = null;
+    if (apiKey) {
+      testResult = await providers.stashdb.testConnection(apiKey);
+    }
+    res.json({ success: true, config: updated, testResult });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/metadata/sync-dates', async (req, res) => {
+  try {
+    const { forceRefresh = false, dryRun = false } = req.body || {};
+    const results = await metadataSync.syncSetReleaseDates({ forceRefresh, dryRun });
+    res.json(results);
+  } catch (err) {
+    console.error('[API] /api/metadata/sync-dates error:', err);
+    res.status(500).json({ error: 'Failed to synchronize release dates: ' + err.message });
+  }
+});
+
+app.post('/api/metadata/sync-covers', async (req, res) => {
+  try {
+    const { forceRefresh = false, syncMetadataFiles = true } = req.body || {};
+    const results = await metadataSync.syncOfficialCovers({ forceRefresh, syncMetadataFiles });
+    res.json(results);
+  } catch (err) {
+    console.error('[API] /api/metadata/sync-covers error:', err);
+    res.status(500).json({ error: 'Failed to synchronize official covers: ' + err.message });
+  }
+});
+
+app.post('/api/metadata/sync-performers', async (req, res) => {
+  try {
+    const { forceRefresh = false } = req.body || {};
+    const results = await metadataSync.syncPerformerBios({ forceRefresh });
+    res.json(results);
+  } catch (err) {
+    console.error('[API] /api/metadata/sync-performers error:', err);
+    res.status(500).json({ error: 'Failed to sync performer physical stats: ' + err.message });
+  }
+});
+
+app.post('/api/metadata/sync-synopses', async (req, res) => {
+  try {
+    const { forceRefresh = false, syncMetadataFiles = true } = req.body || {};
+    const results = await metadataSync.syncSetEditorialSynopses({ forceRefresh, syncMetadataFiles });
+    res.json(results);
+  } catch (err) {
+    console.error('[API] /api/metadata/sync-synopses error:', err);
+    res.status(500).json({ error: 'Failed to sync editorial synopses: ' + err.message });
+  }
+});
+
+app.get('/api/regions', async (req, res) => {
+  try {
+    const regions = await metadataSync.getRegionsData();
+    res.json(regions);
+  } catch (err) {
+    console.error('[API] /api/regions error:', err);
+    res.status(500).json({ error: 'Failed to retrieve filming regions: ' + err.message });
+  }
+});
+
+app.post('/api/metadata/refresh-catalog', async (req, res) => {
+  try {
+    const catalog = await metadataSync.fetchCatalog(true);
+    res.json({ success: true, count: catalog.length });
+  } catch (err) {
+    console.error('[API] /api/metadata/refresh-catalog error:', err);
+    res.status(500).json({ error: 'Failed to refresh catalog: ' + err.message });
+  }
+});
+
+app.get('/api/config', (req, res) => {
+  res.json(configManager.getConfig());
+});
+
+app.post('/api/config/paths', (req, res) => {
+  const { name, path: customPath, watch } = req.body;
+  if (!customPath) return res.status(400).json({ error: 'Path is required' });
+  const entry = configManager.addMediaPath(name, customPath, watch);
+  startMediaWatcher(); // Refresh watchers
+  scanLocalMediaDirectory(); // Scan new path
+  res.json({ success: true, entry, config: configManager.getConfig() });
+});
+
+app.delete('/api/config/paths/:id', (req, res) => {
+  const removed = configManager.removeMediaPath(req.params.id);
+  if (!removed) return res.status(404).json({ error: 'Path not found' });
+  startMediaWatcher();
+  res.json({ success: true, removed, config: configManager.getConfig() });
+});
+
+app.patch('/api/config/paths/:id', (req, res) => {
+  const updated = configManager.updateMediaPath(req.params.id, req.body);
+  if (!updated) return res.status(404).json({ error: 'Path not found' });
+  startMediaWatcher();
+  res.json({ success: true, updated, config: configManager.getConfig() });
+});
+
+// Performer Metadata Lookup (StashDB + Wikidata)
+app.get('/api/performers/lookup', async (req, res) => {
+  try {
+    const { name, apiKey } = req.query;
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Name parameter is required' });
+    }
+    const performer = await providers.performers.lookupPerformer(name, { apiKey });
+    if (!performer) {
+      return res.status(404).json({ success: false, message: `No metadata found for "${name}"` });
+    }
+    res.json({ success: true, performer });
+  } catch (err) {
+    console.error('[API] /api/performers/lookup error:', err);
+    res.status(500).json({ error: 'Failed to lookup performer: ' + err.message });
+  }
+});
+
+// Batch Enrich Missing Model Metadata
+app.post('/api/performers/enrich-all', async (req, res) => {
+  try {
+    const { overwrite = false } = req.body || {};
+    const models = db.getAllModels();
+    const enriched = [];
+    const skipped = [];
+    const errors = [];
+
+    for (const m of models) {
+      const hasBirthdate = m.birthdate && m.birthdate.trim().length > 0;
+      const hasMeasurements = m.measurements && m.measurements.trim().length > 0;
+      const hasCountry = m.country && m.country.trim().length > 0 && m.country !== 'International';
+
+      if (!overwrite && hasBirthdate && hasMeasurements && hasCountry) {
+        skipped.push({ name: m.name, reason: 'Already complete' });
+        continue;
+      }
+
+      try {
+        const metadata = await providers.performers.lookupPerformer(m.name);
+        if (metadata) {
+          const updates = {};
+          if ((overwrite || !hasBirthdate) && metadata.birthdate) updates.birthdate = metadata.birthdate;
+          if ((overwrite || !m.deathdate) && metadata.deathdate) updates.deathdate = metadata.deathdate;
+          if ((overwrite || !hasMeasurements) && metadata.measurements) updates.measurements = metadata.measurements;
+          if ((overwrite || !hasCountry) && (metadata.countryName || metadata.country)) updates.country = metadata.countryName || metadata.country;
+          if ((overwrite || !m.aliases) && metadata.aliases && metadata.aliases.length > 0) updates.aliases = metadata.aliases.join(', ');
+
+          if (Object.keys(updates).length > 0) {
+            db.updateModel(m.id, updates);
+            enriched.push({ name: m.name, updates, source: metadata.source });
+          } else {
+            skipped.push({ name: m.name, reason: 'No new fields found' });
+          }
+        } else {
+          skipped.push({ name: m.name, reason: 'Not found in providers' });
+        }
+      } catch (performerErr) {
+        errors.push({ name: m.name, error: performerErr.message });
+      }
+    }
+
+    res.json({
+      success: true,
+      totalModels: models.length,
+      enrichedCount: enriched.length,
+      skippedCount: skipped.length,
+      errorCount: errors.length,
+      enriched,
+      skipped,
+      errors
+    });
+  } catch (err) {
+    console.error('[API] /api/performers/enrich-all error:', err);
+    res.status(500).json({ error: 'Failed to enrich models: ' + err.message });
+  }
+});
+
+app.get('/api/models', (req, res) => {
+  const { search, sortBy, country } = req.query;
+  res.json(db.getAllModels({ search, sortBy, country }));
+});
+
+app.get('/api/countries', (req, res) => {
+  res.json(db.getPerformerCountries());
+});
+
+app.get('/api/models/:slug', (req, res) => {
+  const model = db.getModelBySlug(req.params.slug);
+  if (!model) return res.status(404).json({ error: 'Model not found' });
+  res.json(model);
+});
+
+app.post('/api/models/:id/sync-itc', async (req, res) => {
+  try {
+    const results = await metadataSync.syncPerformerBios({ modelId: req.params.id, forceRefresh: true });
+    if (results.updatedCount > 0) {
+      const updated = db.getModelBySlug(req.params.id);
+      res.json({ success: true, model: updated });
+    } else {
+      res.status(404).json({ success: false, error: 'Performer not matched in official studio roster' });
+    }
+  } catch (err) {
+    console.error('[API] /api/models/:id/sync-itc error:', err);
+    res.status(500).json({ error: 'Failed to sync performer stats: ' + err.message });
+  }
+});
+
+app.patch('/api/models/:id', (req, res) => {
+  try {
+    const model = db.getModelBySlug(req.params.id);
+    if (!model) {
+      return res.status(404).json({ error: 'Performer not found' });
+    }
+    db.updateModel(model.id, req.body || {});
+
+    // Also persist updates to profile.json if dedicated model folder exists
+    try {
+      const primarySource = configManager.getResolvedMediaPaths(false).find(s => s.id === 'primary') || configManager.getResolvedMediaPaths(false)[0];
+      const targetBase = primarySource ? primarySource.resolvedPath : path.join(__dirname, '..', 'media');
+      const modelDir = path.join(targetBase, 'models', model.slug);
+      if (fs.existsSync(modelDir)) {
+        const profilePath = path.join(modelDir, 'profile.json');
+        let profile = {};
+        if (fs.existsSync(profilePath)) {
+          try { profile = JSON.parse(fs.readFileSync(profilePath, 'utf8')); } catch (e) {}
+        }
+        Object.assign(profile, req.body || {});
+        fs.writeFileSync(profilePath, JSON.stringify(profile, null, 2), 'utf8');
+      }
+    } catch (fsErr) {
+      console.warn('[Model Update] Could not persist profile.json:', fsErr.message);
+    }
+
+    const updated = db.getModelBySlug(model.id);
+    res.json({ success: true, model: updated });
+  } catch (err) {
+    console.error('[API] Error updating model:', err);
+    res.status(500).json({ error: err.message || 'Failed to update performer profile' });
+  }
+});
+
+app.post('/api/models/:id/upload', (req, res) => {
+  try {
+    const { type, image, filename } = req.body;
+    if (!type || !['avatar', 'banner'].includes(type)) {
+      return res.status(400).json({ error: 'Type must be "avatar" or "banner"' });
+    }
+    if (!image) {
+      return res.status(400).json({ error: 'Image data is required' });
+    }
+
+    const model = db.getModelBySlug(req.params.id);
+    if (!model) {
+      return res.status(404).json({ error: 'Model not found' });
+    }
+
+    const primarySource = configManager.getResolvedMediaPaths(false).find(s => s.id === 'primary') || configManager.getResolvedMediaPaths(false)[0];
+    const targetBase = primarySource ? primarySource.resolvedPath : path.join(__dirname, '..', 'media');
+    const modelDir = path.join(targetBase, 'models', model.slug);
+
+    if (!fs.existsSync(modelDir)) {
+      fs.mkdirSync(modelDir, { recursive: true });
+    }
+
+    let ext = 'jpg';
+    if (filename && path.extname(filename)) {
+      ext = path.extname(filename).slice(1).toLowerCase();
+    } else {
+      const mimeMatch = image.match(/^data:image\/(\w+);base64,/);
+      if (mimeMatch) ext = mimeMatch[1] === 'jpeg' ? 'jpg' : mimeMatch[1];
+    }
+
+    const cleanBase64 = image.replace(/^data:image\/\w+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+    const targetFile = path.join(modelDir, `${type}.${ext}`);
+    fs.writeFileSync(targetFile, buffer);
+
+    const relativeUrl = `/media/${encodeURIComponent(primarySource ? primarySource.id : 'primary')}/models/${encodeURIComponent(model.slug)}/${type}.${ext}?t=${Date.now()}`;
+    const updateField = type === 'avatar' ? 'avatar_url' : 'banner_url';
+
+    db.updateModel(model.id, { [updateField]: relativeUrl });
+    const updated = db.getModelBySlug(model.id);
+
+    res.json({ success: true, url: relativeUrl, model: updated });
+  } catch (err) {
+    console.error('Model image upload error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/years', (req, res) => {
+  const { type } = req.query;
+  res.json(db.getReleaseYears({ type }));
+});
+
+app.get('/api/sets', (req, res) => {
+  const { type, modelId, tag, search, year, sortBy, limit, offset, includeTotal, country, studio } = req.query;
+  const parsedLimit = limit === 'all' ? -1 : (limit !== undefined ? parseInt(limit) : 48);
+  const parsedOffset = offset ? parseInt(offset) : 0;
+
+  const sets = db.getSets({
+    type,
+    modelId,
+    tag,
+    search,
+    year,
+    sortBy,
+    country,
+    studio,
+    limit: parsedLimit,
+    offset: parsedOffset
+  });
+
+  const total = db.getSetsCount({ type, modelId, tag, search, year, country, studio });
+  res.set('X-Total-Count', String(total));
+
+  if (includeTotal === '1' || includeTotal === 'true') {
+    return res.json({
+      sets,
+      total,
+      hasMore: parsedLimit > 0 ? (parsedOffset + sets.length) < total : false,
+      limit: parsedLimit,
+      offset: parsedOffset
+    });
+  }
+
+  res.json(sets);
+});
+
+app.get('/api/sets/:slug', (req, res) => {
+  const set = db.getSetBySlug(req.params.slug);
+  if (!set) return res.status(404).json({ error: 'Set not found' });
+  db.incrementSetViews(set.id);
+  res.json(set);
+});
+
+app.patch('/api/sets/:id', (req, res) => {
+  const success = db.updateSet(req.params.id, req.body || {});
+  if (!success) return res.status(404).json({ error: 'Set not found or no changes made' });
+  const updated = db.getSetBySlug(req.params.id);
+  res.json({ success: true, set: updated });
+});
+
+app.post('/api/sets/:id/rescan', (req, res) => {
+  try {
+    const result = rescanSingleSet(req.params.id);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/sets/:id/sync-cover', async (req, res) => {
+  try {
+    const { forceRefresh = true, syncMetadataFiles = true } = req.body || {};
+    const results = await metadataSync.syncOfficialCovers({
+      setId: req.params.id,
+      forceRefresh,
+      syncMetadataFiles
+    });
+    if (results.updatedCount > 0 || results.alreadyCurrentCount > 0) {
+      res.json({ success: true, ...results });
+    } else {
+      res.status(404).json({ success: false, error: 'No official studio cover found for this release' });
+    }
+  } catch (err) {
+    console.error('[API] /api/sets/:id/sync-cover error:', err);
+    res.status(500).json({ error: 'Failed to sync set cover: ' + err.message });
+  }
+});
+
+app.post('/api/sets/:id/sync-scenes', async (req, res) => {
+  try {
+    const results = await metadataSync.syncSetEditorialSynopses({ setId: req.params.id, forceRefresh: true });
+    if (results.updatedCount > 0) {
+      const updated = db.getSetBySlug(req.params.id);
+      res.json({ success: true, set: updated });
+    } else {
+      res.status(404).json({ success: false, error: 'No official scenes or synopsis found for this release' });
+    }
+  } catch (err) {
+    console.error('[API] /api/sets/:id/sync-scenes error:', err);
+    res.status(500).json({ error: 'Failed to sync set scenes: ' + err.message });
+  }
+});
+
+app.get('/api/tags', (req, res) => {
+  res.json(db.getAllTags());
+});
+
+app.post('/api/sets/:id/tags', (req, res) => {
+  const { name, category } = req.body;
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Tag name is required' });
+  const tag = db.addTagToSet(req.params.id, name.trim(), category || 'general');
+  if (!tag) return res.status(500).json({ error: 'Failed to add tag' });
+  res.json({ success: true, tag });
+});
+
+app.delete('/api/sets/:id/tags/:tagId', (req, res) => {
+  const result = db.removeTagFromSet(req.params.id, parseInt(req.params.tagId, 10));
+  res.json({ success: true, changes: result.changes });
+});
+
+// AI Tagger & Description Endpoints
+app.get('/api/tagger/status', async (req, res) => {
+  const status = taggerQueue.getStatus();
+  const aiConfig = configManager.getConfig().ai || {};
+  const ollamaCheck = await describer.checkOllamaHealth(aiConfig.ollamaUrl || 'http://localhost:11434');
+  res.json({
+    ...status,
+    ollama: ollamaCheck,
+    config: aiConfig
+  });
+});
+
+app.post('/api/sets/:id/tag', (req, res) => {
+  try {
+    const result = taggerQueue.enqueue(req.params.id, req.body || {});
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.post('/api/tagger/batch', (req, res) => {
+  const result = taggerQueue.enqueueAllUntagged();
+  res.json({ success: true, ...result });
+});
+
+app.post('/api/sets/:id/describe', async (req, res) => {
+  try {
+    const set = db.getSetBySlug(req.params.id) || db.db.prepare('SELECT * FROM sets WHERE id = ?').get(req.params.id);
+    if (!set) return res.status(404).json({ error: 'Set not found' });
+    
+    const tags = set.tags || db.db.prepare(`
+      SELECT t.name, t.slug, COALESCE(t.category, 'general') as category 
+      FROM tags t JOIN set_tags st ON t.id = st.tag_id WHERE st.set_id = ?
+    `).all(set.id);
+
+    const desc = await describer.generateDescription({
+      set,
+      performerName: set.model_name || 'Featured Performer',
+      tags,
+      videoDuration: set.video_duration,
+      resolution: set.resolution,
+      config: configManager.getConfig().ai
+    });
+
+    db.db.prepare('UPDATE sets SET description = ? WHERE id = ?').run(desc, set.id);
+    res.json({ success: true, description: desc });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// AI Face Recognition & Performer Identification Endpoints
+app.get('/api/ai/face/status', async (req, res) => {
+  try {
+    const stats = db.getEnrolledFaceStats();
+    res.json({
+      success: true,
+      ready: true,
+      ...stats
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/ai/face/enroll/:modelId', async (req, res) => {
+  try {
+    const result = await faceAi.enrollPerformer(req.params.modelId);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/ai/face/enroll-all', async (req, res) => {
+  try {
+    const force = Boolean(req.body && req.body.force);
+    const result = await faceAi.enrollAllPerformers(force);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sets/:id/identify-performers', async (req, res) => {
+  try {
+    const sampleLimit = parseInt(req.query.samples || (req.body && req.body.samples) || '8', 10);
+    const result = await faceAi.identifySetPerformers(req.params.id, sampleLimit);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sets/:id/add-performer', (req, res) => {
+  try {
+    const { modelId, isPrimary } = req.body || {};
+    if (!modelId) return res.status(400).json({ error: 'modelId is required' });
+    const result = db.addSetModel(req.params.id, modelId, isPrimary ? 1 : 0);
+    if (!result) return res.status(404).json({ error: 'Set or Performer not found' });
+    const updated = db.getSetBySlug(req.params.id);
+    res.json({ success: true, set: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/sets/:id/performers/:modelId', (req, res) => {
+  try {
+    const result = db.removeSetModel(req.params.id, req.params.modelId);
+    if (!result) return res.status(404).json({ error: 'Set not found' });
+    const updated = db.getSetBySlug(req.params.id);
+    res.json({ success: true, set: updated });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/config/ai', async (req, res) => {
+  const ai = configManager.getConfig().ai || {};
+  const ollamaCheck = await describer.checkOllamaHealth(ai.ollamaUrl || 'http://localhost:11434');
+  const hardware = onnxConfig.getHardwareStatus(ai.executionProvider || 'auto');
+  res.json({ ...ai, ollama: ollamaCheck, hardware });
+});
+
+app.patch('/api/config/ai', (req, res) => {
+  const prevConfig = configManager.getConfig().ai || {};
+  const updated = configManager.updateAiConfig(req.body);
+  if (req.body.executionProvider && req.body.executionProvider !== prevConfig.executionProvider) {
+    onnxConfig.resetAllSessions();
+  }
+  const hardware = onnxConfig.getHardwareStatus(updated.executionProvider || 'auto');
+  res.json({ success: true, ai: updated, hardware });
+});
+
+app.post('/api/config/ai/benchmark', async (req, res) => {
+  try {
+    const result = await onnxConfig.benchmarkInference();
+    res.json({ success: true, benchmark: result });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/database/recreate', (req, res) => {
+  try {
+    const { clearCache = false, rescan = true } = req.body || {};
+    const resetResult = db.recreateCleanDatabase({ clearCache });
+    let scanResult = null;
+    if (rescan) {
+      scanResult = scanLocalMediaDirectory();
+    }
+    res.json({
+      success: true,
+      reset: resetResult,
+      scan: scanResult,
+      stats: db.getStats()
+    });
+  } catch (err) {
+    console.error('Error recreating database:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/scan/status', (req, res) => {
+  res.json(getScanStatus());
+});
+
+app.post('/api/scan', (req, res) => {
+  const forceRescan = Boolean((req.body && req.body.forceRescan) || req.query.force === '1');
+  const result = scanLocalMediaDirectory({ forceRescan });
+  const cfg = configManager.getConfig().ai;
+  if (cfg && cfg.enabled && cfg.autoTagOnScan) {
+    taggerQueue.enqueueAllUntagged();
+  }
+  res.json(result);
+});
+
+app.post('/api/demo/remove', (req, res) => {
+  try {
+    const result = removeDemoShowcaseData();
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('Error removing demo showcase data:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 2. High-performance Dynamic Visual Asset Generator (for demo sets, avatars & banners)
+// Generates sleek dark-theme studio visual cards if real assets aren't yet placed on disk
+app.use('/assets/demo', (req, res) => {
+  const subPath = req.url || '';
+  const filename = path.basename(subPath.split('?')[0]);
+  const title = filename.replace(/\.(webp|jpg|png|mp4|svg)$/, '').replace(/[-_]/g, ' ');
+
+  // Return crisp SVG graphic with studio aesthetic
+  const isAvatar = subPath.includes('avatar');
+  const isBanner = subPath.includes('banner');
+  const isCover = subPath.includes('cover');
+  const isPhoto = subPath.includes('img_') || subPath.includes('thumb_');
+
+  const width = isAvatar ? 400 : isBanner ? 1600 : isPhoto ? 1200 : 800;
+  const height = isAvatar ? 400 : isBanner ? 500 : isPhoto ? 800 : 1000;
+
+  // Curated elegant color gradients
+  const gradients = [
+    ['#1a101f', '#2a1b38', '#df236a'],
+    ['#0b1626', '#142848', '#00d2ff'],
+    ['#1e140d', '#3a2718', '#f39c12'],
+    ['#161616', '#252528', '#8e44ad']
+  ];
+  const charCodeSum = title.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  const [c1, c2, accent] = gradients[charCodeSum % gradients.length];
+
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+      <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${c1}" />
+          <stop offset="60%" stop-color="${c2}" />
+          <stop offset="100%" stop-color="#0a0a0c" />
+        </linearGradient>
+        <radialGradient id="glow" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="${accent}" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="${accent}" stop-opacity="0" />
+        </radialGradient>
+        <filter id="blur">
+          <feGaussianBlur stdDeviation="30" />
+        </filter>
+      </defs>
+
+      <rect width="100%" height="100%" fill="url(#bg)" />
+      <circle cx="${width / 2}" cy="${height / 2}" r="${Math.min(width, height) * 0.4}" fill="url(#glow)" filter="url(#blur)" />
+
+      <!-- Minimalist Frame Lines -->
+      <rect x="24" y="24" width="${width - 48}" height="${height - 48}" rx="12" fill="none" stroke="${accent}" stroke-opacity="0.25" stroke-width="1.5" />
+
+      <!-- Watermark Badge -->
+      <g transform="translate(${width - 120}, 45)">
+        <rect width="85" height="26" rx="13" fill="#000" fill-opacity="0.6" stroke="${accent}" stroke-width="1"/>
+        <text x="42.5" y="17" fill="#fff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1">4K UHD</text>
+      </g>
+
+      <!-- Center Typography -->
+      <text x="${width / 2}" y="${height / 2 - 10}" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="${isAvatar ? 32 : 28}" font-weight="700" text-anchor="middle" letter-spacing="1.5" text-transform="uppercase">
+        ${isAvatar ? title.split(' ')[0] : title}
+      </text>
+
+      <text x="${width / 2}" y="${height / 2 + 25}" fill="${accent}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" text-anchor="middle" letter-spacing="3">
+        STUDIO EXCLUSIVE ARCHIVE
+      </text>
+
+      <line x1="${width / 2 - 40}" y1="${height / 2 + 45}" x2="${width / 2 + 40}" y2="${height / 2 + 45}" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  `.trim();
+
+  res.setHeader('Content-Type', 'image/svg+xml');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(svg);
+});
+
+// 3. Dynamic Multi-Path Media Serving & Video Streaming
+app.use('/media', (req, res, next) => {
+  const parts = req.url.split('?')[0].split('/').filter(Boolean);
+  if (parts.length === 0) return res.status(404).end();
+
+  const firstSegment = decodeURIComponent(parts[0]);
+  const allSources = configManager.getResolvedMediaPaths(false);
+  const matchedSource = allSources.find(s => s.id === firstSegment);
+
+  let targetRoot = '';
+  let subPath = '';
+
+  if (matchedSource) {
+    targetRoot = matchedSource.resolvedPath;
+    subPath = parts.slice(1).map(decodeURIComponent).join(path.sep);
+  } else {
+    // Backward compatibility: assume primary source
+    const primary = allSources.find(s => s.id === 'primary') || allSources[0];
+    targetRoot = primary ? primary.resolvedPath : path.join(__dirname, '..', 'media');
+    subPath = parts.map(decodeURIComponent).join(path.sep);
+  }
+
+  const fullPath = path.resolve(targetRoot, subPath);
+
+  // Security: prevent path traversal attacks
+  if (!fullPath.startsWith(path.resolve(targetRoot))) {
+    return res.status(403).send('Forbidden');
+  }
+
+  if (!fs.existsSync(fullPath)) {
+    return res.status(404).send('File not found');
+  }
+
+  // sendFile automatically handles Range headers (HTTP 206 Partial Content) for streaming!
+  res.sendFile(fullPath);
+});
+
+// Helper: resolve a /media/<sourceId>/<folder>/<file> relative_path to an absolute path on disk
+function resolveMediaRelativePath(relativePath) {
+  if (!relativePath || !relativePath.startsWith('/media/')) return null;
+  const parts = relativePath.split('?')[0].split('/').filter(Boolean);
+  if (parts.length < 3) return null;
+  const sourceId = decodeURIComponent(parts[1]);
+  const allSources = configManager.getResolvedMediaPaths(false);
+  const matchedSource = allSources.find(s => s.id === sourceId);
+  if (!matchedSource || !matchedSource.resolvedPath) return null;
+  const subPath = parts.slice(2).map(decodeURIComponent).join(path.sep);
+  const fullPath = path.resolve(matchedSource.resolvedPath, subPath);
+  return fs.existsSync(fullPath) ? fullPath : null;
+}
+
+// On-Demand 5-Point Hover Video Scrubber Keyframe Generator
+app.get('/cache/thumbs/sets/:slug/:filename', (req, res, next) => {
+  const { slug, filename } = req.params;
+  const targetDir = path.join(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', 'sets', slug);
+  const thumbPath = path.join(targetDir, filename);
+
+  if (fs.existsSync(thumbPath)) {
+    return res.sendFile(thumbPath);
+  }
+
+  const scrubMatch = filename.match(/^scrub_(\d+)\.webp$/);
+  if (scrubMatch) {
+    try {
+      let rawZone = parseInt(scrubMatch[1], 10);
+      let zoneIdx = 0;
+      if (rawZone >= 20) {
+        zoneIdx = Math.min(4, Math.floor(rawZone / 20));
+      } else {
+        zoneIdx = Math.min(4, Math.max(0, rawZone));
+      }
+      const percentages = [0.05, 0.20, 0.40, 0.60, 0.80];
+      const pct = percentages[zoneIdx];
+
+      const rawDb = db.db || db;
+      const set = rawDb.prepare('SELECT * FROM sets WHERE slug = ? OR id = ?').get(slug, slug);
+      if (set) {
+        let videoPath = null;
+        let clipDuration = set.video_duration || 60;
+
+        // 1. Check media_items for the first video clip (handles hybrid sets where video is in a second source)
+        const firstVideoItem = rawDb.prepare(`
+          SELECT relative_path, duration FROM media_items
+          WHERE set_id = ? AND type = 'video'
+          ORDER BY order_index ASC, filename ASC LIMIT 1
+        `).get(set.id);
+
+        if (firstVideoItem && firstVideoItem.relative_path) {
+          videoPath = resolveMediaRelativePath(firstVideoItem.relative_path);
+          if (firstVideoItem.duration && firstVideoItem.duration > 0) {
+            clipDuration = firstVideoItem.duration;
+          }
+        }
+
+        // 2. Fallback: scan all enabled sources for set.folder_path
+        if (!videoPath && set.folder_path) {
+          const sources = configManager.getResolvedMediaPaths(true);
+          for (const src of sources) {
+            const folderPath = path.join(src.resolvedPath, set.folder_path);
+            if (fs.existsSync(folderPath)) {
+              const files = fs.readdirSync(folderPath);
+              const videoFiles = files.filter(f => /\.(mp4|mkv|webm|mov|wmv)$/i.test(f)).sort();
+              if (videoFiles.length > 0) {
+                videoPath = path.join(folderPath, videoFiles[0]);
+                break;
+              }
+            }
+          }
+        }
+
+        if (videoPath && fs.existsSync(videoPath)) {
+          const timeSec = Math.max(1, Math.floor(clipDuration * pct));
+          const h = Math.floor(timeSec / 3600);
+          const m = Math.floor((timeSec % 3600) / 60);
+          const s = Math.floor(timeSec % 60);
+          const timeFormatted = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+          fs.mkdirSync(targetDir, { recursive: true });
+          const { spawnSync } = require('child_process');
+          spawnSync('ffmpeg', [
+            '-y',
+            '-ss', timeFormatted,
+            '-i', videoPath,
+            '-vframes', '1',
+            '-vf', 'scale=640:-1:flags=lanczos',
+            '-c:v', 'libwebp',
+            '-q:v', '80',
+            thumbPath
+          ], { stdio: 'ignore', timeout: 20000 });
+
+          if (fs.existsSync(thumbPath)) {
+            return res.sendFile(thumbPath);
+          }
+        }
+      }
+    } catch (err) {
+      console.error('[AdultSite] On-demand scrub generation error:', err);
+    }
+  }
+
+  next();
+});
+
+// On-Demand Clip & Photo Thumbnail Generator (/cache/thumbs/:setId/:filename)
+app.get('/cache/thumbs/:setId/:filename', (req, res, next) => {
+  const { setId, filename } = req.params;
+  if (setId === 'sets' || setId === 'itc_covers') return next();
+
+  const targetDir = path.join(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', setId);
+  const thumbPath = path.join(targetDir, filename);
+
+  if (fs.existsSync(thumbPath)) {
+    return res.sendFile(thumbPath);
+  }
+
+  try {
+    const rawDb = db.db || db;
+    const expectedThumbRel = `/cache/thumbs/${setId}/${filename}`;
+    const item = rawDb.prepare(`
+      SELECT * FROM media_items WHERE set_id = ? AND thumb_path = ? LIMIT 1
+    `).get(setId, expectedThumbRel);
+
+    if (item && item.relative_path) {
+      const diskMediaPath = resolveMediaRelativePath(item.relative_path);
+      if (diskMediaPath && fs.existsSync(diskMediaPath)) {
+        fs.mkdirSync(targetDir, { recursive: true });
+        const { generatePhotoThumbnail, generateVideoThumbnail } = require('./scanner');
+
+        if (item.type === 'video') {
+          // Check if a sidecar image (.jpg/.png/.webp) exists next to the video file
+          const dir = path.dirname(diskMediaPath);
+          const vBase = path.parse(diskMediaPath).name.toLowerCase();
+          let sidecarPath = null;
+          try {
+            const siblings = fs.readdirSync(dir);
+            const match = siblings.find(f => {
+              if (!/\.(jpe?g|png|webp)$/i.test(f)) return false;
+              const iBase = path.parse(f).name.toLowerCase();
+              return iBase === vBase || iBase === `${vBase}-thumb` || iBase === `${vBase}-poster`;
+            });
+            if (match) sidecarPath = path.join(dir, match);
+          } catch (_) {}
+
+          if (sidecarPath && fs.existsSync(sidecarPath)) {
+            generatePhotoThumbnail(sidecarPath, thumbPath, 640);
+          } else {
+            generateVideoThumbnail(diskMediaPath, thumbPath, '00:00:05');
+          }
+        } else {
+          generatePhotoThumbnail(diskMediaPath, thumbPath, 600);
+        }
+
+        if (fs.existsSync(thumbPath)) {
+          return res.sendFile(thumbPath);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[AdultSite] On-demand clip thumb error:', err.message);
+  }
+
+  next();
+});
+
+app.use('/cache', express.static(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')));
+
+// 4. Client Static App
+app.use(express.static(path.join(__dirname, '..', 'client'), {
+  etag: false,
+  maxAge: 0,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+    }
+  }
+}));
+
+// Catch-all to SPA index.html
+app.use((req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  res.sendFile(path.join(__dirname, '..', 'client', 'index.html'));
+});
+
+// Start Server
+const server = app.listen(PORT, HOST, () => {
+  const displayHost = HOST === '0.0.0.0' ? 'localhost' : HOST;
+  console.log(`
+  ======================================================
+  🔥 Local Media Gallery & Studio Streaming Server
+  ======================================================
+  🚀 Web App running at: http://${displayHost}:${PORT}
+  📁 Media Folder:       ${process.env.MEDIA_DIR || path.join(__dirname, '..', 'media')}
+  📦 SQLite Database:    ${process.env.DB_PATH || path.join(__dirname, '..', 'data', 'library.sqlite')}
+  ======================================================
+  `);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`[Server Error] Port ${PORT} is already in use by another process.`);
+  } else {
+    console.error('[Server Error]:', err);
+  }
+});
+
+// Graceful container shutdown
+function gracefulShutdown(signal) {
+  console.log(`\n[Server] Received ${signal}. Shutting down gracefully...`);
+  server.close(() => {
+    try {
+      db.closeDatabase();
+    } catch (err) {
+      console.error('[Server] Error during database shutdown:', err);
+    }
+    console.log('[Server] HTTP server and database closed. Exiting.');
+    process.exit(0);
+  });
+
+  setTimeout(() => {
+    console.error('[Server] Forcefully terminating after timeout.');
+    process.exit(1);
+  }, 5000).unref();
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+process.on('uncaughtException', (err) => {
+  console.error('[Server Uncaught Exception]:', err);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('[Server Unhandled Rejection]:', reason);
+});
+
+module.exports = app;

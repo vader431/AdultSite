@@ -1,0 +1,1081 @@
+/**
+ * InTheCrack Official Metadata & Release Date Synchronizer
+ * Connects to InTheCrack's Collection API (api.inthecrack.com/Collection),
+ * caches official release dates, shoot dates, locations, and performer ages,
+ * and synchronizes local SQLite archive records and meta.json files.
+ */
+
+const https = require('node:https');
+const fs = require('node:fs');
+const path = require('node:path');
+const db = require('./db');
+
+const CACHE_DIR = path.join(__dirname, '..', 'cache', 'metadata');
+const CACHE_FILE = path.join(CACHE_DIR, 'collections.json');
+const CACHE_MODELS_FILE = path.join(CACHE_DIR, 'itc_models.json');
+const CACHE_REGIONS_FILE = path.join(CACHE_DIR, 'itc_regions.json');
+const CACHE_DETAILS_DIR = path.join(CACHE_DIR, 'collection_details');
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+if (!fs.existsSync(CACHE_DIR)) {
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+}
+if (!fs.existsSync(CACHE_DETAILS_DIR)) {
+  fs.mkdirSync(CACHE_DETAILS_DIR, { recursive: true });
+}
+
+let memoryCatalog = null;
+let memoryModels = null;
+let memoryRegions = null;
+let lastFetchTime = 0;
+
+/**
+ * Perform HTTPS GET request with User-Agent and timeout
+ */
+function httpsGet(url, timeoutMs = 12000) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*'
+      },
+      timeout: timeoutMs
+    }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        return resolve(httpsGet(res.headers.location, timeoutMs));
+      }
+      if (res.statusCode !== 200) {
+        return reject(new Error(`HTTP status ${res.statusCode}`));
+      }
+      const chunks = [];
+      res.on('data', chunk => chunks.push(chunk));
+      res.on('end', () => resolve(Buffer.concat(chunks)));
+    });
+
+    req.on('timeout', () => {
+      req.destroy();
+      reject(new Error('Request timed out'));
+    });
+    req.on('error', reject);
+  });
+}
+
+/**
+ * Fetch all InTheCrack collections catalog (cached or live)
+ */
+async function fetchCatalog(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && memoryCatalog && (now - lastFetchTime < CACHE_TTL_MS)) {
+    return memoryCatalog;
+  }
+
+  // Check disk cache
+  if (!forceRefresh && fs.existsSync(CACHE_FILE)) {
+    try {
+      const stats = fs.statSync(CACHE_FILE);
+      if (now - stats.mtimeMs < CACHE_TTL_MS) {
+        const fileContent = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+        if (Array.isArray(fileContent) && fileContent.length > 0) {
+          memoryCatalog = fileContent;
+          lastFetchTime = stats.mtimeMs;
+          return memoryCatalog;
+        }
+      }
+    } catch (err) {
+      console.warn('[MetadataSync] Failed to read disk cache:', err.message);
+    }
+  }
+
+  // Fetch live
+  try {
+    console.log('[MetadataSync] Fetching latest InTheCrack catalog from api.inthecrack.com/Collection...');
+    const buffer = await httpsGet('https://api.inthecrack.com/Collection', 15000);
+    const parsed = JSON.parse(buffer.toString('utf8'));
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      memoryCatalog = parsed;
+      lastFetchTime = now;
+      try {
+        fs.writeFileSync(CACHE_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+      } catch (e) {
+        console.warn('[MetadataSync] Could not write cache file:', e.message);
+      }
+      console.log(`[MetadataSync] Successfully loaded ${parsed.length} official InTheCrack collections.`);
+      return memoryCatalog;
+    }
+  } catch (err) {
+    console.warn('[MetadataSync] Live fetch failed:', err.message);
+    // Fallback to expired disk cache if available
+    if (fs.existsSync(CACHE_FILE)) {
+      try {
+        const fallback = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+        if (Array.isArray(fallback) && fallback.length > 0) {
+          memoryCatalog = fallback;
+          return memoryCatalog;
+        }
+      } catch (e) {}
+    }
+    throw err;
+  }
+
+  return memoryCatalog || [];
+}
+
+/**
+ * Synchronous lookup in already-cached catalog
+ */
+function getCatalogReleaseSync(setNumber) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+
+  if (!memoryCatalog && fs.existsSync(CACHE_FILE)) {
+    try {
+      memoryCatalog = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+    } catch (e) {}
+  }
+
+  if (Array.isArray(memoryCatalog)) {
+    return memoryCatalog.find(c => c.id === num) || null;
+  }
+  return null;
+}
+
+/**
+ * Extract numerical set number from set attributes
+ */
+function extractSetNumber(set) {
+  if (set.set_number && !isNaN(parseInt(set.set_number, 10)) && parseInt(set.set_number, 10) > 0) {
+    return parseInt(set.set_number, 10);
+  }
+
+  // Try title e.g. "#1058 Carmen Caliente" or "Set 1058"
+  if (set.title) {
+    const titleMatch = set.title.match(/(?:#|set\s*|collection\s*)(\d+)/i);
+    if (titleMatch) return parseInt(titleMatch[1], 10);
+  }
+
+  // Try ID e.g. "set-1058-carmen-caliente"
+  if (set.id) {
+    const idMatch = set.id.match(/(?:set[-_]|collection[-_])(\d+)/i);
+    if (idMatch) return parseInt(idMatch[1], 10);
+  }
+
+  // Try slug
+  if (set.slug) {
+    const slugMatch = set.slug.match(/(?:set[-_]|collection[-_])(\d+)/i);
+    if (slugMatch) return parseInt(slugMatch[1], 10);
+  }
+
+  // Try folder path
+  if (set.folder_path) {
+    const folderBase = path.basename(set.folder_path);
+    const folderMatch = folderBase.match(/^(\d+)[-_]/) || folderBase.match(/(?:set[-_])(\d+)/i);
+    if (folderMatch) return parseInt(folderMatch[1], 10);
+  }
+
+  return null;
+}
+
+/**
+ * Synchronize all vault sets with official InTheCrack release dates & shoot details
+ */
+async function syncSetReleaseDates(options = {}) {
+  const {
+    dryRun = false,
+    forceRefresh = false,
+    syncMetadataFiles = true
+  } = options;
+
+  const catalog = await fetchCatalog(forceRefresh);
+  const catalogMap = new Map();
+  const catalogByTitle = new Map();
+
+  for (const item of catalog) {
+    if (item.id) {
+      catalogMap.set(item.id, item);
+    }
+    if (item.title) {
+      catalogByTitle.set(item.title.trim().toLowerCase(), item);
+    }
+  }
+
+  // Query all sets from local SQLite DB
+  const rawSets = db.db.prepare(`
+    SELECT id, set_number, title, slug, release_date, shoot_date, shoot_location, folder_path 
+    FROM sets
+  `).all();
+
+  const results = {
+    totalCatalogEntries: catalog.length,
+    totalVaultSets: rawSets.length,
+    updated: [],
+    alreadyCurrent: [],
+    unmatched: []
+  };
+
+  const updateStmt = dryRun ? null : db.db.prepare(`
+    UPDATE sets 
+    SET release_date = ?,
+        shoot_date = COALESCE(?, shoot_date),
+        shoot_location = COALESCE(?, shoot_location)
+    WHERE id = ?
+  `);
+
+  for (const set of rawSets) {
+    const setNum = extractSetNumber(set);
+    let match = setNum ? catalogMap.get(setNum) : null;
+
+    if (!match && set.title) {
+      const cleanTitle = set.title.replace(/^#?\d+\s*[-:]?\s*/, '').trim().toLowerCase();
+      match = catalogByTitle.get(cleanTitle);
+    }
+
+    if (match && match.releaseDate) {
+      const oldDate = set.release_date;
+      const newDate = match.releaseDate;
+      const shootDate = match.shootDate || null;
+      const shootLocation = match.shootLocation || null;
+
+      const needsDateUpdate = oldDate !== newDate;
+      const needsLocationUpdate = shootLocation && set.shoot_location !== shootLocation;
+      const needsShootDateUpdate = shootDate && set.shoot_date !== shootDate;
+
+      if (needsDateUpdate || needsLocationUpdate || needsShootDateUpdate) {
+        if (!dryRun) {
+          updateStmt.run(newDate, shootDate, shootLocation, set.id);
+
+          // Update local meta.json if it exists and option enabled
+          if (syncMetadataFiles && set.folder_path && fs.existsSync(set.folder_path)) {
+            try {
+              const metaFile = path.join(set.folder_path, 'meta.json');
+              let metaObj = {};
+              if (fs.existsSync(metaFile)) {
+                try {
+                  metaObj = JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+                } catch (e) {}
+              }
+              metaObj.release_date = newDate;
+              if (shootDate) metaObj.shoot_date = shootDate;
+              if (shootLocation) metaObj.shoot_location = shootLocation;
+              if (match.picTotal) metaObj.pic_total = match.picTotal;
+              if (match.clipMinutesTotal) metaObj.clip_minutes_total = match.clipMinutesTotal;
+              fs.writeFileSync(metaFile, JSON.stringify(metaObj, null, 2), 'utf8');
+            } catch (err) {
+              console.warn(`[MetadataSync] Failed to update meta.json for set ${set.id}:`, err.message);
+            }
+          }
+        }
+
+        results.updated.push({
+          id: set.id,
+          setNumber: setNum || match.id,
+          title: set.title,
+          oldDate,
+          newDate,
+          shootDate,
+          shootLocation
+        });
+      } else {
+        results.alreadyCurrent.push({
+          id: set.id,
+          setNumber: setNum || match.id,
+          title: set.title,
+          releaseDate: newDate,
+          shootLocation: set.shoot_location || shootLocation
+        });
+      }
+    } else {
+      results.unmatched.push({
+        id: set.id,
+        setNumber: setNum,
+        title: set.title,
+        currentDate: set.release_date
+      });
+    }
+  }
+
+  return {
+    success: true,
+    dryRun,
+    totalCatalogEntries: results.totalCatalogEntries,
+    totalVaultSets: results.totalVaultSets,
+    updatedCount: results.updated.length,
+    alreadyCurrentCount: results.alreadyCurrent.length,
+    unmatchedCount: results.unmatched.length,
+    updated: results.updated,
+    alreadyCurrent: results.alreadyCurrent,
+    unmatched: results.unmatched
+  };
+}
+
+/**
+ * Get catalog and vault status
+ */
+async function getStatus() {
+  const hasCache = fs.existsSync(CACHE_FILE);
+  let catalogCount = 0;
+  let cacheDate = null;
+
+  if (hasCache) {
+    try {
+      const stats = fs.statSync(CACHE_FILE);
+      cacheDate = stats.mtime;
+      if (memoryCatalog) {
+        catalogCount = memoryCatalog.length;
+      } else {
+        const fileContent = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+        catalogCount = Array.isArray(fileContent) ? fileContent.length : 0;
+      }
+    } catch (e) {}
+  }
+
+  const vaultStats = db.db.prepare(`
+    SELECT 
+      COUNT(*) as total_sets,
+      SUM(CASE WHEN shoot_location IS NOT NULL AND shoot_location != '' THEN 1 ELSE 0 END) as with_location,
+      SUM(CASE WHEN release_date IS NOT NULL AND release_date NOT LIKE '2026-10-%' THEN 1 ELSE 0 END) as with_historical_dates
+    FROM sets
+  `).get();
+
+  return {
+    hasCache,
+    cacheLastUpdated: cacheDate ? cacheDate.toISOString() : null,
+    catalogTotalReleases: catalogCount,
+    vaultTotalSets: vaultStats.total_sets || 0,
+    vaultSetsWithLocation: vaultStats.with_location || 0,
+    vaultSetsWithHistoricalDates: vaultStats.with_historical_dates || 0
+  };
+}
+
+const ITC_COVERS_DIR = path.join(__dirname, '..', 'cache', 'thumbs', 'itc_covers');
+if (!fs.existsSync(ITC_COVERS_DIR)) {
+  try {
+    fs.mkdirSync(ITC_COVERS_DIR, { recursive: true });
+  } catch (e) {}
+}
+
+function slugify(text) {
+  if (!text) return '';
+  return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+/**
+/**
+ * Fetch and cache official InTheCrack collection poster cover art
+ */
+async function getItcCover(setNumber, width = 800) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+  const padded = String(num).padStart(3, '0');
+  const localFile = path.join(ITC_COVERS_DIR, `${padded}.jpg`);
+
+  if (fs.existsSync(localFile) && fs.statSync(localFile).size > 1000) {
+    return fs.readFileSync(localFile);
+  }
+
+  // Fetch live from InTheCrack CDN (high-res studio poster)
+  const remoteUrl = `https://api.inthecrack.com/image/resize/images/posters/collections/${padded}.jpg?w=${width}`;
+  try {
+    const buffer = await httpsGet(remoteUrl, 10000);
+    if (buffer && buffer.length > 500) {
+      try {
+        fs.writeFileSync(localFile, buffer);
+      } catch (e) {}
+      return buffer;
+    }
+  } catch (err) {
+    // Fallback without resize query (raw master asset)
+    try {
+      const fallbackUrl = `https://api.inthecrack.com/FileStore/images/posters/collections/${padded}.jpg`;
+      const fallbackBuffer = await httpsGet(fallbackUrl, 10000);
+      if (fallbackBuffer && fallbackBuffer.length > 500) {
+        try {
+          fs.writeFileSync(localFile, fallbackBuffer);
+        } catch (e) {}
+        return fallbackBuffer;
+      }
+    } catch (e2) {}
+  }
+
+  return null;
+}
+
+/**
+ * Synchronize official InTheCrack studio covers to local vault sets
+ */
+async function syncOfficialCovers(options = {}) {
+  const {
+    setId = null,
+    setNumber = null,
+    forceRefresh = false,
+    syncMetadataFiles = true
+  } = options;
+
+  let query = 'SELECT id, set_number, title, slug, cover_image, folder_path FROM sets WHERE 1=1';
+  const params = [];
+
+  if (setId) {
+    query += ' AND id = ?';
+    params.push(setId);
+  } else if (setNumber) {
+    query += ' AND set_number = ?';
+    params.push(parseInt(setNumber, 10));
+  } else {
+    query += ' AND set_number IS NOT NULL';
+  }
+
+  const sets = db.db.prepare(query).all(...params);
+  const updateStmt = db.db.prepare('UPDATE sets SET cover_image = ? WHERE id = ?');
+
+  const results = {
+    total: sets.length,
+    updatedCount: 0,
+    alreadyCurrentCount: 0,
+    failedCount: 0,
+    updated: [],
+    details: []
+  };
+
+  for (const set of sets) {
+    const num = extractSetNumber(set) || set.set_number;
+    if (!num) {
+      results.alreadyCurrentCount++;
+      continue;
+    }
+
+    const officialCoverUrl = `/api/itc/cover/${num}`;
+    const alreadyHasOfficial = set.cover_image === officialCoverUrl;
+
+    try {
+      const padded = String(num).padStart(3, '0');
+      const localFile = path.join(ITC_COVERS_DIR, `${padded}.jpg`);
+      
+      let coverExists = false;
+      if (!forceRefresh && fs.existsSync(localFile) && fs.statSync(localFile).size > 1000) {
+        coverExists = true;
+      } else {
+        const buf = await getItcCover(num, 800);
+        coverExists = !!buf && buf.length > 500;
+      }
+
+      if (coverExists) {
+        if (!alreadyHasOfficial || forceRefresh) {
+          updateStmt.run(officialCoverUrl, set.id);
+          results.updatedCount++;
+          results.updated.push({
+            id: set.id,
+            setNumber: num,
+            title: set.title,
+            oldCover: set.cover_image,
+            newCover: officialCoverUrl
+          });
+          results.details.push({ id: set.id, setNumber: num, title: set.title, status: 'updated' });
+        } else {
+          results.alreadyCurrentCount++;
+        }
+
+        // Update local meta.json file if present
+        if (syncMetadataFiles && set.folder_path) {
+          try {
+            const metaPath = path.join(set.folder_path, 'meta.json');
+            if (fs.existsSync(metaPath)) {
+              const metaContent = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+              metaContent.cover_image = officialCoverUrl;
+              fs.writeFileSync(metaPath, JSON.stringify(metaContent, null, 2), 'utf8');
+            }
+          } catch (_) {}
+        }
+      } else {
+        results.failedCount++;
+        results.details.push({ id: set.id, setNumber: num, title: set.title, status: 'cover_not_found' });
+      }
+    } catch (err) {
+      results.failedCount++;
+      results.details.push({ id: set.id, setNumber: num, title: set.title, status: 'error', error: err.message });
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Identify all releases in the 2,083 InTheCrack collection catalog not present in local vault
+ */
+async function getMissingSets(options = {}) {
+  const {
+    model = null,
+    search = '',
+    tag = null,
+    lesbian = false,
+    year = null,
+    sortBy = 'newest',
+    limit = 36,
+    offset = 0
+  } = options;
+
+  const isMultiPerformerItem = (c) => {
+    if (Array.isArray(c.models) && c.models.length > 1) return true;
+    return /(\s&\s|\sand\s|\s\+\s|,)/i.test(c.title || '');
+  };
+
+  const catalog = await fetchCatalog();
+  const localSets = db.db.prepare('SELECT id, set_number, title, slug, release_date FROM sets').all();
+  const localSetNumbers = new Set(localSets.map(s => s.set_number).filter(Boolean));
+
+  // Find all official releases not in local vault
+  let missing = catalog.filter(c => !localSetNumbers.has(c.id));
+
+  // Filter by Lesbian / Multi-Performer collection (#7) if requested
+  const filterLesbian = Boolean(
+    lesbian === true ||
+    lesbian === '1' ||
+    lesbian === 'true' ||
+    (tag && ['lesbian', 'duo', 'trio'].includes(String(tag).toLowerCase().trim()))
+  );
+  if (filterLesbian) {
+    missing = missing.filter(isMultiPerformerItem);
+  }
+
+  // Filter by model if requested
+  if (model) {
+    const modelClean = model.toLowerCase().trim();
+    const modelSlug = slugify(modelClean);
+    missing = missing.filter(c => {
+      const titleLower = (c.title || '').toLowerCase();
+      const titleSlug = slugify(c.title || '');
+      return titleLower.includes(modelClean) || titleSlug === modelSlug || titleSlug.includes(modelSlug);
+    });
+  }
+
+  // Filter by search query
+  if (search && search.trim()) {
+    const q = search.toLowerCase().trim();
+    missing = missing.filter(c => {
+      const title = (c.title || '').toLowerCase();
+      const num = String(c.id);
+      const loc = (c.shootLocation || '').toLowerCase();
+      return title.includes(q) || num === q || `#${num}` === q || loc.includes(q);
+    });
+  }
+
+  // Filter by year
+  if (year && year !== 'all') {
+    const yearStr = String(year);
+    missing = missing.filter(c => {
+      return (c.releaseDate || '').startsWith(yearStr);
+    });
+  }
+
+  // Sort
+  missing.sort((a, b) => {
+    if (sortBy === 'oldest') {
+      const dateA = a.releaseDate || '';
+      const dateB = b.releaseDate || '';
+      if (dateA !== dateB) return dateA.localeCompare(dateB);
+      return a.id - b.id;
+    } else if (sortBy === 'setNumberAsc' || sortBy === 'set-asc') {
+      return a.id - b.id;
+    } else if (sortBy === 'setNumberDesc' || sortBy === 'set-desc') {
+      return b.id - a.id;
+    } else if (sortBy === 'title') {
+      return (a.title || '').localeCompare(b.title || '');
+    } else {
+      // Default: newest
+      const dateA = a.releaseDate || '';
+      const dateB = b.releaseDate || '';
+      if (dateA !== dateB) return dateB.localeCompare(dateA);
+      return b.id - a.id;
+    }
+  });
+
+  const total = missing.length;
+  const parsedLimit = limit === 'all' || limit === -1 ? total : (parseInt(limit, 10) || 36);
+  const parsedOffset = parseInt(offset, 10) || 0;
+  const paged = parsedLimit > 0 ? missing.slice(parsedOffset, parsedOffset + parsedLimit) : missing;
+
+  const sets = paged.map(item => {
+    const title = item.title ? `#${item.id} ${item.title}` : `#${item.id}`;
+    const modelName = item.title || 'InTheCrack Performer';
+    const modelSlug = slugify(modelName);
+    const photoCount = item.picTotal || 0;
+    const clipMinutes = item.clipMinutesTotal || 0;
+    const clipTotal = item.clipTotal || 0;
+
+    let type = 'photo';
+    if (photoCount > 0 && clipTotal > 0) type = 'hybrid';
+    else if (clipTotal > 0) type = 'video';
+
+    const individualNames = db.parsePerformerNames ? db.parsePerformerNames(modelName) : [modelName];
+    const parsedModels = individualNames.map((n, idx) => ({
+      name: n,
+      slug: slugify(n),
+      is_primary: idx === 0
+    }));
+
+    return {
+      id: `itc-missing-${item.id}`,
+      set_number: item.id,
+      title,
+      slug: `itc-missing-${item.id}`,
+      model_name: modelName,
+      model_slug: modelSlug,
+      release_date: item.releaseDate || null,
+      shoot_date: item.shootDate || null,
+      shoot_location: item.shootLocation || null,
+      photo_count: photoCount,
+      video_duration: clipMinutes * 60,
+      type,
+      is_missing: true,
+      is_lesbian: isMultiPerformerItem(item),
+      in_vault: false,
+      studio: 'InTheCrack',
+      cover_image: `/api/itc/cover/${item.id}`,
+      official_url: `https://inthecrack.com/collections/${item.id}`,
+      models: parsedModels
+    };
+  });
+
+  return {
+    total,
+    sets,
+    hasMore: parsedLimit > 0 ? (parsedOffset + sets.length) < total : false,
+    limit: parsedLimit,
+    offset: parsedOffset,
+    localSetsCount: localSets.length,
+    catalogTotalReleases: catalog.length,
+    missingTotalReleases: catalog.length - localSetNumbers.size
+  };
+}
+
+/**
+ * Fetch all InTheCrack models catalog (678 official studio models)
+ */
+async function fetchItcModels(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && memoryModels) return memoryModels;
+
+  if (!forceRefresh && fs.existsSync(CACHE_MODELS_FILE)) {
+    try {
+      const stats = fs.statSync(CACHE_MODELS_FILE);
+      if (now - stats.mtimeMs < CACHE_TTL_MS) {
+        const fileContent = JSON.parse(fs.readFileSync(CACHE_MODELS_FILE, 'utf8'));
+        if (Array.isArray(fileContent) && fileContent.length > 0) {
+          memoryModels = fileContent;
+          return memoryModels;
+        }
+      }
+    } catch (_) {}
+  }
+
+  try {
+    console.log('[MetadataSync] Fetching official InTheCrack models from api.inthecrack.com/Model...');
+    const buffer = await httpsGet('https://api.inthecrack.com/Model', 15000);
+    const parsed = JSON.parse(buffer.toString('utf8'));
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      memoryModels = parsed;
+      try {
+        fs.writeFileSync(CACHE_MODELS_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+      } catch (_) {}
+      console.log(`[MetadataSync] Successfully loaded ${parsed.length} official InTheCrack performers.`);
+      return memoryModels;
+    }
+  } catch (err) {
+    console.warn('[MetadataSync] Models live fetch failed:', err.message);
+    if (fs.existsSync(CACHE_MODELS_FILE)) {
+      try {
+        memoryModels = JSON.parse(fs.readFileSync(CACHE_MODELS_FILE, 'utf8'));
+        return memoryModels;
+      } catch (_) {}
+    }
+  }
+
+  return memoryModels || [];
+}
+
+/**
+ * Fetch detailed ratings and rankings for a single model
+ */
+async function fetchItcModelDetail(modelId) {
+  if (!modelId) return null;
+  try {
+    const buffer = await httpsGet(`https://api.inthecrack.com/Model/${modelId}`, 10000);
+    return JSON.parse(buffer.toString('utf8'));
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * Synchronize local performers with authentic studio physical stats (height, weight, ethnicity, birthdate, ratings)
+ */
+async function syncPerformerBios(options = {}) {
+  const {
+    modelId = null,
+    forceRefresh = false
+  } = options;
+
+  const itcModels = await fetchItcModels(forceRefresh);
+  const itcModelMap = new Map();
+
+  for (const m of itcModels) {
+    if (m.name) {
+      itcModelMap.set(m.name.trim().toLowerCase(), m);
+      itcModelMap.set(slugify(m.name), m);
+    }
+  }
+
+  let query = 'SELECT id, name, slug, country, birthdate, deathdate, height, weight, ethnicity, itc_model_id, itc_rating FROM models WHERE 1=1';
+  const params = [];
+  if (modelId) {
+    query += ' AND (id = ? OR slug = ?)';
+    params.push(modelId, modelId);
+  }
+
+  const localModels = db.db.prepare(query).all(...params);
+  const updateStmt = db.db.prepare(`
+    UPDATE models SET
+      height = COALESCE(?, height),
+      weight = COALESCE(?, weight),
+      ethnicity = COALESCE(?, ethnicity),
+      birthdate = CASE WHEN (birthdate IS NULL OR birthdate = '') THEN ? ELSE birthdate END,
+      country = CASE WHEN (country IS NULL OR country = '' OR country = 'International') THEN ? ELSE country END,
+      itc_model_id = COALESCE(?, itc_model_id),
+      itc_rating = COALESCE(?, itc_rating)
+    WHERE id = ?
+  `);
+
+  const results = {
+    total: localModels.length,
+    updatedCount: 0,
+    alreadyCurrentCount: 0,
+    unmatchedCount: 0,
+    updated: []
+  };
+
+  for (const m of localModels) {
+    const cleanName = (m.name || '').trim().toLowerCase();
+    const cleanSlug = slugify(m.name || m.slug || '');
+    const match = itcModelMap.get(cleanName) || itcModelMap.get(cleanSlug);
+
+    if (!match) {
+      results.unmatchedCount++;
+      continue;
+    }
+
+    const height = match.height && match.height > 0 ? match.height : null;
+    const weight = match.weight && match.weight > 0 ? match.weight : null;
+    let ethnicity = null;
+    if (typeof match.ethnicity === 'string' && match.ethnicity.toLowerCase() !== 'none') {
+      ethnicity = match.ethnicity;
+    } else if (match.ethnicity && typeof match.ethnicity.title === 'string' && match.ethnicity.title.toLowerCase() !== 'none') {
+      ethnicity = match.ethnicity.title;
+    }
+
+    const birthdate = match.birthdate || null;
+    let country = null;
+    if (Array.isArray(match.countries) && match.countries.length > 0) {
+      const cObj = match.countries[0];
+      const rawCountryName = typeof cObj === 'string' ? cObj : (cObj.name || '');
+      if (rawCountryName) {
+        country = rawCountryName.split(' ')
+          .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
+      }
+    }
+
+    let itcRating = m.itc_rating || null;
+    try {
+      const detail = await fetchItcModelDetail(match.id);
+      if (detail && Array.isArray(detail.ratings) && detail.ratings.length > 0) {
+        const sum = detail.ratings.reduce((acc, r) => acc + (r.val || 0), 0);
+        itcRating = Number((sum / detail.ratings.length).toFixed(2));
+      }
+    } catch (_) {}
+
+    updateStmt.run(height, weight, ethnicity, birthdate, country, match.id, itcRating, m.id);
+    results.updatedCount++;
+    results.updated.push({
+      id: m.id,
+      name: m.name,
+      height,
+      weight,
+      ethnicity,
+      country,
+      birthdate,
+      itcRating
+    });
+  }
+
+  if (typeof db.syncSetStudioRatings === 'function') {
+    db.syncSetStudioRatings();
+  }
+
+  return results;
+}
+
+/**
+ * Fetch detailed collection information including scenes, clips, and narrative
+ */
+async function fetchCollectionDetail(setNumber, forceRefresh = false) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+
+  const cacheFile = path.join(CACHE_DETAILS_DIR, `${num}.json`);
+  if (!forceRefresh && fs.existsSync(cacheFile)) {
+    try {
+      const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+      if (cached && (cached.id === num || cached.title)) return cached;
+    } catch (_) {}
+  }
+
+  try {
+    const buffer = await httpsGet(`https://api.inthecrack.com/Collection/${num}`, 12000);
+    const parsed = JSON.parse(buffer.toString('utf8'));
+    if (parsed) {
+      try {
+        fs.writeFileSync(cacheFile, JSON.stringify(parsed, null, 2), 'utf8');
+      } catch (_) {}
+      return parsed;
+    }
+  } catch (err) {
+    if (fs.existsSync(cacheFile)) {
+      try { return JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch (_) {}
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Synchronize local releases with authentic studio editorial synopses & scene breakdowns
+ */
+async function syncSetEditorialSynopses(options = {}) {
+  const {
+    setId = null,
+    setNumber = null,
+    forceRefresh = false,
+    syncMetadataFiles = true
+  } = options;
+
+  let query = 'SELECT id, set_number, title, slug, description, scenes, region_id, folder_path FROM sets WHERE 1=1';
+  const params = [];
+  if (setId) {
+    query += ' AND id = ?';
+    params.push(setId);
+  } else if (setNumber) {
+    query += ' AND set_number = ?';
+    params.push(parseInt(setNumber, 10));
+  } else {
+    query += ' AND set_number IS NOT NULL';
+  }
+
+  const sets = db.db.prepare(query).all(...params);
+  const updateStmt = db.db.prepare(`
+    UPDATE sets SET
+      description = COALESCE(?, description),
+      scenes = ?,
+      region_id = COALESCE(?, region_id)
+    WHERE id = ?
+  `);
+
+  const results = {
+    total: sets.length,
+    updatedCount: 0,
+    alreadyCurrentCount: 0,
+    failedCount: 0,
+    updated: []
+  };
+
+  for (const set of sets) {
+    const num = extractSetNumber(set) || set.set_number;
+    if (!num) {
+      results.alreadyCurrentCount++;
+      continue;
+    }
+
+    try {
+      const detail = await fetchCollectionDetail(num, forceRefresh);
+      if (!detail) {
+        results.failedCount++;
+        continue;
+      }
+
+      const clips = Array.isArray(detail.clips) ? detail.clips : [];
+      const scenes = clips.map(clip => ({
+        scene: clip.scene || 1,
+        title: clip.title || `Scene ${clip.scene || 1}`,
+        length: clip.length || 0,
+        description: clip.description || '',
+        releaseDate: clip.releaseDate || null
+      }));
+
+      // Combine editorial narrative
+      const clipDescs = clips.map(c => (c.description || '').trim()).filter(Boolean);
+      let combinedSynopsis = detail.description ? detail.description.trim() : '';
+      if (!combinedSynopsis && clipDescs.length > 0) {
+        combinedSynopsis = clipDescs.join('\n\n');
+      }
+
+      const isCurrentGeneric = !set.description || 
+        set.description.startsWith('Studio exclusive') || 
+        set.description.startsWith('Studio release featuring');
+
+      let newDesc = null;
+      if (combinedSynopsis && (isCurrentGeneric || forceRefresh)) {
+        newDesc = combinedSynopsis;
+      }
+
+      const scenesJson = scenes.length > 0 ? JSON.stringify(scenes) : null;
+      const regionId = detail.regionId || null;
+
+      updateStmt.run(newDesc, scenesJson, regionId, set.id);
+      results.updatedCount++;
+      results.updated.push({
+        id: set.id,
+        setNumber: num,
+        title: set.title,
+        scenesCount: scenes.length,
+        hasSynopsis: Boolean(combinedSynopsis)
+      });
+
+      // Update local meta.json if present
+      if (syncMetadataFiles && set.folder_path) {
+        try {
+          const metaPath = path.join(set.folder_path, 'meta.json');
+          if (fs.existsSync(metaPath)) {
+            const metaContent = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+            if (combinedSynopsis) metaContent.description = combinedSynopsis;
+            if (scenes.length > 0) metaContent.scenes = scenes;
+            if (regionId) metaContent.region_id = regionId;
+            fs.writeFileSync(metaPath, JSON.stringify(metaContent, null, 2), 'utf8');
+          }
+        } catch (_) {}
+      }
+    } catch (err) {
+      results.failedCount++;
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Fetch all 24 official InTheCrack filming regions
+ */
+async function fetchItcRegions(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && memoryRegions) return memoryRegions;
+
+  if (!forceRefresh && fs.existsSync(CACHE_REGIONS_FILE)) {
+    try {
+      const stats = fs.statSync(CACHE_REGIONS_FILE);
+      if (now - stats.mtimeMs < CACHE_TTL_MS) {
+        const fileContent = JSON.parse(fs.readFileSync(CACHE_REGIONS_FILE, 'utf8'));
+        if (Array.isArray(fileContent) && fileContent.length > 0) {
+          memoryRegions = fileContent;
+          return memoryRegions;
+        }
+      }
+    } catch (_) {}
+  }
+
+  try {
+    console.log('[MetadataSync] Fetching official InTheCrack regions from api.inthecrack.com/Region...');
+    const buffer = await httpsGet('https://api.inthecrack.com/Region', 15000);
+    const parsed = JSON.parse(buffer.toString('utf8'));
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      memoryRegions = parsed;
+      try {
+        fs.writeFileSync(CACHE_REGIONS_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+      } catch (_) {}
+      return memoryRegions;
+    }
+  } catch (err) {
+    if (fs.existsSync(CACHE_REGIONS_FILE)) {
+      try {
+        memoryRegions = JSON.parse(fs.readFileSync(CACHE_REGIONS_FILE, 'utf8'));
+        return memoryRegions;
+      } catch (_) {}
+    }
+  }
+
+  return memoryRegions || [];
+}
+
+/**
+ * Aggregate comprehensive destination data combining regions, catalog stats, and vault presence
+ */
+async function getRegionsData() {
+  const regions = await fetchItcRegions();
+  const catalog = await fetchCatalog();
+  const localSets = db.db.prepare(`
+    SELECT s.id, s.set_number, s.title, s.slug, s.cover_image, s.shoot_location, s.region_id, s.release_date,
+           m.name as model_name, m.slug as model_slug
+    FROM sets s
+    JOIN models m ON s.model_id = m.id
+  `).all();
+
+  // Pre-calculate catalog counts per region
+  const catalogCounts = {};
+  for (const item of catalog) {
+    if (item.regionId) {
+      catalogCounts[item.regionId] = (catalogCounts[item.regionId] || 0) + 1;
+    }
+  }
+
+  return regions.map(reg => {
+    const regNameLower = reg.name.toLowerCase();
+    const regKeyword = regNameLower.split(',')[0].trim();
+
+    const matchingSets = localSets.filter(s => {
+      if (s.region_id === reg.id) return true;
+      if (s.shoot_location) {
+        const locLower = s.shoot_location.toLowerCase();
+        return locLower.includes(regNameLower) || locLower.includes(regKeyword);
+      }
+      return false;
+    });
+
+    const performers = [...new Set(matchingSets.map(s => s.model_name).filter(Boolean))];
+    const coverImage = matchingSets.length > 0 ? matchingSets[0].cover_image : null;
+
+    return {
+      id: reg.id,
+      name: reg.name,
+      keyword: regKeyword,
+      catalogCount: catalogCounts[reg.id] || 0,
+      vaultCount: matchingSets.length,
+      coverImage,
+      performers,
+      sampleSets: matchingSets.slice(0, 4).map(s => ({
+        id: s.id,
+        title: s.title,
+        slug: s.slug,
+        cover_image: s.cover_image,
+        release_date: s.release_date
+      }))
+    };
+  }).sort((a, b) => b.vaultCount - a.vaultCount || b.catalogCount - a.catalogCount);
+}
+
+module.exports = {
+  fetchCatalog,
+  getCatalogReleaseSync,
+  syncSetReleaseDates,
+  syncOfficialCovers,
+  fetchItcModels,
+  fetchItcModelDetail,
+  syncPerformerBios,
+  fetchCollectionDetail,
+  syncSetEditorialSynopses,
+  fetchItcRegions,
+  getRegionsData,
+  getStatus,
+  extractSetNumber,
+  getMissingSets,
+  getItcCover,
+  slugify
+};
+
