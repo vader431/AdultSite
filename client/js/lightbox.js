@@ -1,0 +1,271 @@
+/**
+ * Studio Archive Lightbox Component
+ * High-performance fullscreen photo viewer with keyboard shortcuts, drag-to-pan, wheel zoom & filmstrip navigation
+ */
+class Lightbox {
+  constructor() {
+    this.modal = document.getElementById('lightboxModal');
+    this.overlay = document.getElementById('lightboxOverlay');
+    this.mainImage = document.getElementById('lbMainImage');
+    this.imageWrapper = document.getElementById('lbImageWrapper');
+    this.setTitle = document.getElementById('lbSetTitle');
+    this.counter = document.getElementById('lbCounter');
+    this.prevBtn = document.getElementById('lbPrevBtn');
+    this.nextBtn = document.getElementById('lbNextBtn');
+    this.closeBtn = document.getElementById('lbCloseBtn');
+    this.filmstrip = document.getElementById('lbFilmstrip');
+    this.zoomInBtn = document.getElementById('lbZoomInBtn');
+    this.zoomOutBtn = document.getElementById('lbZoomOutBtn');
+    this.slideshowBtn = document.getElementById('lbSlideshowBtn');
+    this.fullscreenBtn = document.getElementById('lbFullscreenBtn');
+
+    this.photos = [];
+    this.currentIndex = 0;
+    this.zoomLevel = 1;
+    this.panX = 0;
+    this.panY = 0;
+    this.isDragging = false;
+    this.startX = 0;
+    this.startY = 0;
+    this.slideshowTimer = null;
+
+    // Mobile touch
+    this.touchStartX = 0;
+    this.touchStartY = 0;
+
+    this.bindEvents();
+  }
+
+  bindEvents() {
+    this.closeBtn.addEventListener('click', () => this.close());
+    this.overlay.addEventListener('click', () => this.close());
+    this.prevBtn.addEventListener('click', () => this.prev());
+    this.nextBtn.addEventListener('click', () => this.next());
+
+    this.zoomInBtn.addEventListener('click', () => this.zoom(0.3));
+    this.zoomOutBtn.addEventListener('click', () => this.zoom(-0.3));
+    this.slideshowBtn.addEventListener('click', () => this.toggleSlideshow());
+    this.fullscreenBtn.addEventListener('click', () => this.toggleFullscreen());
+
+    // Mouse Wheel Zoom
+    this.imageWrapper.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      this.zoom(delta);
+    }, { passive: false });
+
+    // Double-click to toggle 2x zoom or reset
+    this.mainImage.addEventListener('dblclick', (e) => {
+      if (this.zoomLevel > 1.1) {
+        this.resetTransform();
+      } else {
+        this.zoomLevel = 2.0;
+        this.applyTransform();
+      }
+    });
+
+    // Drag to Pan when zoomed
+    this.imageWrapper.addEventListener('mousedown', (e) => {
+      if (this.zoomLevel > 1) {
+        this.isDragging = true;
+        this.startX = e.clientX - this.panX;
+        this.startY = e.clientY - this.panY;
+        this.imageWrapper.style.cursor = 'grabbing';
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (this.isDragging && this.zoomLevel > 1) {
+        this.panX = e.clientX - this.startX;
+        this.panY = e.clientY - this.startY;
+        this.applyTransform();
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (this.isDragging) {
+        this.isDragging = false;
+        this.imageWrapper.style.cursor = this.zoomLevel > 1 ? 'grab' : 'default';
+      }
+    });
+
+    // Touch Swipe Gestures for Mobile
+    this.imageWrapper.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        this.touchStartX = e.touches[0].clientX;
+        this.touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    this.imageWrapper.addEventListener('touchend', (e) => {
+      if (this.zoomLevel > 1) return; // Don't swipe if zoomed in
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const diffX = touchEndX - this.touchStartX;
+      const diffY = touchEndY - this.touchStartY;
+
+      if (Math.abs(diffX) > 50 && Math.abs(diffY) < 40) {
+        if (diffX < 0) this.next();
+        else this.prev();
+      }
+    }, { passive: true });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (this.modal.style.display === 'none') return;
+
+      if (e.key === 'ArrowRight' || e.key === 'KeyD') {
+        this.next();
+      } else if (e.key === 'ArrowLeft' || e.key === 'KeyA') {
+        this.prev();
+      } else if (e.key === 'Escape') {
+        this.close();
+      } else if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        this.toggleSlideshow();
+      } else if (e.key === '+' || e.key === '=') {
+        this.zoom(0.3);
+      } else if (e.key === '-' || e.key === '_') {
+        this.zoom(-0.3);
+      } else if (e.key === '0') {
+        this.resetTransform();
+      } else if (e.key === 'f' || e.key === 'F') {
+        this.toggleFullscreen();
+      }
+    });
+  }
+
+  open(photos, startIndex = 0, title = 'Photo Set') {
+    this.photos = photos;
+    this.currentIndex = startIndex;
+    this.setTitle.textContent = title;
+    this.resetTransform();
+    this.modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+
+    this.renderFilmstrip();
+    this.updateImage();
+  }
+
+  close() {
+    this.modal.style.display = 'none';
+    document.body.style.overflow = '';
+    this.stopSlideshow();
+    this.resetTransform();
+  }
+
+  renderFilmstrip() {
+    this.filmstrip.innerHTML = '';
+    this.photos.forEach((photo, idx) => {
+      const thumb = document.createElement('div');
+      thumb.className = `filmstrip-thumb ${idx === this.currentIndex ? 'active' : ''}`;
+      thumb.dataset.index = idx;
+      
+      const img = document.createElement('img');
+      img.src = photo.thumb_path || photo.relative_path;
+      img.alt = `Thumb ${idx + 1}`;
+      img.loading = 'lazy';
+
+      thumb.appendChild(img);
+      thumb.addEventListener('click', () => {
+        this.goTo(idx);
+      });
+      this.filmstrip.appendChild(thumb);
+    });
+  }
+
+  updateImage() {
+    if (this.photos.length === 0) return;
+    const photo = this.photos[this.currentIndex];
+
+    this.counter.textContent = `${this.currentIndex + 1} / ${this.photos.length}`;
+    this.mainImage.src = photo.relative_path;
+    this.resetTransform();
+
+    // Update filmstrip active state
+    const thumbs = this.filmstrip.querySelectorAll('.filmstrip-thumb');
+    thumbs.forEach((t, idx) => {
+      if (idx === this.currentIndex) {
+        t.classList.add('active');
+        t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      } else {
+        t.classList.remove('active');
+      }
+    });
+  }
+
+  next() {
+    if (this.photos.length <= 1) return;
+    this.currentIndex = (this.currentIndex + 1) % this.photos.length;
+    this.updateImage();
+  }
+
+  prev() {
+    if (this.photos.length <= 1) return;
+    this.currentIndex = (this.currentIndex - 1 + this.photos.length) % this.photos.length;
+    this.updateImage();
+  }
+
+  goTo(idx) {
+    if (idx >= 0 && idx < this.photos.length) {
+      this.currentIndex = idx;
+      this.updateImage();
+    }
+  }
+
+  zoom(delta) {
+    this.zoomLevel = Math.max(0.5, Math.min(3.5, this.zoomLevel + delta));
+    if (this.zoomLevel <= 1) {
+      this.panX = 0;
+      this.panY = 0;
+    }
+    this.applyTransform();
+  }
+
+  resetTransform() {
+    this.zoomLevel = 1;
+    this.panX = 0;
+    this.panY = 0;
+    this.applyTransform();
+  }
+
+  applyTransform() {
+    this.mainImage.style.transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoomLevel})`;
+    this.imageWrapper.style.cursor = this.zoomLevel > 1 ? 'grab' : 'default';
+  }
+
+  toggleSlideshow() {
+    if (this.slideshowTimer) {
+      this.stopSlideshow();
+    } else {
+      this.startSlideshow();
+    }
+  }
+
+  startSlideshow() {
+    this.slideshowBtn.textContent = '⏸ Pause';
+    this.slideshowBtn.style.background = 'var(--accent-ruby)';
+    this.slideshowTimer = setInterval(() => {
+      this.next();
+    }, 2800);
+  }
+
+  stopSlideshow() {
+    if (this.slideshowTimer) {
+      clearInterval(this.slideshowTimer);
+      this.slideshowTimer = null;
+    }
+    this.slideshowBtn.textContent = '▶ Play';
+    this.slideshowBtn.style.background = '';
+  }
+
+  toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      this.modal.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+}
+
+window.lightbox = new Lightbox();

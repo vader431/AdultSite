@@ -1,0 +1,6811 @@
+/**
+ * Studio Archive Main Application Controller
+ */
+
+// State
+const state = {
+  currentRoute: '',
+  gridSize: 'size-md',
+  searchQuery: '',
+  stats: null,
+  favorites: JSON.parse(localStorage.getItem('vault_favorites') || '[]'),
+  favoriteModels: JSON.parse(localStorage.getItem('vault_favorite_models') || '[]'),
+  modelSearchQuery: '',
+  modelSortBy: 'sets',
+  modelFilterLetter: 'all',
+  modelFilterType: 'all',
+  modelFilterCountry: 'all',
+  modelFilterAge: 'all',
+  currentModelTab: 'all',
+  currentModelSetSearch: '',
+  currentModelSetSort: 'newest',
+  currentModelSetYear: 'all',
+  setFilterYear: 'all',
+  setFilterCountry: 'all',
+  setSortBy: 'newest',
+  setSearchQuery: '',
+  nationalitiesSelectedCountry: 'all',
+  nationalitiesActiveTab: 'models',
+  ageCollectionSelectedAge: 'all',
+  ageCollectionActiveTab: 'models',
+  favActiveTab: 'releases', // 'releases' | 'performers'
+  dateFormat: localStorage.getItem('vault_date_format') || 'MMM D, YYYY',
+  theme: localStorage.getItem('vault_theme') || 'theme-gold',
+  showMissingSets: localStorage.getItem('vault_show_missing_sets') === 'true',
+  catalogScope: 'vault', // 'vault' | 'missing' | 'unified'
+  heroBannerStyle: localStorage.getItem('vault_hero_banner_style') || 'showcase', // 'showcase' | 'classic'
+  vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic' // 'mosaic' | 'fit' | 'focal' | 'classic'
+};
+
+// Utilities
+function showToast(message, duration = 3000) {
+  const toast = document.getElementById('toastNotification');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// InTheCrack Missing Sets & Gap Analysis Global Handlers
+window.toggleMissingSetsEnabled = function(customVal) {
+  if (typeof customVal === 'boolean') {
+    state.showMissingSets = customVal;
+  } else {
+    state.showMissingSets = !state.showMissingSets;
+  }
+  localStorage.setItem('vault_show_missing_sets', state.showMissingSets ? 'true' : 'false');
+  
+  const chk = document.getElementById('missingSetsToggleCheckbox');
+  if (chk) chk.checked = state.showMissingSets;
+
+  showToast(state.showMissingSets ? 'InTheCrack Missing Sets: Enabled (Grayscale)' : 'InTheCrack Missing Sets: Disabled (Vault Only)');
+
+  if (!state.showMissingSets) {
+    state.catalogScope = 'vault';
+  }
+
+  handleRoute();
+};
+
+window.switchCatalogScope = function(scope) {
+  state.catalogScope = scope;
+  handleRoute();
+};
+
+// Hero Banner & VIP Performer Backdrop Layout Configuration Handlers
+window.syncBannerPrefsUI = function() {
+  const heroSel = document.getElementById('heroBannerStyleSelect');
+  const vipSel = document.getElementById('vipBackdropStyleSelect');
+  const masterChk = document.getElementById('zeroCropBannersToggleCheckbox');
+
+  if (heroSel) heroSel.value = state.heroBannerStyle || 'showcase';
+  if (vipSel) vipSel.value = state.vipBackdropStyle || 'mosaic';
+  if (masterChk) {
+    masterChk.checked = !(state.heroBannerStyle === 'classic' && state.vipBackdropStyle === 'classic');
+  }
+};
+
+window.setHeroBannerStyle = function(style) {
+  state.heroBannerStyle = style === 'classic' ? 'classic' : 'showcase';
+  localStorage.setItem('vault_hero_banner_style', state.heroBannerStyle);
+  window.syncBannerPrefsUI();
+  showToast(state.heroBannerStyle === 'classic' ? 'Home Hero: Classic Full-Bleed Cover' : 'Home Hero: Uncropped Dual-Layer Showcase');
+  if (state.currentRoute === '/' || state.currentRoute === '') {
+    handleRoute();
+  }
+};
+
+window.toggleHeroBannerStyle = function() {
+  const next = state.heroBannerStyle === 'classic' ? 'showcase' : 'classic';
+  window.setHeroBannerStyle(next);
+};
+
+window.setVipBackdropStyle = function(style) {
+  const valid = ['mosaic', 'fit', 'focal', 'classic'];
+  state.vipBackdropStyle = valid.includes(style) ? style : 'mosaic';
+  localStorage.setItem('vault_vip_backdrop_style', state.vipBackdropStyle);
+  window.syncBannerPrefsUI();
+  const labels = {
+    mosaic: 'Performer Backdrop: Panoramic Multi-Set Mosaic',
+    fit: 'Performer Backdrop: Uncropped Right Stage',
+    focal: 'Performer Backdrop: Adjustable Y-Axis Focal Point',
+    classic: 'Performer Backdrop: Classic Full-Bleed Cover'
+  };
+  showToast(labels[state.vipBackdropStyle] || 'Backdrop style updated');
+  if (state.currentRoute && state.currentRoute.startsWith('/models/')) {
+    handleRoute();
+  }
+};
+
+window.updateModelBannerFocalY = function(modelId, val) {
+  const clamped = Math.max(0, Math.min(100, Number(val) || 22));
+  localStorage.setItem(`vault_vip_focal_y_${modelId}`, String(clamped));
+  const img = document.getElementById('vipFocalBannerImg');
+  const lbl = document.getElementById('vipFocalYValLabel');
+  if (img) img.style.objectPosition = `center ${clamped}%`;
+  if (lbl) lbl.textContent = `${clamped}%`;
+};
+
+window.toggleZeroCropOverhaul = function(enabled) {
+  if (enabled) {
+    state.heroBannerStyle = 'showcase';
+    state.vipBackdropStyle = 'mosaic';
+    localStorage.setItem('vault_hero_banner_style', 'showcase');
+    localStorage.setItem('vault_vip_backdrop_style', 'mosaic');
+    showToast('Zero-Crop Banner & Backdrop Overhaul: Enabled ✓');
+  } else {
+    state.heroBannerStyle = 'classic';
+    state.vipBackdropStyle = 'classic';
+    localStorage.setItem('vault_hero_banner_style', 'classic');
+    localStorage.setItem('vault_vip_backdrop_style', 'classic');
+    showToast('Reverted to Classic Full-Bleed Banner Styles');
+  }
+  window.syncBannerPrefsUI();
+  handleRoute();
+};
+
+window.openMissingSetModal = async function(setNumber) {
+  const modal = document.getElementById('missingSetModal');
+  const titleEl = document.getElementById('msModalTitle');
+  const bodyEl = document.getElementById('msModalBody');
+  if (!modal || !titleEl || !bodyEl) return;
+
+  titleEl.textContent = `Set #${setNumber}`;
+  bodyEl.innerHTML = '<div class="loader-container" style="padding:40px;"><div class="spinner"></div><p>Loading official release details...</p></div>';
+  modal.style.display = 'flex';
+
+  try {
+    const res = await API.getMissingSets({ search: String(setNumber), limit: 1 });
+    const set = (res && res.sets && res.sets.length > 0) ? res.sets[0] : null;
+
+    if (!set) {
+      bodyEl.innerHTML = `<div class="loader-container"><p>Release #${setNumber} not found in catalog.</p></div>`;
+      return;
+    }
+
+    titleEl.textContent = set.title;
+
+    bodyEl.innerHTML = `
+      <div class="missing-modal-grid">
+        <div>
+          <div class="missing-cover-wrapper">
+            <img id="msModalCoverImg" src="/api/itc/cover/${set.set_number}" alt="${set.title}" class="missing-cover-img is-grayscale">
+          </div>
+          <button class="btn-scan" onclick="toggleMissingModalCoverColor()" style="width:100%; margin-top:10px; font-size:12px; justify-content:center;">
+            🌓 Toggle Grayscale / Color
+          </button>
+        </div>
+
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <span class="badge-type badge-missing">⚠️ UNARCHIVED RELEASE</span>
+            <span class="badge-studio" style="background:rgba(56, 189, 248, 0.2); color:var(--accent-cyan); border:1px solid rgba(56, 189, 248, 0.4); border-radius:4px; padding:3px 8px; font-size:0.75rem; font-weight:700;">InTheCrack Official Catalog</span>
+          </div>
+
+          <h3 style="font-size:18px; color:#fff; font-weight:800; margin-bottom:4px;">${set.title}</h3>
+          <div style="font-size:13px; color:var(--text-muted); margin-bottom:14px; line-height:1.4;">
+            This release is part of the authentic 2,083 InTheCrack collection catalog, but has not yet been imported into your local media vault.
+          </div>
+
+          <table class="missing-meta-table">
+            <tr>
+              <td class="missing-meta-label">Official Set Number</td>
+              <td class="missing-meta-value" style="color:var(--accent-cyan); font-family:var(--font-mono);">#${set.set_number}</td>
+            </tr>
+            <tr>
+              <td class="missing-meta-label">Primary Performer</td>
+              <td class="missing-meta-value">
+                <a href="#/sets?search=${encodeURIComponent(set.model_name)}" onclick="closeMissingSetModal()" style="color:var(--accent-gold); text-decoration:underline;">${set.model_name}</a>
+              </td>
+            </tr>
+            ${set.release_date ? `
+              <tr>
+                <td class="missing-meta-label">Official Release Date</td>
+                <td class="missing-meta-value">${formatDate(set.release_date)}</td>
+              </tr>
+            ` : ''}
+            ${set.shoot_date ? `
+              <tr>
+                <td class="missing-meta-label">Production Shoot Date</td>
+                <td class="missing-meta-value">${formatDate(set.shoot_date)}</td>
+              </tr>
+            ` : ''}
+            ${set.shoot_location ? `
+              <tr>
+                <td class="missing-meta-label">Filming Location</td>
+                <td class="missing-meta-value">📍 ${set.shoot_location}</td>
+              </tr>
+            ` : ''}
+            ${set.photo_count ? `
+              <tr>
+                <td class="missing-meta-label">Photo Stills Count</td>
+                <td class="missing-meta-value">${set.photo_count} Ultra-HD Photos</td>
+              </tr>
+            ` : ''}
+            ${set.video_duration ? `
+              <tr>
+                <td class="missing-meta-label">Video Runtime</td>
+                <td class="missing-meta-value">${formatDuration(set.video_duration)}</td>
+              </tr>
+            ` : ''}
+          </table>
+
+          <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            <button class="btn-primary" onclick="copyMissingSetInfo('InTheCrack - Set ${set.set_number} - ${set.model_name}')" style="padding:8px 16px; font-size:12px;">
+              📋 Copy Release Name
+            </button>
+            <a href="https://inthecrack.com/collections/${set.set_number}" target="_blank" rel="noopener noreferrer" class="btn-scan" style="padding:8px 16px; font-size:12px; text-decoration:none;">
+              🔗 View on InTheCrack.com ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (err) {
+    bodyEl.innerHTML = `<div class="loader-container"><p style="color:#f87171;">Failed to load set details: ${err.message}</p></div>`;
+  }
+};
+
+window.closeMissingSetModal = function() {
+  const modal = document.getElementById('missingSetModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.toggleMissingModalCoverColor = function() {
+  const img = document.getElementById('msModalCoverImg');
+  if (img) img.classList.toggle('is-grayscale');
+};
+
+window.copyMissingSetInfo = function(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Copied to clipboard: ' + text);
+  }).catch(() => {
+    showToast('Release info: ' + text);
+  });
+};
+
+function formatDuration(seconds) {
+  if (!seconds) return '00:00';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) {
+    return `${h}h ${m}m`;
+  }
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function formatDate(dateStr, customFormat) {
+  if (!dateStr) return '';
+  // Support both YYYY-MM-DD and full ISO strings without timezone day-shift
+  const dateParts = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let d;
+  if (dateParts) {
+    d = new Date(parseInt(dateParts[1], 10), parseInt(dateParts[2], 10) - 1, parseInt(dateParts[3], 10));
+  } else {
+    d = new Date(dateStr);
+  }
+  if (isNaN(d.getTime())) return dateStr;
+
+  const fmt = customFormat || state.dateFormat || localStorage.getItem('vault_date_format') || 'MMM D, YYYY';
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const monthNamesShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthNamesLong = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const mShort = monthNamesShort[d.getMonth()];
+  const mLong = monthNamesLong[d.getMonth()];
+
+  switch (fmt) {
+    case 'YYYY-MM-DD':
+      return `${year}-${month}-${day}`;
+    case 'DD-MM-YYYY':
+      return `${day}-${month}-${year}`;
+    case 'DD/MM/YYYY':
+      return `${day}/${month}/${year}`;
+    case 'MM-DD-YYYY':
+      return `${month}-${day}-${year}`;
+    case 'MM/DD/YYYY':
+      return `${month}/${day}/${year}`;
+    case 'D MMMM YYYY':
+      return `${d.getDate()} ${mLong} ${year}`;
+    case 'MMM D, YYYY':
+    default:
+      return `${mShort} ${d.getDate()}, ${year}`;
+  }
+}
+
+function calculateAge(birthdateStr, deathdateStr = null) {
+  if (!birthdateStr) return null;
+  const birth = new Date(birthdateStr);
+  const end = deathdateStr ? new Date(deathdateStr) : new Date();
+  if (isNaN(birth.getTime()) || isNaN(end.getTime())) return null;
+  if (end < birth) return null;
+
+  let age = end.getFullYear() - birth.getFullYear();
+  const m = end.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && end.getDate() < birth.getDate())) {
+    age--;
+  }
+  return (age >= 0 && age < 125) ? age : null;
+}
+
+function calculateAgeAtShoot(birthdateStr, releaseDateStr) {
+  if (!birthdateStr || !releaseDateStr) return null;
+  const birth = new Date(birthdateStr);
+  const release = new Date(releaseDateStr);
+  if (isNaN(birth.getTime()) || isNaN(release.getTime())) return null;
+  if (release < birth) return null;
+
+  let age = release.getFullYear() - birth.getFullYear();
+  const m = release.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && release.getDate() < birth.getDate())) {
+    age--;
+  }
+  return (age >= 0 && age < 125) ? age : null;
+}
+
+window.calculateAge = calculateAge;
+window.calculateAgeAtShoot = calculateAgeAtShoot;
+
+window.updateEditModelAgePreview = function(birthdateOverride, deathdateOverride) {
+  const birthInput = document.getElementById('editModelBirthdate');
+  const deathInput = document.getElementById('editModelDeathdate');
+  const badge = document.getElementById('editModelAgeBadge');
+  const deceasedBadge = document.getElementById('editModelDeceasedBadge');
+
+  const birthStr = birthdateOverride !== undefined ? birthdateOverride : (birthInput ? birthInput.value : '');
+  const deathStr = deathdateOverride !== undefined ? deathdateOverride : (deathInput ? deathInput.value : '');
+
+  if (deceasedBadge) {
+    deceasedBadge.style.display = deathStr ? 'inline-block' : 'none';
+  }
+
+  const avPreview = document.getElementById('avatarPreviewImg');
+  if (avPreview) {
+    if (deathStr) {
+      avPreview.classList.add('deceased-monochrome');
+    } else {
+      avPreview.classList.remove('deceased-monochrome');
+    }
+  }
+
+  if (!badge) return;
+  const age = calculateAge(birthStr, deathStr);
+  if (age !== null) {
+    if (deathStr) {
+      badge.textContent = `🕊️ Passed at ${age} years`;
+      badge.style.background = 'rgba(239, 68, 68, 0.15)';
+      badge.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+      badge.style.color = '#fca5a5';
+    } else {
+      badge.textContent = `🎂 ${age} years`;
+      badge.style.background = 'rgba(244, 196, 48, 0.15)';
+      badge.style.borderColor = 'rgba(244, 196, 48, 0.35)';
+      badge.style.color = 'var(--accent-gold)';
+    }
+    badge.style.display = 'inline-block';
+  } else {
+    badge.style.display = 'none';
+  }
+};
+
+// Favorites Management
+function isFavorite(setId) {
+  return state.favorites.includes(setId);
+}
+
+window.toggleFavorite = function(setId, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const idx = state.favorites.indexOf(setId);
+  if (idx > -1) {
+    state.favorites.splice(idx, 1);
+    showToast('Removed from Favorites');
+  } else {
+    state.favorites.push(setId);
+    showToast('Saved to Favorites ★');
+  }
+
+  localStorage.setItem('vault_favorites', JSON.stringify(state.favorites));
+
+  // Update heart buttons in DOM
+  document.querySelectorAll(`.btn-fav[data-id="${setId}"]`).forEach(btn => {
+    btn.classList.toggle('active', isFavorite(setId));
+    btn.textContent = isFavorite(setId) ? '★' : '☆';
+  });
+
+  // If currently on favorites page, re-render
+  if (state.currentRoute === '/favorites') {
+    handleRoute();
+  }
+};
+
+function isFavoriteModel(modelId) {
+  return state.favoriteModels.includes(modelId);
+}
+
+window.toggleFavoriteModel = function(modelId, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  const idx = state.favoriteModels.indexOf(modelId);
+  if (idx > -1) {
+    state.favoriteModels.splice(idx, 1);
+    showToast('Removed model from favorites');
+  } else {
+    state.favoriteModels.push(modelId);
+    showToast('Saved performer to favorites ★');
+  }
+
+  localStorage.setItem('vault_favorite_models', JSON.stringify(state.favoriteModels));
+
+  // Update star buttons in DOM
+  document.querySelectorAll(`.btn-model-fav[data-id="${modelId}"]`).forEach(btn => {
+    const isFav = isFavoriteModel(modelId);
+    btn.classList.toggle('active', isFav);
+    btn.textContent = isFav ? '★' : '☆';
+  });
+
+  const detailFavBtn = document.getElementById('detailModelFavBtn');
+  if (detailFavBtn) {
+    const isFav = isFavoriteModel(modelId);
+    detailFavBtn.classList.toggle('active', isFav);
+    detailFavBtn.innerHTML = isFav ? '★ Favorited Performer' : '☆ Save to Favorites';
+  }
+
+  if (state.currentRoute === '/favorites') {
+    handleRoute();
+  }
+};
+
+// Router
+async function handleRoute() {
+  if (window.setsScrollObserver) {
+    window.setsScrollObserver.disconnect();
+    window.setsScrollObserver = null;
+  }
+
+  // Parse raw URL, handling hash (#/path) or direct path (/path)
+  let raw = window.location.hash ? window.location.hash.slice(1) : window.location.pathname;
+  if (!raw || raw === '') raw = '/';
+  if (!raw.startsWith('/')) raw = '/' + raw;
+
+  const [routePath, queryString] = raw.split('?');
+  const urlParams = new URLSearchParams(queryString || '');
+  let cleanPath = routePath.replace(/\/+/g, '/').toLowerCase();
+  if (cleanPath.length > 1 && cleanPath.endsWith('/')) {
+    cleanPath = cleanPath.slice(0, -1);
+  }
+  const main = document.getElementById('appMain');
+  state.currentRoute = cleanPath;
+
+  // Update Nav links
+  const activeTypeParam = (urlParams.get('type') || '').toLowerCase();
+  const activeTagParam = (urlParams.get('tag') || '').toLowerCase();
+  const isLesbianRoute = cleanPath === '/lesbian' || cleanPath === '/collections/7' || cleanPath === '/collection/7' || activeTagParam === 'lesbian';
+  document.querySelectorAll('.nav-item').forEach(el => {
+    const navType = el.dataset.nav;
+    if (cleanPath === '/' && navType === 'home') el.classList.add('active');
+    else if (cleanPath === '/featured' && navType === 'featured') el.classList.add('active');
+    else if (isLesbianRoute && navType === 'lesbian') el.classList.add('active');
+    else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'photo' && navType === 'photos') el.classList.add('active');
+    else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'video' && navType === 'videos') el.classList.add('active');
+    else if ((cleanPath === '/models' || cleanPath.startsWith('/models/')) && navType === 'models') el.classList.add('active');
+    else if (cleanPath === '/favorites' && navType === 'favorites') el.classList.add('active');
+    else el.classList.remove('active');
+  });
+
+  // Scroll to top
+  window.scrollTo(0, 0);
+
+  try {
+    // Automatic redirects for legacy numbered collection routes
+    const colMatch = cleanPath.match(/^\/(?:collections|collection)(?:\/(\d+))?$/);
+    if (colMatch) {
+      const colId = colMatch[1];
+      if (colId === '1') {
+        window.location.replace('#/sets?type=photo');
+        return;
+      } else if (colId === '2') {
+        window.location.replace('#/sets?type=video');
+        return;
+      } else if (colId === '3') {
+        window.location.replace('#/models');
+        return;
+      } else if (colId === '4') {
+        const age = urlParams.get('age');
+        window.location.replace(age ? `#/age?age=${encodeURIComponent(age)}` : '#/age');
+        return;
+      } else if (colId === '5') {
+        const country = urlParams.get('country');
+        window.location.replace(country ? `#/nationalities?country=${encodeURIComponent(country)}` : '#/nationalities');
+        return;
+      } else if (colId === '6') {
+        const region = urlParams.get('region');
+        window.location.replace(region ? `#/destinations?region=${encodeURIComponent(region)}` : '#/destinations');
+        return;
+      } else if (colId === '7') {
+        await renderLesbianCollection(main, urlParams);
+        return;
+      } else if (colId && parseInt(colId, 10) > 7) {
+        const num = parseInt(colId, 10);
+        const matches = await API.getSets({ search: `#${num}`, limit: 20 });
+        const exact = (matches || []).find(s => Number(s.set_number) === num);
+        if (exact) {
+          await renderSetDetail(main, exact.slug, urlParams);
+          return;
+        } else {
+          await renderSets(main, null, `#${num}`, null, 'all', 'newest', 'all');
+          setTimeout(() => {
+            if (typeof window.openMissingSetModal === 'function') {
+              window.openMissingSetModal(num);
+            }
+          }, 150);
+          return;
+        }
+      } else {
+        await renderCollectionsHub(main);
+        return;
+      }
+    } else if (cleanPath === '/' || cleanPath === '') {
+      await renderHome(main);
+    } else if (cleanPath === '/featured') {
+      await renderFeatured(main);
+    } else if (cleanPath === '/collections' || cleanPath === '/collection') {
+      await renderCollectionsHub(main);
+    } else if (cleanPath === '/lesbian') {
+      await renderLesbianCollection(main, urlParams);
+    } else if (cleanPath.startsWith('/destinations') || cleanPath.startsWith('/regions')) {
+      const region = urlParams.get('region') || null;
+      await renderDestinationsCollection(main, region);
+    } else if (cleanPath === '/age') {
+      const age = urlParams.get('age') || null;
+      await renderAgeCollection(main, age);
+    } else if (cleanPath.startsWith('/nationalities')) {
+      const country = urlParams.get('country') || null;
+      await renderNationalities(main, country);
+    } else if (cleanPath.startsWith('/sets?') || cleanPath === '/sets') {
+      const type = urlParams.get('type') || null;
+      const search = urlParams.get('search') || '';
+      const tag = urlParams.get('tag') || null;
+      const year = urlParams.get('year') || 'all';
+      const sort = urlParams.get('sort') || 'newest';
+      const country = urlParams.get('country') || 'all';
+      window.lastBrowseMediaType = type || null;
+      await renderSets(main, type, search, tag, year, sort, country);
+    } else if (cleanPath.startsWith('/sets/')) {
+      const slug = routePath.replace(/^\/sets\//i, '');
+      await renderSetDetail(main, slug, urlParams);
+    } else if (cleanPath === '/models') {
+      await renderModels(main);
+    } else if (cleanPath.startsWith('/models/')) {
+      const slug = routePath.replace(/^\/models\//i, '');
+      await renderModelDetail(main, slug);
+    } else if (cleanPath === '/favorites') {
+      await renderFavorites(main);
+    } else {
+      await renderHome(main);
+    }
+  } catch (err) {
+    console.error('Route rendering error:', err);
+    showToast('Failed to load page content');
+    main.innerHTML = `
+      <div class="loader-container">
+        <h2>Content Not Found</h2>
+        <p style="margin-top:10px;">${err.message || 'Unable to load page'}</p>
+        <a href="#/" class="btn-primary" style="margin-top:20px; display:inline-block;">Return to Home</a>
+      </div>
+    `;
+  } finally {
+    setTimeout(attachScrubberEvents, 100);
+  }
+}
+
+// Views
+
+/**
+ * 1. Home View - Latest Banner, 5 Photo Sets, 5 Videos, and Archive Overview
+ */
+async function renderHome(container) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Home Vault...</p></div>';
+
+  const [allSets, latestPhotos, latestVideos, stats, upcomingData] = await Promise.all([
+    API.getSets({ limit: 16 }),
+    API.getSets({ type: 'photo', limit: 5 }),
+    API.getSets({ type: 'video', limit: 5 }),
+    API.getStats(),
+    API.getUpcoming().catch(err => {
+      console.warn('Could not load upcoming releases:', err);
+      return { releases: [] };
+    })
+  ]);
+
+  if (allSets.length === 0) {
+    container.innerHTML = `
+      <div class="loader-container">
+        <h2>Your Library is Empty</h2>
+        <p>Drop your photo sets and videos into the <code>media/</code> folder, then click Scan Library.</p>
+        <button onclick="triggerScan()" class="btn-primary" style="margin-top:20px;">Scan Media Folder</button>
+      </div>
+    `;
+    return;
+  }
+
+  const featured = allSets[0];
+  const photoSets = (latestPhotos && latestPhotos.length > 0)
+    ? latestPhotos.slice(0, 5)
+    : allSets.filter(s => s.type === 'photo').slice(0, 5);
+  const videoSets = (latestVideos && latestVideos.length > 0)
+    ? latestVideos.slice(0, 5)
+    : allSets.filter(s => s.type === 'video' || s.type === 'hybrid').slice(0, 5);
+  const upcomingReleases = (upcomingData && Array.isArray(upcomingData.releases))
+    ? upcomingData.releases
+    : [];
+
+  const isHeroClassic = state.heroBannerStyle === 'classic';
+  const isFeaturedVideoOrHybrid = featured.type === 'video' || featured.type === 'hybrid';
+  const isFeaturedHybrid = featured.type === 'hybrid' || ((featured.photo_count || 0) > 0 && (featured.video_duration || 0) > 0);
+
+  container.innerHTML = `
+    <!-- Hero Banner (Latest Studio Release) -->
+    <section class="hero-banner ${isHeroClassic ? 'hero-mode-classic' : 'hero-mode-showcase'}">
+      <button type="button" class="hero-style-toggle-pill" onclick="toggleHeroBannerStyle()" title="Switch between Uncropped Dual-Layer Showcase and Classic Full-Bleed Cover">
+        ${isHeroClassic ? '🏛️ Hero: Classic Cover (Switch to Uncropped)' : '✨ Hero: Uncropped Showcase (Switch to Classic)'}
+      </button>
+
+      ${isHeroClassic ? `
+        <img src="${featured.cover_image}" alt="${featured.title}" class="hero-backdrop">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <span class="hero-tag">★ Latest Studio Release</span>
+          <h1 class="hero-title">${featured.title}</h1>
+          <div class="hero-meta">
+            <span>By ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `<a href="#/models/${m.slug}" style="color:#fff; font-weight:700; text-decoration:none;">${m.name}</a>`).join(' & ')}</span>
+            <span>•</span>
+            <span>Set #${featured.set_number || 1}</span>
+            ${isFeaturedVideoOrHybrid && featured.resolution ? `
+              <span>•</span>
+              <span>${featured.resolution}</span>
+            ` : `
+              <span>•</span>
+              <span>${featured.photo_count || 0} Stills</span>
+            `}
+            <span>•</span>
+            <span>${formatDate(featured.release_date)}</span>
+          </div>
+          <div class="hero-actions">
+            <a href="#/sets/${featured.slug}" class="btn-primary">
+              ${featured.type === 'video' ? '▶ Watch Video' : '👁 View Photo Set'}
+            </a>
+            ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `
+              <a href="#/models/${m.slug}" class="btn-secondary">
+                ${(featured.models && featured.models.length > 1) ? `Profile: ${m.name}` : 'View Performer Profile'}
+              </a>
+            `).join('')}
+            <button class="btn-secondary" onclick="toggleFavorite('${featured.id}', event)">
+              ${isFavorite(featured.id) ? '★ Favorited' : '☆ Save to Favorites'}
+            </button>
+          </div>
+        </div>
+      ` : `
+        <div class="hero-backdrop-ambient" style="background-image: url('${featured.cover_image}');"></div>
+        <div class="hero-overlay hero-overlay-directional"></div>
+
+        <div class="hero-showcase-grid">
+          <div class="hero-content">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <span class="hero-tag" style="margin-bottom:0;">★ Latest Studio Release</span>
+              ${isFeaturedHybrid ? `<span class="badge-type badge-hybrid" style="padding:4px 10px;">⚡ Complete Collection</span>` : ''}
+            </div>
+            <h1 class="hero-title">${featured.title}</h1>
+            <div class="hero-meta" style="flex-wrap:wrap;">
+              <span>By ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `<a href="#/models/${m.slug}" style="color:#fff; font-weight:700; text-decoration:none;">${m.name}</a>`).join(' & ')}</span>
+              <span>•</span>
+              <span>Collection #${featured.set_number || 1}</span>
+              ${featured.photo_count > 0 ? `
+                <span>•</span>
+                <span>📸 ${featured.photo_count} Stills</span>
+              ` : ''}
+              ${isFeaturedVideoOrHybrid && featured.video_duration ? `
+                <span>•</span>
+                <span style="color:var(--accent-cyan); font-weight:600;">🎬 ${formatDuration(featured.video_duration)}</span>
+              ` : ''}
+              ${isFeaturedVideoOrHybrid && featured.resolution ? `
+                <span>•</span>
+                <span>${featured.resolution}</span>
+              ` : ''}
+              <span>•</span>
+              <span>${formatDate(featured.release_date)}</span>
+            </div>
+            <div class="hero-actions" style="flex-wrap:wrap;">
+              ${isFeaturedVideoOrHybrid ? `
+                <a href="#/sets/${featured.slug}?tab=videos" class="btn-primary">
+                  ▶ Watch 4K Feature
+                </a>
+              ` : ''}
+              ${(featured.photo_count || 0) > 0 || featured.type === 'photo' ? `
+                <a href="#/sets/${featured.slug}?tab=photos" class="${isFeaturedVideoOrHybrid ? 'btn-secondary' : 'btn-primary'}">
+                  📸 ${featured.photo_count || ''} Photo Stills
+                </a>
+              ` : ''}
+              ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `
+                <a href="#/models/${m.slug}" class="btn-secondary">
+                  ${(featured.models && featured.models.length > 1) ? `👑 ${m.name}` : '👑 Performer Profile'}
+                </a>
+              `).join('')}
+              <button class="btn-secondary" onclick="toggleFavorite('${featured.id}', event)">
+                ${isFavorite(featured.id) ? '★ Favorited' : '☆ Save'}
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-showcase-media-col">
+            <a href="#/sets/${featured.slug}" class="card-media hero-showcase-frame" ${isFeaturedVideoOrHybrid ? `data-has-scrubber="true" data-slug="${featured.slug}" data-id="${featured.id}" data-cover="${featured.cover_image}"` : ''}>
+              <img src="${featured.cover_image}" alt="${featured.title}" class="card-thumb hero-showcase-img">
+              <div class="card-badges">
+                <span class="badge-type ${isFeaturedHybrid ? 'badge-hybrid' : (isFeaturedVideoOrHybrid ? 'badge-video' : 'badge-photo')}">
+                  ${isFeaturedHybrid ? 'Photos + Video' : (isFeaturedVideoOrHybrid ? '4K Video' : 'Photo Set')}
+                </span>
+                ${isFeaturedVideoOrHybrid && featured.resolution ? `<span class="badge-res">${featured.resolution}</span>` : ''}
+              </div>
+              ${isFeaturedVideoOrHybrid && featured.video_duration ? `<span class="card-duration">${formatDuration(featured.video_duration)}</span>` : ''}
+              ${isFeaturedVideoOrHybrid ? `
+                <div class="si-indicator">
+                  <div class="si-segment active"></div>
+                  <div class="si-segment"></div>
+                  <div class="si-segment"></div>
+                  <div class="si-segment"></div>
+                  <div class="si-segment"></div>
+                </div>
+              ` : ''}
+            </a>
+          </div>
+        </div>
+      `}
+    </section>
+
+    <!-- Latest Photo Sets (5 Items) -->
+    <section>
+      <div class="section-header">
+        <h2 class="section-title">Latest High-Res Photo Sets <span class="section-count">Ultra-HD Stills</span></h2>
+        <a href="#/sets?type=photo" class="filter-pill">View All Photo Sets &rarr;</a>
+      </div>
+      <div class="media-grid">
+        ${photoSets.map(s => createSetCardHtml(s)).join('')}
+      </div>
+    </section>
+
+    <!-- Latest 4K Videos (5 Items) -->
+    <section>
+      <div class="section-header">
+        <h2 class="section-title">Latest 4K 60fps Videos <span class="section-count">Cinema Releases</span></h2>
+        <a href="#/sets?type=video" class="filter-pill">View All Videos &rarr;</a>
+      </div>
+      <div class="media-grid">
+        ${videoSets.map(s => createSetCardHtml(s)).join('')}
+      </div>
+    </section>
+
+    <!-- InTheCrack Coming Soon / Upcoming Releases Carousel -->
+    ${upcomingReleases.length > 0 ? `
+      <section class="upcoming-carousel-section" id="upcomingSection">
+        <div class="section-header upcoming-header">
+          <div class="upcoming-title-group">
+            <div class="upcoming-badge-pill">
+              <span class="pulsing-dot"></span>
+              <span>COMING SOON</span>
+            </div>
+            <h2 class="section-title">
+              Upcoming Releases
+              <span class="section-count">InTheCrack Scheduled Drops</span>
+            </h2>
+          </div>
+
+          <div class="upcoming-controls">
+            <button class="upcoming-nav-btn" id="upcomingPrevBtn" title="Previous Upcoming Releases" aria-label="Previous">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="upcoming-counter" id="upcomingCounter">1 of ${upcomingReleases.length}</div>
+            <button class="upcoming-nav-btn" id="upcomingNextBtn" title="Next Upcoming Releases" aria-label="Next">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+            <button class="upcoming-refresh-btn" id="upcomingRefreshBtn" onclick="handleRefreshUpcoming(event)" title="Refresh Live Schedule from InTheCrack">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="upcoming-carousel-viewport" id="upcomingViewport">
+          <div class="upcoming-track" id="upcomingTrack">
+            ${upcomingReleases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('')}
+          </div>
+        </div>
+
+        <!-- Carousel Pagination Dots -->
+        <div class="upcoming-dots" id="upcomingDots"></div>
+      </section>
+    ` : ''}
+
+    <!-- Archive Overview & Explore Shortcuts -->
+    <section>
+      <div class="section-header">
+        <h2 class="section-title">Archive Overview <span class="section-count">Studio Directory</span></h2>
+        <a href="#/featured" class="filter-pill">Featured Stars &rarr;</a>
+      </div>
+      <div class="home-explore-strip">
+        <a href="#/featured" class="home-explore-card">
+          <div class="home-explore-card-icon">👑</div>
+          <div>
+            <div class="home-explore-card-num">${stats?.modelCount || 0}</div>
+            <div class="home-explore-card-lbl">Resident Performers</div>
+          </div>
+          <div class="home-explore-card-arrow">View Featured Leaderboard &rarr;</div>
+        </a>
+        <a href="#/sets" class="home-explore-card">
+          <div class="home-explore-card-icon">🎬</div>
+          <div>
+            <div class="home-explore-card-num">${stats?.setCount || 0}</div>
+            <div class="home-explore-card-lbl">Studio Releases</div>
+          </div>
+          <div class="home-explore-card-arrow">Explore Full Catalog &rarr;</div>
+        </a>
+        <a href="#/sets?type=photo" class="home-explore-card">
+          <div class="home-explore-card-icon">📸</div>
+          <div>
+            <div class="home-explore-card-num">${Number(stats?.photoCount || 0).toLocaleString()}</div>
+            <div class="home-explore-card-lbl">Ultra-HD Photo Stills</div>
+          </div>
+          <div class="home-explore-card-arrow">Browse Photo Sets &rarr;</div>
+        </a>
+        <a href="#/sets?type=video" class="home-explore-card">
+          <div class="home-explore-card-icon">📽️</div>
+          <div>
+            <div class="home-explore-card-num">${stats?.videoCount || 0}</div>
+            <div class="home-explore-card-lbl">Cinema Video Vault</div>
+          </div>
+          <div class="home-explore-card-arrow">Watch 4K Videos &rarr;</div>
+        </a>
+      </div>
+    </section>
+  `;
+
+  // Initialize interactive upcoming carousel
+  if (upcomingReleases.length > 0) {
+    initUpcomingCarousel(upcomingReleases);
+  }
+}
+
+/**
+ * Creates individual preview card for an upcoming scheduled release
+ */
+function createUpcomingCardHtml(item, idx) {
+  let countdownClass = '';
+  let countdownText = item.countdownText || 'Coming Soon';
+  if (item.isToday) {
+    countdownClass = 'today';
+    countdownText = '🎉 RELEASING TODAY';
+  } else if (item.daysRemaining === 1) {
+    countdownClass = 'tomorrow';
+    countdownText = '⚡ TOMORROW';
+  }
+
+  const formattedDate = formatDate(item.releaseDate);
+
+  return `
+    <div class="upcoming-card" data-idx="${idx}" data-set-id="${item.id}">
+      <div class="upcoming-thumb-container">
+        <img 
+          src="${item.imageUrl}" 
+          alt="${item.title}" 
+          class="upcoming-thumb" 
+          loading="lazy"
+          onerror="this.onerror=null; this.src='${item.remoteImageUrl}';"
+        >
+        <div class="upcoming-thumb-overlay"></div>
+        <div class="upcoming-set-badge">SET #${item.id}</div>
+        <div class="upcoming-countdown-badge ${countdownClass}">
+          ${countdownText}
+        </div>
+      </div>
+
+      <div class="upcoming-card-body">
+        <div class="upcoming-card-meta">
+          <h3 class="upcoming-model-name">${item.title}</h3>
+          <div class="upcoming-date-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="upcoming-cal-icon">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="upcoming-date-val">${formattedDate}</span>
+          </div>
+        </div>
+
+        <div class="upcoming-card-status">
+          ${item.in_archive ? `
+            <div class="upcoming-archive-chip in-vault">
+              <span class="chip-dot"></span>
+              <span>⭐ In Vault: ${item.model_sets} ${item.model_sets === 1 ? 'Release' : 'Releases'}</span>
+            </div>
+          ` : `
+            <div class="upcoming-archive-chip new-model">
+              <span>✨ New Performer Drop</span>
+            </div>
+          `}
+        </div>
+
+        <div class="upcoming-actions-row">
+          ${item.in_archive && item.model_slug ? `
+            <a href="#/models/${item.model_slug}" class="upcoming-card-btn primary">
+              👑 Performer Profile
+            </a>
+            <a href="#/sets?search=${encodeURIComponent(item.title)}" class="upcoming-card-btn secondary" title="Search Vault Sets">
+              🔍 Sets
+            </a>
+          ` : `
+            <a href="#/sets?search=${encodeURIComponent(item.title)}" class="upcoming-card-btn primary" title="Search Vault Archive">
+              🔍 Search Vault
+            </a>
+          `}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Interactive controller for Upcoming Releases Carousel
+ * Supports responsive visible counts, sliding transitions, drag/touch gestures,
+ * navigation buttons, dot indicators, and pause-on-hover auto-advance.
+ */
+let upcomingCarouselTimer = null;
+function initUpcomingCarousel(releases) {
+  const viewport = document.getElementById('upcomingViewport');
+  const track = document.getElementById('upcomingTrack');
+  const prevBtn = document.getElementById('upcomingPrevBtn');
+  const nextBtn = document.getElementById('upcomingNextBtn');
+  const counter = document.getElementById('upcomingCounter');
+  const dotsContainer = document.getElementById('upcomingDots');
+
+  if (!viewport || !track || releases.length === 0) return;
+
+  // Clear previous timer
+  if (upcomingCarouselTimer) {
+    clearInterval(upcomingCarouselTimer);
+    upcomingCarouselTimer = null;
+  }
+
+  let currentIndex = 0;
+  let isHovered = false;
+
+  function getVisibleCount() {
+    const width = viewport.clientWidth || window.innerWidth;
+    if (width < 600) return 1;
+    if (width < 960) return 2;
+    if (width < 1360) return 3;
+    return 4;
+  }
+
+  function getMaxIndex() {
+    const visible = getVisibleCount();
+    return Math.max(0, releases.length - visible);
+  }
+
+  function updateLayout() {
+    const visible = getVisibleCount();
+    const gap = 16; // 16px gap
+    const cardWidth = (viewport.clientWidth - (gap * (visible - 1))) / visible;
+
+    const cards = track.querySelectorAll('.upcoming-card');
+    cards.forEach(c => {
+      c.style.flex = `0 0 ${cardWidth}px`;
+      c.style.maxWidth = `${cardWidth}px`;
+    });
+
+    renderDots();
+    updatePosition();
+  }
+
+  function renderDots() {
+    if (!dotsContainer) return;
+    const maxIdx = getMaxIndex();
+    const dotCount = maxIdx + 1;
+    if (dotCount <= 1) {
+      dotsContainer.innerHTML = '';
+      return;
+    }
+
+    let dotsHtml = '';
+    for (let i = 0; i <= maxIdx; i++) {
+      dotsHtml += `<button class="upcoming-dot ${i === currentIndex ? 'active' : ''}" data-idx="${i}" title="Go to slide ${i + 1}"></button>`;
+    }
+    dotsContainer.innerHTML = dotsHtml;
+
+    dotsContainer.querySelectorAll('.upcoming-dot').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        currentIndex = parseInt(e.target.dataset.idx, 10);
+        updatePosition();
+      });
+    });
+  }
+
+  function updatePosition() {
+    const maxIdx = getMaxIndex();
+    if (currentIndex > maxIdx) currentIndex = maxIdx;
+    if (currentIndex < 0) currentIndex = 0;
+
+    const visible = getVisibleCount();
+    const gap = 16;
+    const cardWidth = (viewport.clientWidth - (gap * (visible - 1))) / visible;
+    const offset = currentIndex * (cardWidth + gap);
+
+    track.style.transform = `translateX(-${offset}px)`;
+
+    // Update counter
+    if (counter) {
+      const start = currentIndex + 1;
+      const end = Math.min(currentIndex + visible, releases.length);
+      counter.textContent = `${start}–${end} of ${releases.length}`;
+    }
+
+    // Update nav button states
+    if (prevBtn) prevBtn.disabled = currentIndex === 0;
+    if (nextBtn) nextBtn.disabled = currentIndex >= maxIdx;
+
+    // Update dots
+    if (dotsContainer) {
+      dotsContainer.querySelectorAll('.upcoming-dot').forEach((d, idx) => {
+        d.classList.toggle('active', idx === currentIndex);
+      });
+    }
+  }
+
+  function nextSlide() {
+    const maxIdx = getMaxIndex();
+    if (currentIndex >= maxIdx) {
+      currentIndex = 0; // Loop back
+    } else {
+      currentIndex++;
+    }
+    updatePosition();
+  }
+
+  function prevSlide() {
+    const maxIdx = getMaxIndex();
+    if (currentIndex <= 0) {
+      currentIndex = maxIdx; // Loop to end
+    } else {
+      currentIndex--;
+    }
+    updatePosition();
+  }
+
+  if (nextBtn) nextBtn.onclick = () => nextSlide();
+  if (prevBtn) prevBtn.onclick = () => prevSlide();
+
+  // Auto-advance slideshow with pause on hover
+  upcomingCarouselTimer = setInterval(() => {
+    if (!isHovered && document.visibilityState === 'visible') {
+      nextSlide();
+    }
+  }, 5500);
+
+  viewport.onmouseenter = () => { isHovered = true; };
+  viewport.onmouseleave = () => { isHovered = false; };
+
+  // Touch Swipe & Mouse Drag Support
+  let startX = 0;
+  let isDragging = false;
+
+  viewport.addEventListener('touchstart', (e) => {
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+
+  viewport.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches[0].clientX;
+    const diff = startX - endX;
+    if (Math.abs(diff) > 40) {
+      if (diff > 0) nextSlide();
+      else prevSlide();
+    }
+  }, { passive: true });
+
+  viewport.addEventListener('mousedown', (e) => {
+    // Only drag on left button and not on anchor or button click
+    if (e.button !== 0 || e.target.closest('a') || e.target.closest('button')) return;
+    startX = e.clientX;
+    isDragging = true;
+    track.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    track.style.cursor = '';
+    const diff = startX - e.clientX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) nextSlide();
+      else prevSlide();
+    }
+  });
+
+  // Keyboard navigation when hovered/focused
+  viewport.setAttribute('tabindex', '0');
+  viewport.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') {
+      nextSlide();
+      e.preventDefault();
+    } else if (e.key === 'ArrowLeft') {
+      prevSlide();
+      e.preventDefault();
+    }
+  });
+
+  // Resize listener
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(updateLayout, 100);
+  });
+
+  // Initial layout
+  setTimeout(updateLayout, 50);
+}
+
+/**
+ * Handle manual schedule refresh from InTheCrack
+ */
+async function handleRefreshUpcoming(event) {
+  const btn = event?.currentTarget || document.getElementById('upcomingRefreshBtn');
+  if (btn) btn.classList.add('spinning');
+
+  try {
+    showToast('Refreshing upcoming drops from InTheCrack...');
+    const result = await API.refreshUpcoming();
+    if (result && Array.isArray(result.releases)) {
+      showToast(`Updated! ${result.releases.length} upcoming releases synchronized.`);
+      const track = document.getElementById('upcomingTrack');
+      if (track) {
+        track.innerHTML = result.releases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('');
+        initUpcomingCarousel(result.releases);
+      }
+    }
+  } catch (err) {
+    console.error('Failed to refresh upcoming:', err);
+    showToast('Could not refresh from InTheCrack');
+  } finally {
+    if (btn) btn.classList.remove('spinning');
+  }
+}
+
+/**
+ * 2. Featured View - Performers with Most Releases Leaderboard & #1 Spotlight
+ */
+/**
+ * Helper to render consistent spotlight showcase card for top featured stars
+ */
+function renderFeaturedSpotlightCard(m, rank) {
+  const mSets = m.recent_sets || [];
+  const rankClass = `rank-${rank}`;
+  
+  let rankIcon = '★';
+  let rankLabel = `#${rank} Featured Performer`;
+  if (rank === 1) {
+    rankIcon = '👑';
+    rankLabel = '#1 Most Featured Performer';
+  } else if (rank === 2) {
+    rankIcon = '🥈';
+    rankLabel = '#2 Featured Performer';
+  } else if (rank === 3) {
+    rankIcon = '🥉';
+    rankLabel = '#3 Featured Performer';
+  }
+
+  return `
+    <div class="featured-spotlight-card ${rankClass}">
+      <img src="${m.banner_url || m.avatar_url || '/assets/demo/banners/default.webp'}" alt="${m.name}" class="featured-spotlight-banner-bg" loading="lazy">
+      <div class="featured-spotlight-tint"></div>
+      <div class="featured-spotlight-body">
+        <div class="featured-spotlight-top-badge ${rankClass}">
+          <span>${rankIcon}</span>
+          <span>${rankLabel}</span>
+        </div>
+
+        <div class="featured-spotlight-profile-row">
+          <div class="featured-spotlight-avatar-box ${rankClass} ${m.deathdate ? 'deceased' : ''}">
+            <img src="${m.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${m.name}" class="featured-spotlight-avatar ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
+          </div>
+
+          <div class="featured-spotlight-details">
+            <h2 class="featured-spotlight-name">${m.name}</h2>
+            <div class="featured-spotlight-meta-row">
+              <span class="model-meta-country clickable" onclick="filterByPerformerCountry('${(m.country || 'International').replace(/'/g, "\\'")}', event)" title="Filter directory by ${m.country || 'International'}">
+                ${getCountryFlagImg(m.country || 'International', '18x14')}
+                <span style="font-weight:600; color:#fff;">${m.country || 'International'}</span>
+              </span>
+              ${m.birthdate && calculateAge(m.birthdate, m.deathdate) !== null ? `
+                <span>•</span>
+                <span>${m.deathdate ? `🕊️ ${formatDate(m.birthdate)} – ${formatDate(m.deathdate)} (Aged ${calculateAge(m.birthdate, m.deathdate)})` : `🎂 Born: ${formatDate(m.birthdate)} (${calculateAge(m.birthdate)} years)`}</span>
+              ` : ''}
+              ${m.measurements ? `
+                <span>•</span>
+                <span>📏 ${m.measurements}</span>
+              ` : ''}
+            </div>
+
+            <p class="featured-spotlight-bio">${m.bio || 'Resident studio star featured across exclusive photo sets and 4K cinema releases.'}</p>
+
+            <div class="featured-spotlight-stats-strip">
+              <div class="featured-spotlight-stat-box ${rankClass}">
+                <span class="stat-val">${m.set_count || 0}</span>
+                <span class="stat-lbl">Catalog Releases</span>
+              </div>
+              <div class="featured-spotlight-stat-box">
+                <span class="stat-val">${m.total_photos ? Number(m.total_photos).toLocaleString() : '0'}</span>
+                <span class="stat-lbl">Ultra-HD Stills</span>
+              </div>
+              ${m.total_video_duration ? `
+                <div class="featured-spotlight-stat-box">
+                  <span class="stat-val">${formatDuration(m.total_video_duration)}</span>
+                  <span class="stat-lbl">4K Cinema Footage</span>
+                </div>
+              ` : ''}
+            </div>
+
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+              <a href="#/models/${m.slug}" class="btn-primary">
+                View ${m.name}'s Complete Archive &rarr;
+              </a>
+              <button class="btn-secondary" onclick="toggleFavoriteModel('${m.id}', event)">
+                ${isFavoriteModel(m.id) ? '★ In Favorites' : '☆ Add to Favorites'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${mSets.length > 0 ? `
+          <div style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 18px;">
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 12px;">
+              Recent Spotlight Releases
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px;">
+              ${mSets.slice(0, 6).map(s => `
+                <a href="#/sets/${s.slug}" style="position:relative; aspect-ratio:16/10; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-light); display:block; transition:transform 0.2s, border-color 0.2s;" title="${s.title}" onmouseover="this.style.borderColor='var(--accent-gold)'; this.style.transform='scale(1.03)';" onmouseout="this.style.borderColor='var(--border-light)'; this.style.transform='scale(1)';">
+                  <img src="${s.cover_image}" alt="${s.title}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
+                  <span style="position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,0.75); font-size:10px; padding:2px 5px; border-radius:3px; color:#fff;">${s.type === 'video' ? '▶' : '📷'}</span>
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 2. Featured View - Top 5 Performers by Most Releases with Consistent Spotlight Cards
+ */
+async function renderFeatured(container) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Featured Stars...</p></div>';
+
+  const [models, stats] = await Promise.all([
+    API.getModels({ sortBy: 'sets' }),
+    API.getStats()
+  ]);
+
+  if (!models || models.length === 0) {
+    container.innerHTML = `
+      <div class="loader-container">
+        <h2>No Performers Found</h2>
+        <p>Performers will automatically appear as media sets are scanned into your library.</p>
+        <button onclick="triggerScan()" class="btn-primary" style="margin-top:20px;">Scan Media Folder</button>
+      </div>
+    `;
+    return;
+  }
+
+  // Filter performers with at least 1 release and limit to Top 5
+  const activeModels = models.filter(m => (m.set_count || 0) > 0);
+  const topFive = (activeModels.length > 0 ? activeModels : models).slice(0, 5);
+
+  container.innerHTML = `
+    <!-- Featured Page Header -->
+    <div class="page-header" style="margin-bottom: 32px;">
+      <div>
+        <h1 class="page-title">Featured Stars</h1>
+        <p class="page-subtitle">The top 5 resident studio headliners ranked by exclusive catalog releases, photo stills, and cinema footage.</p>
+      </div>
+      <div class="header-actions">
+        <a href="#/models" class="filter-pill">Alphabetical Directory (${models.length}) &rarr;</a>
+      </div>
+    </div>
+
+    <!-- Top 5 Consistent Showcase Cards -->
+    <div class="featured-showcase-list">
+      ${topFive.map((m, idx) => renderFeaturedSpotlightCard(m, idx + 1)).join('')}
+    </div>
+
+    <!-- Explore All Performers Callout -->
+    <div style="text-align:center; padding:36px 20px 48px; border-top:1px solid rgba(255,255,255,0.06); margin-top:20px;">
+      <h3 style="font-size:20px; font-weight:800; color:#fff; margin-bottom:8px;">Discover the Complete Resident Roster</h3>
+      <p style="color:var(--text-dim); font-size:14px; margin-bottom:20px;">Explore all ${models.length} resident performers across all studio collections.</p>
+      <a href="#/models" class="btn-primary" style="display:inline-block; padding:12px 28px; font-size:14px;">
+        Browse All Performers in Directory &rarr;
+      </a>
+    </div>
+  `;
+}
+
+/**
+ * Helper to construct Sets catalog URLs with preserved and updated filters
+ */
+function getSetFilterUrl(overrides = {}) {
+  const hash = window.location.hash.slice(1) || '/sets';
+  const urlParts = hash.split('?');
+  const basePath = (urlParts[0] || '/sets').toLowerCase();
+  const params = new URLSearchParams(urlParts[1] || '');
+
+  const isLesbianBase = basePath === '/lesbian' || basePath === '/collections/7' || basePath === '/collection/7';
+  if (isLesbianBase && !('tag' in overrides) && !params.has('tag')) {
+    params.set('tag', 'lesbian');
+  }
+
+  for (const [k, v] of Object.entries(overrides)) {
+    if (v === null || v === undefined || v === 'all' || v === '') {
+      params.delete(k);
+    } else {
+      params.set(k, v);
+    }
+  }
+
+  if (isLesbianBase && params.get('tag') === 'lesbian' && !('tag' in overrides)) {
+    params.delete('tag');
+    const qs = params.toString();
+    return `#/lesbian${qs ? '?' + qs : ''}`;
+  }
+
+  const qs = params.toString();
+  return `#/sets${qs ? '?' + qs : ''}`;
+}
+
+window.setReleaseYear = function(year) {
+  state.setFilterYear = year;
+  window.location.hash = getSetFilterUrl({ year: year === 'all' ? null : year });
+};
+
+window.setSetSort = function(sort) {
+  state.setSortBy = sort;
+  const updates = { sort };
+  if (sort !== 'country') {
+    updates.country = null;
+    state.setFilterCountry = 'all';
+  }
+  window.location.hash = getSetFilterUrl(updates);
+};
+
+window.clearSetSearch = function() {
+  state.setSearchQuery = '';
+  window.location.hash = getSetFilterUrl({ search: null });
+};
+
+window.toggleSetCountryFilter = function(country) {
+  const current = (state.setFilterCountry || 'all').toLowerCase();
+  const next = current === country.toLowerCase() ? null : country;
+  state.setFilterCountry = next || 'all';
+  window.location.hash = getSetFilterUrl({ country: next });
+};
+
+window.clearSetCountryFilter = function() {
+  state.setFilterCountry = 'all';
+  window.location.hash = getSetFilterUrl({ country: null });
+};
+
+window.resetSetFilters = function() {
+  state.setFilterYear = 'all';
+  state.setSearchQuery = '';
+  state.setFilterCountry = 'all';
+  const hash = window.location.hash.slice(1) || '/sets';
+  const urlParts = hash.split('?');
+  const basePath = (urlParts[0] || '/sets').toLowerCase();
+  const params = new URLSearchParams(urlParts[1] || '');
+  const type = params.get('type');
+  if (basePath === '/lesbian' || basePath === '/collections/7' || basePath === '/collection/7') {
+    window.location.hash = type ? `#/lesbian?type=${type}` : `#/lesbian`;
+    return;
+  }
+  window.location.hash = type ? `#/sets?type=${type}` : `#/sets`;
+};
+
+/**
+ * 2. Sets Listing View (with Year Jump Bar, Search & Tag Filters)
+ */
+async function renderSets(container, typeFilter = null, search = '', tagFilter = null, yearFilter = 'all', sortBy = 'newest', countryFilter = 'all') {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading studio archive...</p></div>';
+
+  if (window.setsScrollObserver) {
+    window.setsScrollObserver.disconnect();
+    window.setsScrollObserver = null;
+  }
+
+  state.setTypeFilter = typeFilter;
+  state.setTagFilter = tagFilter;
+  state.setFilterYear = yearFilter;
+  state.setSortBy = sortBy;
+  state.setSearchQuery = search;
+  state.setFilterCountry = countryFilter;
+
+  const shouldShowGaps = Boolean(state.showMissingSets);
+  let scope = state.catalogScope || 'vault';
+  if (!shouldShowGaps) scope = 'vault';
+
+  const promises = [
+    (scope === 'missing')
+      ? Promise.resolve({ sets: [], total: 0, hasMore: false })
+      : API.getSets({
+          type: typeFilter,
+          search,
+          tag: tagFilter,
+          year: yearFilter !== 'all' ? yearFilter : undefined,
+          country: countryFilter !== 'all' ? countryFilter : undefined,
+          sortBy,
+          limit: (scope === 'unified') ? 24 : 36,
+          offset: 0,
+          includeTotal: true
+        }),
+    API.getTags(),
+    API.getYears(typeFilter),
+    API.getCountries().catch(() => [])
+  ];
+
+  if (shouldShowGaps) {
+    promises.push(
+      API.getMissingSets({
+        search,
+        tag: tagFilter,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        sortBy,
+        limit: (scope === 'unified') ? 24 : (scope === 'missing' ? 36 : 1),
+        offset: 0
+      }).catch(() => ({ sets: [], total: 0, hasMore: false }))
+    );
+  } else {
+    promises.push(Promise.resolve({ sets: [], total: 0, hasMore: false }));
+  }
+
+  const [setsData, allTags, yearStats, countriesData, missingData] = await Promise.all(promises);
+
+  const setsCountryCounts = {};
+  if (Array.isArray(countriesData)) {
+    countriesData.forEach(item => {
+      if (item.country) {
+        setsCountryCounts[item.country] = item.set_count || item.count || 0;
+      }
+    });
+  }
+
+  let sets = [];
+  let totalSetsCount = 0;
+  let hasMore = false;
+
+  if (scope === 'missing') {
+    sets = missingData.sets || [];
+    totalSetsCount = missingData.total || 0;
+    hasMore = Boolean(missingData.hasMore);
+  } else if (scope === 'unified') {
+    const localSets = setsData.sets || [];
+    const missingSets = missingData.sets || [];
+    sets = [...localSets, ...missingSets];
+    if (sortBy === 'oldest') {
+      sets.sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '') || (a.set_number || 0) - (b.set_number || 0));
+    } else if (sortBy === 'title') {
+      sets.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    } else {
+      sets.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
+    }
+    totalSetsCount = (setsData.total || 0) + (missingData.total || 0);
+    hasMore = Boolean(setsData.hasMore || missingData.hasMore);
+  } else {
+    sets = Array.isArray(setsData) ? setsData : (setsData.sets || []);
+    totalSetsCount = (setsData && typeof setsData.total === 'number') ? setsData.total : sets.length;
+    hasMore = Boolean(setsData && setsData.hasMore);
+  }
+
+  window.currentSetsList = sets;
+  window.currentSetsTotal = totalSetsCount;
+  window.currentSetsHasMore = hasMore;
+  window.currentSetsOffset = sets.length;
+  window.currentSetsLoading = false;
+
+  const topTags = (allTags || []).slice(0, 16);
+
+  // Generate Year Range (2026, 2025, 2024, down to 2020 + any older in DB)
+  const currentYear = new Date().getFullYear();
+  const dbYears = (yearStats || []).map(y => String(y.year)).filter(Boolean);
+  const yearSet = new Set(dbYears);
+  for (let y = Math.max(currentYear, 2026); y >= 2020; y--) {
+    yearSet.add(String(y));
+  }
+  const availableYears = Array.from(yearSet).sort((a, b) => b.localeCompare(a));
+
+  const yearCountMap = {};
+  (yearStats || []).forEach(y => {
+    yearCountMap[String(y.year)] = y.count;
+  });
+
+  const isLesbianFilter = Boolean(tagFilter && tagFilter.toLowerCase() === 'lesbian');
+
+  const pageTitle = search 
+    ? `Search results for "${search}"` 
+    : isLesbianFilter
+      ? 'Lesbian & Multi-Performer Collection'
+      : tagFilter 
+        ? `Releases tagged #${tagFilter}` 
+        : typeFilter === 'photo' 
+          ? 'Ultra-HD Photo Sets Catalog' 
+          : typeFilter === 'video' 
+            ? 'Cinema 4K Video Archive' 
+            : (scope === 'missing' ? 'Missing InTheCrack Releases' : (scope === 'unified' ? 'Unified Official Archive' : 'All Studio Media Sets'));
+
+  const pageDesc = isLesbianFilter
+    ? 'Automatically indexing all studio releases featuring 2 or more performers.'
+    : scope === 'missing'
+      ? 'Official InTheCrack catalog releases not yet archived locally, presented in grayscale with authentic metadata.'
+      : (typeFilter === 'photo'
+        ? 'High-resolution photo galleries and still captures filtered by release year, model, or tags.'
+        : typeFilter === 'video'
+          ? 'Cinema-grade 4K 60fps video releases and extended studio features filtered by release year.'
+          : 'Comprehensive studio archive of photo sets and video releases organized by release year.');
+
+  container.innerHTML = `
+    <!-- Catalog Header Banner -->
+    <section class="models-header-banner" style="margin-bottom: 24px;">
+      <div class="models-header-content">
+        <div class="models-title-group">
+          <h1>
+            <span>${pageTitle}</span>
+            <span class="logo-badge">${scope === 'missing' ? 'UNARCHIVED' : (scope === 'unified' ? 'UNIFIED' : (typeFilter === 'photo' ? 'STILLS' : typeFilter === 'video' ? '4K 60FPS' : 'VAULT'))}</span>
+          </h1>
+          <p class="models-title-desc">${pageDesc}</p>
+        </div>
+
+        <div class="models-header-stats">
+          <div class="model-header-stat-box">
+            <div class="num" id="headerSetsTotalCount">${totalSetsCount}</div>
+            <div class="lbl">${scope === 'missing' ? 'Missing Releases' : (scope === 'unified' ? 'Unified Releases' : (yearFilter !== 'all' ? `Releases in ${yearFilter}` : 'Available Releases'))}</div>
+          </div>
+          ${yearFilter !== 'all' ? `
+            <div class="model-header-stat-box">
+              <div class="num" style="color:var(--accent-ruby);">${yearFilter}</div>
+              <div class="lbl">Filter Year</div>
+            </div>
+          ` : `
+            <div class="model-header-stat-box">
+              <div class="num">${availableYears.length}</div>
+              <div class="lbl">Archive Years</div>
+            </div>
+          `}
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar: Search, Type Pills, Sort & Year Jump Bar -->
+    <div class="sets-toolbar">
+      <div class="sets-toolbar-row">
+        <!-- Live Search -->
+        <div class="sets-search-wrap">
+          <svg class="sets-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="setSearchInput" class="sets-search-input" placeholder="Search title, performer, tags..." value="${search || ''}">
+          ${search ? `<button class="sets-search-clear" onclick="clearSetSearch()">&times;</button>` : ''}
+        </div>
+
+        <!-- Filter Pills & Sort Selector -->
+        <div class="sets-toolbar-controls">
+          <!-- Missing Sets Quick Toggle -->
+          <button id="missingSetsToggleBtn" class="btn-missing-toggle ${shouldShowGaps ? 'active' : ''}" onclick="toggleMissingSetsEnabled()" title="Toggle display of unarchived sets from InTheCrack catalog">
+            <span class="missing-toggle-dot"></span>
+            <span>Missing Sets: <strong style="color:${shouldShowGaps ? 'var(--accent-cyan)' : 'var(--text-muted)'}">${shouldShowGaps ? 'ON' : 'OFF'}</strong></span>
+          </button>
+
+          <!-- Scope Switcher (Vault | Missing | Unified) -->
+          ${shouldShowGaps ? `
+            <div class="catalog-scope-switcher">
+              <button class="scope-btn ${scope === 'vault' ? 'active' : ''}" onclick="switchCatalogScope('vault')" title="View local sets only">
+                🏛️ Vault (${setsData.total || (scope === 'missing' ? '190' : sets.length)})
+              </button>
+              <button class="scope-btn ${scope === 'missing' ? 'active' : ''}" onclick="switchCatalogScope('missing')" title="View missing InTheCrack releases in grayscale">
+                🌫️ Missing (${missingData.total || 0})
+              </button>
+              <button class="scope-btn ${scope === 'unified' ? 'active' : ''}" onclick="switchCatalogScope('unified')" title="View complete catalog combining vault and missing">
+                🌐 Unified (${(setsData.total || 0) + (missingData.total || 0)})
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="sets-filter-pills">
+            <a href="${getSetFilterUrl({ type: null, tag: isLesbianFilter ? null : tagFilter })}" class="sets-filter-pill ${!typeFilter && !isLesbianFilter ? 'active' : ''}">
+              All Sets
+            </a>
+            <a href="${getSetFilterUrl({ type: 'photo' })}" class="sets-filter-pill ${typeFilter === 'photo' ? 'active' : ''}">
+              Photo Sets
+            </a>
+            <a href="${getSetFilterUrl({ type: 'video' })}" class="sets-filter-pill ${typeFilter === 'video' ? 'active' : ''}">
+              Videos
+            </a>
+            <a href="${getSetFilterUrl({ tag: isLesbianFilter ? null : 'lesbian' })}" class="sets-filter-pill ${isLesbianFilter ? 'active' : ''}" title="InTheCrack Collection #7: Multi-Performer / Lesbian Releases">
+              👭 Lesbian
+            </a>
+          </div>
+
+          <div class="sets-select-wrap">
+            <span>Sort by:</span>
+            <select class="sets-sort-select" onchange="setSetSort(this.value)">
+              <option value="newest" ${sortBy === 'newest' ? 'selected' : ''}>Newest First</option>
+              <option value="oldest" ${sortBy === 'oldest' ? 'selected' : ''}>Oldest First</option>
+              <option value="country" ${sortBy === 'country' ? 'selected' : ''}>🌍 Nationality / Origin</option>
+              <option value="rating" ${sortBy === 'rating' ? 'selected' : ''}>Highest Rated</option>
+              <option value="views" ${sortBy === 'views' ? 'selected' : ''}>Most Views</option>
+              <option value="title" ${sortBy === 'title' ? 'selected' : ''}>Title (A → Z)</option>
+              ${typeFilter === 'photo' ? `<option value="photos" ${sortBy === 'photos' ? 'selected' : ''}>Most Stills</option>` : ''}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Year Quick Jump Bar (Release Years) -->
+      <div class="year-jump-bar">
+        <span class="alphabet-jump-label">Release Year:</span>
+        <button class="year-btn ${yearFilter === 'all' ? 'active' : ''}" onclick="setReleaseYear('all')">ALL</button>
+        ${availableYears.map(yr => {
+          const count = yearCountMap[yr];
+          const hasSets = Boolean(count && count > 0);
+          return `
+            <button class="year-btn ${yearFilter === yr ? 'active' : ''}" onclick="setReleaseYear('${yr}')" title="${hasSets ? `${count} releases in ${yr}` : `Filter by ${yr}`}">
+              ${yr}
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Popular Tags Sub-row -->
+      ${topTags.length > 0 ? `
+        <div class="catalog-tags-subbar">
+          <span class="alphabet-jump-label">Tags:</span>
+          <div class="catalog-tags-tray">
+            <a href="${getSetFilterUrl({ tag: null })}" class="catalog-tag-filter ${!tagFilter ? 'active' : ''}">All</a>
+            ${topTags.map(t => {
+              const isActive = tagFilter === t.slug || tagFilter === t.name;
+              return `
+                <a href="${getSetFilterUrl({ tag: isActive ? null : (t.slug || t.name) })}" class="catalog-tag-filter ${isActive ? 'active' : ''}">
+                  #${t.name} <span style="opacity:0.6; font-size:10px;">(${t.set_count})</span>
+                </a>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- InTheCrack Signature Nationality Picker Bar for Sets (Visible when sorting by nationality or country filtered) -->
+      ${(sortBy === 'country' || (countryFilter && countryFilter !== 'all')) ? `
+        <div style="margin-top: 14px;">
+          ${createInTheCrackNationalityPickerHtml({
+            activeCountry: countryFilter,
+            countryCounts: setsCountryCounts,
+            onSelectFnName: 'toggleSetCountryFilter',
+            onClearFnName: 'clearSetCountryFilter',
+            idPrefix: 'sets',
+            title: 'FILTER RELEASES BY NATIONALITY:'
+          })}
+        </div>
+      ` : ''}
+    </div>
+
+    <!-- Active Filter summary -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:13px; color:var(--text-dim); flex-wrap:wrap; gap:8px;">
+      <div>
+        Showing <strong id="setsLoadedCount">${sets.length}</strong> of <strong>${totalSetsCount}</strong> releases
+        ${typeFilter ? ` • <strong>${typeFilter === 'photo' ? 'Photo Sets' : 'Videos'}</strong>` : ''}
+        ${yearFilter !== 'all' ? ` • Year <strong>${yearFilter}</strong>` : ''}
+        ${tagFilter ? ` • Tag <strong>#${tagFilter}</strong>` : ''}
+        ${countryFilter && countryFilter !== 'all' ? ` • Origin: <strong>${getCountryFlagImg(countryFilter, '16x12')} ${countryFilter}</strong>` : ''}
+        ${search ? ` • Matching "<strong>${search}</strong>"` : ''}
+      </div>
+      ${(yearFilter !== 'all' || tagFilter || search || (countryFilter && countryFilter !== 'all')) ? `
+        <button onclick="resetSetFilters()" style="color:var(--accent-ruby); font-size:12px; font-weight:700; cursor:pointer; background:none; border:none;">
+          ✕ Reset all filters
+        </button>
+      ` : ''}
+    </div>
+
+    <!-- Sets Grid -->
+    ${sets.length === 0 ? `
+      <div class="loader-container">
+        <h3>No matching releases found</h3>
+        <p style="margin-top:8px;">${yearFilter !== 'all' ? `No studio releases archived for year <strong>${yearFilter}</strong>.` : 'Try clearing your search query or tag filter.'}</p>
+        <button onclick="resetSetFilters()" class="btn-primary" style="margin-top:16px;">Show All Releases</button>
+      </div>
+    ` : `
+      <div class="media-grid" id="setsMediaGrid">
+        ${sets.map(s => createSetCardHtml(s)).join('')}
+      </div>
+
+      <div id="infiniteScrollSentinel" class="infinite-scroll-sentinel">
+        ${hasMore ? `
+          <div class="infinite-scroll-status" id="infiniteScrollStatus">
+            <div class="spinner-sm"></div>
+            <span>Loading more studio releases (${sets.length} of ${totalSetsCount})...</span>
+          </div>
+          <button type="button" class="btn-load-more" id="btnLoadMoreManual" onclick="loadMoreSets()">
+            Load More Releases (${sets.length} of ${totalSetsCount})
+          </button>
+        ` : (totalSetsCount > 0 ? `
+          <div class="infinite-scroll-end">
+            <span>✓ All ${totalSetsCount} releases loaded</span>
+          </div>
+        ` : '')}
+      </div>
+    `}
+  `;
+
+  // Attach search input listener
+  const inputEl = document.getElementById('setSearchInput');
+  if (inputEl) {
+    let timer;
+    inputEl.addEventListener('input', (e) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const val = e.target.value.trim();
+        window.location.hash = getSetFilterUrl({ search: val || null });
+      }, 300);
+    });
+  }
+
+  // Attach IntersectionObserver for automated infinite scroll
+  const sentinel = document.getElementById('infiniteScrollSentinel');
+  if (sentinel && window.IntersectionObserver && hasMore) {
+    window.setsScrollObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0];
+      if (entry && entry.isIntersecting && window.currentSetsHasMore && !window.currentSetsLoading) {
+        window.loadMoreSets();
+      }
+    }, {
+      rootMargin: '400px 0px 400px 0px',
+      threshold: 0.01
+    });
+    window.setsScrollObserver.observe(sentinel);
+  }
+}
+
+window.loadMoreSets = async function() {
+  if (!window.currentSetsHasMore || window.currentSetsLoading) return;
+  window.currentSetsLoading = true;
+
+  const sentinel = document.getElementById('infiniteScrollSentinel');
+  const btn = document.getElementById('btnLoadMoreManual');
+  const status = document.getElementById('infiniteScrollStatus');
+  if (btn) btn.style.display = 'none';
+  if (status) status.style.display = 'flex';
+
+  try {
+    let nextBatch;
+    if (state.showMissingSets && state.catalogScope === 'missing') {
+      nextBatch = await API.getMissingSets({
+        search: state.setSearchQuery,
+        tag: state.setTagFilter,
+        year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
+        sortBy: state.setSortBy,
+        limit: 36,
+        offset: window.currentSetsOffset
+      });
+    } else {
+      nextBatch = await API.getSets({
+        type: state.setTypeFilter,
+        search: state.setSearchQuery,
+        tag: state.setTagFilter,
+        year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
+        sortBy: state.setSortBy,
+        limit: 36,
+        offset: window.currentSetsOffset,
+        includeTotal: true
+      });
+    }
+
+    const newSets = Array.isArray(nextBatch) ? nextBatch : (nextBatch.sets || []);
+    window.currentSetsTotal = (nextBatch && typeof nextBatch.total === 'number') ? nextBatch.total : window.currentSetsTotal;
+    window.currentSetsOffset += newSets.length;
+    window.currentSetsHasMore = Boolean(nextBatch && nextBatch.hasMore);
+
+    const grid = document.getElementById('setsMediaGrid');
+    if (grid && newSets.length > 0) {
+      const fragment = document.createRange().createContextualFragment(
+        newSets.map(s => createSetCardHtml(s)).join('')
+      );
+      grid.appendChild(fragment);
+    }
+
+    const countLabel = document.getElementById('setsLoadedCount');
+    if (countLabel) {
+      countLabel.textContent = window.currentSetsOffset;
+    }
+
+    if (sentinel) {
+      if (window.currentSetsHasMore) {
+        sentinel.innerHTML = `
+          <div class="infinite-scroll-status" id="infiniteScrollStatus">
+            <div class="spinner-sm"></div>
+            <span>Loading more studio releases (${window.currentSetsOffset} of ${window.currentSetsTotal})...</span>
+          </div>
+          <button type="button" class="btn-load-more" id="btnLoadMoreManual" onclick="loadMoreSets()">
+            Load More Releases (${window.currentSetsOffset} of ${window.currentSetsTotal})
+          </button>
+        `;
+      } else {
+        sentinel.innerHTML = `
+          <div class="infinite-scroll-end">
+            <span>✓ All ${window.currentSetsTotal} releases loaded</span>
+          </div>
+        `;
+        if (window.setsScrollObserver) {
+          window.setsScrollObserver.disconnect();
+          window.setsScrollObserver = null;
+        }
+      }
+    }
+  } catch (err) {
+    console.error('Failed to load more sets:', err);
+    if (btn) {
+      btn.style.display = 'inline-block';
+      btn.textContent = 'Retry Loading More';
+    }
+  } finally {
+    window.currentSetsLoading = false;
+  }
+};
+
+/**
+ * Helper to derive a clean clip title from a video filename (e.g. "1019_01_knickerflick.mp4")
+ */
+function humanizeClipFilename(filename, fallbackNum = 1) {
+  if (!filename) return `Clip #${String(fallbackNum).padStart(2, '0')}`;
+  const base = filename.replace(/\.[^/.]+$/, '');
+  const m = base.match(/^(\d+)_(\d+)(?:_(.+))?$/);
+  if (m && m[3]) {
+    return m[3]
+      .replace(/[-_]+/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+  return base.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/**
+ * 3. Set Detail View (InTheCrack Tabbed Collection System: Photos + Multi-Clip Videos)
+ */
+async function renderSetDetail(container, slug, urlParams = null) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading release details...</p></div>';
+
+  const set = await API.getSet(slug);
+  const photos = set.media.filter(m => m.type === 'photo');
+  const rawVideos = set.media.filter(m => m.type === 'video');
+  const video = rawVideos[0] || null;
+  const isVideoSet = Boolean(rawVideos.length > 0 || set.type === 'video' || set.type === 'hybrid');
+  const isHybridSet = Boolean(photos.length > 0 && rawVideos.length > 0);
+  const synopsisVisible = localStorage.getItem('vault_synopsis_visible') !== 'false';
+
+  // Enrich each video clip with NFO / API scenes metadata
+  const parsedScenes = Array.isArray(set.scenes) ? set.scenes : [];
+  const enrichedClips = rawVideos.map((v, idx) => {
+    const matchedScene = parsedScenes[idx] || parsedScenes.find(s => Number(s.scene) === (v.clip_number || idx + 1)) || null;
+    const clipNum = v.clip_number || (idx + 1);
+    const clipCode = String(clipNum).padStart(2, '0');
+    const title = v.title || matchedScene?.title || humanizeClipFilename(v.filename, clipNum);
+    const description = v.description || matchedScene?.description || '';
+    const duration = v.duration || matchedScene?.length || 0;
+    const releaseDate = v.release_date || matchedScene?.releaseDate || set.release_date || null;
+    const resolution = v.height >= 2160 ? '4K UHD' : (v.height >= 1440 ? '2K QHD' : (v.height >= 1080 ? '1080p Full HD' : (set.resolution || '1080p Full HD')));
+    const fileSizeMb = v.file_size ? Math.round(v.file_size / (1024 * 1024)) : null;
+
+    return {
+      ...v,
+      idx,
+      clipNum,
+      clipCode,
+      title,
+      description,
+      duration,
+      releaseDate,
+      resolution,
+      fileSizeMb,
+      thumbUrl: v.thumb_path || set.cover_image
+    };
+  });
+
+  let accumSeconds = 0;
+  const scenesWithTimestamps = parsedScenes.map((sc, idx) => {
+    const startSec = accumSeconds;
+    accumSeconds += (sc.length || 0);
+    return { ...sc, idx, clipNum: idx + 1, startSec };
+  });
+
+  // Determine initial active collection tab ('photos', 'videos', or 'both') and active clip index
+  let initialTab = 'photos';
+  let initialClipIdx = 0;
+  if (urlParams && urlParams.get('clip')) {
+    const reqClip = parseInt(urlParams.get('clip'), 10);
+    if (!isNaN(reqClip) && reqClip >= 1) {
+      initialTab = 'videos';
+      initialClipIdx = Math.min(Math.max(0, reqClip - 1), Math.max(0, enrichedClips.length - 1));
+    }
+  } else if (urlParams && (urlParams.get('tab') === 'videos' || urlParams.get('tab') === 'video')) {
+    initialTab = 'videos';
+  } else if (urlParams && (urlParams.get('tab') === 'photos' || urlParams.get('tab') === 'photo')) {
+    initialTab = 'photos';
+  } else if (urlParams && urlParams.get('tab') === 'both') {
+    initialTab = 'both';
+  } else if (enrichedClips.length > 0 && photos.length === 0) {
+    initialTab = 'videos';
+  } else if (photos.length > 0 && enrichedClips.length === 0) {
+    initialTab = 'photos';
+  } else if (window.lastBrowseMediaType === 'video' && enrichedClips.length > 0) {
+    initialTab = 'videos';
+  } else {
+    initialTab = 'photos';
+  }
+
+  const activeClip = enrichedClips[initialClipIdx] || enrichedClips[0] || null;
+
+  // Calculate performer age(s) when released (shoot date)
+  const modelsWithAge = (set.models || []).map(m => {
+    const age = calculateAgeAtShoot(m.birthdate || set.model_birthdate, set.release_date);
+    return { name: m.name, age };
+  }).filter(m => m.age !== null);
+
+  const shootAgeSummary = modelsWithAge.length === 1
+    ? `${modelsWithAge[0].age} years`
+    : modelsWithAge.length > 1
+      ? modelsWithAge.map(m => `${m.name} (${m.age} years)`).join(', ')
+      : null;
+
+  container.innerHTML = `
+    <!-- Set Header Bar -->
+    <div class="set-header">
+      <div class="set-top-meta">
+        <div>
+          <div class="card-model-links-wrap" style="margin-bottom:6px;">
+            ${(set.models && set.models.length > 0 ? set.models : [{ name: set.model_name, slug: set.model_slug }]).map(m => `
+              <a href="#/models/${m.slug}" class="card-model-link" style="font-size:14px;">${m.name}</a>
+            `).join('<span class="card-model-sep" style="font-size:14px; margin:0 6px;">&</span>')}
+          </div>
+          <div class="set-title-row" id="setTitleDisplayRow">
+            <h1 class="set-title-lg" id="setTitleHeading">${set.title}</h1>
+            <button type="button" class="btn-inline-edit" id="btnEditTitle" onclick="toggleSetTitleEditor(true)" title="Edit Set Title">✏</button>
+          </div>
+          <div id="setTitleEditor" class="set-title-inline-form" style="display:none;">
+            <input type="text" id="setTitleInput" class="set-title-input" value="${set.title.replace(/"/g, '&quot;')}" onkeydown="if(event.key==='Enter')saveSetTitle('${set.id}'); else if(event.key==='Escape')toggleSetTitleEditor(false);">
+            <button type="button" class="btn-date-save" onclick="saveSetTitle('${set.id}')" title="Save Title">✓</button>
+            <button type="button" class="btn-date-cancel" onclick="toggleSetTitleEditor(false)" title="Cancel">✕</button>
+          </div>
+          <div style="color:var(--text-dim); font-size:13px; display:flex; gap:16px; margin-top:4px; flex-wrap:wrap; align-items:center;">
+            <div class="set-date-editable-wrapper" id="setDateEditableContainer">
+              <span>Released:</span>
+              <span class="set-date-badge" id="setDateBadge" onclick="toggleSetDateEditor(true)" title="Click to edit release date">
+                <strong id="setDateDisplay">${set.release_date ? formatDate(set.release_date) : 'Set Date'}</strong>
+                <span class="set-date-edit-btn">✏</span>
+              </span>
+              <div id="setDateEditor" class="set-date-inline-form" style="display:none;">
+                <input type="date" id="setDateInput" class="set-date-input" value="${(set.release_date || '').slice(0, 10)}" onkeydown="if(event.key==='Enter')saveSetReleaseDate('${set.id}', '${set.slug}'); else if(event.key==='Escape')toggleSetDateEditor(false);">
+                <button type="button" class="btn-date-save" onclick="saveSetReleaseDate('${set.id}', '${set.slug}')" title="Save Date">✓</button>
+                <button type="button" class="btn-date-cancel" onclick="toggleSetDateEditor(false)" title="Cancel">✕</button>
+              </div>
+            </div>
+            ${shootAgeSummary ? `
+              <span>•</span>
+              <span class="set-meta-shoot-age" title="Performer age when released">🎂 Age at Shoot: <strong style="color:var(--accent-gold);">${shootAgeSummary}</strong></span>
+            ` : ''}
+            ${set.shoot_location ? `
+              <span>•</span>
+              <span class="set-meta-location" title="Official Production Filming Location">📍 <strong>${set.shoot_location}</strong></span>
+            ` : ''}
+            ${(set.shoot_date && set.shoot_date !== set.release_date) ? `
+              <span>•</span>
+              <span class="set-meta-filmed" title="Production Filming Date">🎬 Filmed: <strong>${formatDate(set.shoot_date)}</strong></span>
+            ` : ''}
+            <span>•</span>
+            <span class="set-meta-studio" title="Studio / Producer">🏢 <strong style="color:var(--accent-cyan);">${set.studio || 'InTheCrack'}</strong></span>
+            <span>•</span>
+            <span>Collection: <strong>#${set.set_number || 1}</strong></span>
+            ${photos.length > 0 ? `
+              <span>•</span>
+              <span>Photos: <strong>${photos.length} Stills</strong></span>
+            ` : ''}
+            ${enrichedClips.length > 0 ? `
+              <span>•</span>
+              <span>Videos: <strong style="color:var(--accent-cyan);">${enrichedClips.length} ${enrichedClips.length === 1 ? 'Clip' : 'Clips'} (${formatDuration(set.video_duration)})</strong></span>
+              <span>•</span>
+              <span>Quality: <strong>${set.resolution || activeClip?.resolution || '1080p Full HD'}</strong></span>
+            ` : ''}
+            <span>•</span>
+            ${(() => {
+              const perfRatings = (set.models || []).map(m => Number(m.itc_rating)).filter(r => r > 0);
+              const studioScore = perfRatings.length > 0
+                ? Number((perfRatings.reduce((a, b) => a + b, 0) / perfRatings.length).toFixed(2))
+                : (Number(set.model_itc_rating) || null);
+              const effectiveRating = Number(set.rating) || studioScore || 0;
+              const isStudioScale = effectiveRating > 5 || (studioScore && Math.abs(effectiveRating - studioScore) < 0.01);
+              const normalizedFiveStar = effectiveRating > 5 ? Math.round(effectiveRating / 2) : Math.round(effectiveRating);
+              const canResetToStudio = studioScore && Math.abs(effectiveRating - studioScore) >= 0.01;
+              return `
+                <div class="set-rating-interactive" id="setRatingWidget" title="${isStudioScale ? `Official Studio Rating: ${effectiveRating.toFixed(2)} / 10 (Click stars to set a custom 1–5 rating)` : 'Custom 5-star rating (Click ↺ to restore Studio Rating)'}">
+                  <span>${isStudioScale ? 'Studio Rating:' : 'Rating:'}</span>
+                  <div class="stars-picker" id="starsPicker" data-set-id="${set.id}" data-rating="${effectiveRating}" data-studio-rating="${studioScore || ''}">
+                    ${[1, 2, 3, 4, 5].map(starNum => `
+                      <span class="star-item ${starNum <= normalizedFiveStar ? 'filled' : ''}" 
+                            data-value="${starNum}" 
+                            onclick="applyStarRating('${set.id}', ${starNum})"
+                            onmouseenter="hoverStarRating(${starNum})" 
+                            onmouseleave="resetStarRating()">★</span>
+                    `).join('')}
+                  </div>
+                  <strong class="rating-value-badge" id="setRatingBadge">★ ${effectiveRating.toFixed(2)}</strong>
+                  ${canResetToStudio ? `
+                    <button type="button" onclick="resetSetToStudioRating('${set.id}', ${studioScore})" title="Reset to Official Studio Rating (★ ${studioScore.toFixed(2)})" style="background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:12px; padding:0 4px;">↺</button>
+                  ` : ''}
+                </div>
+              `;
+            })()}
+            <span>•</span>
+            <span>Views: <strong>${set.views}</strong></span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button id="btnScanPerformers" class="btn-ai-sparkle" onclick="triggerScanCoStars('${set.id}', '${set.slug}')" title="Scan stills with ArcFace ONNX for uncredited co-stars and performer recognition">
+            <span>🤖 Identify Co-Stars</span>
+          </button>
+          <button id="tagSetBtn" class="btn-ai-sparkle" onclick="triggerSetTagging('${set.id}', '${set.slug}')" title="Run WD14 AI tagger and auto-description">
+            <span>✨ Auto-Tag & Describe</span>
+          </button>
+          ${isVideoSet ? `
+            <button class="btn-secondary" onclick="triggerRegenerateDesc('${set.id}', '${set.slug}')" title="Regenerate editorial synopsis">
+              <span>✨ Re-Describe</span>
+            </button>
+          ` : ''}
+          <button class="btn-secondary" onclick="triggerRescanSet('${set.id}', '${set.slug}')" title="Re-scan folder for new photos or video files">
+            <span>↺ Re-scan Set</span>
+          </button>
+          ${set.set_number ? `
+            <button class="btn-secondary" onclick="triggerSyncSingleSetCover('${set.id}', '${set.slug}')" title="Fetch and apply official high-res studio cover poster">
+              <span>🖼️ Official Cover</span>
+            </button>
+            ${isVideoSet ? `
+              <button class="btn-secondary" onclick="triggerSyncSingleSetScenes('${set.id}', '${set.slug}')" title="Fetch authentic multi-scene breakdown and official synopsis from InTheCrack">
+                <span>🎬 Official Scenes</span>
+              </button>
+            ` : ''}
+          ` : ''}
+          <button class="btn-secondary" onclick="toggleFavorite('${set.id}', event)">
+            ${isFavorite(set.id) ? '★ Favorited' : '☆ Save to Favorites'}
+          </button>
+          ${(set.models && set.models.length > 0 ? set.models : [{ name: set.model_name, slug: set.model_slug }]).map(m => `
+            <a href="#/models/${m.slug}" class="btn-secondary" style="font-size:12px; padding:8px 16px;">
+              All by ${m.name}
+            </a>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+        <span class="ai-status-badge ${set.ai_status || 'unprocessed'}">
+          ${set.ai_status === 'completed' ? '✓ AI Tagged' : set.ai_status === 'processing' ? '⏳ AI Analyzing...' : set.ai_status === 'queued' ? '⏳ In AI Queue' : 'Raw Set'}
+        </span>
+        ${isHybridSet ? `
+          <span class="itc-hybrid-collection-badge">
+            ✨ Complete Collection: ${photos.length} Photos + ${enrichedClips.length} Video ${enrichedClips.length === 1 ? 'Clip' : 'Clips'}
+          </span>
+        ` : ''}
+        ${set.ai_tagged_at ? `<span style="font-size:12px; color:var(--text-dim);">Processed ${formatDate(set.ai_tagged_at)}</span>` : ''}
+      </div>
+
+      <!-- AI Co-Stars Suggestions Container -->
+      <div id="coStarsScanContainer" class="costars-scan-card" style="display:none;"></div>
+
+      <div class="set-tags-container">
+        <div class="set-tags-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span id="setTagsCountLabel">Tags & Attributes (${(set.tags || []).length})</span>
+            <button type="button" class="btn-add-tag-pill" id="btnAddTagToggle" onclick="toggleAddTagInput(true)" title="Add manual tag">
+              + Add Tag
+            </button>
+          </div>
+          <span style="font-weight:normal; font-size:11px; text-transform:none;">Click any tag to filter archive</span>
+        </div>
+
+        <div id="addTagInputWrap" class="add-tag-inline-form" style="display:none;">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div class="tag-input-autocomplete-box">
+              <input type="text" id="newTagInput" class="new-tag-input" placeholder="Tag name (e.g. bikini, blonde)..." autocomplete="off"
+                     oninput="onTagInputChanged(this.value)"
+                     onkeydown="handleTagInputKeydown(event, '${set.id}')">
+              <div id="tagAutocompleteList" class="tag-autocomplete-dropdown" style="display:none;"></div>
+            </div>
+            <select id="newTagCategory" class="new-tag-category-select">
+              <option value="general">General</option>
+              <option value="attire">Attire / Clothing</option>
+              <option value="setting">Setting / Location</option>
+              <option value="pose">Pose / Action</option>
+              <option value="appearance">Appearance / Hair</option>
+            </select>
+            <button type="button" class="btn-date-save" onclick="submitAddTag('${set.id}')" title="Add Tag">✓ Add</button>
+            <button type="button" class="btn-date-cancel" onclick="toggleAddTagInput(false)" title="Cancel">✕</button>
+          </div>
+        </div>
+
+        <div class="set-tags-list" id="setTagsList">
+          ${(set.tags || []).length === 0 ? '<span id="noTagsNotice" style="color:var(--text-dim); font-size:13px;">No tags detected yet. Click "+ Add Tag" or "Auto-Tag & Describe" above.</span>' : ''}
+          ${(set.tags || []).map(t => `
+            <span class="tag-chip cat-${t.category || 'general'}" id="tag-chip-${t.id}">
+              <a href="#/sets?tag=${encodeURIComponent(t.slug || t.name)}" style="color:inherit; text-decoration:none;">
+                #${t.name}
+              </a>
+              ${t.confidence ? `<span class="tag-confidence" title="Confidence">${Math.round(t.confidence * 100)}%</span>` : ''}
+              <button class="tag-delete-btn" title="Remove Tag" onclick="deleteSetTag('${set.id}', ${t.id}, '${set.slug}')">&times;</button>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- InTheCrack Collection Media Tab Bar (Photos / Video Clips / Direct Clip Tabs) -->
+    ${(photos.length > 0 || enrichedClips.length > 0) ? `
+      <div class="itc-collection-tabs-bar" id="itcCollectionTabsBar">
+        <div class="itc-collection-tabs-primary">
+          ${photos.length > 0 ? `
+            <button type="button" class="itc-col-tab-btn ${initialTab === 'photos' ? 'active' : ''}" id="colTabBtnPhotos" onclick="switchCollectionTab('photos')">
+              <span class="itc-col-tab-icon">📸</span>
+              <span>Photos</span>
+              <span class="itc-col-tab-count">${photos.length}</span>
+            </button>
+          ` : ''}
+          ${enrichedClips.length > 0 ? `
+            <button type="button" class="itc-col-tab-btn ${initialTab === 'videos' ? 'active' : ''}" id="colTabBtnVideos" onclick="switchCollectionTab('videos', 0)">
+              <span class="itc-col-tab-icon">🎬</span>
+              <span>Video Clips</span>
+              <span class="itc-col-tab-count">${enrichedClips.length} • ${formatDuration(set.video_duration)}</span>
+            </button>
+          ` : ''}
+          ${isHybridSet ? `
+            <button type="button" class="itc-col-tab-btn ${initialTab === 'both' ? 'active' : ''}" id="colTabBtnBoth" onclick="switchCollectionTab('both')" title="Display both Video Clips and Photo Gallery together">
+              <span class="itc-col-tab-icon">⚡</span>
+              <span>All Media</span>
+            </button>
+          ` : ''}
+        </div>
+
+        ${enrichedClips.length > 0 ? `
+          <div class="itc-collection-clip-pills" id="itcCollectionClipPills">
+            <span class="itc-clip-pills-label">Clips:</span>
+            ${enrichedClips.map((clip, cIdx) => `
+              <button type="button" 
+                      class="itc-clip-pill-btn ${(initialTab === 'videos' || initialTab === 'both') && cIdx === initialClipIdx ? 'active' : ''}" 
+                      id="colClipPill_${cIdx}"
+                      onclick="switchCollectionTab('videos', ${cIdx})"
+                      title="Play Clip #${clip.clipCode}: ${clip.title.replace(/"/g, '&quot;')} (${formatDuration(clip.duration)})">
+                <span class="clip-pill-num">#${clip.clipCode}</span>
+                <span class="clip-pill-title">${clip.title}</span>
+                ${clip.duration ? `<span class="clip-pill-dur">${formatDuration(clip.duration)}</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
+
+    <!-- TAB PANE: VIDEO CLIPS & SYNOPSIS -->
+    <div id="collectionVideosPane" style="display: ${(initialTab === 'videos' || initialTab === 'both') && isVideoSet ? 'block' : 'none'};">
+      ${activeClip ? `
+        <section style="margin-bottom: 24px;">
+          <!-- Active Clip Header Bar -->
+          <div class="itc-active-clip-bar" id="itcActiveClipBar">
+            <div class="itc-active-clip-left">
+              <span class="itc-active-clip-badge" id="activeClipBadge">CLIP #${activeClip.clipCode} OF ${String(enrichedClips.length).padStart(2, '0')}</span>
+              <h2 class="itc-active-clip-title" id="activeClipTitleHeading">${activeClip.title}</h2>
+            </div>
+            <div class="itc-active-clip-right">
+              <span class="itc-active-clip-meta" id="activeClipMetaText">
+                ${activeClip.duration ? `⏱ <strong>${formatDuration(activeClip.duration)}</strong>` : ''}
+                ${activeClip.resolution ? ` • 📺 <strong>${activeClip.resolution}</strong>` : ''}
+                ${activeClip.fileSizeMb ? ` • 💾 <strong>${activeClip.fileSizeMb} MB</strong>` : ''}
+              </span>
+              ${enrichedClips.length > 1 ? `
+                <div class="itc-clip-step-btns">
+                  <button type="button" class="btn-secondary itc-clip-nav-btn" onclick="stepCollectionClip(-1)" title="Previous Clip">⏮ Prev</button>
+                  <button type="button" class="btn-secondary itc-clip-nav-btn" onclick="stepCollectionClip(1)" title="Next Clip">Next ⏭</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="video-container">
+            <video id="studioVideoPlayer" class="video-player-element" controls playsinline poster="${activeClip.thumbUrl || set.cover_image}">
+              <source id="studioVideoSource" src="${activeClip.relative_path}" type="video/mp4">
+              Your browser does not support HTML5 video streaming.
+            </video>
+          </div>
+          <div id="resumeNotice" style="display:none; font-size:13px; color:var(--accent-ruby); margin-top:8px;"></div>
+
+          <!-- Multi-Clip Visual Selector Strip -->
+          ${enrichedClips.length > 1 ? `
+            <div class="itc-clips-selector-section">
+              <div class="itc-clips-selector-header">
+                <span class="itc-clips-selector-title">🎞️ Collection Video Clips (${enrichedClips.length} Parts • Total Runtime: ${formatDuration(set.video_duration)})</span>
+                <label class="itc-autoplay-toggle">
+                  <input type="checkbox" id="autoAdvanceClipsToggle" ${localStorage.getItem('vault_auto_advance_clips') !== 'false' ? 'checked' : ''} onchange="localStorage.setItem('vault_auto_advance_clips', this.checked ? 'true' : 'false')">
+                  <span>Auto-play next clip</span>
+                </label>
+              </div>
+              <div class="itc-clips-selector-grid" id="itcClipsSelectorGrid">
+                ${enrichedClips.map((clip, cIdx) => `
+                  <div class="itc-clip-card ${cIdx === initialClipIdx ? 'active' : ''}" id="itcClipCard_${cIdx}" onclick="selectCollectionClip(${cIdx}, true)">
+                    <div class="itc-clip-card-thumb-wrap">
+                      <img src="${clip.thumbUrl}" alt="${clip.title.replace(/"/g, '&quot;')}" class="itc-clip-card-thumb" loading="lazy" onerror="this.onerror=null; this.src='${set.cover_image}';">
+                      <span class="itc-clip-card-num">CLIP #${clip.clipCode}</span>
+                      ${clip.duration ? `<span class="itc-clip-card-dur">${formatDuration(clip.duration)}</span>` : ''}
+                      <span class="itc-clip-card-play-indicator" id="itcClipIndicator_${cIdx}">
+                        ${cIdx === initialClipIdx ? '▶ NOW PLAYING' : '▶ PLAY CLIP'}
+                      </span>
+                    </div>
+                    <div class="itc-clip-card-body">
+                      <div class="itc-clip-card-title">${clip.title}</div>
+                      ${clip.description ? `<p class="itc-clip-card-desc">${clip.description}</p>` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </section>
+      ` : ''}
+
+      ${isVideoSet ? `
+        <!-- Video Editorial Synopsis & Scene Breakdown -->
+        <section class="video-synopsis-section" id="videoSynopsisSection">
+          <div class="set-desc-container">
+            <div class="set-desc-header">
+              <div class="set-desc-title-group">
+                <span class="set-desc-label">📖 Video Synopsis & Clip Breakdown</span>
+                <button type="button" class="btn-synopsis-toggle ${synopsisVisible ? 'active' : ''}" id="btnToggleSynopsis" onclick="toggleSynopsisVisibility()" title="Toggle synopsis display on/off">
+                  <span class="synopsis-toggle-pill-dot"></span>
+                  <span class="synopsis-toggle-status-text" id="synopsisToggleStatusText">${synopsisVisible ? 'Synopsis: ON' : 'Synopsis: OFF'}</span>
+                </button>
+              </div>
+              <div class="set-desc-actions-right">
+                <button type="button" class="btn-edit-desc-pill" id="btnEditDesc" onclick="toggleSetDescEditor(true)" title="Edit Description" ${!synopsisVisible ? 'style="display:none;"' : ''}>
+                  ✏ Edit Synopsis
+                </button>
+              </div>
+            </div>
+
+            <div id="synopsisContentWrapper" class="synopsis-collapsible-body" style="${synopsisVisible ? '' : 'display:none;'}">
+              ${activeClip && activeClip.description ? `
+                <div class="itc-active-clip-synopsis-box" id="activeClipSynopsisBox">
+                  <div class="itc-active-clip-synopsis-label" id="activeClipSynopsisLabel">
+                    🎬 Active Clip #${activeClip.clipCode}: <strong>${activeClip.title}</strong>
+                  </div>
+                  <p class="itc-active-clip-synopsis-text" id="activeClipSynopsisText">${activeClip.description}</p>
+                </div>
+              ` : `
+                <div class="itc-active-clip-synopsis-box" id="activeClipSynopsisBox" style="display:none;">
+                  <div class="itc-active-clip-synopsis-label" id="activeClipSynopsisLabel"></div>
+                  <p class="itc-active-clip-synopsis-text" id="activeClipSynopsisText"></p>
+                </div>
+              `}
+
+              <p class="set-description-text" id="setDescriptionText" style="${(activeClip && activeClip.description && enrichedClips.length > 1) ? 'display:none;' : ''}">
+                ${set.description || 'Studio exclusive local release.'}
+              </p>
+              <div id="setDescEditor" class="set-desc-inline-form" style="display:none;">
+                <textarea id="setDescTextarea" class="set-desc-textarea" rows="4" placeholder="Enter release synopsis or editorial notes...">${set.description || ''}</textarea>
+                <div class="set-desc-actions">
+                  <button type="button" class="btn-primary" style="padding:6px 16px; font-size:12px;" onclick="saveSetDescription('${set.id}')">✓ Save Synopsis</button>
+                  <button type="button" class="btn-secondary" style="padding:6px 14px; font-size:12px;" onclick="toggleSetDescEditor(false)">✕ Cancel</button>
+                </div>
+              </div>
+
+              ${scenesWithTimestamps.length > 0 ? `
+                <div class="set-scenes-container" style="margin-top:16px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius-md); padding:16px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                    <div style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
+                      <span>🎬 Official Studio Scene Breakdown</span>
+                      <span style="font-size:11px; background:rgba(0,229,255,0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px; font-weight:700;">${scenesWithTimestamps.length} Clips</span>
+                    </div>
+                    <span style="font-size:12px; color:var(--text-dim);">Click any scene card to load & play clip</span>
+                  </div>
+                  <div class="set-scenes-grid">
+                    ${scenesWithTimestamps.map((sc, scIdx) => `
+                      <div class="scene-timeline-item" onclick="${enrichedClips.length > scIdx ? `selectCollectionClip(${scIdx}, true)` : `jumpToSceneTimestamp(${sc.startSec})`}" title="Play Clip #${String(scIdx + 1).padStart(2, '0')}: ${(sc.title || '').replace(/"/g, '&quot;')}">
+                        <div class="scene-header-row">
+                          <span class="scene-number-badge">🎬 CLIP #${String(scIdx + 1).padStart(2, '0')}</span>
+                          ${sc.length ? `<span class="scene-duration-pill">${formatDuration(sc.length)}</span>` : ''}
+                        </div>
+                        <div class="scene-title-text">${sc.title || `Clip #${scIdx + 1}`}</div>
+                        ${sc.description ? `<p class="scene-desc-text">${sc.description}</p>` : ''}
+                        <div class="scene-play-cue" style="font-size:11px; color:var(--accent-cyan); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
+                          <span>▶ ${enrichedClips.length > scIdx ? `Play Clip #${String(scIdx + 1).padStart(2, '0')}` : `Start at ${formatDuration(sc.startSec)}`}</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </section>
+      ` : ''}
+    </div>
+
+    <!-- TAB PANE: PHOTO GALLERY -->
+    <div id="collectionPhotosPane" style="display: ${(initialTab === 'photos' || initialTab === 'both') && photos.length > 0 ? 'block' : 'none'};">
+      ${photos.length > 0 ? `
+        <section>
+          <div class="set-controls-bar">
+            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+              <div style="font-size:14px; font-weight:700; color:#fff;">
+                Photo Gallery <span style="color:var(--accent-ruby); font-weight:700;">(${photos.length} Images)</span>
+              </div>
+              ${enrichedClips.length > 0 && initialTab === 'photos' ? `
+                <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:12px; color:var(--accent-cyan); border-color:rgba(0,229,255,0.35);" onclick="switchCollectionTab('videos', 0)">
+                  🎬 Switch to Video Clips (${enrichedClips.length}) &rarr;
+                </button>
+              ` : ''}
+            </div>
+            
+            <div class="grid-size-selector">
+              <span>Thumbnail Size:</span>
+              <button class="size-btn ${state.gridSize === 'size-sm' ? 'active' : ''}" onclick="setGridSize('size-sm')">S</button>
+              <button class="size-btn ${state.gridSize === 'size-md' ? 'active' : ''}" onclick="setGridSize('size-md')">M</button>
+              <button class="size-btn ${state.gridSize === 'size-lg' ? 'active' : ''}" onclick="setGridSize('size-lg')">L</button>
+              <button class="btn-primary" style="padding:6px 14px; font-size:12px; margin-left:12px;" onclick="openLightboxAt(0)">
+                Fullscreen Lightbox
+              </button>
+            </div>
+          </div>
+
+          <div id="photoGrid" class="photo-gallery-grid ${state.gridSize}">
+            ${photos.map((p, idx) => `
+              <div class="photo-thumb-card" onclick="openLightboxAt(${idx})">
+                <img src="${p.thumb_path || p.relative_path}" alt="Photo ${idx + 1}" loading="lazy">
+                <span class="photo-index-badge">${idx + 1}</span>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : ''}
+    </div>
+  `;
+
+  // Store state for interactive collection tab & multi-clip switching
+  window.currentSetPhotos = photos;
+  window.currentSetClips = enrichedClips;
+  window.currentActiveClipIdx = initialClipIdx;
+  window.currentCollectionTab = initialTab;
+  window.currentSetTitle = set.title;
+  window.currentSetId = set.id;
+  window.currentSetSlug = set.slug;
+  window.currentSetCover = set.cover_image;
+
+  // Attach video resume & auto-advance handler
+  if (activeClip) {
+    const videoEl = document.getElementById('studioVideoPlayer');
+    if (videoEl) {
+      const attachResumeForCurrentClip = () => {
+        const clip = window.currentSetClips?.[window.currentActiveClipIdx || 0];
+        if (!clip) return;
+        const storageKey = `vault_video_pos_${set.id}_${clip.id}`;
+        const savedTime = parseFloat(localStorage.getItem(storageKey) || '0');
+        const notice = document.getElementById('resumeNotice');
+        if (savedTime > 5) {
+          videoEl.currentTime = savedTime;
+          if (notice) {
+            notice.style.display = 'block';
+            notice.textContent = `↺ Resumed Clip #${clip.clipCode} from ${formatDuration(Math.floor(savedTime))}`;
+          }
+        } else if (notice) {
+          notice.style.display = 'none';
+        }
+      };
+
+      videoEl.addEventListener('loadedmetadata', attachResumeForCurrentClip, { once: true });
+
+      videoEl.addEventListener('timeupdate', () => {
+        const clip = window.currentSetClips?.[window.currentActiveClipIdx || 0];
+        if (!clip) return;
+        const storageKey = `vault_video_pos_${set.id}_${clip.id}`;
+        if (videoEl.currentTime > 5 && videoEl.currentTime < (videoEl.duration || 0) - 10) {
+          localStorage.setItem(storageKey, videoEl.currentTime.toString());
+        }
+      });
+
+      videoEl.addEventListener('ended', () => {
+        const autoAdv = document.getElementById('autoAdvanceClipsToggle');
+        const shouldAdvance = autoAdv ? autoAdv.checked : (localStorage.getItem('vault_auto_advance_clips') !== 'false');
+        const clips = window.currentSetClips || [];
+        const nextIdx = (window.currentActiveClipIdx || 0) + 1;
+        if (shouldAdvance && nextIdx < clips.length) {
+          showToast(`▶ Auto-playing Clip #${clips[nextIdx].clipCode}: ${clips[nextIdx].title}`);
+          window.selectCollectionClip(nextIdx, true);
+        }
+      });
+    }
+  }
+
+  // Pre-load tags for autocomplete cache
+  API.getTags().then(tags => {
+    window.allAvailableTags = tags;
+  }).catch(() => {});
+}
+
+/**
+ * Switch between Collection Tabs ('photos', 'videos', 'both') and optionally select a specific clip
+ */
+window.switchCollectionTab = function(tab, clipIdx = null) {
+  window.currentCollectionTab = tab;
+  const photosPane = document.getElementById('collectionPhotosPane');
+  const videosPane = document.getElementById('collectionVideosPane');
+  const btnPhotos = document.getElementById('colTabBtnPhotos');
+  const btnVideos = document.getElementById('colTabBtnVideos');
+  const btnBoth = document.getElementById('colTabBtnBoth');
+  const videoEl = document.getElementById('studioVideoPlayer');
+
+  if (btnPhotos) btnPhotos.classList.toggle('active', tab === 'photos');
+  if (btnVideos) btnVideos.classList.toggle('active', tab === 'videos');
+  if (btnBoth) btnBoth.classList.toggle('active', tab === 'both');
+
+  if (photosPane) {
+    photosPane.style.display = (tab === 'photos' || tab === 'both') ? 'block' : 'none';
+  }
+  if (videosPane) {
+    videosPane.style.display = (tab === 'videos' || tab === 'both') ? 'block' : 'none';
+  }
+
+  if (tab === 'photos' && videoEl && !videoEl.paused) {
+    videoEl.pause();
+  }
+
+  if ((tab === 'videos' || tab === 'both') && clipIdx !== null && typeof clipIdx === 'number') {
+    window.selectCollectionClip(clipIdx, clipIdx !== window.currentActiveClipIdx);
+  } else {
+    // Update clip pill active states
+    const clips = window.currentSetClips || [];
+    clips.forEach((_, idx) => {
+      const pill = document.getElementById(`colClipPill_${idx}`);
+      if (pill) {
+        pill.classList.toggle('active', (tab === 'videos' || tab === 'both') && idx === window.currentActiveClipIdx);
+      }
+    });
+  }
+};
+
+/**
+ * Select and play a specific clip inside a multi-clip Collection
+ */
+window.selectCollectionClip = function(clipIdx, autoPlay = true) {
+  const clips = window.currentSetClips || [];
+  if (clipIdx < 0 || clipIdx >= clips.length) return;
+
+  const clip = clips[clipIdx];
+  window.currentActiveClipIdx = clipIdx;
+
+  // Ensure Videos pane is visible if user clicked a clip pill while on Photos tab
+  if (window.currentCollectionTab === 'photos') {
+    window.switchCollectionTab('videos', null);
+  }
+
+  // Update top clip pills
+  clips.forEach((_, idx) => {
+    const pill = document.getElementById(`colClipPill_${idx}`);
+    if (pill) pill.classList.toggle('active', idx === clipIdx);
+    const card = document.getElementById(`itcClipCard_${idx}`);
+    if (card) card.classList.toggle('active', idx === clipIdx);
+    const ind = document.getElementById(`itcClipIndicator_${idx}`);
+    if (ind) ind.textContent = idx === clipIdx ? '▶ NOW PLAYING' : '▶ PLAY CLIP';
+  });
+
+  // Update Active Clip Header Bar
+  const badgeEl = document.getElementById('activeClipBadge');
+  if (badgeEl) badgeEl.textContent = `CLIP #${clip.clipCode} OF ${String(clips.length).padStart(2, '0')}`;
+  const titleEl = document.getElementById('activeClipTitleHeading');
+  if (titleEl) titleEl.textContent = clip.title;
+  const metaEl = document.getElementById('activeClipMetaText');
+  if (metaEl) {
+    const parts = [];
+    if (clip.duration) parts.push(`⏱ <strong>${formatDuration(clip.duration)}</strong>`);
+    if (clip.resolution) parts.push(`📺 <strong>${clip.resolution}</strong>`);
+    if (clip.fileSizeMb) parts.push(`💾 <strong>${clip.fileSizeMb} MB</strong>`);
+    metaEl.innerHTML = parts.join(' • ');
+  }
+
+  // Update Active Clip Synopsis Box
+  const synBox = document.getElementById('activeClipSynopsisBox');
+  const synLabel = document.getElementById('activeClipSynopsisLabel');
+  const synText = document.getElementById('activeClipSynopsisText');
+  if (synBox && synLabel && synText) {
+    if (clip.description) {
+      synBox.style.display = 'block';
+      synLabel.innerHTML = `🎬 Active Clip #${clip.clipCode}: <strong>${clip.title}</strong>`;
+      synText.textContent = clip.description;
+    } else {
+      synBox.style.display = 'none';
+    }
+  }
+
+  // Swap video player source
+  const videoEl = document.getElementById('studioVideoPlayer');
+  if (videoEl) {
+    const currentSrc = videoEl.getAttribute('data-clip-id');
+    if (currentSrc !== String(clip.id) || videoEl.querySelector('source')?.getAttribute('src') !== clip.relative_path) {
+      videoEl.setAttribute('data-clip-id', String(clip.id));
+      videoEl.poster = clip.thumbUrl || window.currentSetCover || '';
+      const srcEl = document.getElementById('studioVideoSource') || videoEl.querySelector('source');
+      if (srcEl) {
+        srcEl.src = clip.relative_path;
+      } else {
+        videoEl.src = clip.relative_path;
+      }
+      videoEl.load();
+
+      const storageKey = `vault_video_pos_${window.currentSetId}_${clip.id}`;
+      const savedTime = parseFloat(localStorage.getItem(storageKey) || '0');
+      const notice = document.getElementById('resumeNotice');
+      videoEl.addEventListener('loadedmetadata', () => {
+        if (savedTime > 5 && savedTime < (videoEl.duration || 0) - 10) {
+          videoEl.currentTime = savedTime;
+          if (notice) {
+            notice.style.display = 'block';
+            notice.textContent = `↺ Resumed Clip #${clip.clipCode} from ${formatDuration(Math.floor(savedTime))}`;
+          }
+        } else if (notice) {
+          notice.style.display = 'none';
+        }
+        if (autoPlay) {
+          videoEl.play().catch(() => {});
+        }
+      }, { once: true });
+    } else if (autoPlay) {
+      videoEl.play().catch(() => {});
+    }
+  }
+};
+
+window.stepCollectionClip = function(delta) {
+  const clips = window.currentSetClips || [];
+  if (clips.length <= 1) return;
+  const nextIdx = ((window.currentActiveClipIdx || 0) + delta + clips.length) % clips.length;
+  window.selectCollectionClip(nextIdx, true);
+};
+
+// Inline Release Date Editor
+window.toggleSetDateEditor = function(show) {
+  const badge = document.getElementById('setDateBadge');
+  const editor = document.getElementById('setDateEditor');
+  const input = document.getElementById('setDateInput');
+
+  const shouldShow = show !== undefined ? show : (editor && editor.style.display === 'none');
+  if (badge) badge.style.display = shouldShow ? 'none' : 'inline-flex';
+  if (editor) {
+    editor.style.display = shouldShow ? 'inline-flex' : 'none';
+    if (shouldShow && input) {
+      input.focus();
+      if (input.showPicker) {
+        try { input.showPicker(); } catch (_) {}
+      }
+    }
+  }
+};
+
+window.saveSetReleaseDate = async function(setId, slug) {
+  const input = document.getElementById('setDateInput');
+  if (!input) return;
+
+  const newDate = input.value.trim();
+  if (!newDate) {
+    showToast('Please select a valid release date');
+    return;
+  }
+
+  try {
+    showToast('Updating release date...');
+    await API.updateSet(setId, { release_date: newDate });
+    showToast(`Release date updated to ${formatDate(newDate)}! ✓`);
+
+    const main = document.getElementById('appMain');
+    await renderSetDetail(main, slug || setId);
+  } catch (err) {
+    showToast('Failed to update release date: ' + err.message);
+  }
+};
+
+window.triggerRescanSet = async function(setId, slug) {
+  try {
+    showToast('Re-scanning set folder on disk...');
+    const res = await API.rescanSet(setId);
+    showToast(`Re-scan complete! (${res.photosCount} photos, ${res.videosCount} videos) ✓`);
+    const main = document.getElementById('appMain');
+    await renderSetDetail(main, slug || setId);
+  } catch (err) {
+    showToast('Re-scan failed: ' + err.message);
+  }
+};
+
+// AI Face Recognition & Co-Star Identification
+window.triggerScanCoStars = async function(setId, slug) {
+  const btn = document.getElementById('btnScanPerformers');
+  const container = document.getElementById('coStarsScanContainer');
+  if (!container) return;
+
+  if (container.style.display !== 'none' && !btn?.dataset?.scanning) {
+    container.style.display = 'none';
+    return;
+  }
+
+  container.style.display = 'block';
+  container.innerHTML = `
+    <div style="display:flex; align-items:center; gap:12px; padding:8px 0;">
+      <div class="spinner" style="width:20px; height:20px; border-width:2px;"></div>
+      <span style="font-size:13px; color:#fff;">Analyzing set stills with UltraFace & ArcFace ONNX...</span>
+    </div>
+  `;
+
+  if (btn) {
+    btn.dataset.scanning = '1';
+    btn.innerHTML = '<span>⏳ Scanning Faces...</span>';
+  }
+
+  try {
+    const status = await API.getFaceAiStatus();
+    if (!status.enrolledPerformers || status.enrolledPerformers === 0) {
+      container.innerHTML = `
+        <div style="display:flex; align-items:center; gap:12px; padding:8px 0;">
+          <div class="spinner" style="width:20px; height:20px; border-width:2px;"></div>
+          <span style="font-size:13px; color:#fff;">First-time setup: Enrolling performers for face matching...</span>
+        </div>
+      `;
+      await API.enrollAllPerformers(false);
+    }
+
+    const res = await API.identifySetPerformers(setId, 8);
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to identify performers');
+    }
+
+    const hasSuggestions = res.suggestions && res.suggestions.length > 0;
+    const hasCredited = res.credited && res.credited.length > 0;
+
+    let html = `
+      <div class="costars-header">
+        <div class="costars-title-wrap">
+          <span class="costars-badge">🤖 AI Face Recognition</span>
+          <span style="font-size:14px; font-weight:800; color:#fff;">Performer Identification & Co-Stars</span>
+          <span style="font-size:12px; color:var(--text-dim); margin-left:6px;">(${res.stillsScanned} stills scanned • ${res.totalFacesDetected} faces detected)</span>
+        </div>
+        <button class="lb-btn lb-btn-close" style="font-size:16px; padding:2px 8px; cursor:pointer;" onclick="closeCoStarsPanel()" title="Close">&times;</button>
+      </div>
+    `;
+
+    if (hasSuggestions) {
+      html += `
+        <div style="font-size:12px; font-weight:800; color:var(--accent-ruby); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px;">
+          ✦ Suggested Uncredited Co-Stars
+        </div>
+        <div class="costars-suggestions-list">
+          ${res.suggestions.map(sug => `
+            <div class="costar-suggestion-card">
+              <div class="costar-performer-info">
+                <img src="${sug.avatar || '/assets/demo/avatars/default.webp'}" alt="${sug.name}" class="costar-avatar" onerror="this.src='/assets/demo/avatars/default.webp'">
+                <div>
+                  <a href="#/models/${sug.slug}" class="costar-name-link" target="_blank">
+                    ${sug.name} ↗
+                  </a>
+                  <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                    <span class="costar-confidence-badge">${sug.confidence}% Match</span>
+                    ${sug.country ? `<span style="font-size:11px; color:var(--text-muted);">${sug.country}</span>` : ''}
+                    <span style="font-size:11px; color:var(--text-dim);">${sug.detectionsCount} face ${sug.detectionsCount === 1 ? 'sighting' : 'sightings'}</span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="costar-btn-add" onclick="addCoStarToSet('${setId}', '${sug.modelId}', '${slug}')">
+                <span>+ Add as Co-Star</span>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else {
+      html += `
+        <div style="padding:10px 0; color:var(--text-muted); font-size:13px;">
+          ✓ All detected faces in this release match the credited performer(s). No uncredited co-stars found.
+        </div>
+      `;
+    }
+
+    if (hasCredited) {
+      html += `
+        <div class="costar-verified-wrap">
+          <span style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase;">Verified Cast:</span>
+          ${res.credited.map(c => `
+            <span class="costar-verified-chip">
+              <span style="color:#2ed573;">✓</span>
+              <strong>${c.name}</strong>
+              <span style="color:var(--text-dim); font-size:11px;">(${c.confidence}% match)</span>
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+  } catch (err) {
+    container.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="color:#ff1744; font-size:13px;">AI Co-Star identification error: ${err.message}</span>
+        <button class="lb-btn lb-btn-close" style="font-size:14px;" onclick="closeCoStarsPanel()">&times;</button>
+      </div>
+    `;
+  } finally {
+    if (btn) {
+      delete btn.dataset.scanning;
+      btn.innerHTML = '<span>🤖 Identify Co-Stars</span>';
+    }
+  }
+};
+
+window.closeCoStarsPanel = function() {
+  const container = document.getElementById('coStarsScanContainer');
+  if (container) container.style.display = 'none';
+};
+
+window.addCoStarToSet = async function(setId, modelId, slug) {
+  try {
+    showToast('Linking co-star to release...');
+    await API.addSetPerformer(setId, modelId, 0);
+    showToast('Co-star added to release successfully! ✓');
+    const main = document.getElementById('appMain');
+    await renderSetDetail(main, slug || setId);
+  } catch (err) {
+    showToast('Failed to add co-star: ' + err.message);
+  }
+};
+
+window.removeCoStarFromSet = async function(setId, modelId, slug) {
+  try {
+    showToast('Removing performer from release...');
+    await API.removeSetPerformer(setId, modelId);
+    showToast('Performer removed from release. ✓');
+    const main = document.getElementById('appMain');
+    await renderSetDetail(main, slug || setId);
+  } catch (err) {
+    showToast('Failed to remove performer: ' + err.message);
+  }
+};
+
+// Inline Set Title Editor
+window.toggleSetTitleEditor = function(show) {
+  const headingRow = document.getElementById('setTitleDisplayRow');
+  const editor = document.getElementById('setTitleEditor');
+  const input = document.getElementById('setTitleInput');
+
+  const shouldShow = show !== undefined ? show : (editor && editor.style.display === 'none');
+  if (headingRow) headingRow.style.display = shouldShow ? 'none' : 'flex';
+  if (editor) {
+    editor.style.display = shouldShow ? 'flex' : 'none';
+    if (shouldShow && input) {
+      input.focus();
+      input.select();
+    }
+  }
+};
+
+window.saveSetTitle = async function(setId) {
+  const input = document.getElementById('setTitleInput');
+  if (!input) return;
+
+  const newTitle = input.value.trim();
+  if (!newTitle) {
+    showToast('Set title cannot be empty');
+    return;
+  }
+
+  try {
+    showToast('Updating set title...');
+    await API.updateSet(setId, { title: newTitle });
+    const heading = document.getElementById('setTitleHeading');
+    if (heading) heading.textContent = newTitle;
+    window.currentSetTitle = newTitle;
+    window.toggleSetTitleEditor(false);
+    showToast('Set title updated! ✓');
+  } catch (err) {
+    showToast('Failed to update title: ' + err.message);
+  }
+};
+
+// Interactive 5-Star Rating
+window.hoverStarRating = function(score) {
+  const picker = document.getElementById('starsPicker');
+  if (!picker) return;
+  const stars = picker.querySelectorAll('.star-item');
+  stars.forEach((star, index) => {
+    star.classList.toggle('hover-active', index < score);
+  });
+};
+
+window.resetStarRating = function() {
+  const picker = document.getElementById('starsPicker');
+  if (!picker) return;
+  const stars = picker.querySelectorAll('.star-item');
+  stars.forEach(star => star.classList.remove('hover-active'));
+};
+
+window.applyStarRating = async function(setId, score) {
+  try {
+    showToast(`Saving rating (${score} ★)...`);
+    await API.updateSet(setId, { rating: score });
+
+    const picker = document.getElementById('starsPicker');
+    if (picker) {
+      picker.dataset.rating = score;
+      const stars = picker.querySelectorAll('.star-item');
+      stars.forEach((star, index) => {
+        star.classList.toggle('filled', index < score);
+      });
+    }
+
+    const badge = document.getElementById('setRatingBadge');
+    if (badge) {
+      badge.textContent = `★ ${Number(score).toFixed(2)}`;
+    }
+
+    showToast(`Rating updated to ${score} stars! ★`);
+  } catch (err) {
+    showToast('Failed to save rating: ' + err.message);
+  }
+};
+
+window.resetSetToStudioRating = async function(setId, studioScore) {
+  if (!studioScore) return;
+  try {
+    showToast(`Restoring Studio Rating (★ ${Number(studioScore).toFixed(2)})...`);
+    await API.updateSet(setId, { rating: Number(studioScore) });
+    const badge = document.getElementById('setRatingBadge');
+    if (badge) {
+      badge.textContent = `★ ${Number(studioScore).toFixed(2)}`;
+    }
+    const picker = document.getElementById('starsPicker');
+    if (picker) {
+      picker.dataset.rating = studioScore;
+      const normalized = studioScore > 5 ? Math.round(studioScore / 2) : Math.round(studioScore);
+      picker.querySelectorAll('.star-item').forEach((star, index) => {
+        star.classList.toggle('filled', index < normalized);
+      });
+    }
+    showToast(`Restored to Studio Rating ★ ${Number(studioScore).toFixed(2)}!`);
+  } catch (err) {
+    showToast('Failed to restore studio rating: ' + err.message);
+  }
+};
+
+// Inline Description & Synopsis Visibility Management
+window.toggleSynopsisVisibility = function(forceShow) {
+  const body = document.getElementById('synopsisContentWrapper');
+  const btn = document.getElementById('btnToggleSynopsis');
+  const statusText = document.getElementById('synopsisToggleStatusText');
+  const btnEdit = document.getElementById('btnEditDesc');
+  const editor = document.getElementById('setDescEditor');
+
+  if (!body) return;
+
+  const isCurrentlyVisible = body.style.display !== 'none';
+  const newVisible = forceShow !== undefined ? forceShow : !isCurrentlyVisible;
+
+  body.style.display = newVisible ? 'block' : 'none';
+  if (btn) {
+    btn.classList.toggle('active', newVisible);
+  }
+  if (statusText) {
+    statusText.textContent = newVisible ? 'Synopsis: ON' : 'Synopsis: OFF';
+  }
+  if (btnEdit) {
+    btnEdit.style.display = newVisible ? (editor && editor.style.display !== 'none' ? 'none' : 'inline-block') : 'none';
+  }
+  if (!newVisible && editor) {
+    editor.style.display = 'none';
+    const textEl = document.getElementById('setDescriptionText');
+    if (textEl) textEl.style.display = 'block';
+  }
+
+  localStorage.setItem('vault_synopsis_visible', newVisible ? 'true' : 'false');
+};
+
+window.jumpToSceneTimestamp = function(seconds) {
+  const video = document.getElementById('studioVideoPlayer');
+  if (video && typeof seconds === 'number' && !isNaN(seconds)) {
+    video.currentTime = seconds;
+    video.play().catch(() => {});
+    showToast(`▶ Jumped to Scene at ${formatDuration(seconds)}`);
+  }
+};
+
+window.toggleSetDescEditor = function(show) {
+  const textEl = document.getElementById('setDescriptionText');
+  const editor = document.getElementById('setDescEditor');
+  const btnEdit = document.getElementById('btnEditDesc');
+  const textarea = document.getElementById('setDescTextarea');
+
+  const shouldShow = show !== undefined ? show : (editor && editor.style.display === 'none');
+  if (shouldShow) {
+    window.toggleSynopsisVisibility(true);
+  }
+  if (textEl) textEl.style.display = shouldShow ? 'none' : 'block';
+  if (btnEdit) btnEdit.style.display = shouldShow ? 'none' : 'inline-block';
+  if (editor) {
+    editor.style.display = shouldShow ? 'flex' : 'none';
+    if (shouldShow && textarea) {
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    }
+  }
+};
+
+window.saveSetDescription = async function(setId) {
+  const textarea = document.getElementById('setDescTextarea');
+  if (!textarea) return;
+
+  const newDesc = textarea.value.trim();
+  try {
+    showToast('Saving synopsis...');
+    await API.updateSet(setId, { description: newDesc });
+    const textEl = document.getElementById('setDescriptionText');
+    if (textEl) {
+      textEl.textContent = newDesc || 'Studio exclusive local release.';
+    }
+    window.toggleSetDescEditor(false);
+    showToast('Synopsis updated! ✓');
+  } catch (err) {
+    showToast('Failed to save description: ' + err.message);
+  }
+};
+
+// Manual Tagging Management
+window.toggleAddTagInput = function(show) {
+  const wrap = document.getElementById('addTagInputWrap');
+  const input = document.getElementById('newTagInput');
+  const btnToggle = document.getElementById('btnAddTagToggle');
+  const dropdown = document.getElementById('tagAutocompleteList');
+
+  const shouldShow = show !== undefined ? show : (wrap && wrap.style.display === 'none');
+  if (wrap) wrap.style.display = shouldShow ? 'inline-block' : 'none';
+  if (btnToggle) btnToggle.style.display = shouldShow ? 'none' : 'inline-flex';
+  if (dropdown) dropdown.style.display = 'none';
+
+  if (shouldShow && input) {
+    input.value = '';
+    input.focus();
+    if (!window.allAvailableTags) {
+      API.getTags().then(tags => { window.allAvailableTags = tags; }).catch(() => {});
+    }
+  }
+};
+
+window.onTagInputChanged = function(val) {
+  const dropdown = document.getElementById('tagAutocompleteList');
+  if (!dropdown) return;
+
+  const query = (val || '').trim().toLowerCase();
+  if (!query || !window.allAvailableTags || window.allAvailableTags.length === 0) {
+    dropdown.style.display = 'none';
+    return;
+  }
+
+  const matches = window.allAvailableTags.filter(t => 
+    t.name.toLowerCase().includes(query) || (t.slug && t.slug.toLowerCase().includes(query))
+  ).slice(0, 8);
+
+  if (matches.length === 0) {
+    dropdown.style.display = 'none';
+    return;
+  }
+
+  dropdown.innerHTML = matches.map(t => `
+    <div class="tag-autocomplete-item" onclick="selectTagAutocomplete('${t.name.replace(/'/g, "\\'")}', '${t.category || 'general'}')">
+      <span style="font-weight:600;">#${t.name}</span>
+      <span class="tag-autocomplete-cat">${t.category || 'general'}</span>
+    </div>
+  `).join('');
+  dropdown.style.display = 'block';
+};
+
+window.selectTagAutocomplete = function(name, category) {
+  const input = document.getElementById('newTagInput');
+  const select = document.getElementById('newTagCategory');
+  const dropdown = document.getElementById('tagAutocompleteList');
+
+  if (input) input.value = name;
+  if (select && category) select.value = category;
+  if (dropdown) dropdown.style.display = 'none';
+
+  if (window.currentSetId) {
+    window.submitAddTag(window.currentSetId);
+  }
+};
+
+window.handleTagInputKeydown = function(event, setId) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    window.submitAddTag(setId);
+  } else if (event.key === 'Escape') {
+    window.toggleAddTagInput(false);
+  }
+};
+
+window.submitAddTag = async function(setId) {
+  const input = document.getElementById('newTagInput');
+  const select = document.getElementById('newTagCategory');
+  const dropdown = document.getElementById('tagAutocompleteList');
+  if (dropdown) dropdown.style.display = 'none';
+
+  if (!input) return;
+  const name = input.value.trim().replace(/^#+/, '');
+  const category = select ? select.value : 'general';
+
+  if (!name) {
+    showToast('Please type a tag name');
+    input.focus();
+    return;
+  }
+
+  try {
+    showToast(`Adding tag #${name}...`);
+    const res = await API.addSetTag(setId, name, category);
+    if (!res || !res.tag) throw new Error('Invalid response from server');
+
+    const tag = res.tag;
+    const tagList = document.getElementById('setTagsList');
+    const noTagsNotice = document.getElementById('noTagsNotice');
+    if (noTagsNotice) noTagsNotice.remove();
+
+    // Remove existing chip if duplicate
+    const existingChip = document.getElementById(`tag-chip-${tag.id}`);
+    if (existingChip) existingChip.remove();
+
+    // Create chip element
+    const chip = document.createElement('span');
+    chip.className = `tag-chip cat-${category}`;
+    chip.id = `tag-chip-${tag.id}`;
+    chip.innerHTML = `
+      <a href="#/sets?tag=${encodeURIComponent(tag.slug || tag.name)}" style="color:inherit; text-decoration:none;">
+        #${tag.name}
+      </a>
+      <span class="tag-confidence" title="Confidence">100%</span>
+      <button class="tag-delete-btn" title="Remove Tag" onclick="deleteSetTag('${setId}', ${tag.id}, '${window.currentSetSlug || ''}')">&times;</button>
+    `;
+
+    if (tagList) tagList.appendChild(chip);
+
+    // Update count in header
+    const countEl = document.getElementById('setTagsCountLabel');
+    if (countEl && tagList) {
+      const totalChips = tagList.querySelectorAll('.tag-chip').length;
+      countEl.textContent = `Tags & Attributes (${totalChips})`;
+    }
+
+    // Refresh cached tag list
+    if (window.allAvailableTags && !window.allAvailableTags.some(t => t.id === tag.id)) {
+      window.allAvailableTags.push(tag);
+    }
+
+    input.value = '';
+    showToast(`Added tag #${tag.name}! ✓`);
+    input.focus();
+  } catch (err) {
+    showToast('Failed to add tag: ' + err.message);
+  }
+};
+
+/**
+ * 4. Models Directory View (Luxe Performer Showcase)
+ */
+async function renderModels(container) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading performers directory...</p></div>';
+
+  const [models, stats, countriesData] = await Promise.all([
+    API.getModels({ search: state.modelSearchQuery, sortBy: state.modelSortBy }),
+    API.getStats(),
+    API.getCountries().catch(() => [])
+  ]);
+
+  // Aggregate country distribution in database
+  const countryCounts = {};
+  models.forEach(m => {
+    const c = (m.country || 'International').trim();
+    countryCounts[c] = (countryCounts[c] || 0) + 1;
+  });
+  if (Array.isArray(countriesData)) {
+    countriesData.forEach(item => {
+      if (item.country && !countryCounts[item.country]) {
+        countryCounts[item.country] = item.count;
+      }
+    });
+  }
+
+  // Client-side filtering: Country, Letter, Type (Favorites / 4K Videos)
+  let filteredModels = models;
+
+  if (state.modelFilterCountry && state.modelFilterCountry !== 'all') {
+    const target = state.modelFilterCountry.toLowerCase().trim();
+    filteredModels = filteredModels.filter(m => (m.country || 'International').toLowerCase().trim() === target);
+  }
+
+  if (state.modelFilterLetter && state.modelFilterLetter !== 'all') {
+    filteredModels = filteredModels.filter(m => (m.name || '')[0]?.toUpperCase() === state.modelFilterLetter);
+  }
+
+  if (state.modelFilterType === 'favorites') {
+    filteredModels = filteredModels.filter(m => isFavoriteModel(m.id));
+  } else if (state.modelFilterType === 'videos') {
+    filteredModels = filteredModels.filter(m => m.total_video_duration > 0);
+  }
+
+  // Client-side filtering: Age
+  if (state.modelFilterAge && state.modelFilterAge !== 'all') {
+    const targetAge = parseInt(state.modelFilterAge, 10);
+    filteredModels = filteredModels.filter(m => calculateAge(m.birthdate, m.deathdate) === targetAge);
+  }
+
+  // Aggregate performer age distribution
+  const ageCountMap = {};
+  models.forEach(m => {
+    const age = calculateAge(m.birthdate, m.deathdate);
+    if (age !== null) {
+      ageCountMap[age] = (ageCountMap[age] || 0) + 1;
+    }
+  });
+
+  // Build sorted list of ages from 18, 19, 20, 21, 22...
+  const distinctAges = Object.keys(ageCountMap).map(Number);
+  const minAge = 18;
+  const maxAge = Math.max(40, distinctAges.length > 0 ? Math.max(...distinctAges) : 40);
+  const availableAges = [];
+  for (let a = minAge; a <= maxAge; a++) {
+    if (a <= 35 || ageCountMap[a]) {
+      availableAges.push(a);
+    }
+  }
+
+  // Letters present in directory
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+  container.innerHTML = `
+    <!-- Models Directory Banner -->
+    <section class="models-header-banner">
+      <div class="models-header-content">
+        <div class="models-title-group">
+          <h1>
+            <span>Studio Performers</span>
+            <span class="logo-badge">EXCLUSIVES</span>
+          </h1>
+          <p class="models-title-desc">
+            Explore ${models.length} resident studio models, multi-set photo galleries, and 4K cinema releases. Filter by performer origin country, letter, or favorites.
+          </p>
+        </div>
+
+        <div class="models-header-stats">
+          <div class="model-header-stat-box">
+            <div class="num">${models.length}</div>
+            <div class="lbl">Registered Models</div>
+          </div>
+          <div class="model-header-stat-box">
+            <div class="num">${stats.setCount || 0}</div>
+            <div class="lbl">Archived Sets</div>
+          </div>
+          <div class="model-header-stat-box">
+            <div class="num">${(stats.photoCount || 0).toLocaleString()}</div>
+            <div class="lbl">Ultra-HD Stills</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toolbar: Search, Filters, Country Dropdown, Sort & Alphabet Jump Bar -->
+    <div class="models-toolbar">
+      <div class="models-toolbar-row">
+        <!-- Live Search -->
+        <div class="models-search-wrap">
+          <svg class="models-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="modelSearchInput" class="models-search-input" placeholder="Search performer, origin, bio..." value="${state.modelSearchQuery || ''}">
+          ${state.modelSearchQuery ? `<button class="models-search-clear" onclick="clearModelSearch()">&times;</button>` : ''}
+        </div>
+
+        <!-- Filter Pills, Country Selector & Sort Selector -->
+        <div class="models-toolbar-controls">
+          <div class="models-filter-pills">
+            <button class="models-filter-pill ${state.modelFilterType === 'all' ? 'active' : ''}" onclick="setModelFilterType('all')">
+              All (${models.length})
+            </button>
+            <button class="models-filter-pill ${state.modelFilterType === 'favorites' ? 'active' : ''}" onclick="setModelFilterType('favorites')">
+              ★ Favorites (${state.favoriteModels.length})
+            </button>
+            <button class="models-filter-pill ${state.modelFilterType === 'videos' ? 'active' : ''}" onclick="setModelFilterType('videos')">
+              4K Videos
+            </button>
+          </div>
+
+          <div class="models-select-wrap">
+            <span>Sort by:</span>
+            <select class="models-sort-select" onchange="setModelSort(this.value)">
+              <option value="sets" ${state.modelSortBy === 'sets' ? 'selected' : ''}>Most Releases</option>
+              <option value="rating" ${state.modelSortBy === 'rating' ? 'selected' : ''}>★ Highest Studio Rating</option>
+              <option value="name" ${state.modelSortBy === 'name' ? 'selected' : ''}>Alphabetical (A → Z)</option>
+              <option value="country" ${state.modelSortBy === 'country' ? 'selected' : ''}>🌍 Nationality / Origin</option>
+              <option value="age" ${state.modelSortBy === 'age' ? 'selected' : ''}>🎂 Age (Youngest First)</option>
+              <option value="age_desc" ${state.modelSortBy === 'age_desc' ? 'selected' : ''}>🎂 Age (Oldest First)</option>
+              <option value="photos" ${state.modelSortBy === 'photos' ? 'selected' : ''}>Most Stills</option>
+              <option value="views" ${state.modelSortBy === 'views' ? 'selected' : ''}>Most Viewed</option>
+              <option value="recent" ${state.modelSortBy === 'recent' ? 'selected' : ''}>Recently Added</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- InTheCrack-Style Mutually Exclusive Bars: Age (Collections #4) vs Nationality (Collections #5) vs Alphabetical -->
+      ${(state.modelSortBy === 'age' || state.modelSortBy === 'age_desc' || (state.modelFilterAge && state.modelFilterAge !== 'all')) ? `
+        <!-- InTheCrack Signature Collections #4: SORT BY AGE Bar (No Alphabetical Bar) -->
+        <div class="age-jump-bar">
+          <span class="alphabet-jump-label">SORT BY AGE:</span>
+          <button class="age-btn ${state.modelFilterAge === 'all' ? 'active' : ''}" onclick="setModelAge('all')">ALL</button>
+          ${availableAges.map(age => {
+            const count = ageCountMap[age] || 0;
+            return `
+              <button class="age-btn ${state.modelFilterAge === String(age) ? 'active' : ''}" 
+                      onclick="setModelAge('${age}')" 
+                      title="${count > 0 ? `${count} performer${count > 1 ? 's' : ''} aged ${age}` : `Filter by age ${age}`}">
+                ${age}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : (state.modelSortBy === 'country' || (state.modelFilterCountry && state.modelFilterCountry !== 'all')) ? `
+        <!-- InTheCrack Signature Collections #5: SORT BY NATIONALITY Bar (No Alphabetical Bar) -->
+        <div style="margin-top: 14px;">
+          ${createInTheCrackNationalityPickerHtml({
+            activeCountry: state.modelFilterCountry,
+            countryCounts,
+            onSelectFnName: 'toggleModelNationality',
+            onClearFnName: 'clearModelCountryFilter',
+            idPrefix: 'models',
+            title: 'SORT BY NATIONALITY:'
+          })}
+        </div>
+      ` : `
+        <!-- Alphabet Quick Jump (Default / Alphabetical) -->
+        <div class="alphabet-jump-bar">
+          <span class="alphabet-jump-label">Jump to:</span>
+          <button class="alphabet-btn ${state.modelFilterLetter === 'all' ? 'active' : ''}" onclick="setModelLetter('all')">ALL</button>
+          ${alphabet.map(letter => `
+            <button class="alphabet-btn ${state.modelFilterLetter === letter ? 'active' : ''}" onclick="setModelLetter('${letter}')">${letter}</button>
+          `).join('')}
+        </div>
+      `}
+    </div>
+
+    <!-- Active Filter summary -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:13px; color:var(--text-dim); flex-wrap:wrap; gap:10px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <span>Showing <strong>${filteredModels.length}</strong> of <strong>${models.length}</strong> performers</span>
+        ${state.modelFilterCountry !== 'all' ? `<span>• Origin: <strong>${getCountryFlagImg(state.modelFilterCountry, '16x12')} ${state.modelFilterCountry}</strong></span>` : ''}
+        ${state.modelFilterAge !== 'all' ? `<span>• Age <strong>${state.modelFilterAge} years</strong></span>` : ''}
+        ${state.modelFilterLetter !== 'all' ? `<span>• Letter <strong>${state.modelFilterLetter}</strong></span>` : ''}
+        ${state.modelFilterType === 'favorites' ? `<span>• <strong>Favorites Only</strong></span>` : ''}
+        ${state.modelFilterType === 'videos' ? `<span>• <strong>4K Videos Only</strong></span>` : ''}
+        ${state.modelSearchQuery ? `<span>• Matching "<strong>${state.modelSearchQuery}</strong>"</span>` : ''}
+      </div>
+      ${(state.modelFilterCountry !== 'all' || state.modelFilterAge !== 'all' || state.modelFilterLetter !== 'all' || state.modelFilterType !== 'all' || state.modelSearchQuery) ? `
+        <button onclick="resetModelFilters()" style="color:var(--accent-ruby); font-size:12px; font-weight:700; cursor:pointer;">
+          ✕ Reset all filters
+        </button>
+      ` : ''}
+    </div>
+
+    <!-- Models Grid -->
+    ${filteredModels.length === 0 ? `
+      <div class="loader-container">
+        <h3>No matching performers found</h3>
+        <p style="margin-top:8px;">Try clearing your country filter, search query, or letter filter.</p>
+        <button onclick="resetModelFilters()" class="btn-primary" style="margin-top:16px;">Show All Performers</button>
+      </div>
+    ` : `
+      <div class="models-grid-luxe">
+        ${filteredModels.map(createModelCardHtml).join('')}
+      </div>
+    `}
+  `;
+
+  // Attach search listener
+  const inputEl = document.getElementById('modelSearchInput');
+  if (inputEl) {
+    let timer;
+    inputEl.addEventListener('input', (e) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        state.modelSearchQuery = e.target.value.trim();
+        renderModels(container);
+      }, 300);
+    });
+  }
+}
+
+window.toggleModelCountryDropdown = function(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('modelsCountryMenu');
+  const btn = document.getElementById('modelsCountryBtn');
+  const dropdown = document.getElementById('modelsCountryDropdown');
+  const toolbar = dropdown ? dropdown.closest('.models-toolbar') : null;
+  if (!menu) return;
+  const isHidden = menu.style.display === 'none';
+  menu.style.display = isHidden ? 'flex' : 'none';
+  if (btn) btn.classList.toggle('open', isHidden);
+  if (dropdown) dropdown.classList.toggle('open', isHidden);
+  if (toolbar) toolbar.classList.toggle('dropdown-open', isHidden);
+  if (isHidden) {
+    const input = document.getElementById('modelsCountrySearchInput');
+    if (input) {
+      input.value = '';
+      window.filterModelsCountryList('');
+      setTimeout(() => input.focus(), 50);
+    }
+  }
+};
+
+window.filterModelsCountryList = function(query) {
+  const q = (query || '').toLowerCase().trim();
+  const items = document.querySelectorAll('#modelsCountryOptions .country-option-item');
+  items.forEach(el => {
+    const name = el.getAttribute('data-name') || el.textContent.toLowerCase();
+    if (!q || name.includes(q)) {
+      el.style.display = 'flex';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+  const titles = document.querySelectorAll('#modelsCountryOptions .country-optgroup-title');
+  titles.forEach(t => {
+    t.style.display = q ? 'none' : 'block';
+  });
+};
+
+window.setModelCountryFilter = function(country) {
+  state.modelFilterCountry = country;
+  const menu = document.getElementById('modelsCountryMenu');
+  if (menu) menu.style.display = 'none';
+  const btn = document.getElementById('modelsCountryBtn');
+  if (btn) btn.classList.remove('open');
+  const dropdown = document.getElementById('modelsCountryDropdown');
+  if (dropdown) dropdown.classList.remove('open');
+  const toolbar = dropdown ? dropdown.closest('.models-toolbar') : null;
+  if (toolbar) toolbar.classList.remove('dropdown-open');
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.filterByPerformerCountry = function(country, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  state.modelFilterCountry = country;
+  state.modelSortBy = 'country';
+  if (window.location.hash !== '#/models') {
+    window.location.hash = '#/models';
+  } else {
+    const main = document.getElementById('appMain');
+    renderModels(main);
+  }
+};
+
+window.setModelLetter = function(letter) {
+  state.modelFilterLetter = letter;
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.setModelFilterType = function(type) {
+  state.modelFilterType = type;
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.setModelAge = function(age) {
+  const current = state.modelFilterAge;
+  state.modelFilterAge = (current === String(age)) ? 'all' : String(age);
+  if (state.modelFilterAge !== 'all' && state.modelSortBy !== 'age' && state.modelSortBy !== 'age_desc') {
+    state.modelSortBy = 'age';
+  }
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.filterByPerformerAge = function(age, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  state.modelFilterAge = String(age);
+  state.modelSortBy = 'age';
+  if (window.location.hash !== '#/models') {
+    window.location.hash = '#/models';
+  } else {
+    const main = document.getElementById('appMain');
+    renderModels(main);
+  }
+};
+
+window.setModelSort = function(sortBy) {
+  state.modelSortBy = sortBy;
+  if (sortBy !== 'country') {
+    state.modelFilterCountry = 'all';
+  }
+  if (!sortBy.startsWith('age')) {
+    state.modelFilterAge = 'all';
+  }
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.clearModelSearch = function() {
+  state.modelSearchQuery = '';
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.toggleModelNationality = function(country) {
+  const current = (state.modelFilterCountry || 'all').toLowerCase();
+  if (current === country.toLowerCase()) {
+    state.modelFilterCountry = 'all';
+  } else {
+    state.modelFilterCountry = country;
+  }
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.clearModelCountryFilter = function() {
+  state.modelFilterCountry = 'all';
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+window.resetModelFilters = function() {
+  state.modelSearchQuery = '';
+  state.modelFilterLetter = 'all';
+  state.modelFilterType = 'all';
+  state.modelFilterCountry = 'all';
+  state.modelFilterAge = 'all';
+  state.modelSortBy = 'sets';
+  const main = document.getElementById('appMain');
+  renderModels(main);
+};
+
+/**
+ * InTheCrack Collections Navigation Switcher Pill Bar
+ */
+function createCollectionsSwitcherHtml(activeId) {
+  return '';
+}
+
+/**
+ * InTheCrack Collections Portal Hub (Overview of all 7 collections)
+ */
+async function renderCollectionsHub(container) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Collections Portal...</p></div>';
+
+  const [stats, regions] = await Promise.all([
+    API.getStats().catch(() => ({})),
+    API.getRegions().catch(() => [])
+  ]);
+  const countries = (window.ITC_STUDIO_COUNTRIES || []).length;
+
+  container.innerHTML = `
+    <div class="nationalities-view-container">
+      ${createCollectionsSwitcherHtml('all')}
+
+      <section class="models-header-banner" style="margin-bottom:0;">
+        <div class="models-header-content">
+          <div class="models-title-group">
+            <h1>
+              <span>InTheCrack Collections Archive</span>
+              <span class="logo-badge">7 SIGNATURE COLLECTIONS</span>
+            </h1>
+            <p class="models-title-desc">
+              Browse the library by curated collections: explore high-res photo releases, 4K cinema videos, resident performers A-Z, model age brackets, nationality country of origin, 24 exotic filming destinations worldwide, and multi-performer Lesbian duo releases.
+            </p>
+          </div>
+
+          <div class="models-header-stats">
+            <div class="model-header-stat-box">
+              <div class="num">7</div>
+              <div class="lbl">Collections</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.modelCount || 0}</div>
+              <div class="lbl">Performers</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.setCount || 0}</div>
+              <div class="lbl">Releases</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collections Showcase Grid -->
+      <div class="collections-portal-grid">
+        <a href="#/collections/1" class="collection-portal-card">
+          <div class="col-card-icon">📸</div>
+          <div class="col-card-badge">COLLECTION #1</div>
+          <h3 class="col-card-title">Photo Sets</h3>
+          <p class="col-card-desc">Comprehensive high-resolution glamour photo sets with pristine stills, full contact sheets, and zoomable galleries.</p>
+          <div class="col-card-stat">${stats.photoCount ? stats.photoCount.toLocaleString() : '25,000+'} Stills Available</div>
+          <div class="col-card-link">Explore Collection #1 &rarr;</div>
+        </a>
+
+        <a href="#/collections/2" class="collection-portal-card">
+          <div class="col-card-icon">🎬</div>
+          <div class="col-card-badge">COLLECTION #2</div>
+          <h3 class="col-card-title">4K Videos</h3>
+          <p class="col-card-desc">Cinema-grade 4K 60fps video productions featuring studio lighting, crystal audio, and streaming playback.</p>
+          <div class="col-card-stat">${stats.videoCount || 0} Video Releases</div>
+          <div class="col-card-link">Explore Collection #2 &rarr;</div>
+        </a>
+
+        <a href="#/collections/3" class="collection-portal-card">
+          <div class="col-card-icon">👑</div>
+          <div class="col-card-badge">COLLECTION #3</div>
+          <h3 class="col-card-title">Performers (A-Z)</h3>
+          <p class="col-card-desc">Alphabetical roster of all registered studio resident stars with release portfolios, statistics, and biography.</p>
+          <div class="col-card-stat">${stats.modelCount || 0} Registered Models</div>
+          <div class="col-card-link">Explore Collection #3 &rarr;</div>
+        </a>
+
+        <a href="#/collections/4" class="collection-portal-card highlight-col">
+          <div class="col-card-icon">🎂</div>
+          <div class="col-card-badge">COLLECTION #4</div>
+          <h3 class="col-card-title">Sort by Age</h3>
+          <p class="col-card-desc">Signature InTheCrack single-line age picker from 18 to 45+. Filter performers and releases by age bracket.</p>
+          <div class="col-card-stat">Ages 18 to 45+ Index</div>
+          <div class="col-card-link">Explore Collection #4 &rarr;</div>
+        </a>
+
+        <a href="#/collections/5" class="collection-portal-card highlight-col">
+          <div class="col-card-icon">🌍</div>
+          <div class="col-card-badge">COLLECTION #5</div>
+          <h3 class="col-card-title">Nationalities</h3>
+          <p class="col-card-desc">Signature 39-country nationality picker with flag emblems. Browse stars and catalog releases by country of origin.</p>
+          <div class="col-card-stat">${countries} Studio Countries</div>
+          <div class="col-card-link">Explore Collection #5 &rarr;</div>
+        </a>
+
+        <a href="#/collections/6" class="collection-portal-card highlight-col" style="border-color:rgba(0,229,255,0.3); background:linear-gradient(145deg, rgba(0,229,255,0.06), var(--bg-card));">
+          <div class="col-card-icon">🏝️</div>
+          <div class="col-card-badge" style="color:var(--accent-cyan);">COLLECTION #6</div>
+          <h3 class="col-card-title">Exotic Destinations</h3>
+          <p class="col-card-desc">Dedicated showcase of 24 official filming regions worldwide (Mayan Riviera, French Polynesia, Palau, Faroe Islands, Costa Rica, Croatia, New Zealand, etc.).</p>
+          <div class="col-card-stat" style="color:var(--accent-cyan);">${regions.length || 24} Filming Destinations</div>
+          <div class="col-card-link" style="color:var(--accent-cyan);">Explore Collection #6 &rarr;</div>
+        </a>
+
+        <a href="#/collections/7" class="collection-portal-card highlight-col" style="border-color:rgba(244,63,94,0.35); background:linear-gradient(145deg, rgba(244,63,94,0.08), var(--bg-card));">
+          <div class="col-card-icon">👭</div>
+          <div class="col-card-badge" style="color:#fb7185;">COLLECTION #7</div>
+          <h3 class="col-card-title">Lesbian (Multi-Performer)</h3>
+          <p class="col-card-desc">Automatically indexed duo and multi-performer releases whenever 2 or more models appear in the same studio shoot.</p>
+          <div class="col-card-stat" style="color:#fb7185;">${stats.lesbianSetCount || 0} Vault Releases (95 Official)</div>
+          <div class="col-card-link" style="color:#fb7185;">Explore Collection #7 &rarr;</div>
+        </a>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Collection #1: Photo Sets
+ */
+async function renderPhotoCollection(container, urlParams) {
+  const search = urlParams ? urlParams.get('search') || '' : '';
+  const tag = urlParams ? urlParams.get('tag') || null : null;
+  const year = urlParams ? urlParams.get('year') || 'all' : 'all';
+  const sort = urlParams ? urlParams.get('sort') || 'newest' : 'newest';
+  const country = urlParams ? urlParams.get('country') || 'all' : 'all';
+  await renderSets(container, 'photo', search, tag, year, sort, country);
+
+  // Inject switcher above the header if not present
+  const header = container.querySelector('.sets-header') || container.querySelector('.sets-toolbar') || container.firstElementChild;
+  if (header && !container.querySelector('.collections-switch-bar')) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = createCollectionsSwitcherHtml('1');
+    container.insertBefore(wrap.firstElementChild, header);
+  }
+}
+
+/**
+ * Collection #2: 4K Videos
+ */
+async function renderVideoCollection(container, urlParams) {
+  const search = urlParams ? urlParams.get('search') || '' : '';
+  const tag = urlParams ? urlParams.get('tag') || null : null;
+  const year = urlParams ? urlParams.get('year') || 'all' : 'all';
+  const sort = urlParams ? urlParams.get('sort') || 'newest' : 'newest';
+  const country = urlParams ? urlParams.get('country') || 'all' : 'all';
+  await renderSets(container, 'video', search, tag, year, sort, country);
+
+  const header = container.querySelector('.sets-header') || container.querySelector('.sets-toolbar') || container.firstElementChild;
+  if (header && !container.querySelector('.collections-switch-bar')) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = createCollectionsSwitcherHtml('2');
+    container.insertBefore(wrap.firstElementChild, header);
+  }
+}
+
+/**
+ * Collection #7: Lesbian (Multi-Performer Releases)
+ */
+async function renderLesbianCollection(container, urlParams) {
+  const type = urlParams ? urlParams.get('type') || null : null;
+  const search = urlParams ? urlParams.get('search') || '' : '';
+  const year = urlParams ? urlParams.get('year') || 'all' : 'all';
+  const sort = urlParams ? urlParams.get('sort') || 'newest' : 'newest';
+  const country = urlParams ? urlParams.get('country') || 'all' : 'all';
+  await renderSets(container, type, search, 'lesbian', year, sort, country);
+}
+
+/**
+ * Collection #3: Performers (A-Z)
+ */
+async function renderModelsCollection(container, urlParams) {
+  state.modelSortBy = 'name';
+  await renderModels(container);
+
+  const banner = container.querySelector('.models-header-banner') || container.querySelector('.models-toolbar') || container.firstElementChild;
+  if (banner && !container.querySelector('.collections-switch-bar')) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = createCollectionsSwitcherHtml('3');
+    container.insertBefore(wrap.firstElementChild, banner);
+  }
+}
+
+/**
+ * 4a. Dedicated Age Showcase View (InTheCrack Collections #4: Sort by Age)
+ */
+async function renderAgeCollection(container, selectedAge = null) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Age Vault Archive...</p></div>';
+
+  if (!state.ageCollectionActiveTab) {
+    state.ageCollectionActiveTab = 'models';
+  }
+
+  const activeAge = (selectedAge !== null && selectedAge !== undefined) ? String(selectedAge) : (state.ageCollectionSelectedAge || 'all');
+  state.ageCollectionSelectedAge = activeAge;
+
+  const [allModels, setsData, stats] = await Promise.all([
+    API.getModels({ sortBy: 'age' }).catch(() => []),
+    API.getSets({ limit: 60, includeTotal: true }).catch(() => ({ sets: [], total: 0 })),
+    API.getStats().catch(() => ({}))
+  ]);
+
+  // Compute model ages and age counts
+  const ageCounts = {};
+  const modelsWithComputedAge = (allModels || []).map(m => {
+    const age = calculateAge(m.birthdate, m.deathdate);
+    if (age !== null) {
+      ageCounts[age] = (ageCounts[age] || 0) + 1;
+    }
+    return { ...m, computedAge: age };
+  });
+
+  // Filter models by selected age
+  let filteredModels = modelsWithComputedAge;
+  if (activeAge !== 'all') {
+    const numericAge = parseInt(activeAge, 10);
+    filteredModels = modelsWithComputedAge.filter(m => m.computedAge === numericAge);
+  }
+
+  // Filter sets for the selected age models
+  const rawSets = Array.isArray(setsData) ? setsData : (setsData.sets || []);
+  let matchingSets = rawSets;
+  if (activeAge !== 'all') {
+    const modelIdSet = new Set(filteredModels.map(m => m.id));
+    matchingSets = rawSets.filter(s => {
+      if (s.model_id && modelIdSet.has(s.model_id)) return true;
+      if (Array.isArray(s.models) && s.models.some(m => modelIdSet.has(m.id))) return true;
+      return false;
+    });
+  }
+
+  // Range of ages for the single-line Age Jump Bar
+  const recordedAges = Object.keys(ageCounts).map(Number).filter(a => !isNaN(a)).sort((a, b) => a - b);
+  const minAge = recordedAges.length > 0 ? Math.min(18, recordedAges[0]) : 18;
+  const maxAge = recordedAges.length > 0 ? Math.max(45, recordedAges[recordedAges.length - 1]) : 45;
+  const ageList = [];
+  for (let a = minAge; a <= maxAge; a++) {
+    ageList.push(a);
+  }
+
+  container.innerHTML = `
+    <div class="nationalities-view-container age-view-container">
+      <!-- Collections Switcher Bar -->
+      ${createCollectionsSwitcherHtml('4')}
+
+      <!-- Collection Header Banner -->
+      <section class="models-header-banner" style="margin-bottom: 0;">
+        <div class="models-header-content">
+          <div class="models-title-group">
+            <h1>
+              <span>Collections #4: Sort by Age</span>
+              <span class="logo-badge">ITC COLLECTION</span>
+            </h1>
+            <p class="models-title-desc">
+              Explore performers and 4K ultra-HD studio releases sorted by model age, featuring the signature InTheCrack single-line age picker.
+            </p>
+          </div>
+
+          <div class="models-header-stats">
+            <div class="model-header-stat-box">
+              <div class="num">${recordedAges.length}</div>
+              <div class="lbl">Age Brackets</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.modelCount || allModels.length}</div>
+              <div class="lbl">Performers</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.setCount || 0}</div>
+              <div class="lbl">Archived Sets</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signature Collections #4: SORT BY AGE Single-Line Bar (No Alphabetical Bar) -->
+      <div class="age-jump-bar" style="margin-bottom: 24px;">
+        <span class="alphabet-jump-label">SORT BY AGE:</span>
+        <button class="age-btn ${activeAge === 'all' ? 'active' : ''}" onclick="selectAgeCollectionAge('all')">ALL</button>
+        ${ageList.map(a => {
+          const count = ageCounts[a] || 0;
+          const isSelected = String(activeAge) === String(a);
+          return `
+            <button class="age-btn ${isSelected ? 'active' : ''} ${count === 0 ? 'empty-age' : ''}" 
+                    onclick="selectAgeCollectionAge(${a})" 
+                    title="${count > 0 ? `${count} performer${count > 1 ? 's' : ''} aged ${a}` : `No performers aged ${a}`}">
+              ${a}
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <!-- Active Age Hero & Stats -->
+      <div class="nationality-hero-card">
+        <div class="nationality-hero-left">
+          <div class="nationality-hero-flag">
+            <span class="country-flag-icon"><span class="flag-emoji" style="font-size:36px;">🎂</span></span>
+          </div>
+          <div>
+            <div class="nationality-hero-title">
+              <span>${activeAge !== 'all' ? `Age ${activeAge} Years Old` : 'All Recorded Performer Ages'}</span>
+              ${activeAge !== 'all' ? `<span class="logo-badge" style="background:rgba(255,42,95,0.18); color:var(--accent-ruby); border-color:rgba(255,42,95,0.4);">SELECTED</span>` : ''}
+            </div>
+            <div class="nationality-hero-desc">
+              ${activeAge !== 'all'
+                ? `Showing resident performers and catalog releases aged ${activeAge}.`
+                : 'Browse all studio performers and releases across all recorded age brackets in the local archive.'}
+            </div>
+          </div>
+        </div>
+
+        <div class="nationality-hero-stats">
+          <div class="nationality-hero-stat">
+            <div class="num">${filteredModels.length}</div>
+            <div class="lbl">Performers</div>
+          </div>
+          <div class="nationality-hero-stat">
+            <div class="num">${matchingSets.length}</div>
+            <div class="lbl">Releases</div>
+          </div>
+          ${activeAge !== 'all' ? `
+            <button onclick="selectAgeCollectionAge('all')" class="btn-secondary" style="font-size:12px; padding:8px 14px;">
+              ✕ Reset to All
+            </button>
+          ` : ''}
+        </div>
+      </div>
+
+      <!-- Tabs Bar: Performers vs Sets -->
+      <div class="nationality-tabs-bar">
+        <button class="nationality-tab-btn ${state.ageCollectionActiveTab === 'models' ? 'active' : ''}" onclick="switchAgeCollectionTab('models')">
+          👑 Performers (${filteredModels.length})
+        </button>
+        <button class="nationality-tab-btn ${state.ageCollectionActiveTab === 'sets' ? 'active' : ''}" onclick="switchAgeCollectionTab('sets')">
+          🎬 Studio Sets & Releases (${matchingSets.length})
+        </button>
+      </div>
+
+      <!-- Tab Content 1: Performers -->
+      ${state.ageCollectionActiveTab === 'models' ? `
+        ${filteredModels.length === 0 ? `
+          <div class="loader-container">
+            <h3>No performers currently indexed at age ${activeAge}</h3>
+            <p style="margin-top:8px; max-width:540px; margin-left:auto; margin-right:auto;">
+              No models in your archive currently match age <strong>${activeAge}</strong>. You can update or set a performer's birthdate in their Profile Editor (Edit Profile &rarr; Birthdate).
+            </p>
+            <div style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+              <button onclick="selectAgeCollectionAge('all')" class="btn-primary">View All Ages</button>
+              <a href="#/models" class="btn-secondary">Performer Directory &rarr;</a>
+            </div>
+          </div>
+        ` : `
+          <div class="models-grid-luxe">
+            ${filteredModels.map(createModelCardHtml).join('')}
+          </div>
+        `}
+      ` : ''}
+
+      <!-- Tab Content 2: Sets -->
+      ${state.ageCollectionActiveTab === 'sets' ? `
+        ${matchingSets.length === 0 ? `
+          <div class="loader-container">
+            <h3>No studio sets found for age ${activeAge}</h3>
+            <p style="margin-top:8px;">No released sets or videos are currently associated with performers aged ${activeAge}.</p>
+            <button onclick="selectAgeCollectionAge('all')" class="btn-primary" style="margin-top:16px;">View All Releases</button>
+          </div>
+        ` : `
+          <div class="sets-grid" id="setsGridContainer">
+            ${matchingSets.map(createSetCardHtml).join('')}
+          </div>
+        `}
+      ` : ''}
+    </div>
+  `;
+}
+
+window.selectAgeCollectionAge = function(age) {
+  const current = state.ageCollectionSelectedAge || 'all';
+  const next = String(current) === String(age) ? 'all' : String(age);
+  state.ageCollectionSelectedAge = next;
+  window.location.hash = next === 'all' ? `#/age` : `#/age?age=${encodeURIComponent(next)}`;
+};
+
+window.switchAgeCollectionTab = function(tab) {
+  state.ageCollectionActiveTab = tab;
+  const main = document.getElementById('appMain');
+  renderAgeCollection(main, state.ageCollectionSelectedAge);
+};
+
+/**
+ * 4b. Dedicated Nationalities Showcase View (InTheCrack Collections #5)
+ */
+async function renderNationalities(container, selectedCountry = null) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Nationalities Archive...</p></div>';
+
+  if (!state.nationalitiesActiveTab) {
+    state.nationalitiesActiveTab = 'models';
+  }
+
+  const activeCountry = selectedCountry || state.nationalitiesSelectedCountry || 'all';
+  state.nationalitiesSelectedCountry = activeCountry;
+
+  const [countriesData, stats, allModels, setsData] = await Promise.all([
+    API.getCountries().catch(() => []),
+    API.getStats().catch(() => ({})),
+    API.getModels({ country: activeCountry !== 'all' ? activeCountry : undefined }),
+    API.getSets({
+      country: activeCountry !== 'all' ? activeCountry : undefined,
+      limit: 36,
+      includeTotal: true
+    })
+  ]);
+
+  const countryCounts = {};
+  if (Array.isArray(countriesData)) {
+    countriesData.forEach(item => {
+      if (item.country) {
+        countryCounts[item.country] = item.count || item.model_count || 0;
+      }
+    });
+  }
+
+  const filteredModels = allModels || [];
+  const sets = Array.isArray(setsData) ? setsData : (setsData.sets || []);
+  const totalSetsCount = (setsData && typeof setsData.total === 'number') ? setsData.total : sets.length;
+
+  const countryInfo = activeCountry !== 'all' ? getCountryInfo(activeCountry) : null;
+  const countryFlagHtml = activeCountry !== 'all' ? getCountryFlagImg(activeCountry, '32x24') : '<span class="country-flag-icon"><span class="flag-emoji" style="font-size:36px;">🌍</span></span>';
+  const countryDisplayName = activeCountry !== 'all' ? (countryInfo ? countryInfo.name : activeCountry) : 'Worldwide Studio Archive';
+
+  container.innerHTML = `
+    <div class="nationalities-view-container">
+      <!-- Collections Switcher Bar -->
+      ${createCollectionsSwitcherHtml('5')}
+
+      <!-- Collection Banner -->
+      <section class="models-header-banner" style="margin-bottom: 0;">
+        <div class="models-header-content">
+          <div class="models-title-group">
+            <h1>
+              <span>Collections #5: Nationalities</span>
+              <span class="logo-badge">ITC COLLECTION</span>
+            </h1>
+            <p class="models-title-desc">
+              Explore performers and 4K studio releases sorted by country of origin, featuring the signature InTheCrack nationality picker.
+            </p>
+          </div>
+
+          <div class="models-header-stats">
+            <div class="model-header-stat-box">
+              <div class="num">${(window.ITC_STUDIO_COUNTRIES || []).length}</div>
+              <div class="lbl">Studio Countries</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.modelCount || 0}</div>
+              <div class="lbl">Performers</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.setCount || 0}</div>
+              <div class="lbl">Archived Sets</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- The InTheCrack Signature Nationality Picker Bar -->
+      ${createInTheCrackNationalityPickerHtml({
+        activeCountry,
+        countryCounts,
+        onSelectFnName: 'selectNationalitiesViewCountry',
+        onClearFnName: 'clearNationalitiesViewCountry',
+        idPrefix: 'itcView',
+        title: 'SORT BY NATIONALITY:'
+      })}
+
+      <!-- Active Country Hero & Stats -->
+      <div class="nationality-hero-card">
+        <div class="nationality-hero-left">
+          <div class="nationality-hero-flag">${countryFlagHtml}</div>
+          <div>
+            <div class="nationality-hero-title">
+              <span>${countryDisplayName}</span>
+              ${activeCountry !== 'all' ? `<span class="logo-badge" style="background:rgba(56,189,248,0.18); color:#38bdf8; border-color:rgba(56,189,248,0.4);">SELECTED</span>` : ''}
+            </div>
+            <div class="nationality-hero-desc">
+              ${activeCountry !== 'all'
+                ? `Showing resident performers and catalog releases representing ${countryDisplayName}.`
+                : 'Browse all resident performers and releases across all international origins.'}
+            </div>
+          </div>
+        </div>
+
+        <div class="nationality-hero-stats">
+          <div class="nationality-hero-stat">
+            <div class="num">${filteredModels.length}</div>
+            <div class="lbl">Performers</div>
+          </div>
+          <div class="nationality-hero-stat">
+            <div class="num">${totalSetsCount}</div>
+            <div class="lbl">Releases</div>
+          </div>
+          ${activeCountry !== 'all' ? `
+            <button onclick="clearNationalitiesViewCountry()" class="btn-secondary" style="font-size:12px; padding:8px 14px;">
+              ✕ Reset to All
+            </button>
+          ` : ''}
+        </div>
+      </div>
+
+      <!-- Tabs Bar: Performers vs Sets -->
+      <div class="nationality-tabs-bar">
+        <button class="nationality-tab-btn ${state.nationalitiesActiveTab === 'models' ? 'active' : ''}" onclick="switchNationalitiesTab('models')">
+          👑 Performers (${filteredModels.length})
+        </button>
+        <button class="nationality-tab-btn ${state.nationalitiesActiveTab === 'sets' ? 'active' : ''}" onclick="switchNationalitiesTab('sets')">
+          🎬 Studio Sets & Releases (${totalSetsCount})
+        </button>
+      </div>
+
+      <!-- Tab Content 1: Performers -->
+      ${state.nationalitiesActiveTab === 'models' ? `
+        ${filteredModels.length === 0 ? `
+          <div class="loader-container">
+            <h3>No performers currently indexed for ${countryDisplayName}</h3>
+            <p style="margin-top:8px; max-width:540px; margin-left:auto; margin-right:auto;">
+              No models are currently tagged with origin <strong>${countryDisplayName}</strong> in your local archive. You can assign this nationality to any performer in their Profile Editor (Edit Profile &rarr; Country).
+            </p>
+            <div style="margin-top:16px; display:flex; gap:10px; justify-content:center;">
+              <button onclick="clearNationalitiesViewCountry()" class="btn-primary">View All Performers</button>
+              <a href="#/models" class="btn-secondary">Performer Directory &rarr;</a>
+            </div>
+          </div>
+        ` : `
+          <div class="models-grid-luxe">
+            ${filteredModels.map(createModelCardHtml).join('')}
+          </div>
+        `}
+      ` : ''}
+
+      <!-- Tab Content 2: Sets -->
+      ${state.nationalitiesActiveTab === 'sets' ? `
+        ${sets.length === 0 ? `
+          <div class="loader-container">
+            <h3>No studio sets found for ${countryDisplayName}</h3>
+            <p style="margin-top:8px;">No released sets or videos are currently associated with performers from ${countryDisplayName}.</p>
+            <button onclick="clearNationalitiesViewCountry()" class="btn-primary" style="margin-top:16px;">View All Releases</button>
+          </div>
+        ` : `
+          <div class="sets-grid" id="setsGridContainer">
+            ${sets.map(createSetCardHtml).join('')}
+          </div>
+        `}
+      ` : ''}
+    </div>
+  `;
+}
+
+window.selectNationalitiesViewCountry = function(country) {
+  const current = (state.nationalitiesSelectedCountry || 'all').toLowerCase();
+  const next = current === country.toLowerCase() ? 'all' : country;
+  state.nationalitiesSelectedCountry = next;
+  window.location.hash = next === 'all' ? '#/nationalities' : `#/nationalities?country=${encodeURIComponent(next)}`;
+};
+
+window.clearNationalitiesViewCountry = function() {
+  state.nationalitiesSelectedCountry = 'all';
+  window.location.hash = '#/nationalities';
+};
+
+window.switchNationalitiesTab = function(tab) {
+  state.nationalitiesActiveTab = tab;
+  const main = document.getElementById('appMain');
+  renderNationalities(main, state.nationalitiesSelectedCountry);
+};
+
+/**
+ * Collection #6: Exotic Filming Destinations Hub (/Region)
+ */
+async function renderDestinationsCollection(container, selectedRegionId = null) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Exotic Destinations Hub...</p></div>';
+
+  const [regions, stats] = await Promise.all([
+    API.getRegions().catch(() => []),
+    API.getStats().catch(() => ({}))
+  ]);
+
+  const activeRegion = selectedRegionId
+    ? regions.find(r => String(r.id) === String(selectedRegionId) || r.name.toLowerCase() === selectedRegionId.toLowerCase())
+    : null;
+
+  let regionSets = [];
+  if (activeRegion) {
+    const q = activeRegion.name.split(',')[0].trim();
+    regionSets = await API.getSets({ search: q, limit: 48 }).catch(() => []);
+  }
+
+  container.innerHTML = `
+    <div class="nationalities-view-container">
+      ${createCollectionsSwitcherHtml('6')}
+
+      <section class="models-header-banner" style="margin-bottom:0;">
+        <div class="models-header-content">
+          <div class="models-title-group">
+            <h1>
+              <span>Collections #6: Exotic Filming Destinations</span>
+              <span class="logo-badge" style="background:rgba(0, 229, 255, 0.15); color:var(--accent-cyan); border-color:rgba(0, 229, 255, 0.4);">24 REGIONS</span>
+            </h1>
+            <p class="models-title-desc">
+              Discover official InTheCrack filming expeditions across 24 pristine global destinations worldwide: from the Mayan Riviera and French Polynesia to Palau, the Faroe Islands, and Costa Rica.
+            </p>
+          </div>
+
+          <div class="models-header-stats">
+            <div class="model-header-stat-box">
+              <div class="num">${regions.length}</div>
+              <div class="lbl">Global Regions</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${regions.reduce((s, r) => s + (r.vaultSetsCount || 0), 0)}</div>
+              <div class="lbl">Vault Sets Filmed</div>
+            </div>
+            <div class="model-header-stat-box">
+              <div class="num">${stats.setCount || 0}</div>
+              <div class="lbl">Total Releases</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      ${activeRegion ? `
+        <!-- Active Selected Region Hero Card -->
+        <div class="nationality-hero-card" style="border-color:rgba(0,229,255,0.4); background:linear-gradient(145deg, rgba(0,229,255,0.06), var(--bg-card));">
+          <div class="nationality-hero-left">
+            <div class="nationality-hero-flag" style="font-size:36px;">🏝️</div>
+            <div>
+              <div class="nationality-hero-title">
+                <span>${activeRegion.name}</span>
+                <span class="logo-badge" style="background:rgba(0,229,255,0.2); color:var(--accent-cyan); border-color:rgba(0,229,255,0.5);">REGION #${activeRegion.id}</span>
+              </div>
+              <div class="nationality-hero-desc">
+                Official InTheCrack production location. Displaying sets and scenes filmed in <strong>${activeRegion.name}</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="nationality-hero-stats">
+            <div class="nationality-hero-stat">
+              <div class="num" style="color:var(--accent-cyan);">${regionSets.length}</div>
+              <div class="lbl">Vault Releases</div>
+            </div>
+            <a href="#/destinations" class="btn-secondary" style="font-size:12px; padding:8px 14px;">
+              ✕ View All 24 Regions
+            </a>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <h2 style="font-size:18px; font-weight:800; color:#fff; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+            <span>Releases Filmed in ${activeRegion.name}</span>
+            <span style="font-size:12px; color:var(--text-dim); font-weight:500;">(${regionSets.length} sets found)</span>
+          </h2>
+          ${regionSets.length === 0 ? `
+            <div class="loader-container">
+              <h3>No sets currently in your local vault for ${activeRegion.name}</h3>
+              <p style="margin-top:8px; color:var(--text-dim);">Check your unarchived missing sets or catalog gap analysis for releases filmed at this location.</p>
+              <a href="#/destinations" class="btn-primary" style="margin-top:16px;">Back to All Regions</a>
+            </div>
+          ` : `
+            <div class="sets-grid" id="setsGridContainer">
+              ${regionSets.map(createSetCardHtml).join('')}
+            </div>
+          `}
+        </div>
+      ` : `
+        <!-- All 24 Regions Showcase Grid -->
+        <div class="destinations-grid">
+          ${regions.map(r => `
+            <a href="#/destinations?region=${r.id}" class="destination-card ${r.vaultSetsCount > 0 ? 'has-sets' : ''}">
+              <div class="destination-card-top">
+                <span class="destination-badge">REGION #${r.id}</span>
+                <span class="destination-vault-pill ${r.vaultSetsCount > 0 ? 'has-sets' : ''}">
+                  ${r.vaultSetsCount > 0 ? `✓ ${r.vaultSetsCount} in Vault` : 'Catalog Region'}
+                </span>
+              </div>
+              <div class="destination-card-title">
+                <span>📍</span>
+                <span>${r.name}</span>
+              </div>
+              <div class="destination-card-desc">
+                ${r.vaultSetsCount > 0
+                  ? `Archived in your local collection with ${r.vaultSetsCount} sets photographed and filmed in this territory.`
+                  : 'Official studio location territory featured across InTheCrack cinema productions.'}
+              </div>
+              ${r.sampleSets && r.sampleSets.length > 0 ? `
+                <div class="destination-samples-row">
+                  ${r.sampleSets.map(s => `
+                    <img src="${s.cover_image || '/assets/demo/cover.webp'}" alt="${s.title}" class="destination-sample-thumb" title="${s.title}">
+                  `).join('')}
+                </div>
+              ` : ''}
+            </a>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+/**
+ * 5. Model Detail View (VIP Performer Profile & Archive)
+ */
+async function renderModelDetail(container, slug) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading performer profile...</p></div>';
+
+  const shouldShowGaps = Boolean(state.showMissingSets);
+  const promises = [
+    API.getModelBySlug(slug),
+    API.getModels({ sortBy: 'sets' })
+  ];
+
+  if (shouldShowGaps) {
+    promises.push(
+      API.getMissingSets({ model: slug, limit: 'all' }).catch(() => ({ sets: [], total: 0 }))
+    );
+  } else {
+    promises.push(Promise.resolve({ sets: [], total: 0 }));
+  }
+
+  const [model, allModels, missingData] = await Promise.all(promises);
+
+  const missingSets = (shouldShowGaps && missingData && missingData.sets) ? missingData.sets : [];
+  const totalOfficialSets = model.sets.length + missingSets.length;
+  const vaultCompletionPct = totalOfficialSets > 0 ? Math.round((model.sets.length / totalOfficialSets) * 100) : 100;
+
+  const modelRankIdx = (allModels || []).findIndex(m => m.id === model.id);
+  const modelRank = modelRankIdx !== -1 ? modelRankIdx + 1 : null;
+  const rankRingClass = (modelRank >= 1 && modelRank <= 3) ? `rank-${modelRank}` : '';
+
+  window.currentModelData = model;
+
+  const isFav = isFavoriteModel(model.id);
+  const studioRatingVal = Number(model.itc_rating) || Number(model.stats?.studioRating) || 0;
+  const stats = model.stats || {
+    totalSets: model.sets.length,
+    photoSets: model.sets.filter(s => s.type === 'photo').length,
+    videoSets: model.sets.filter(s => s.type === 'video' || s.type === 'hybrid').length,
+    totalPhotos: model.sets.reduce((sum, s) => sum + (s.photo_count || 0), 0),
+    totalVideoDuration: model.sets.reduce((sum, s) => sum + (s.video_duration || 0), 0),
+    totalViews: model.sets.reduce((sum, s) => sum + (s.views || 0), 0),
+    studioRating: studioRatingVal || null,
+    avgRating: studioRatingVal || 0
+  };
+
+  // Find latest video release if any
+  const firstVideoSet = model.sets.find(s => s.type === 'video' || s.type === 'hybrid');
+
+  // Determine Signature Release for Spotlight Banner
+  const pinnedSigSetId = localStorage.getItem(`vault_sig_set_${model.id}`);
+  const pinnedSet = pinnedSigSetId ? model.sets.find(s => String(s.id) === String(pinnedSigSetId)) : null;
+  const activeSpotlightMode = pinnedSet
+    ? 'pinned'
+    : (state.modelSpotlightMode || 'flagship');
+
+  let signatureSet = null;
+  if (model.sets.length > 0) {
+    if (activeSpotlightMode === 'pinned' && pinnedSet) {
+      signatureSet = pinnedSet;
+    } else if (activeSpotlightMode === 'latest') {
+      signatureSet = [...model.sets].sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0))[0];
+    } else {
+      // Flagship mode: prioritize hybrid (photo+video) or 4K video sets, highest rating, longest duration / largest photo count
+      signatureSet = [...model.sets].sort((a, b) => {
+        const scoreSet = (s) => {
+          let score = 0;
+          if (s.type === 'hybrid') score += 350;
+          else if (s.type === 'video') score += 240;
+          else score += 100;
+          score += (Number(s.rating) || 5.0) * 30;
+          if ((s.resolution || '').includes('4K')) score += 40;
+          score += Math.min(80, Math.round((s.video_duration || 0) / 30));
+          score += Math.min(60, Math.round((s.photo_count || 0) / 5));
+          score += Math.min(30, (s.views || 0) * 2);
+          return score;
+        };
+        const diff = scoreSet(b) - scoreSet(a);
+        if (diff !== 0) return diff;
+        return (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0);
+      })[0];
+    }
+  }
+
+  // Model sets available years
+  const allAvailableSetsForYears = (state.currentModelTab === 'missing' || state.currentModelTab === 'all-discography')
+    ? [...model.sets, ...missingSets]
+    : model.sets;
+
+  const modelYears = Array.from(new Set(
+    allAvailableSetsForYears.map(s => (s.release_date || '').slice(0, 4)).filter(Boolean)
+  )).sort((a, b) => b.localeCompare(a));
+
+  // Filter & sort sets for portfolio tab
+  let portfolioSets = [...model.sets];
+  if (state.currentModelTab === 'photo') {
+    portfolioSets = portfolioSets.filter(s => s.type === 'photo');
+  } else if (state.currentModelTab === 'video') {
+    portfolioSets = portfolioSets.filter(s => s.type === 'video' || s.type === 'hybrid');
+  } else if (state.currentModelTab === 'missing') {
+    portfolioSets = [...missingSets];
+  } else if (state.currentModelTab === 'all-discography') {
+    portfolioSets = [...model.sets, ...missingSets];
+  }
+
+  if (state.currentModelSetYear && state.currentModelSetYear !== 'all') {
+    portfolioSets = portfolioSets.filter(s => (s.release_date || '').slice(0, 4) === state.currentModelSetYear);
+  }
+
+  if (state.currentModelSetSearch) {
+    const q = state.currentModelSetSearch.toLowerCase();
+    portfolioSets = portfolioSets.filter(s => (s.title || '').toLowerCase().includes(q));
+  }
+
+  if (state.currentModelSetSort === 'newest') {
+    portfolioSets.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
+  } else if (state.currentModelSetSort === 'oldest') {
+    portfolioSets.sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '') || (a.set_number || 0) - (b.set_number || 0));
+  } else if (state.currentModelSetSort === 'rating') {
+    portfolioSets.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  } else if (state.currentModelSetSort === 'views') {
+    portfolioSets.sort((a, b) => (b.views || 0) - (a.views || 0));
+  } else if (state.currentModelSetSort === 'setNumber') {
+    portfolioSets.sort((a, b) => (b.set_number || 0) - (a.set_number || 0));
+  }
+
+  // Related models (excluding current)
+  const relatedModels = (allModels || []).filter(m => m.id !== model.id && m.slug !== model.slug).slice(0, 4);
+
+  // Calculate frequent co-stars across all sets
+  const coStarsMap = new Map();
+  (model.sets || []).forEach(s => {
+    (s.models || []).forEach(m => {
+      if (m && String(m.id) !== String(model.id) && m.slug !== model.slug) {
+        if (!coStarsMap.has(m.id)) {
+          coStarsMap.set(m.id, {
+            id: m.id,
+            name: m.name,
+            slug: m.slug,
+            country: m.country,
+            count: 0
+          });
+        }
+        coStarsMap.get(m.id).count++;
+      }
+    });
+  });
+  const coStars = Array.from(coStarsMap.values()).sort((a, b) => b.count - a.count);
+
+  const hasCustomBio = model.bio && model.bio.trim() && model.bio.trim() !== 'Resident studio model featured across exclusive photo sets and 4K cinema releases.';
+
+  // Determine VIP Backdrop Rendering Mode ('mosaic' | 'fit' | 'focal' | 'classic')
+  const configuredVipStyle = state.vipBackdropStyle || 'mosaic';
+  const mosaicCovers = (model.sets || []).filter(s => s.cover_image).slice(0, 4);
+  const effectiveVipStyle = (configuredVipStyle === 'mosaic' && mosaicCovers.length < 2)
+    ? 'fit'
+    : configuredVipStyle;
+  const savedFocalY = Number(localStorage.getItem(`vault_vip_focal_y_${model.id}`) ?? 22);
+  const primaryBannerSrc = model.banner_url || (mosaicCovers[0] && mosaicCovers[0].cover_image) || model.avatar_url || '/assets/demo/banners/default.webp';
+
+  container.innerHTML = `
+    <!-- VIP Header -->
+    <div class="model-vip-header vip-mode-${effectiveVipStyle}">
+      <!-- Breadcrumb Bar -->
+      <div class="model-vip-breadcrumb-bar">
+        <a href="#/models" class="btn-breadcrumb-back">
+          &larr; All Performers
+        </a>
+        <span style="font-size:12px; color:var(--text-dim);">/</span>
+        <span style="font-size:12px; color:#fff; font-weight:700;">${model.name}</span>
+      </div>
+
+      <!-- In-Place VIP Backdrop Style Switcher Pills (Top-Right) -->
+      <div class="vip-backdrop-mode-toolbar">
+        <button type="button" class="vip-mode-pill ${configuredVipStyle === 'mosaic' ? 'active' : ''}" onclick="setVipBackdropStyle('mosaic')" title="Panoramic Multi-Set Mosaic (Zero vertical crop)">
+          🎞️ Mosaic
+        </button>
+        <button type="button" class="vip-mode-pill ${configuredVipStyle === 'fit' ? 'active' : ''}" onclick="setVipBackdropStyle('fit')" title="Uncropped Right Showcase Frame + Ambient Blur">
+          🖼️ Full Fit
+        </button>
+        <button type="button" class="vip-mode-pill ${configuredVipStyle === 'focal' ? 'active' : ''}" onclick="setVipBackdropStyle('focal')" title="Adjustable Y-Axis Focal Point Cover">
+          🎯 Focal Y%
+        </button>
+        <button type="button" class="vip-mode-pill ${configuredVipStyle === 'classic' ? 'active' : ''}" onclick="setVipBackdropStyle('classic')" title="Original Classic Full-Bleed Cover">
+          🏛️ Classic
+        </button>
+        ${effectiveVipStyle === 'focal' ? `
+          <div class="vip-focal-slider-wrap" title="Drag to adjust vertical framing of the banner image">
+            <span>Y: <strong id="vipFocalYValLabel">${savedFocalY}%</strong></span>
+            <input type="range" min="0" max="100" value="${savedFocalY}" oninput="updateModelBannerFocalY('${model.id}', this.value)">
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Backdrop Banner -->
+      <div class="model-vip-banner-backdrop backdrop-style-${effectiveVipStyle}">
+        ${effectiveVipStyle === 'mosaic' ? `
+          <div class="vip-banner-mosaic-grid cols-${Math.min(4, Math.max(2, mosaicCovers.length))}">
+            ${mosaicCovers.map(s => `
+              <a href="#/sets/${s.slug}" class="vip-mosaic-panel" title="Collection #${s.set_number || 1}: ${s.title}">
+                <img src="${s.cover_image}" alt="${s.title}" class="vip-mosaic-img">
+                <span class="vip-mosaic-set-tag">#${s.set_number || 1}</span>
+              </a>
+            `).join('')}
+          </div>
+          <div class="model-vip-banner-gradient gradient-mosaic"></div>
+        ` : effectiveVipStyle === 'fit' ? `
+          <div class="vip-banner-ambient-bg" style="background-image: url('${primaryBannerSrc}');"></div>
+          <div class="model-vip-banner-gradient gradient-directional"></div>
+          <div class="vip-banner-uncropped-stage">
+            <img src="${primaryBannerSrc}" alt="${model.name} Uncropped Banner" class="vip-banner-uncropped-img">
+          </div>
+        ` : effectiveVipStyle === 'focal' ? `
+          <img id="vipFocalBannerImg" src="${primaryBannerSrc}" alt="${model.name} Backdrop" class="model-vip-banner-img" style="object-position: center ${savedFocalY}%;">
+          <div class="model-vip-banner-gradient gradient-light-bottom"></div>
+        ` : `
+          <img src="${model.banner_url || model.avatar_url || '/assets/demo/banners/default.webp'}" alt="${model.name} Backdrop" class="model-vip-banner-img">
+          <div class="model-vip-banner-gradient"></div>
+        `}
+      </div>
+
+      <!-- Content Row: Avatar, Name, Actions -->
+      <div class="model-vip-content-row">
+        <div class="model-vip-avatar-box ${model.deathdate ? 'deceased' : rankRingClass}">
+          <img src="${model.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${model.name}" class="model-vip-avatar-img ${model.deathdate ? 'deceased-monochrome' : ''}">
+        </div>
+
+        <div class="model-vip-info">
+          <div class="model-vip-badges-row">
+            ${modelRank === 1 ? '<span class="model-badge-rank-vip rank-1">👑 #1 MOST FEATURED</span>' : ''}
+            ${modelRank === 2 ? '<span class="model-badge-rank-vip rank-2">🥈 #2 MOST FEATURED</span>' : ''}
+            ${modelRank === 3 ? '<span class="model-badge-rank-vip rank-3">🥉 #3 MOST FEATURED</span>' : ''}
+            ${model.country ? `
+              <a href="#/models" onclick="filterByPerformerCountry('${model.country.replace(/'/g, "\\'")}', event)" class="model-meta-country-vip" title="Show all performers from ${model.country}">
+                ${getCountryFlagImg(model.country, '16x12')}
+                <span>${model.country}</span>
+              </a>
+            ` : ''}
+            ${model.itc_rating ? `
+              <span class="model-badge-rating-vip" title="Official InTheCrack Studio Rating: ${Number(model.itc_rating).toFixed(2)} / 10">★ ${Number(model.itc_rating).toFixed(2)} Studio Rating</span>
+            ` : ''}
+            ${model.deathdate ? `
+              <span class="model-badge-deceased" title="Passed ${formatDate(model.deathdate)}">🕊️ IN MEMORIAM</span>
+            ` : ''}
+            ${model.birthdate && calculateAge(model.birthdate, model.deathdate) !== null ? `
+              <span class="model-badge-age" title="${model.deathdate ? `Passed ${formatDate(model.deathdate)} at age ${calculateAge(model.birthdate, model.deathdate)}` : `Born ${formatDate(model.birthdate)}`}">${model.deathdate ? `🕊️ AGED ${calculateAge(model.birthdate, model.deathdate)}` : `🎂 ${calculateAge(model.birthdate)} YEARS`}</span>
+            ` : ''}
+          </div>
+
+          <h1 class="model-vip-name">${model.name}</h1>
+
+          ${model.aliases ? `
+            <div class="model-vip-aliases-bar">
+              <span class="model-aliases-label">Also Known As:</span>
+              <span class="model-aliases-val">${model.aliases}</span>
+            </div>
+          ` : ''}
+
+          <div class="model-vip-meta-pills">
+            ${model.birthdate && calculateAge(model.birthdate, model.deathdate) !== null ? `
+              ${model.deathdate ? `
+                <span title="Born: ${formatDate(model.birthdate)} • Passed: ${formatDate(model.deathdate)}">🕊️ Lifespan: <strong>${formatDate(model.birthdate)} – ${formatDate(model.deathdate)}</strong> <small style="color:var(--text-dim); margin-left:4px;">(Aged ${calculateAge(model.birthdate, model.deathdate)})</small></span>
+              ` : `
+                <span title="Born: ${formatDate(model.birthdate)}">🎂 Born: <strong>${formatDate(model.birthdate)}</strong> <small style="color:var(--text-dim); margin-left:4px;">(${calculateAge(model.birthdate)} years)</small></span>
+              `}
+              <span>•</span>
+            ` : ''}
+            ${model.height ? `<span>Height: <strong>${model.height} cm (${Math.floor(model.height / 30.48)}'${Math.round((model.height % 30.48) / 2.54)}")</strong></span> <span>•</span>` : ''}
+            ${model.weight ? `<span>Weight: <strong>${model.weight} kg (${Math.round(model.weight * 2.20462)} lbs)</strong></span> <span>•</span>` : ''}
+            ${model.ethnicity ? `<span>Ethnicity: <strong>${model.ethnicity}</strong></span> <span>•</span>` : ''}
+            ${model.measurements ? `<span>Measurements: <strong>${model.measurements}</strong></span> <span>•</span>` : ''}
+            <span>First Release: <strong>${model.sets.length > 0 ? formatDate(model.sets[model.sets.length - 1].release_date) : 'Recent'}</strong></span>
+            <span>•</span>
+            <span>Latest: <strong>${model.sets.length > 0 ? formatDate(model.sets[0].release_date) : 'Active'}</strong></span>
+          </div>
+
+          ${coStars.length > 0 ? `
+            <div class="model-vip-costars-row">
+              <span class="costars-label">✨ Frequent Co-Stars:</span>
+              <div class="costars-list">
+                ${coStars.slice(0, 5).map(cs => `
+                  <a href="#/models/${cs.slug}" class="costar-chip" title="View ${cs.name} (${cs.count} shared ${cs.count === 1 ? 'release' : 'releases'})">
+                    ${cs.country ? getCountryFlagImg(cs.country, '16x12') : ''}
+                    <span class="costar-name">${cs.name}</span>
+                    <span class="costar-count">${cs.count}</span>
+                  </a>
+                `).join('')}
+                ${coStars.length > 5 ? `<span class="costar-more">+${coStars.length - 5} more</span>` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          ${hasCustomBio ? `
+            <p class="model-vip-bio">
+              ${model.bio}
+            </p>
+          ` : ''}
+
+          <div class="model-vip-actions">
+            <button id="detailModelFavBtn" class="btn-primary ${isFav ? 'active' : ''}" onclick="toggleFavoriteModel('${model.id}', event)">
+              ${isFav ? '★ Favorited Performer' : '☆ Save to Favorites'}
+            </button>
+
+            ${firstVideoSet ? `
+              <a href="#/sets/${firstVideoSet.slug}" class="btn-secondary" style="color:var(--accent-cyan); border-color:rgba(0, 229, 255, 0.4);">
+                ▶ Watch Latest 4K Video
+              </a>
+            ` : ''}
+
+            <button class="btn-secondary" onclick="triggerSyncSingleModelItc('${model.id}', '${model.slug}')" title="Sync physical stats, ethnicity & rating from InTheCrack">
+              ⚡ Sync Studio Stats
+            </button>
+
+            <button class="btn-secondary" onclick="openModelEditModal()">
+              ✏ Edit Profile
+            </button>
+
+            <button class="btn-secondary" onclick="copyModelProfileLink()">
+              🔗 Copy Share Link
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Statistics Strip -->
+      <div class="model-stats-strip">
+        <div class="model-stat-tile">
+          <div class="model-stat-tile-val accent">${stats.totalSets}</div>
+          <div class="model-stat-tile-lbl">Total Sets</div>
+        </div>
+        <div class="model-stat-tile">
+          <div class="model-stat-tile-val">${stats.photoSets}</div>
+          <div class="model-stat-tile-lbl">Photo Sets</div>
+        </div>
+        <div class="model-stat-tile">
+          <div class="model-stat-tile-val">${stats.videoSets}</div>
+          <div class="model-stat-tile-lbl">4K Videos</div>
+        </div>
+        <div class="model-stat-tile">
+          <div class="model-stat-tile-val">${Number(stats.totalPhotos).toLocaleString()}</div>
+          <div class="model-stat-tile-lbl">Total Stills</div>
+        </div>
+        ${stats.totalVideoDuration ? `
+          <div class="model-stat-tile">
+            <div class="model-stat-tile-val">${formatDuration(stats.totalVideoDuration)}</div>
+            <div class="model-stat-tile-lbl">Run Time</div>
+          </div>
+        ` : ''}
+        <div class="model-stat-tile" title="${(model.itc_rating || stats.studioRating) ? `Official InTheCrack Studio Rating: ${Number(model.itc_rating || stats.studioRating).toFixed(2)} / 10` : 'Average release rating'}">
+          <div class="model-stat-tile-val gold">★ ${Number(model.itc_rating || stats.studioRating || stats.avgRating || 0).toFixed(2)}</div>
+          <div class="model-stat-tile-lbl">${(model.itc_rating || stats.studioRating) ? 'Studio Rating' : 'Avg Rating'}</div>
+        </div>
+      </div>
+
+      <!-- Signature Tags Section -->
+      ${(model.tags || []).length > 0 ? `
+        <div class="model-tags-section">
+          <span class="model-tags-label">Signature Tags:</span>
+          ${model.tags.map(t => `
+            <a href="#/sets?tag=${encodeURIComponent(t.slug || t.name)}" class="model-tag-chip" title="View all releases tagged #${t.name}">
+              #${t.name} <span class="model-tag-count">(${t.count})</span>
+            </a>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+
+    <!-- Signature Release Spotlight Banner -->
+    ${signatureSet ? renderModelSignatureSpotlightHtml(model, signatureSet, activeSpotlightMode, Boolean(pinnedSet)) : ''}
+
+    <!-- Portfolio Releases Section -->
+    <section>
+      ${(shouldShowGaps && missingSets.length > 0) ? `
+        <div class="model-completion-card">
+          <div class="model-completion-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:16px;">🏆</span>
+              <span>InTheCrack Archive Completion</span>
+            </div>
+            <div style="color:var(--accent-cyan); font-family:var(--font-mono); font-weight:700;">
+              ${model.sets.length} / ${totalOfficialSets} Releases Archived (${vaultCompletionPct}%)
+            </div>
+          </div>
+          <div class="model-completion-track">
+            <div class="model-completion-fill" style="width: ${vaultCompletionPct}%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-dim);">
+            <span>✓ ${model.sets.length} Owned in Vault</span>
+            <span>⚠️ ${missingSets.length} Unarchived Official Releases</span>
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="portfolio-header-bar">
+        <div class="portfolio-tabs">
+          <button class="portfolio-tab-btn ${state.currentModelTab === 'all' ? 'active' : ''}" onclick="switchModelTab('all', '${model.slug}')">
+            In Vault (${model.sets.length})
+          </button>
+          <button class="portfolio-tab-btn ${state.currentModelTab === 'photo' ? 'active' : ''}" onclick="switchModelTab('photo', '${model.slug}')">
+            Photo Sets (${stats.photoSets})
+          </button>
+          <button class="portfolio-tab-btn ${state.currentModelTab === 'video' ? 'active' : ''}" onclick="switchModelTab('video', '${model.slug}')">
+            4K Videos (${stats.videoSets})
+          </button>
+          ${(shouldShowGaps && missingSets.length > 0) ? `
+            <button class="portfolio-tab-btn ${state.currentModelTab === 'missing' ? 'active' : ''}" onclick="switchModelTab('missing', '${model.slug}')" title="View missing releases in grayscale">
+              🌫️ Missing Gaps (${missingSets.length})
+            </button>
+            <button class="portfolio-tab-btn ${state.currentModelTab === 'all-discography' ? 'active' : ''}" onclick="switchModelTab('all-discography', '${model.slug}')" title="View full discography combining owned and missing">
+              🌐 Discography (${totalOfficialSets})
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="portfolio-controls">
+          <input type="text" class="portfolio-search-input" id="modelSetSearchInput" placeholder="Filter releases..." value="${state.currentModelSetSearch || ''}">
+
+          <select class="models-sort-select" onchange="setModelSetSort(this.value, '${model.slug}')">
+            <option value="newest" ${state.currentModelSetSort === 'newest' ? 'selected' : ''}>Newest First</option>
+            <option value="oldest" ${state.currentModelSetSort === 'oldest' ? 'selected' : ''}>Oldest First</option>
+            <option value="rating" ${state.currentModelSetSort === 'rating' ? 'selected' : ''}>Highest Rated</option>
+            <option value="views" ${state.currentModelSetSort === 'views' ? 'selected' : ''}>Most Views</option>
+            <option value="setNumber" ${state.currentModelSetSort === 'setNumber' ? 'selected' : ''}>Set Number (#)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Release Year Jump Bar for Model Portfolio -->
+      ${modelYears.length > 0 ? `
+        <div class="year-jump-bar" style="margin-top: 14px; margin-bottom: 20px;">
+          <span class="alphabet-jump-label">Release Year:</span>
+          <button class="year-btn ${state.currentModelSetYear === 'all' ? 'active' : ''}" onclick="setModelSetYear('all', '${model.slug}')">ALL</button>
+          ${modelYears.map(yr => `
+            <button class="year-btn ${state.currentModelSetYear === yr ? 'active' : ''}" onclick="setModelSetYear('${yr}', '${model.slug}')">${yr}</button>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <!-- Sets Grid -->
+      ${portfolioSets.length === 0 ? `
+        <div class="loader-container">
+          <h3>No releases found in this view</h3>
+          <p style="margin-top:8px;">${state.currentModelSetYear !== 'all' ? `No releases found for year <strong>${state.currentModelSetYear}</strong>.` : 'Try switching tabs or clearing your filter search.'}</p>
+          <button onclick="clearModelSetSearch('${model.slug}')" class="btn-primary" style="margin-top:16px;">Reset Filter</button>
+        </div>
+      ` : `
+        <div class="media-grid">
+          ${portfolioSets.map(s => createSetCardHtml(s, { isProfilePage: true, modelBirthdate: model.birthdate })).join('')}
+        </div>
+      `}
+    </section>
+
+    <!-- Discover More Performers -->
+    ${relatedModels.length > 0 ? `
+      <section class="discover-models-section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Discover More Performers</h2>
+            <p class="section-count">Explore other studio resident models</p>
+          </div>
+          <a href="#/models" class="filter-pill">View All ${allModels.length} Models &rarr;</a>
+        </div>
+
+        <div class="models-grid-luxe">
+          ${relatedModels.map(createModelCardHtml).join('')}
+        </div>
+      </section>
+    ` : ''}
+  `;
+
+  // Attach search listener for model portfolio
+  const searchInput = document.getElementById('modelSetSearchInput');
+  if (searchInput) {
+    let t;
+    searchInput.addEventListener('input', (e) => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        state.currentModelSetSearch = e.target.value.trim();
+        renderModelDetail(container, slug);
+      }, 300);
+    });
+  }
+}
+
+window.switchModelTab = function(tab, slug) {
+  state.currentModelTab = tab;
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.setModelSetSort = function(sort, slug) {
+  state.currentModelSetSort = sort;
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.setModelSetYear = function(year, slug) {
+  state.currentModelSetYear = year;
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.clearModelSetSearch = function(slug) {
+  state.currentModelSetSearch = '';
+  state.currentModelTab = 'all';
+  state.currentModelSetYear = 'all';
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.copyModelProfileLink = function() {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(window.location.href);
+    showToast('Profile link copied to clipboard! 📋');
+  } else {
+    showToast('Link: ' + window.location.href);
+  }
+};
+
+/**
+ * Render the Performer's "Signature Release" Spotlight Banner above the portfolio grid
+ */
+function renderModelSignatureSpotlightHtml(model, sigSet, mode = 'flagship', hasCustomPin = false) {
+  if (!sigSet) return '';
+
+  const isVideoOrHybrid = sigSet.type === 'video' || sigSet.type === 'hybrid';
+  const isHybrid = sigSet.type === 'hybrid' || (sigSet.photo_count > 0 && sigSet.video_duration > 0);
+  const hasPhotos = (sigSet.photo_count || 0) > 0 || sigSet.type === 'photo';
+  const shootAge = calculateAgeAtShoot(model.birthdate, sigSet.release_date);
+  const favActive = isFavorite(sigSet.id);
+
+  const badgeTypeClass = isHybrid ? 'badge-hybrid' : (isVideoOrHybrid ? 'badge-video' : 'badge-photo');
+  const badgeTypeLabel = isHybrid ? '⚡ Complete Collection (Photos + Video)' : (isVideoOrHybrid ? '🎬 4K Cinema Feature' : '📸 Ultra-HD Photo Set');
+
+  const modeLabel = mode === 'pinned'
+    ? '📌 Pinned Signature Release'
+    : (mode === 'latest' ? '🔥 Latest Studio Release' : '👑 Flagship Showcase Release');
+
+  const coStarsInSet = (sigSet.models || []).filter(
+    m => m && String(m.id) !== String(model.id) && m.slug !== model.slug
+  );
+
+  let defaultSynopsis = sigSet.description && sigSet.description.trim()
+    ? sigSet.description.trim()
+    : isHybrid
+      ? `Complete InTheCrack Collection #${sigSet.set_number || 1} starring ${model.name}, featuring ${sigSet.photo_count} ultra-high-definition photo stills and ${formatDuration(sigSet.video_duration)} of ${sigSet.resolution || '4K UHD'} studio footage.`
+      : isVideoOrHybrid
+        ? `Exclusive ${sigSet.resolution || '4K UHD'} cinema feature (#${sigSet.set_number || 1}) starring ${model.name} with ${formatDuration(sigSet.video_duration)} of high-bitrate studio playback.`
+        : `Signature ultra-high-resolution studio photo collection (#${sigSet.set_number || 1}) starring ${model.name} across ${sigSet.photo_count || 0} master stills.`;
+
+  return `
+    <section class="sig-spotlight-section" id="modelSignatureSpotlight">
+      <div class="sig-spotlight-header">
+        <div class="sig-spotlight-header-left">
+          <span class="sig-spotlight-pill-kicker">✨ SIGNATURE RELEASE</span>
+          <span class="sig-spotlight-mode-subtitle">${modeLabel}</span>
+        </div>
+
+        ${model.sets && model.sets.length > 1 ? `
+          <div class="sig-spotlight-controls">
+            <button type="button" class="sig-mode-btn ${mode === 'flagship' ? 'active' : ''}" onclick="switchModelSpotlightMode('flagship', '${model.slug}', '${model.id}')" title="Show highest-rated / flagship 4K collection">
+              👑 Flagship
+            </button>
+            <button type="button" class="sig-mode-btn ${mode === 'latest' ? 'active' : ''}" onclick="switchModelSpotlightMode('latest', '${model.slug}', '${model.id}')" title="Show most recent release">
+              🔥 Latest
+            </button>
+            <select class="sig-release-select" onchange="pinModelSignatureRelease('${model.id}', this.value, '${model.slug}')" title="Pin any release as ${model.name}'s Signature Spotlight">
+              <option value="" ${!hasCustomPin ? 'selected' : ''}>📌 Pin Custom Release...</option>
+              ${model.sets.map(s => `
+                <option value="${s.id}" ${hasCustomPin && String(s.id) === String(sigSet.id) ? 'selected' : ''}>
+                  #${s.set_number || '?'} — ${s.title} (${s.type === 'hybrid' ? 'Photos+Video' : s.type === 'video' ? 'Video' : 'Photos'})
+                </option>
+              `).join('')}
+            </select>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="sig-spotlight-card">
+        <div class="sig-spotlight-ambient" style="background-image: url('${sigSet.cover_image}');"></div>
+
+        <!-- Left: 16:9 Interactive Preview with 5-Point Video Scrubber -->
+        <div class="sig-spotlight-media-col">
+          <a href="#/sets/${sigSet.slug}" class="card-media sig-spotlight-media" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${sigSet.slug}" data-id="${sigSet.id}" data-cover="${sigSet.cover_image}"` : ''}>
+            <img src="${sigSet.cover_image}" alt="${sigSet.title}" class="card-thumb sig-spotlight-thumb">
+            <div class="sig-spotlight-gradient-overlay"></div>
+
+            <div class="card-badges">
+              <span class="badge-type ${badgeTypeClass}">${badgeTypeLabel}</span>
+              ${isVideoOrHybrid && sigSet.resolution ? `<span class="badge-res">${sigSet.resolution}</span>` : ''}
+            </div>
+
+            <div class="sig-spotlight-play-orb">
+              <span>${isVideoOrHybrid ? '▶' : '🔍'}</span>
+            </div>
+
+            <div class="sig-spotlight-bottom-badges">
+              ${sigSet.photo_count > 0 ? `<span class="sig-media-stat-pill">📸 ${sigSet.photo_count} Stills</span>` : ''}
+              ${isVideoOrHybrid && sigSet.video_duration ? `<span class="sig-media-stat-pill">🎬 ${formatDuration(sigSet.video_duration)}</span>` : ''}
+            </div>
+
+            ${isVideoOrHybrid ? `
+              <div class="si-indicator">
+                <div class="si-segment active"></div>
+                <div class="si-segment"></div>
+                <div class="si-segment"></div>
+                <div class="si-segment"></div>
+                <div class="si-segment"></div>
+              </div>
+            ` : ''}
+          </a>
+        </div>
+
+        <!-- Right: Editorial Info & Direct Launch Controls -->
+        <div class="sig-spotlight-info-col">
+          <div class="sig-spotlight-kicker-row">
+            <span class="sig-collection-num">COLLECTION #${sigSet.set_number || 1}</span>
+            <span class="sig-dot">•</span>
+            <span class="sig-studio-tag">🏢 ${sigSet.studio || 'InTheCrack'}</span>
+            <span class="sig-dot">•</span>
+            <span class="sig-rating-pill" title="Official Studio Rating">★ ${Number(sigSet.rating || model.itc_rating || 0).toFixed(2)}</span>
+          </div>
+
+          <a href="#/sets/${sigSet.slug}" class="sig-spotlight-title-link">
+            <h2 class="sig-spotlight-title">${sigSet.title}</h2>
+          </a>
+
+          <div class="sig-spotlight-meta-row">
+            ${sigSet.release_date ? `
+              <span class="sig-meta-item">📅 Released: <strong>${formatDate(sigSet.release_date)}</strong></span>
+            ` : ''}
+            ${shootAge !== null ? `
+              <span class="sig-meta-item sig-meta-age" title="${model.name} was ${shootAge} years old when this collection was released">
+                🎂 Age at Shoot: <strong>${shootAge} years</strong>
+              </span>
+            ` : ''}
+            ${sigSet.shoot_location ? `
+              <span class="sig-meta-item">📍 <strong>${sigSet.shoot_location}</strong></span>
+            ` : ''}
+            <span class="sig-meta-item">👁️ <strong>${sigSet.views || 0}</strong> views</span>
+          </div>
+
+          ${coStarsInSet.length > 0 ? `
+            <div class="sig-spotlight-costars">
+              <span class="sig-costars-lbl">Co-Starring:</span>
+              ${coStarsInSet.map(cs => `
+                <a href="#/models/${cs.slug}" class="costar-chip">
+                  ${cs.country ? getCountryFlagImg(cs.country, '16x12') : ''}
+                  <span class="costar-name">${cs.name}</span>
+                </a>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <p class="sig-spotlight-synopsis">${defaultSynopsis}</p>
+
+          <div class="sig-spotlight-actions">
+            ${isVideoOrHybrid ? `
+              <a href="#/sets/${sigSet.slug}?tab=videos" class="btn-primary sig-cta-primary">
+                <span>▶ Watch 4K Feature</span>
+                ${sigSet.video_duration ? `<small style="opacity:0.85; font-weight:600; margin-left:4px;">(${formatDuration(sigSet.video_duration)})</small>` : ''}
+              </a>
+            ` : ''}
+
+            ${hasPhotos ? `
+              <a href="#/sets/${sigSet.slug}?tab=photos" class="${isVideoOrHybrid ? 'btn-secondary sig-cta-secondary' : 'btn-primary sig-cta-primary'}">
+                <span>📸 View Photo Gallery</span>
+                ${sigSet.photo_count ? `<small style="opacity:0.85; font-weight:600; margin-left:4px;">(${sigSet.photo_count} Stills)</small>` : ''}
+              </a>
+            ` : ''}
+
+            <button type="button" class="btn-secondary sig-cta-fav ${favActive ? 'active' : ''}" onclick="toggleFavorite('${sigSet.id}', event)" title="Save release to Favorites">
+              ${favActive ? '★ Favorited' : '☆ Favorite'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+window.switchModelSpotlightMode = function(mode, slug, modelId) {
+  state.modelSpotlightMode = mode;
+  if (modelId) {
+    localStorage.removeItem(`vault_sig_set_${modelId}`);
+  }
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.pinModelSignatureRelease = function(modelId, setId, slug) {
+  if (!setId) {
+    localStorage.removeItem(`vault_sig_set_${modelId}`);
+    state.modelSpotlightMode = 'flagship';
+    showToast('Reset to automatic Flagship Spotlight');
+  } else {
+    localStorage.setItem(`vault_sig_set_${modelId}`, String(setId));
+    showToast('📌 Pinned as Signature Release Spotlight! ✓');
+  }
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug);
+};
+
+window.openModelEditModal = function() {
+  const model = window.currentModelData;
+  if (!model) return;
+
+  document.getElementById('editModelId').value = model.id;
+  document.getElementById('editModelName').value = model.name || '';
+  const countryVal = model.country || 'International';
+  document.getElementById('editModelCountry').value = countryVal;
+  updateModelEditCountryDisplay(countryVal);
+  const birthdateVal = model.birthdate || '';
+  document.getElementById('editModelBirthdate').value = birthdateVal;
+  const deathdateVal = model.deathdate || '';
+  document.getElementById('editModelDeathdate').value = deathdateVal;
+  updateEditModelAgePreview(birthdateVal, deathdateVal);
+  document.getElementById('editModelMeasurements').value = model.measurements || '';
+  document.getElementById('editModelHeight').value = model.height || '';
+  document.getElementById('editModelWeight').value = model.weight || '';
+  document.getElementById('editModelEthnicity').value = model.ethnicity || '';
+  document.getElementById('editModelAliases').value = model.aliases || '';
+  document.getElementById('editModelBio').value = model.bio || '';
+  document.getElementById('editModelAvatar').value = model.avatar_url || '';
+  document.getElementById('editModelBanner').value = model.banner_url || '';
+
+  // Setup preview states
+  const avImg = document.getElementById('avatarPreviewImg');
+  const avPrompt = document.getElementById('avatarUploadPrompt');
+  if (model.avatar_url && !model.avatar_url.includes('default.webp')) {
+    avImg.src = model.avatar_url;
+    avImg.style.display = 'block';
+    avPrompt.style.display = 'none';
+  } else {
+    avImg.src = '';
+    avImg.style.display = 'none';
+    avPrompt.style.display = 'flex';
+  }
+
+  const bnImg = document.getElementById('bannerPreviewImg');
+  const bnPrompt = document.getElementById('bannerUploadPrompt');
+  if (model.banner_url && !model.banner_url.includes('default.webp')) {
+    bnImg.src = model.banner_url;
+    bnImg.style.display = 'block';
+    bnPrompt.style.display = 'none';
+  } else {
+    bnImg.src = '';
+    bnImg.style.display = 'none';
+    bnPrompt.style.display = 'flex';
+  }
+
+  // Clear staged upload caches and reset banner
+  window.stagedModelUploads = { avatar: null, banner: null };
+  const autofillBanner = document.getElementById('modelAutofillBanner');
+  if (autofillBanner) {
+    autofillBanner.style.display = 'none';
+    autofillBanner.innerHTML = '';
+  }
+
+  const modal = document.getElementById('modelEditModal');
+  modal.style.display = 'flex';
+};
+
+window.closeModelEditModal = function() {
+  const modal = document.getElementById('modelEditModal');
+  if (modal) modal.style.display = 'none';
+  window.stagedModelUploads = { avatar: null, banner: null };
+  const autofillBanner = document.getElementById('modelAutofillBanner');
+  if (autofillBanner) {
+    autofillBanner.style.display = 'none';
+    autofillBanner.innerHTML = '';
+  }
+};
+
+window.autofillCurrentPerformerMetadata = async function() {
+  const nameInput = document.getElementById('editModelName');
+  const name = nameInput ? nameInput.value.trim() : '';
+  if (!name) {
+    showToast('Please enter a performer name first');
+    if (nameInput) nameInput.focus();
+    return;
+  }
+
+  const btn = document.getElementById('btnAutofillPerformer');
+  const banner = document.getElementById('modelAutofillBanner');
+  const origBtnHtml = btn ? btn.innerHTML : '';
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner" style="width:12px; height:12px; border-width:2px; display:inline-block; vertical-align:middle; margin-right:4px;"></span> Searching...`;
+  }
+  if (banner) {
+    banner.className = 'autofill-banner info';
+    banner.style.display = 'flex';
+    banner.innerHTML = `<span>🔍</span> Looking up <strong>${escapeHtml(name)}</strong> on StashDB & providers...`;
+  }
+
+  try {
+    const res = await fetch(`/api/performers/lookup?name=${encodeURIComponent(name)}`);
+    const data = await res.json();
+
+    if (!res.ok || !data.success || !data.performer) {
+      if (banner) {
+        banner.className = 'autofill-banner warning';
+        banner.style.display = 'flex';
+        banner.innerHTML = `<span>⚠️</span> No performer metadata found for "${escapeHtml(name)}".`;
+      }
+      showToast(`No metadata found for "${name}"`);
+      return;
+    }
+
+    const p = data.performer;
+    const filledFields = [];
+
+    // 1. Birthdate
+    if (p.birthdate) {
+      const birthInput = document.getElementById('editModelBirthdate');
+      if (birthInput) {
+        birthInput.value = p.birthdate;
+        filledFields.push(`Birthdate: ${p.birthdate}`);
+      }
+    }
+
+    // 2. Deathdate (if deceased)
+    if (p.deathdate) {
+      const deathInput = document.getElementById('editModelDeathdate');
+      if (deathInput) {
+        deathInput.value = p.deathdate;
+        filledFields.push(`Date of Death: ${p.deathdate}`);
+      }
+    }
+
+    // Update live age preview badge
+    const bday = document.getElementById('editModelBirthdate')?.value;
+    const dday = document.getElementById('editModelDeathdate')?.value;
+    updateEditModelAgePreview(bday, dday);
+
+    // 3. Country / Origin
+    const countryName = p.countryName || p.country;
+    if (countryName) {
+      selectModelEditCountry(countryName);
+      filledFields.push(`Country: ${countryName}`);
+    }
+
+    // 4. Measurements
+    if (p.measurements) {
+      const measInput = document.getElementById('editModelMeasurements');
+      if (measInput) {
+        measInput.value = p.measurements;
+        filledFields.push(`Measurements: ${p.measurements}`);
+      }
+    }
+
+    // 5. Aliases
+    if (p.aliases && p.aliases.length > 0) {
+      const aliasesInput = document.getElementById('editModelAliases');
+      if (aliasesInput) {
+        const existing = aliasesInput.value.trim();
+        const aliasList = Array.isArray(p.aliases) ? p.aliases : [p.aliases];
+        const merged = existing 
+          ? Array.from(new Set([...existing.split(',').map(s => s.trim()), ...aliasList])).filter(Boolean).join(', ')
+          : aliasList.join(', ');
+        aliasesInput.value = merged;
+        filledFields.push(`Aliases (${aliasList.length})`);
+      }
+    }
+
+    const sourceLabel = p.source === 'stashdb' ? 'StashDB' : (p.source === 'wikidata' ? 'Wikidata' : 'StashDB + Wikidata');
+    if (banner) {
+      banner.className = 'autofill-banner success';
+      banner.style.display = 'flex';
+      banner.innerHTML = `<span>✨</span> Auto-filled from <strong>${sourceLabel}</strong>: ${filledFields.length > 0 ? filledFields.join(' • ') : 'Profile matched'}`;
+    }
+    showToast(`✨ Auto-filled ${p.name || name} from ${sourceLabel}!`);
+  } catch (err) {
+    if (banner) {
+      banner.className = 'autofill-banner error';
+      banner.style.display = 'flex';
+      banner.innerHTML = `<span>❌</span> Lookup failed: ${escapeHtml(err.message)}`;
+    }
+    showToast('Failed to lookup performer info');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origBtnHtml;
+    }
+  }
+};
+
+
+window.handleModelImageFileSelect = function(input, type) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  processModelImageFile(file, type);
+};
+
+function processModelImageFile(file, type) {
+  if (!file.type.startsWith('image/')) {
+    showToast('Please select a valid image file (JPG, PNG, WebP)');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const dataUrl = e.target.result;
+    if (!window.stagedModelUploads) window.stagedModelUploads = {};
+    window.stagedModelUploads[type] = { dataUrl, filename: file.name };
+
+    const imgEl = document.getElementById(`${type}PreviewImg`);
+    const promptEl = document.getElementById(`${type}UploadPrompt`);
+    if (imgEl) {
+      imgEl.src = dataUrl;
+      imgEl.style.display = 'block';
+    }
+    if (promptEl) {
+      promptEl.style.display = 'none';
+    }
+    showToast(`${type === 'avatar' ? 'Avatar' : 'Banner'} selected! Click Save Changes to apply. ✓`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function initModelDropzones() {
+  ['avatar', 'banner'].forEach(type => {
+    const dropzone = document.getElementById(`${type}Dropzone`);
+    if (!dropzone) return;
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('drag-over');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('drag-over');
+      }, false);
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const file = dt.files && dt.files[0];
+      if (file) {
+        processModelImageFile(file, type);
+      }
+    }, false);
+  });
+}
+
+/**
+ * 6. Favorites View (Releases & Performers)
+ */
+async function renderFavorites(container) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading favorites...</p></div>';
+
+  const [allSets, allModels] = await Promise.all([
+    API.getSets({ limit: 'all' }),
+    API.getModels()
+  ]);
+
+  const favoriteSets = allSets.filter(s => state.favorites.includes(s.id));
+  const favoriteModels = allModels.filter(m => state.favoriteModels.includes(m.id));
+
+  container.innerHTML = `
+    <div class="section-header">
+      <div>
+        <h1 class="section-title">★ My Studio Vault Favorites</h1>
+        <p class="section-count">${favoriteSets.length} releases & ${favoriteModels.length} bookmarked performers</p>
+      </div>
+
+      <div class="fav-tabs-bar">
+        <button class="fav-tab-btn ${state.favActiveTab === 'releases' ? 'active' : ''}" onclick="switchFavTab('releases')">
+          Saved Releases (${favoriteSets.length})
+        </button>
+        <button class="fav-tab-btn ${state.favActiveTab === 'performers' ? 'active' : ''}" onclick="switchFavTab('performers')">
+          ★ Favorite Performers (${favoriteModels.length})
+        </button>
+      </div>
+    </div>
+
+    ${state.favActiveTab === 'releases' ? `
+      ${favoriteSets.length === 0 ? `
+        <div class="loader-container">
+          <h3>No releases saved yet</h3>
+          <p style="margin-top:8px;">Click the star icon (☆) on any photo set or video to bookmark it here.</p>
+          <a href="#/sets" class="btn-primary" style="margin-top:20px; display:inline-block;">Browse All Sets</a>
+        </div>
+      ` : `
+        <div class="media-grid">
+          ${favoriteSets.map(s => createSetCardHtml(s)).join('')}
+        </div>
+      `}
+    ` : `
+      ${favoriteModels.length === 0 ? `
+        <div class="loader-container">
+          <h3>No performers saved yet</h3>
+          <p style="margin-top:8px;">Click the star icon (☆) on any model card or profile to save your favorite performers.</p>
+          <a href="#/models" class="btn-primary" style="margin-top:20px; display:inline-block;">Browse All Models</a>
+        </div>
+      ` : `
+        <div class="models-grid-luxe">
+          ${favoriteModels.map(createModelCardHtml).join('')}
+        </div>
+      `}
+    `}
+  `;
+}
+
+window.switchFavTab = function(tab) {
+  state.favActiveTab = tab;
+  const main = document.getElementById('appMain');
+  renderFavorites(main);
+};
+
+// Card HTML Helpers
+function createSetCardHtml(set, options = {}) {
+  const isProfilePage = Boolean(options && typeof options === 'object' && options.isProfilePage);
+
+  // If this is a missing InTheCrack catalog release, render grayscale gap card
+  if (set.is_missing) {
+    let displayTitle = set.title || `#${set.set_number}`;
+    if (isProfilePage) {
+      displayTitle = `#${set.set_number}`;
+    }
+    const formattedDate = formatDate(set.release_date);
+    const mediaCount = set.photo_count > 0 
+      ? `${set.photo_count} photos` 
+      : (set.video_duration ? formatDuration(set.video_duration) : 'Official Release');
+
+    return `
+      <div class="set-card set-card-missing ${isProfilePage ? 'set-card-profile' : ''}" data-set-num="${set.set_number}">
+        <a href="javascript:void(0)" onclick="openMissingSetModal(${set.set_number})" class="card-media" title="View details for missing Set #${set.set_number}">
+          <img src="${set.cover_image}" alt="${displayTitle}" class="card-thumb itc-missing-thumb" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${set.set_number}';">
+          <div class="card-badges">
+            <span class="badge-type badge-missing">⚠️ Missing</span>
+            ${(set.is_lesbian || (set.models && set.models.length > 1)) ? `
+              <span class="badge-studio" style="background:rgba(244, 63, 94, 0.22); color:#fb7185; border:1px solid rgba(244, 63, 94, 0.45); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">👭 Lesbian</span>
+            ` : ''}
+            <span class="badge-studio" style="background:rgba(56, 189, 248, 0.2); color:var(--accent-cyan); border:1px solid rgba(56, 189, 248, 0.4); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">InTheCrack</span>
+          </div>
+          ${set.video_duration ? `
+            <span class="card-duration">${formatDuration(set.video_duration)}</span>
+          ` : ''}
+        </a>
+
+        <div class="card-body">
+          ${!isProfilePage ? `
+            <div class="card-model-links-wrap">
+              <a href="#/sets?search=${encodeURIComponent(set.model_name || '')}" class="card-model-link" style="color:var(--text-muted);">${set.model_name || 'InTheCrack Performer'}</a>
+            </div>
+          ` : ''}
+          <a href="javascript:void(0)" onclick="openMissingSetModal(${set.set_number})" class="card-title ${isProfilePage ? 'card-title-profile' : ''}" style="color:#d1d5db;">
+            ${displayTitle}
+          </a>
+
+          <div class="card-footer ${isProfilePage ? 'card-footer-profile' : ''}">
+            <span class="missing-badge-pill">Unarchived</span>
+            <span class="card-released-text" style="color:var(--text-dim);">${formattedDate ? `Released: ${formattedDate}` : `Set #${set.set_number}`}</span>
+            <span class="card-media-count-text" style="color:var(--text-dim);">${mediaCount}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const isVideoOrHybrid = set.type === 'video' || set.type === 'hybrid';
+  const badgeClass = set.type === 'video' ? 'badge-video' : set.type === 'hybrid' ? 'badge-hybrid' : 'badge-photo';
+  const badgeText = set.type === 'video' ? 'Video' : set.type === 'hybrid' ? 'Photos + Video' : 'Photo Set';
+  const favActive = isFavorite(set.id);
+
+  // On profile pages, display just the number e.g. "#1910"
+  let displayTitle = set.title || '';
+  if (isProfilePage) {
+    if (set.set_number) {
+      displayTitle = `#${set.set_number}`;
+    } else {
+      const match = displayTitle.match(/^[#№]?\s*(\d+)/);
+      displayTitle = match ? `#${match[1]}` : displayTitle;
+    }
+  } else {
+    // General catalog: enforce pattern "#Number Model Name(s)"
+    if (set.set_number && !displayTitle.startsWith('#')) {
+      const perfName = (set.models && set.models.length > 0)
+        ? set.models.map(m => m.name).join(' & ')
+        : (set.model_name || '');
+      displayTitle = perfName ? `#${set.set_number} ${perfName}` : `#${set.set_number}`;
+    }
+  }
+
+  return `
+    <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}">
+      <a href="#/sets/${set.slug}" class="card-media" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-cover="${set.cover_image}"` : ''}>
+        <img src="${set.cover_image}" alt="${displayTitle}" class="card-thumb" loading="lazy">
+        <div class="card-badges">
+          <span class="badge-type ${badgeClass}">${badgeText}</span>
+          ${(set.models && set.models.length > 1) ? `
+            <span class="badge-studio" style="background:rgba(244, 63, 94, 0.22); color:#fb7185; border:1px solid rgba(244, 63, 94, 0.45); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;" title="Multi-Performer Release (${set.models.length} Performers)">👭 Lesbian</span>
+          ` : ''}
+          ${(set.studio && set.studio !== 'InTheCrack') ? `
+            <span class="badge-studio" style="background:rgba(0,212,255,0.22); color:var(--accent-cyan); border:1px solid rgba(0,212,255,0.35); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">${set.studio}</span>
+          ` : ''}
+          ${isVideoOrHybrid && set.resolution ? `
+            <span class="badge-res">${set.resolution}</span>
+          ` : ''}
+        </div>
+        ${isVideoOrHybrid && set.video_duration ? `
+          <span class="card-duration">${formatDuration(set.video_duration)}</span>
+        ` : ''}
+        ${isVideoOrHybrid ? `
+          <div class="si-indicator">
+            <div class="si-segment active"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
+          </div>
+        ` : ''}
+      </a>
+
+      <button class="btn-fav ${favActive ? 'active' : ''}" data-id="${set.id}" onclick="toggleFavorite('${set.id}', event)" title="Save to Favorites">
+        ${favActive ? '★' : '☆'}
+      </button>
+
+      <div class="card-body">
+        ${!isProfilePage ? `
+          <div class="card-model-links-wrap">
+            ${(set.models && set.models.length > 0 ? set.models : [{ name: set.model_name, slug: set.model_slug }]).map(m => `
+              <a href="#/models/${m.slug}" class="card-model-link">${m.name}</a>
+            `).join('<span class="card-model-sep">&</span>')}
+          </div>
+        ` : (set.models && set.models.length > 1 ? `
+          <div class="card-model-links-wrap card-model-duo-tag">
+            <span class="co-star-label">with</span>
+            ${set.models.filter(m => m.slug !== (window.currentModelData?.slug || '') && m.id !== (window.currentModelData?.id || '')).map(m => `
+              <a href="#/models/${m.slug}" class="card-model-link card-model-co-link">${m.name}</a>
+            `).join('<span class="card-model-sep">&</span>')}
+          </div>
+        ` : '')}
+        <a href="#/sets/${set.slug}" class="card-title ${isProfilePage ? 'card-title-profile' : ''}">
+          ${displayTitle}
+        </a>
+
+        ${(() => {
+          const modelBirthdate = options.modelBirthdate 
+            || window.currentModelData?.birthdate 
+            || (set.models && set.models.find(m => m.birthdate)?.birthdate) 
+            || set.model_birthdate;
+          const shootAge = calculateAgeAtShoot(modelBirthdate, set.release_date);
+          const mediaSummary = set.type === 'hybrid'
+            ? `📷 ${set.photo_count || 0} • 🎬 ${formatDuration(set.video_duration)}`
+            : (set.type === 'photo' ? `${set.photo_count} photos` : formatDuration(set.video_duration));
+
+          if (isProfilePage) {
+            return `
+              <div class="card-footer card-footer-profile">
+                <span class="card-released-text">${set.release_date ? `Released: <strong>${formatDate(set.release_date)}</strong>` : `Set #${set.set_number || 1}`}</span>
+                ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
+                <span class="card-media-count-text">${mediaSummary}</span>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="card-footer">
+              <span>Set #${set.set_number || 1}</span>
+              ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
+              <span>${mediaSummary}</span>
+            </div>
+          `;
+        })()}
+      </div>
+    </div>
+  `;
+}
+
+function createModelCardHtml(m, options = {}) {
+  const isFav = isFavoriteModel(m.id);
+  const avatarUrl = m.avatar_url || '/assets/demo/avatars/default.webp';
+  const recentSets = (m.recent_sets || []).slice(0, 4);
+  const photosCount = m.total_photos ? Number(m.total_photos).toLocaleString() : null;
+  const setsCount = m.set_count || 0;
+  const rank = (options && typeof options === 'object' && options.rank) ? options.rank : null;
+  let rankBadge = '';
+  let rankAvatarClass = '';
+  if (rank) {
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
+    rankBadge = `<span class="model-card-badge-rank ${rankClass}">#${rank}</span>`;
+    if (rank <= 3) rankAvatarClass = `rank-${rank}`;
+  }
+
+  return `
+    <div class="model-card-luxe" data-name="${(m.name || '').toLowerCase()}" data-letter="${(m.name || '')[0]?.toUpperCase() || '#'}">
+      <div class="model-card-banner-wrap">
+        <img src="${m.banner_url || avatarUrl}" alt="${m.name} Banner" class="model-card-banner" loading="lazy">
+        <div class="model-card-banner-tint"></div>
+        ${rankBadge}
+        ${m.deathdate ? `<span class="model-card-badge-memorial">🕊️ In Memoriam</span>` : ''}
+        <button class="btn-model-fav ${isFav ? 'active' : ''}" data-id="${m.id}" onclick="toggleFavoriteModel('${m.id}', event)" title="Save Model to Favorites">
+          ${isFav ? '★' : '☆'}
+        </button>
+        <span class="model-card-badge-vip">RESIDENT</span>
+      </div>
+
+      <div class="model-card-avatar-wrap ${m.deathdate ? 'deceased' : rankAvatarClass}">
+        <a href="#/models/${m.slug}" class="model-avatar-link">
+          <img src="${avatarUrl}" alt="${m.name}" class="model-avatar-img ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
+        </a>
+      </div>
+
+      <div class="model-card-info">
+        <a href="#/models/${m.slug}" class="model-card-title-link">
+          <h3 class="model-card-name">${m.name}</h3>
+        </a>
+        <div class="model-card-meta">
+          <div class="model-meta-line model-meta-country-line">
+            <span class="model-meta-country clickable" onclick="filterByPerformerCountry('${(m.country || 'International').replace(/'/g, "\\'")}', event)" title="Filter directory by ${m.country || 'International'}">
+              ${getCountryFlagImg(m.country || 'International', '16x12')}
+              <span class="country-text">${m.country || 'International'}</span>
+            </span>
+          </div>
+          ${m.birthdate && calculateAge(m.birthdate, m.deathdate) !== null ? `
+            <div class="model-meta-line model-meta-birth-line" title="${m.deathdate ? `Passed: ${formatDate(m.deathdate)} • Age at Death: ${calculateAge(m.birthdate, m.deathdate)}` : `Born: ${formatDate(m.birthdate)} • Current Age: ${calculateAge(m.birthdate)} years`}">
+              <span class="birth-label">${m.deathdate ? '🕊️ Lifespan:' : 'Born:'}</span>
+              <span class="birth-date">${m.deathdate ? `${formatDate(m.birthdate)} – ${formatDate(m.deathdate)}` : formatDate(m.birthdate)}</span>
+              <span class="birth-age clickable" onclick="filterByPerformerAge(${calculateAge(m.birthdate, m.deathdate)}, event)" title="Filter directory by age ${calculateAge(m.birthdate, m.deathdate)}">(${m.deathdate ? `Aged ${calculateAge(m.birthdate, m.deathdate)}` : `${calculateAge(m.birthdate)} years`})</span>
+            </div>
+          ` : ''}
+        </div>
+
+        <p class="model-card-bio">${m.bio || 'Resident studio performer featured in ultra-HD releases.'}</p>
+
+        <!-- Stats Chips -->
+        <div class="model-card-stats-row">
+          <span class="model-stat-pill highlight">
+            <strong>${setsCount}</strong> ${setsCount === 1 ? 'Release' : 'Releases'}
+          </span>
+          ${m.itc_rating ? `
+            <span class="model-stat-pill" style="color:var(--accent-gold); border-color:rgba(245, 158, 11, 0.35);" title="Official Studio Rating: ${Number(m.itc_rating).toFixed(2)} / 10">
+              ★ <strong>${Number(m.itc_rating).toFixed(2)}</strong>
+            </span>
+          ` : ''}
+          ${photosCount ? `
+            <span class="model-stat-pill">
+              <strong>${photosCount}</strong> Stills
+            </span>
+          ` : ''}
+          ${m.total_video_duration ? `
+            <span class="model-stat-pill video-pill">
+              <strong>${formatDuration(m.total_video_duration)}</strong> 4K Video
+            </span>
+          ` : ''}
+        </div>
+
+        <!-- Recent Releases Filmstrip Preview -->
+        ${recentSets.length > 0 ? `
+          <div class="model-card-filmstrip" title="Recent sets by ${m.name}">
+            ${recentSets.map(s => `
+              <a href="#/sets/${s.slug}" class="model-filmstrip-thumb" title="${s.title}">
+                <img src="${s.cover_image}" alt="${s.title}" loading="lazy">
+                <span class="filmstrip-badge">${s.type === 'video' ? '▶' : '📷'}</span>
+              </a>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <a href="#/models/${m.slug}" class="btn-model-explore">
+          <span>View Performer Archive</span>
+          <span class="arrow">&rarr;</span>
+        </a>
+      </div>
+    </div>
+  `;
+}
+
+// Lightbox helper
+window.openLightboxAt = function(idx) {
+  if (window.currentSetPhotos && window.currentSetPhotos.length > 0) {
+    window.lightbox.open(window.currentSetPhotos, idx, window.currentSetTitle);
+  }
+};
+
+window.setGridSize = function(size) {
+  state.gridSize = size;
+  const grid = document.getElementById('photoGrid');
+  if (grid) {
+    grid.className = `photo-gallery-grid ${size}`;
+  }
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.toLowerCase() === size.replace('size-', ''));
+  });
+};
+
+// Scan Library Button
+async function triggerScan() {
+  const btn = document.getElementById('scanBtn');
+  btn.classList.add('spinning');
+  showToast('Scanning media directory...');
+
+  try {
+    const res = await API.scanLibrary();
+    showToast(`Scan complete. ${res.added || 0} new sets added.`);
+    handleRoute();
+  } catch (err) {
+    showToast('Failed to scan library: ' + err.message);
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+// Settings Modal Controller
+async function openSettingsModal() {
+  const modal = document.getElementById('settingsModal');
+  modal.style.display = 'flex';
+  const missingChk = document.getElementById('missingSetsToggleCheckbox');
+  if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
+  if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+  await renderMediaPathsList();
+}
+
+function closeSettingsModal() {
+  const modal = document.getElementById('settingsModal');
+  modal.style.display = 'none';
+}
+
+async function renderMediaPathsList() {
+  const container = document.getElementById('mediaPathsList');
+  try {
+    const config = await API.getConfig();
+    if (!config.mediaPaths || config.mediaPaths.length === 0) {
+      container.innerHTML = '<p style="color:var(--text-dim); font-size:13px;">No media folders configured.</p>';
+      return;
+    }
+
+    container.innerHTML = config.mediaPaths.map(p => `
+      <div class="media-path-item">
+        <div class="path-item-info">
+          <div class="path-item-name">
+            <span class="status-dot ${p.exists ? 'online' : 'offline'}" title="${p.exists ? 'Connected' : 'Path Not Found'}"></span>
+            <span>${p.name}</span>
+            ${!p.exists ? '<span style="color:#ff1744; font-size:11px; font-weight:normal;">(Not Found)</span>' : ''}
+          </div>
+          <div class="path-item-loc">${p.resolvedPath}</div>
+        </div>
+
+        <div class="path-item-actions">
+          <button class="btn-toggle-enable ${p.enabled ? 'active' : ''}" onclick="togglePathEnabled('${p.id}', ${!p.enabled})">
+            ${p.enabled ? 'Enabled' : 'Disabled'}
+          </button>
+          ${p.id !== 'primary' ? `
+            <button class="btn-remove-path" onclick="removeMediaPath('${p.id}')" title="Remove Folder">&times;</button>
+          ` : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff1744; font-size:13px;">Failed to load configuration: ${err.message}</p>`;
+  }
+}
+
+window.togglePathEnabled = async function(id, enabled) {
+  try {
+    await API.updateMediaPath(id, { enabled });
+    showToast(enabled ? 'Storage path enabled' : 'Storage path disabled');
+    await renderMediaPathsList();
+  } catch (err) {
+    showToast('Failed to update path: ' + err.message);
+  }
+};
+
+window.removeMediaPath = async function(id) {
+  if (!confirm('Remove this media path from configuration?')) return;
+  try {
+    await API.deleteMediaPath(id);
+    showToast('Media path removed');
+    await renderMediaPathsList();
+  } catch (err) {
+    showToast('Failed to remove path: ' + err.message);
+  }
+};
+
+window.confirmRemoveDemoData = async function() {
+  const confirmed = confirm('Are you sure you want to remove all bundled sample demo models (#142 Scarlett Vance, #108 Elena Rostova, etc.) and demo sets from your library archive?');
+  if (!confirmed) return;
+
+  const btn = document.getElementById('removeDemoBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Removing...';
+  }
+
+  try {
+    const result = await API.removeDemoData();
+    showToast(`Removed ${result.deletedSets || 0} demo sets and ${result.deletedModels || 0} demo models! ✓`);
+    closeSettingsModal();
+    handleRoute();
+  } catch (err) {
+    showToast('Failed to remove demo data: ' + err.message);
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🗑️ Remove Demo Data';
+    }
+  }
+};
+
+window.confirmRecreateCleanDatabase = async function() {
+  const purgeCache = document.getElementById('cleanDbPurgeCacheItc')?.checked ?? true;
+  const msg = purgeCache
+    ? 'Are you sure you want to recreate a clean database?\n\nThis will purge all existing library records (sets, performers, tags, media items) and thumbnail cache, then re-scan 100% of your mounted media library from scratch.'
+    : 'Are you sure you want to recreate a clean database?\n\nThis will reset library records and re-index your mounted media library.';
+
+  if (!confirm(msg)) return;
+
+  const btn = document.getElementById('btnRecreateCleanDbItc');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Recreating Database...';
+  }
+
+  showToast('Recreating clean database and indexing all media... Please wait.');
+
+  try {
+    const res = await API.recreateCleanDatabase({ clearCache: purgeCache, rescan: true });
+    showToast(`Library clean recreated! ${res.scan?.added || res.stats?.setCount || 0} sets indexed. ✓`);
+    closeSettingsModal();
+    loadLibraryStats();
+    await handleRoute();
+  } catch (err) {
+    console.error('Failed to recreate database:', err);
+    showToast('Failed to recreate clean database: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🗑️ Recreate Clean Database';
+    }
+  }
+};
+
+// AI Tagger & Description Actions
+window.triggerSetTagging = async function(setId, slug) {
+  const btn = document.getElementById('tagSetBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin-icon">↻</span> Analyzing Media...';
+  }
+
+  showToast('Starting WD14 tagging & description analysis...');
+
+  try {
+    await API.tagSet(setId, { force: true });
+
+    // Poll status until complete
+    const pollInterval = setInterval(async () => {
+      try {
+        const status = await API.getTaggerStatus();
+        if (status.activeTask?.id === setId) {
+          if (btn) btn.innerHTML = '<span class="spin-icon">↻</span> Processing frames...';
+        } else {
+          clearInterval(pollInterval);
+          showToast('✨ Auto-tagging & description complete! ✓');
+          await renderSetDetail(document.getElementById('appMain'), slug);
+        }
+      } catch (err) {
+        clearInterval(pollInterval);
+      }
+    }, 1500);
+
+  } catch (err) {
+    showToast('Tagging failed: ' + err.message);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>✨ Auto-Tag & Describe</span>';
+    }
+  }
+};
+
+window.triggerRegenerateDesc = async function(setId, slug) {
+  showToast('Regenerating editorial description...');
+  try {
+    const res = await API.regenerateDescription(setId);
+    const descEl = document.getElementById('setDescriptionText');
+    if (descEl && res.description) {
+      descEl.textContent = res.description;
+    }
+    showToast('✨ Description updated! ✓');
+  } catch (err) {
+    showToast('Failed to regenerate: ' + err.message);
+  }
+};
+
+window.deleteSetTag = async function(setId, tagId, slug) {
+  try {
+    await API.deleteSetTag(setId, tagId);
+    const chip = document.getElementById(`tag-chip-${tagId}`);
+    if (chip) chip.remove();
+
+    const tagList = document.getElementById('setTagsList');
+    const countEl = document.getElementById('setTagsCountLabel');
+    if (tagList) {
+      const remaining = tagList.querySelectorAll('.tag-chip').length;
+      if (countEl) countEl.textContent = `Tags & Attributes (${remaining})`;
+      if (remaining === 0) {
+        tagList.innerHTML = '<span id="noTagsNotice" style="color:var(--text-dim); font-size:13px;">No tags detected yet. Click "+ Add Tag" or "Auto-Tag & Describe" above.</span>';
+      }
+    }
+
+    showToast('Tag removed');
+  } catch (err) {
+    showToast('Could not remove tag: ' + err.message);
+  }
+};
+
+window.switchSettingsTab = async function(tab) {
+  const tabStorage = document.getElementById('settingsTabStorage');
+  const tabMetadata = document.getElementById('settingsTabMetadata');
+  const tabAi = document.getElementById('settingsTabAi');
+  const tabPrefs = document.getElementById('settingsTabPrefs');
+  const btnStorage = document.getElementById('tabStorageBtn');
+  const btnMetadata = document.getElementById('tabMetadataBtn');
+  const btnAi = document.getElementById('tabAiBtn');
+  const btnPrefs = document.getElementById('tabPrefsBtn');
+
+  const tabs = [tabStorage, tabMetadata, tabAi, tabPrefs];
+  const btns = [btnStorage, btnMetadata, btnAi, btnPrefs];
+
+  tabs.forEach(t => { if (t) t.style.display = 'none'; });
+  btns.forEach(b => { if (b) b.classList.remove('active'); });
+
+  if (tab === 'storage') {
+    if (tabStorage) tabStorage.style.display = 'block';
+    if (btnStorage) btnStorage.classList.add('active');
+    await renderMediaPathsList();
+  } else if (tab === 'metadata') {
+    if (tabMetadata) tabMetadata.style.display = 'block';
+    if (btnMetadata) btnMetadata.classList.add('active');
+    await renderMetadataSettings();
+  } else if (tab === 'ai') {
+    if (tabAi) tabAi.style.display = 'block';
+    if (btnAi) btnAi.classList.add('active');
+    await renderAiSettings();
+  } else if (tab === 'prefs') {
+    if (tabPrefs) tabPrefs.style.display = 'block';
+    if (btnPrefs) btnPrefs.classList.add('active');
+    updateDateFormatPreview();
+    if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+  }
+};
+
+window.renderMetadataSettings = async function() {
+  const box = document.getElementById('metadataStatusBox');
+  if (!box) return;
+  box.innerHTML = '<div class="loader-container" style="padding:15px;"><div class="spinner"></div></div>';
+
+  try {
+    const status = await API.getMetadataStatus();
+    box.innerHTML = `
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
+        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">InTheCrack Official Catalog</div>
+          <div style="font-size:22px; font-weight:800; color:var(--accent-cyan); margin-top:4px;">${status.catalogTotalReleases ? status.catalogTotalReleases.toLocaleString() : '2,083'} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Releases</span></div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Live collection database coverage</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">Local Vault Library</div>
+          <div style="font-size:22px; font-weight:800; color:#fff; margin-top:4px;">${status.vaultTotalSets || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Sets</span></div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Indexed in local SQLite archive</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">Historical Release Dates</div>
+          <div style="font-size:22px; font-weight:800; color:var(--accent-green); margin-top:4px;">${status.vaultSetsWithHistoricalDates || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Sets</span></div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Exact career dates (2007-2026)</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">Filming Locations</div>
+          <div style="font-size:22px; font-weight:800; color:var(--accent-gold); margin-top:4px;">${status.vaultSetsWithLocation || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Sets</span></div>
+          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Production shoot locations identified</div>
+        </div>
+      </div>
+      <div style="font-size:11px; color:var(--text-dim); margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>Catalog Cache Status: <strong>${status.hasCache ? '✓ Active & Valid' : 'Not cached'}</strong></span>
+        <span>Last Checked: <strong>${status.cacheLastUpdated ? new Date(status.cacheLastUpdated).toLocaleString() : 'Live'}</strong></span>
+      </div>
+      ${status.studios && status.studios.length > 0 ? `
+        <div style="margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:700; color:var(--text-muted);">Vault Studios:</span>
+          ${status.studios.map(s => `
+            <span style="font-size:11px; background:rgba(255,255,255,0.05); padding:3px 9px; border-radius:12px; border:1px solid rgba(255,255,255,0.08); color:var(--text-main);">
+              🏢 <strong>${s.studio}</strong> (${s.count})
+            </span>
+          `).join('')}
+        </div>
+      ` : ''}
+    `;
+
+    // Update StashDB status badge
+    const stashBadge = document.getElementById('stashDbStatusBadge');
+    if (stashBadge) {
+      if (status.stashdb?.hasApiKey) {
+        stashBadge.innerHTML = '✓ API Key Saved';
+        stashBadge.style.color = '#34d399';
+        stashBadge.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+        stashBadge.style.background = 'rgba(52, 211, 153, 0.1)';
+      } else {
+        stashBadge.innerHTML = '🔑 API Key Not Set (Optional)';
+        stashBadge.style.color = '#fbbf24';
+        stashBadge.style.borderColor = 'rgba(251, 191, 36, 0.3)';
+        stashBadge.style.background = 'rgba(251, 191, 36, 0.08)';
+      }
+    }
+  } catch (err) {
+    box.innerHTML = `<div style="color:var(--accent-ruby); font-size:13px;">Error loading metadata status: ${err.message}</div>`;
+  }
+};
+
+window.saveAndTestStashDb = async function() {
+  const input = document.getElementById('stashDbApiKeyInput');
+  const badge = document.getElementById('stashDbStatusBadge');
+  const apiKey = (input?.value || '').trim();
+
+  if (!apiKey) {
+    showToast('Please paste a valid StashDB API Key');
+    return;
+  }
+
+  showToast('Connecting to StashDB.org...');
+  if (badge) {
+    badge.innerHTML = '⏳ Testing...';
+    badge.style.color = '#38bdf8';
+  }
+
+  try {
+    const res = await API.saveStashDbConfig(apiKey);
+    if (res.testResult?.success) {
+      showToast(`✓ StashDB Verified & Connected! (${res.testResult.totalScenes?.toLocaleString() || '1M+'} scenes available)`);
+      if (badge) {
+        badge.innerHTML = '✓ Connected to StashDB';
+        badge.style.color = '#34d399';
+        badge.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+        badge.style.background = 'rgba(52, 211, 153, 0.1)';
+      }
+    } else {
+      showToast('StashDB test: ' + (res.testResult?.error || 'Could not verify key'));
+      if (badge) {
+        badge.innerHTML = '⚠ Key Saved (Test Failed)';
+        badge.style.color = '#f87171';
+      }
+    }
+  } catch (err) {
+    showToast('Failed to save StashDB config: ' + err.message);
+  }
+};
+
+window.triggerMetadataSync = async function(forceRefresh = false) {
+  const btnSync = document.getElementById('btnSyncDates');
+  const btnRefresh = document.getElementById('btnRefreshCatalog');
+  const syncMetaJson = document.getElementById('syncMetaJsonCheckbox')?.checked ?? true;
+  const resultsContainer = document.getElementById('metadataSyncResults');
+  const summaryBox = document.getElementById('metadataSyncSummaryContent');
+
+  if (btnSync) btnSync.disabled = true;
+  if (btnRefresh) btnRefresh.disabled = true;
+
+  if (forceRefresh) {
+    showToast('Refreshing InTheCrack catalog from api.inthecrack.com...');
+  } else {
+    showToast('Synchronizing vault release dates & locations...');
+  }
+
+  try {
+    const res = await API.syncReleaseDates({
+      forceRefresh,
+      syncMetadataFiles: syncMetaJson
+    });
+
+    showToast(`✓ Sync Complete: ${res.updatedCount} sets updated, ${res.alreadyCurrentCount} already accurate.`);
+
+    await renderMetadataSettings();
+
+    if (resultsContainer && summaryBox) {
+      resultsContainer.style.display = 'block';
+      summaryBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="color:var(--accent-cyan); font-size:14px;">✓ Catalog Synchronization Finished</strong>
+          <span style="color:var(--text-dim); font-size:11px;">Matched against ${res.totalCatalogEntries} official releases</span>
+        </div>
+        <div style="display:flex; gap:16px; margin-bottom:14px; font-size:12px; flex-wrap:wrap;">
+          <div>Updated: <strong style="color:var(--accent-green);">${res.updatedCount}</strong></div>
+          <div>Already Current: <strong style="color:var(--text-main);">${res.alreadyCurrentCount}</strong></div>
+          <div>Unmatched: <strong style="color:${res.unmatchedCount > 0 ? 'var(--accent-ruby)' : 'var(--text-muted)'};">${res.unmatchedCount}</strong></div>
+        </div>
+        ${res.updated && res.updated.length > 0 ? `
+          <div style="max-height:160px; overflow-y:auto; border:1px solid rgba(255,255,255,0.06); border-radius:4px; padding:6px 10px; background:rgba(0,0,0,0.2); font-family:var(--font-mono); font-size:11px;">
+            ${res.updated.map(u => `
+              <div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between;">
+                <span><strong>#${u.setNumber}</strong> ${u.title}</span>
+                <span><span style="color:var(--text-dim); text-decoration:line-through;">${u.oldDate || 'none'}</span> → <strong style="color:var(--accent-cyan);">${u.newDate}</strong> ${u.shootLocation ? `(${u.shootLocation})` : ''}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div style="color:var(--text-dim); font-size:12px;">All vault releases are already 100% matched with official dates!</div>'}
+      `;
+    }
+
+    if (typeof handleRoute === 'function') {
+      handleRoute();
+    }
+  } catch (err) {
+    showToast('Failed to sync release dates: ' + err.message);
+  } finally {
+    if (btnSync) btnSync.disabled = false;
+    if (btnRefresh) btnRefresh.disabled = false;
+  }
+};
+
+window.triggerOfficialCoverSync = async function(forceRefresh = false) {
+  const btnSync = document.getElementById('btnSyncCovers');
+  const btnRefresh = document.getElementById('btnRefreshCovers');
+  const syncMetaJson = document.getElementById('syncCoverMetaJsonCheckbox')?.checked ?? true;
+  const resultsContainer = document.getElementById('metadataSyncResults');
+  const summaryBox = document.getElementById('metadataSyncSummaryContent');
+
+  if (btnSync) btnSync.disabled = true;
+  if (btnRefresh) btnRefresh.disabled = true;
+
+  if (forceRefresh) {
+    showToast('Re-downloading official InTheCrack studio covers...');
+  } else {
+    showToast('Applying official studio covers to vault sets...');
+  }
+
+  try {
+    const res = await API.syncOfficialCovers({
+      forceRefresh,
+      syncMetadataFiles: syncMetaJson
+    });
+
+    showToast(`✓ Cover Sync Complete: ${res.updatedCount} covers applied, ${res.alreadyCurrentCount} already official.`);
+
+    if (resultsContainer && summaryBox) {
+      resultsContainer.style.display = 'block';
+      summaryBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="color:var(--accent-gold); font-size:14px;">✓ Official Studio Cover Art Synchronized</strong>
+          <span style="color:var(--text-dim); font-size:11px;">Scanned ${res.total} vault sets</span>
+        </div>
+        <div style="display:flex; gap:16px; margin-bottom:14px; font-size:12px; flex-wrap:wrap;">
+          <div>Updated / Applied: <strong style="color:var(--accent-green);">${res.updatedCount}</strong></div>
+          <div>Already Official: <strong style="color:var(--text-main);">${res.alreadyCurrentCount}</strong></div>
+          <div>Not Found / Failed: <strong style="color:${res.failedCount > 0 ? 'var(--accent-ruby)' : 'var(--text-muted)'};">${res.failedCount}</strong></div>
+        </div>
+        ${res.updated && res.updated.length > 0 ? `
+          <div style="max-height:160px; overflow-y:auto; border:1px solid rgba(255,255,255,0.06); border-radius:4px; padding:6px 10px; background:rgba(0,0,0,0.2); font-family:var(--font-mono); font-size:11px;">
+            ${res.updated.map(u => `
+              <div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between;">
+                <span><strong>#${u.setNumber}</strong> ${u.title}</span>
+                <span><span style="color:var(--text-dim); text-decoration:line-through; font-size:10px;">${(u.oldCover || '').slice(-20)}</span> → <strong style="color:var(--accent-gold);">Official Studio Poster</strong></span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div style="color:var(--text-dim); font-size:12px;">All vault sets are already using authentic studio poster covers!</div>'}
+      `;
+    }
+
+    if (typeof handleRoute === 'function') {
+      handleRoute();
+    }
+  } catch (err) {
+    showToast('Failed to sync official covers: ' + err.message);
+  } finally {
+    if (btnSync) btnSync.disabled = false;
+    if (btnRefresh) btnRefresh.disabled = false;
+  }
+};
+
+window.triggerSyncSingleSetCover = async function(setId, slug) {
+  showToast('Fetching official InTheCrack studio poster...');
+  try {
+    const res = await API.syncSetCover(setId, { forceRefresh: true });
+    if (res.updatedCount > 0 || res.alreadyCurrentCount > 0) {
+      showToast('✓ Official studio cover successfully applied!');
+      const main = document.getElementById('appMain');
+      if (main && slug) {
+        renderSetDetail(main, slug);
+      }
+    } else {
+      showToast('No official studio cover available for this release');
+    }
+  } catch (err) {
+    showToast('Failed to apply official cover: ' + err.message);
+  }
+};
+
+window.triggerSyncSingleModelItc = async function(modelId, slug) {
+  showToast('Fetching official InTheCrack physical specs & biometrics...');
+  try {
+    const res = await API.syncModelItc(modelId);
+    if (res.success && res.model) {
+      showToast(`✓ Studio stats synced! (Height: ${res.model.height ? res.model.height + 'cm' : 'N/A'}, Weight: ${res.model.weight ? res.model.weight + 'kg' : 'N/A'})`);
+      const main = document.getElementById('appMain');
+      if (main && slug) {
+        await renderModelDetail(main, slug);
+      }
+    } else {
+      showToast('Performer not matched in official studio roster');
+    }
+  } catch (err) {
+    showToast('Failed to sync model stats: ' + err.message);
+  }
+};
+
+window.triggerSyncSingleSetScenes = async function(setId, slug) {
+  showToast('Fetching authentic editorial synopsis and scene breakdown...');
+  try {
+    const res = await API.syncSetScenes(setId);
+    if (res.success && res.set) {
+      showToast(`✓ Official synopsis and ${res.set.scenes?.length || 0} scenes synced!`);
+      const main = document.getElementById('appMain');
+      if (main && slug) {
+        await renderSetDetail(main, slug);
+      }
+    } else {
+      showToast('No official scenes or synopsis found for this release');
+    }
+  } catch (err) {
+    showToast('Failed to sync set scenes: ' + err.message);
+  }
+};
+
+window.triggerPerformerBioSync = async function(forceRefresh = false) {
+  const btnSync = document.getElementById('btnSyncPerformers');
+  const btnRefresh = document.getElementById('btnRefreshPerformers');
+  const resultsContainer = document.getElementById('metadataSyncResults');
+  const summaryBox = document.getElementById('metadataSyncSummaryContent');
+
+  if (btnSync) btnSync.disabled = true;
+  if (btnRefresh) btnRefresh.disabled = true;
+
+  showToast(forceRefresh ? 'Re-fetching official studio model roster...' : 'Matching performers against official studio bios & biometrics...');
+
+  try {
+    const res = await API.syncPerformerBios({ forceRefresh });
+    showToast(`✓ Performer Sync Complete: ${res.updatedCount} models updated with physical specs.`);
+
+    if (resultsContainer && summaryBox) {
+      resultsContainer.style.display = 'block';
+      summaryBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="color:var(--accent-ruby); font-size:14px;">✓ Performer Physical Specs & Biometrics Synchronized</strong>
+          <span style="color:var(--text-dim); font-size:11px;">Roster: ${res.totalRoster} official studio performers</span>
+        </div>
+        <div style="display:flex; gap:16px; margin-bottom:14px; font-size:12px; flex-wrap:wrap;">
+          <div>Vault Performers: <strong>${res.vaultCount}</strong></div>
+          <div>Updated with Specs: <strong style="color:var(--accent-green);">${res.updatedCount}</strong></div>
+          <div>Already Up-to-Date: <strong style="color:var(--text-main);">${res.alreadyCurrentCount}</strong></div>
+          <div>Unmatched: <strong style="color:var(--text-muted);">${res.unmatchedCount}</strong></div>
+        </div>
+        ${res.updated && res.updated.length > 0 ? `
+          <div style="max-height:160px; overflow-y:auto; border:1px solid rgba(255,255,255,0.06); border-radius:4px; padding:6px 10px; background:rgba(0,0,0,0.2); font-family:var(--font-mono); font-size:11px;">
+            ${res.updated.map(u => `
+              <div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between;">
+                <span><strong>${u.name}</strong></span>
+                <span style="color:var(--accent-ruby); font-weight:600;">${u.height ? u.height + 'cm' : ''} ${u.weight ? u.weight + 'kg' : ''} ${u.ethnicity ? '• ' + u.ethnicity : ''} ${u.itcRating ? '• ★' + u.itcRating : ''}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div style="color:var(--text-dim); font-size:12px;">All vault performers are already up to date with official specs!</div>'}
+      `;
+    }
+
+    if (typeof handleRoute === 'function') {
+      handleRoute();
+    }
+  } catch (err) {
+    showToast('Failed to sync performer specs: ' + err.message);
+  } finally {
+    if (btnSync) btnSync.disabled = false;
+    if (btnRefresh) btnRefresh.disabled = false;
+  }
+};
+
+window.triggerEditorialSynopsesSync = async function(forceRefresh = false) {
+  const btnSync = document.getElementById('btnSyncSynopses');
+  const btnRefresh = document.getElementById('btnRefreshSynopses');
+  const syncMeta = document.getElementById('syncSynopsesMetaJsonCheckbox')?.checked ?? true;
+  const resultsContainer = document.getElementById('metadataSyncResults');
+  const summaryBox = document.getElementById('metadataSyncSummaryContent');
+
+  if (btnSync) btnSync.disabled = true;
+  if (btnRefresh) btnRefresh.disabled = true;
+
+  showToast(forceRefresh ? 'Re-fetching official studio synopses & scene breakdowns...' : 'Syncing authentic editorial synopses & multi-scene breakdowns...');
+
+  try {
+    const res = await API.syncEditorialSynopses({ forceRefresh, syncMetadataFiles: syncMeta });
+    showToast(`✓ Synopses Complete: ${res.updatedCount} sets updated with multi-scene breakdown.`);
+
+    if (resultsContainer && summaryBox) {
+      resultsContainer.style.display = 'block';
+      summaryBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="color:#c084fc; font-size:14px;">✓ Authentic Editorial Synopses & Multi-Scene Chapters Synchronized</strong>
+          <span style="color:var(--text-dim); font-size:11px;">Vault Releases Scanned: ${res.totalSets}</span>
+        </div>
+        <div style="display:flex; gap:16px; margin-bottom:14px; font-size:12px; flex-wrap:wrap;">
+          <div>Updated: <strong style="color:var(--accent-green);">${res.updatedCount}</strong></div>
+          <div>Already Detailed: <strong style="color:var(--text-main);">${res.alreadyCurrentCount}</strong></div>
+          <div>Unmatched: <strong style="color:var(--text-muted);">${res.unmatchedCount}</strong></div>
+        </div>
+        ${res.updated && res.updated.length > 0 ? `
+          <div style="max-height:160px; overflow-y:auto; border:1px solid rgba(255,255,255,0.06); border-radius:4px; padding:6px 10px; background:rgba(0,0,0,0.2); font-family:var(--font-mono); font-size:11px;">
+            ${res.updated.map(u => `
+              <div style="padding:3px 0; border-bottom:1px solid rgba(255,255,255,0.04); display:flex; justify-content:space-between;">
+                <span><strong>#${u.setNumber}</strong> ${u.title}</span>
+                <span style="color:#c084fc; font-weight:600;">✓ ${u.scenesCount} scenes • synopsis applied</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<div style="color:var(--text-dim); font-size:12px;">All vault sets already have authentic multi-scene chapters!</div>'}
+      `;
+    }
+
+    if (typeof handleRoute === 'function') {
+      handleRoute();
+    }
+  } catch (err) {
+    showToast('Failed to sync editorial synopses: ' + err.message);
+  } finally {
+    if (btnSync) btnSync.disabled = false;
+    if (btnRefresh) btnRefresh.disabled = false;
+  }
+};
+
+window.setGalleryDateFormat = function(newFormat) {
+  state.dateFormat = newFormat;
+  localStorage.setItem('vault_date_format', newFormat);
+  showToast(`Date format set to ${newFormat}! ✓`);
+  updateDateFormatPreview();
+
+  // Re-render current page dynamically
+  const main = document.getElementById('appMain');
+  if (main) {
+    const hash = window.location.hash || '#/';
+    window.location.hash = '';
+    window.location.hash = hash;
+  }
+};
+
+function updateDateFormatPreview() {
+  const sel = document.getElementById('dateFormatSelect');
+  if (sel) sel.value = state.dateFormat;
+  const prevRel = document.getElementById('previewReleaseDate');
+  const prevBirth = document.getElementById('previewBirthdate');
+  if (prevRel) prevRel.textContent = formatDate('2026-02-03');
+  if (prevBirth) prevBirth.textContent = formatDate('1997-08-30');
+  updateThemePickerState();
+}
+
+// Multi-Theme Controller
+const THEMES = [
+  { key: 'theme-gold', name: 'Gold Luxury', icon: '👑', desc: 'Obsidian & champagne gold' },
+  { key: 'theme-light', name: 'Minimal Studio Light', icon: '☀️', desc: 'Porcelain white & amber' },
+  { key: 'theme-ruby', name: 'Ruby Velvet', icon: '🍷', desc: 'Burgundy & velvet rose' },
+  { key: 'theme-cyber', name: 'Cyber Obsidian', icon: '⚡', desc: 'Pitch black & laser cyan' }
+];
+
+function initTheme() {
+  const currentTheme = localStorage.getItem('vault_theme') || 'theme-gold';
+  state.theme = currentTheme;
+  applyThemeToBody(currentTheme);
+}
+
+function applyThemeToBody(themeKey) {
+  document.body.classList.remove('theme-gold', 'theme-light', 'theme-ruby', 'theme-cyber', 'dark-theme');
+  document.body.classList.add(themeKey);
+  if (themeKey !== 'theme-light') {
+    document.body.classList.add('dark-theme');
+  }
+
+  // Update header button icon & label
+  const themeObj = THEMES.find(t => t.key === themeKey) || THEMES[0];
+  const iconSpan = document.getElementById('themeToggleIcon');
+  const textSpan = document.getElementById('themeToggleText');
+  if (iconSpan) iconSpan.textContent = themeObj.icon;
+  if (textSpan) textSpan.textContent = themeObj.name.split(' ')[0];
+
+  updateThemePickerState();
+}
+
+window.setGalleryTheme = function(themeKey) {
+  state.theme = themeKey;
+  localStorage.setItem('vault_theme', themeKey);
+  applyThemeToBody(themeKey);
+  const themeObj = THEMES.find(t => t.key === themeKey) || THEMES[0];
+  showToast(`Theme switched to ${themeObj.name}! ✓`);
+};
+
+window.cycleGalleryTheme = function() {
+  const currentIdx = THEMES.findIndex(t => t.key === state.theme);
+  const nextIdx = (currentIdx + 1) % THEMES.length;
+  const nextTheme = THEMES[nextIdx].key;
+  setGalleryTheme(nextTheme);
+};
+
+function updateThemePickerState() {
+  const currentTheme = state.theme || 'theme-gold';
+  const cards = document.querySelectorAll('.theme-card-option');
+  cards.forEach(card => card.classList.remove('active'));
+
+  const optGold = document.getElementById('themeOptGold');
+  const optLight = document.getElementById('themeOptLight');
+  const optRuby = document.getElementById('themeOptRuby');
+  const optCyber = document.getElementById('themeOptCyber');
+
+  if (currentTheme === 'theme-light' && optLight) optLight.classList.add('active');
+  else if (currentTheme === 'theme-ruby' && optRuby) optRuby.classList.add('active');
+  else if (currentTheme === 'theme-cyber' && optCyber) optCyber.classList.add('active');
+  else if (optGold) optGold.classList.add('active');
+}
+
+// Initial theme application
+try { initTheme(); } catch (e) {}
+
+window.renderAiSettings = async function() {
+  const container = document.getElementById('aiSettingsContent');
+  container.innerHTML = '<div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>';
+
+  try {
+    const [status, aiConfigRes] = await Promise.all([
+      API.getTaggerStatus(),
+      API.getAiConfig().catch(() => ({ hardware: {} }))
+    ]);
+    const cfg = aiConfigRes || status.config || {};
+    const ollama = status.ollama || { online: false, models: [] };
+    const hardware = aiConfigRes.hardware || {
+      isAccelerated: true,
+      providerLabel: 'DirectML (DirectX 12 GPU Acceleration)',
+      resolvedProviders: ['dml', 'cpu'],
+      platform: 'win32',
+      arch: 'x64'
+    };
+
+    container.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <!-- Engine Status -->
+        <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:#fff;">WD14 Tagger Engine</div>
+              <div style="font-size:12px; color:var(--text-dim);">Model: SmilingWolf / wd-v1-4-convnext-tagger-v2 (ONNX)</div>
+            </div>
+            <span class="ai-status-badge ${status.isModelReady ? 'completed' : 'processing'}">
+              ${status.isModelReady ? '✓ Model Ready' : '⏳ Ready on Demand'}
+            </span>
+          </div>
+
+          <!-- Hardware Acceleration Status -->
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px; margin-bottom:10px;">
+            <div>
+              <div style="font-weight:700; font-size:13px; color:#fff; display:flex; align-items:center; gap:8px;">
+                <span>⚡ ONNX Hardware Acceleration</span>
+                <span class="ai-status-badge ${hardware.isAccelerated ? 'completed' : 'queued'}" style="font-size:11px; padding:2px 8px;">
+                  ${hardware.isAccelerated ? '✓ ' + (hardware.providerLabel || 'GPU Active') : 'CPU Mode'}
+                </span>
+              </div>
+              <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">
+                Providers: [${(hardware.resolvedProviders || []).join(' → ')}] • Platform: ${hardware.platform || 'native'}-${hardware.arch || 'x64'}
+              </div>
+            </div>
+            <button class="btn-secondary" style="font-size:11px; padding:5px 12px; font-weight:700;" onclick="runAiHardwareBenchmark()">
+              ⚡ Test GPU Speed
+            </button>
+          </div>
+
+          <!-- Live Benchmark Container -->
+          <div id="benchmarkResultBox" style="display:none; margin-bottom:10px;"></div>
+
+          <!-- Ollama Status -->
+          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+            <div>
+              <div style="font-weight:700; font-size:13px; color:#fff;">Auto-Description Service</div>
+              <div style="font-size:12px; color:var(--text-dim);">
+                ${ollama.online ? `Ollama Connected (${ollama.models.length} local models)` : 'Ollama Offline (Using smart offline editorial synthesizer)'}
+              </div>
+            </div>
+            <span class="ai-status-badge ${ollama.online ? 'completed' : 'queued'}">
+              ${ollama.online ? 'Online' : 'Offline Fallback'}
+            </span>
+          </div>
+        </div>
+
+        <!-- Configuration Controls -->
+        <div class="add-path-form" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="form-row">
+            <div class="form-group" style="flex:1;">
+              <label>Tag Confidence Threshold (Current: <strong id="threshVal">${cfg.confidenceThreshold || 0.35}</strong>)</label>
+              <input type="range" id="aiThresholdInput" min="0.2" max="0.65" step="0.05" value="${cfg.confidenceThreshold || 0.35}" 
+                oninput="document.getElementById('threshVal').textContent = this.value">
+            </div>
+            <div class="form-group" style="flex:1;">
+              <label>Video Frame Samples</label>
+              <input type="number" id="aiSampleFramesInput" min="2" max="10" value="${cfg.sampleFrames || 5}">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" style="flex:1;">
+              <label>Hardware Acceleration (ONNX Execution Provider)</label>
+              <select id="aiExecutionProviderInput" style="width:100%; padding:8px 12px; background:var(--bg-input, #1c1c24); border:1px solid var(--border-light); border-radius:var(--radius-sm); color:#fff; font-size:13px;">
+                <option value="auto" ${cfg.executionProvider === 'auto' || !cfg.executionProvider ? 'selected' : ''}>Auto (DirectML GPU on Windows / CUDA on Linux)</option>
+                <option value="dml" ${cfg.executionProvider === 'dml' ? 'selected' : ''}>DirectML (DirectX 12 GPU - NVIDIA / AMD / Intel)</option>
+                <option value="cuda" ${cfg.executionProvider === 'cuda' ? 'selected' : ''}>CUDA (NVIDIA GPU via CUDA EP)</option>
+                <option value="cpu" ${cfg.executionProvider === 'cpu' ? 'selected' : ''}>CPU Only (Multi-threaded Fallback)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Ollama Server Endpoint</label>
+            <input type="text" id="aiOllamaUrlInput" value="${cfg.ollamaUrl || 'http://localhost:11434'}">
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted); cursor:pointer;">
+              <input type="checkbox" id="aiAutoTagScan" ${cfg.autoTagOnScan ? 'checked' : ''}>
+              <span>Auto-tag new releases when scanning directories</span>
+            </label>
+            <button class="btn-primary" style="padding:7px 16px; font-size:13px;" onclick="saveAiSettings()">Save AI Preferences</button>
+          </div>
+        </div>
+
+        <!-- Batch Action -->
+        <div style="background:rgba(223,35,106,0.06); border:1px solid rgba(223,35,106,0.25); border-radius:var(--radius-md); padding:16px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:700; font-size:13px; color:#fff;">Batch Auto-Tagger</div>
+            <div style="font-size:12px; color:var(--text-dim);">Queue all untagged studio sets for background analysis</div>
+            ${status.queueLength > 0 ? `<div style="font-size:12px; color:var(--accent-ruby); margin-top:4px;">${status.queueLength} items currently in queue</div>` : ''}
+          </div>
+          <button class="btn-ai-sparkle" style="padding:8px 18px; font-size:13px;" onclick="triggerBatchTagging()">
+            <span>✨ Run on All Untagged</span>
+          </button>
+        </div>
+
+        <!-- Face Recognition Engine -->
+        <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <div style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
+                <span>🤖 AI Face Recognition & Co-Star Identification</span>
+                <span class="ai-status-badge completed">✓ UltraFace + ArcFace Ready</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-dim); margin-top:3px;">
+                512-dimensional facial embedding vectors stored locally in SQLite with cosine similarity matching.
+              </div>
+              <div id="faceStatusStats" style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+                Loading enrolled stats...
+              </div>
+            </div>
+            <button id="btnEnrollAll" class="btn-secondary" style="font-size:12px; padding:7px 16px; font-weight:700;" onclick="triggerEnrollAllPerformers()">
+              👤 Enroll All Performers
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Asynchronously update face stats in modal
+    API.getFaceAiStatus().then(faceStats => {
+      const el = document.getElementById('faceStatusStats');
+      if (el) {
+        el.textContent = `${faceStats.enrolledPerformers || 0} performers indexed • ${faceStats.totalEmbeddings || 0} facial embedding vectors enrolled`;
+      }
+    }).catch(() => {});
+  } catch (err) {
+    container.innerHTML = `<p style="color:#ff1744; font-size:13px;">Error loading AI settings: ${err.message}</p>`;
+  }
+};
+
+window.triggerEnrollAllPerformers = async function() {
+  const btn = document.getElementById('btnEnrollAll');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Enrolling Performers...';
+  }
+  showToast('Extracting facial vectors for library performers...');
+  try {
+    const res = await API.enrollAllPerformers(false);
+    showToast(`Enrollment complete! Enrolled ${res.totalEnrolled || 0} face vectors. ✓`);
+    const status = await API.getFaceAiStatus();
+    const el = document.getElementById('faceStatusStats');
+    if (el) {
+      el.textContent = `${status.enrolledPerformers || 0} performers indexed • ${status.totalEmbeddings || 0} facial embedding vectors enrolled`;
+    }
+  } catch (err) {
+    showToast('Performer enrollment failed: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '👤 Enroll All Performers';
+    }
+  }
+};
+
+window.saveAiSettings = async function() {
+  const threshold = parseFloat(document.getElementById('aiThresholdInput').value);
+  const sampleFrames = parseInt(document.getElementById('aiSampleFramesInput').value, 10);
+  const ollamaUrl = document.getElementById('aiOllamaUrlInput').value.trim();
+  const autoTagOnScan = document.getElementById('aiAutoTagScan').checked;
+  const executionProvider = document.getElementById('aiExecutionProviderInput')?.value || 'auto';
+
+  try {
+    await API.updateAiConfig({
+      confidenceThreshold: threshold,
+      sampleFrames,
+      ollamaUrl,
+      autoTagOnScan,
+      executionProvider
+    });
+    showToast('AI & Hardware Acceleration settings saved! ✓');
+    await renderAiSettings();
+  } catch (err) {
+    showToast('Failed to save AI settings: ' + err.message);
+  }
+};
+
+window.runAiHardwareBenchmark = async function() {
+  const box = document.getElementById('benchmarkResultBox');
+  if (box) {
+    box.style.display = 'block';
+    box.innerHTML = '<div style="font-size:12px; color:var(--accent-ruby); display:flex; align-items:center; gap:8px; padding:8px; background:rgba(223,35,106,0.08); border-radius:var(--radius-sm);">⏳ Running real-time inference speed test (Hardware GPU vs CPU Fallback)...</div>';
+  }
+  try {
+    const res = await API.benchmarkAiHardware();
+    if (res.success && res.benchmark) {
+      const b = res.benchmark;
+      if (box) {
+        box.innerHTML = `
+          <div style="background:rgba(0,230,118,0.07); border:1px solid rgba(0,230,118,0.3); border-radius:var(--radius-sm); padding:10px 14px; font-size:12px;">
+            <div style="font-weight:700; color:#00e676; margin-bottom:4px; display:flex; justify-content:space-between;">
+              <span>⚡ ONNX Hardware Inference Benchmark</span>
+              <span style="color:#ffd700;">${b.speedupRatio}x Faster than CPU</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; color:var(--text-muted); margin-top:4px;">
+              <span>Accelerated (${b.activeProvider.toUpperCase()}): <strong style="color:#fff;">${b.acceleratedAvgMs} ms/frame</strong></span>
+              <span>CPU Fallback: <strong style="color:#fff;">${b.cpuAvgMs} ms/frame</strong></span>
+              <span>Model: <strong style="color:#fff;">${b.model}</strong></span>
+            </div>
+          </div>
+        `;
+      }
+      showToast(`Benchmark complete: ${b.speedupRatio}x speedup with ${b.activeProvider.toUpperCase()}! ✓`);
+    } else {
+      throw new Error(res.error || 'Benchmark failed');
+    }
+  } catch (err) {
+    if (box) {
+      box.innerHTML = `<div style="color:#ff1744; font-size:12px; padding:8px;">Benchmark error: ${err.message}</div>`;
+    }
+    showToast('Benchmark failed: ' + err.message);
+  }
+};
+
+window.triggerBatchTagging = async function() {
+  try {
+    showToast('Queueing untagged sets for AI analysis...');
+    const res = await API.tagBatch();
+    showToast(`Queued ${res.queued} sets for background analysis! ✓`);
+    await renderAiSettings();
+  } catch (err) {
+    showToast('Batch tagging error: ' + err.message);
+  }
+};
+
+// Global Event Listeners
+document.addEventListener('DOMContentLoaded', () => {
+  // Initialize theme
+  initTheme();
+
+  // Routing
+  window.addEventListener('hashchange', handleRoute);
+  // Periodic check for dynamically loaded batches (e.g. infinite scroll)
+  setInterval(attachScrubberEvents, 1000);
+
+  // Scan button
+  const scanBtn = document.getElementById('scanBtn');
+  if (scanBtn) scanBtn.addEventListener('click', triggerScan);
+
+  // Settings Modal triggers
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+  const settingsOverlay = document.getElementById('settingsOverlay');
+  const addPathForm = document.getElementById('addPathForm');
+
+  if (settingsBtn) settingsBtn.addEventListener('click', openSettingsModal);
+  if (settingsCloseBtn) settingsCloseBtn.addEventListener('click', closeSettingsModal);
+  if (settingsOverlay) settingsOverlay.addEventListener('click', closeSettingsModal);
+
+  if (addPathForm) {
+    addPathForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newPathName').value.trim();
+      const loc = document.getElementById('newPathLocation').value.trim();
+      const watch = document.getElementById('newPathWatch').checked;
+
+      try {
+        showToast('Adding media path and scanning...');
+        await API.addMediaPath(name, loc, watch);
+        showToast('Path added successfully! ✓');
+        document.getElementById('newPathName').value = '';
+        document.getElementById('newPathLocation').value = '';
+        await renderMediaPathsList();
+        handleRoute();
+      } catch (err) {
+        showToast('Error: ' + err.message);
+      }
+    });
+  }
+
+  // Search input
+  const searchInput = document.getElementById('searchInput');
+  const searchClearBtn = document.getElementById('searchClearBtn');
+
+  let debounceTimer;
+  searchInput.addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    searchClearBtn.style.display = val ? 'block' : 'none';
+
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      if (val) {
+        window.location.hash = `#/sets?search=${encodeURIComponent(val)}`;
+      } else {
+        window.location.hash = '#/sets';
+      }
+    }, 400);
+  });
+
+  searchClearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    searchClearBtn.style.display = 'none';
+    window.location.hash = '#/sets';
+  });
+
+  // Model Edit Profile Modal triggers
+  const modelEditCloseBtn = document.getElementById('modelEditCloseBtn');
+  const modelEditCancelBtn = document.getElementById('modelEditCancelBtn');
+  const modelEditOverlay = document.getElementById('modelEditOverlay');
+  const modelEditForm = document.getElementById('modelEditForm');
+
+  if (modelEditCloseBtn) modelEditCloseBtn.addEventListener('click', closeModelEditModal);
+  if (modelEditCancelBtn) modelEditCancelBtn.addEventListener('click', closeModelEditModal);
+  if (modelEditOverlay) modelEditOverlay.addEventListener('click', closeModelEditModal);
+
+  if (modelEditForm) {
+    initModelDropzones();
+    initModelEditCountryDropdown();
+
+    modelEditForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editModelId').value;
+      const name = document.getElementById('editModelName').value.trim();
+      const country = document.getElementById('editModelCountry').value.trim();
+      const birthdate = document.getElementById('editModelBirthdate').value;
+      const deathdate = document.getElementById('editModelDeathdate').value;
+      const measurements = document.getElementById('editModelMeasurements').value.trim();
+      const height = parseInt(document.getElementById('editModelHeight').value, 10) || null;
+      const weight = parseInt(document.getElementById('editModelWeight').value, 10) || null;
+      const ethnicity = document.getElementById('editModelEthnicity').value.trim();
+      const aliases = document.getElementById('editModelAliases').value.trim();
+      const bio = document.getElementById('editModelBio').value.trim();
+      let avatar_url = document.getElementById('editModelAvatar').value.trim();
+      let banner_url = document.getElementById('editModelBanner').value.trim();
+
+      try {
+        showToast('Saving performer profile...');
+
+        // Check if there are staged image uploads
+        if (window.stagedModelUploads && window.stagedModelUploads.avatar) {
+          showToast('Uploading custom avatar photo...');
+          const avRes = await API.uploadModelImage(id, 'avatar', window.stagedModelUploads.avatar.dataUrl, window.stagedModelUploads.avatar.filename);
+          if (avRes && avRes.url) avatar_url = avRes.url;
+        }
+
+        if (window.stagedModelUploads && window.stagedModelUploads.banner) {
+          showToast('Uploading custom banner image...');
+          const bnRes = await API.uploadModelImage(id, 'banner', window.stagedModelUploads.banner.dataUrl, window.stagedModelUploads.banner.filename);
+          if (bnRes && bnRes.url) banner_url = bnRes.url;
+        }
+
+        await API.updateModel(id, { name, country, birthdate, deathdate, measurements, height, weight, ethnicity, aliases, bio, avatar_url, banner_url });
+        if (window.currentModelData) {
+          window.currentModelData.deathdate = deathdate;
+        }
+        showToast('Performer profile updated! ✓');
+        closeModelEditModal();
+        handleRoute();
+      } catch (err) {
+        showToast('Failed to update: ' + err.message);
+      }
+    });
+  }
+
+  // Global click listener to close open dropdown menus when clicking outside
+  document.addEventListener('click', (e) => {
+    const editDropdown = document.getElementById('modelCountryDropdown');
+    if (editDropdown && !editDropdown.contains(e.target)) {
+      const menu = document.getElementById('modelCountryDropdownMenu');
+      if (menu) menu.style.display = 'none';
+      editDropdown.classList.remove('open');
+    }
+
+    const toolbarDropdown = document.getElementById('modelsCountryDropdown');
+    if (toolbarDropdown && !toolbarDropdown.contains(e.target)) {
+      const menu = document.getElementById('modelsCountryMenu');
+      if (menu) menu.style.display = 'none';
+      const btn = document.getElementById('modelsCountryBtn');
+      if (btn) btn.classList.remove('open');
+      toolbarDropdown.classList.remove('open');
+      const toolbar = toolbarDropdown.closest('.models-toolbar');
+      if (toolbar) toolbar.classList.remove('dropdown-open');
+    }
+  });
+
+  // Initial Route
+  handleRoute();
+});
+
+/**
+ * Country Dropdown Component for Performer Profile Editor
+ */
+function initModelEditCountryDropdown() {
+  const optionsList = document.getElementById('countryOptionsList');
+  const searchInput = document.getElementById('countrySearchInput');
+  const clearBtn = document.getElementById('countrySearchClear');
+  const dropdownBtn = document.getElementById('modelCountryDropdownBtn');
+  const dropdownMenu = document.getElementById('modelCountryDropdownMenu');
+  const dropdownWrap = document.getElementById('modelCountryDropdown');
+
+  if (!optionsList || !dropdownBtn || !dropdownMenu) return;
+
+  if (optionsList.children.length === 0 && window.COUNTRIES_LIST) {
+    const intl = window.COUNTRIES_LIST.find(c => c.code === 'INT') || { code: 'INT', name: 'International', flag: '🌍' };
+    const others = window.COUNTRIES_LIST.filter(c => c.code !== 'INT').sort((a, b) => a.name.localeCompare(b.name));
+
+    let html = `
+      <div class="country-option-item" onclick="selectModelEditCountry('${intl.name}')" data-name="${intl.name.toLowerCase()}">
+        <div class="country-option-left">
+          <span class="country-flag-icon"><span class="flag-emoji">🌍</span></span>
+          <span class="country-option-name">${intl.name}</span>
+        </div>
+        <span class="country-code-pill">GLOBAL</span>
+      </div>
+      <div class="country-optgroup-title">All Countries</div>
+    `;
+
+    others.forEach(c => {
+      html += `
+        <div class="country-option-item" onclick="selectModelEditCountry('${c.name.replace(/'/g, "\\'")}')" data-name="${c.name.toLowerCase()}">
+          <div class="country-option-left">
+            ${getCountryFlagImg(c.name, '16x12')}
+            <span class="country-option-name">${c.name}</span>
+          </div>
+          <span class="country-code-pill">${c.code}</span>
+        </div>
+      `;
+    });
+
+    optionsList.innerHTML = html;
+  }
+
+  dropdownBtn.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const isHidden = dropdownMenu.style.display === 'none';
+    dropdownMenu.style.display = isHidden ? 'flex' : 'none';
+    if (dropdownWrap) dropdownWrap.classList.toggle('open', isHidden);
+    if (isHidden && searchInput) {
+      searchInput.value = '';
+      filterModelEditCountryOptions('');
+      if (clearBtn) clearBtn.style.display = 'none';
+      setTimeout(() => searchInput.focus(), 50);
+    }
+  };
+
+  if (searchInput) {
+    searchInput.oninput = function() {
+      const q = this.value.trim();
+      filterModelEditCountryOptions(q);
+      if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+    };
+  }
+
+  if (clearBtn) {
+    clearBtn.onclick = function(e) {
+      e.stopPropagation();
+      if (searchInput) {
+        searchInput.value = '';
+        filterModelEditCountryOptions('');
+        searchInput.focus();
+      }
+      this.style.display = 'none';
+    };
+  }
+}
+
+window.filterModelEditCountryOptions = function(query) {
+  const q = (query || '').toLowerCase().trim();
+  const items = document.querySelectorAll('#countryOptionsList .country-option-item');
+  items.forEach(el => {
+    const name = el.getAttribute('data-name') || el.textContent.toLowerCase();
+    el.style.display = (!q || name.includes(q)) ? 'flex' : 'none';
+  });
+  const titles = document.querySelectorAll('#countryOptionsList .country-optgroup-title');
+  titles.forEach(t => {
+    t.style.display = q ? 'none' : 'block';
+  });
+};
+
+window.selectModelEditCountry = function(countryName) {
+  const hiddenInput = document.getElementById('editModelCountry');
+  if (hiddenInput) hiddenInput.value = countryName;
+  updateModelEditCountryDisplay(countryName);
+
+  const dropdownMenu = document.getElementById('modelCountryDropdownMenu');
+  if (dropdownMenu) dropdownMenu.style.display = 'none';
+  const dropdownWrap = document.getElementById('modelCountryDropdown');
+  if (dropdownWrap) dropdownWrap.classList.remove('open');
+};
+
+function updateModelEditCountryDisplay(countryName) {
+  const display = document.getElementById('editModelCountryDisplay');
+  if (!display) return;
+  const name = countryName || 'International';
+  display.innerHTML = `
+    ${getCountryFlagImg(name, '16x12')}
+    <span class="country-name-text">${name}</span>
+  `;
+}
+
+// 5-Point Hover Video Scrubber Logic
+function attachScrubberEvents() {
+  document.querySelectorAll('.card-media[data-has-scrubber="true"]').forEach(box => {
+    if (box._scrubberAttached) return;
+    box._scrubberAttached = true;
+
+    const img = box.querySelector('.card-thumb');
+    const segments = box.querySelectorAll('.si-segment');
+    const slug = box.getAttribute('data-slug');
+    const originalSrc = box.getAttribute('data-cover') || (img ? img.src : '');
+    if (!img || !slug) return;
+
+    let preloaded = false;
+    const preloadFrames = () => {
+      if (preloaded) return;
+      preloaded = true;
+      for (let z = 0; z < 5; z++) {
+        const pre = new Image();
+        pre.src = `/cache/thumbs/sets/${slug}/scrub_${z}.webp`;
+      }
+    };
+
+    box.addEventListener('mouseenter', () => {
+      preloadFrames();
+    });
+
+    box.addEventListener('mousemove', (e) => {
+      const rect = box.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const pct = Math.max(0, Math.min(0.999, x / rect.width));
+      const zone = Math.min(4, Math.max(0, Math.floor(pct * 5)));
+
+      segments.forEach((seg, idx) => seg.classList.toggle('active', idx === zone));
+
+      const scrubSrc = `/cache/thumbs/sets/${slug}/scrub_${zone}.webp`;
+      if (img.src !== scrubSrc) {
+        img.src = scrubSrc;
+      }
+    });
+
+    box.addEventListener('mouseleave', () => {
+      img.src = originalSrc;
+      segments.forEach((seg, idx) => seg.classList.toggle('active', idx === 0));
+    });
+
+    img.addEventListener('error', function onScrubErr() {
+      if (this.src !== originalSrc) {
+        this.src = originalSrc;
+      }
+    });
+  });
+}
+
