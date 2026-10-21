@@ -1,0 +1,30 @@
+services:
+  adultsite:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: adultsite:dev
+    container_name: adultsite-gallery-dev
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - HOST=0.0.0.0
+      - MEDIA_DIR=/app/media
+      - DATA_DIR=/app/data
+      - CACHE_DIR=/app/cache
+    volumes:
+      # Media library mounted strictly READ-ONLY (:ro)
+      - ./media:/app/media:ro
+      # Persistent SQLite database storage
+      - ./data:/app/data
+      # Persistent thumbnail cache
+      - ./cache:/app/cache
+      # Persistent app settings
+      - ./config.json:/app/config.json
+      # Live development mounts for instant hot reloading
+      - ./server:/app/server:ro
+      - ./client:/app/client:ro
+    # Run with Node watch daemon to reload whenever server files change
+    command: ["node", "--watch", "server/app.js"]

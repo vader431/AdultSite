@@ -1,0 +1,51 @@
+services:
+  adultsite:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: adultsite:latest
+    container_name: adultsite-gallery
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - MEDIA_DIR=/app/media
+      - DATA_DIR=/app/data
+      - CACHE_DIR=/app/cache
+      # Set to 'true' to completely disable auto-generating demo showcase data (Elena Rostova, Scarlett Vance, etc.)
+      - DISABLE_DEMO=${DISABLE_DEMO:-false}
+    volumes:
+      # Primary default media folder (mounted READ-ONLY :ro to safeguard original files)
+      - ./media:/app/media:ro
+
+      # =========================================================================
+      # Additional / External Media Libraries (Mounted Read-Only :ro)
+      # Mount external hard drives, secondary disks, or NAS shares into /media/...
+      # After mounting, add the container path in Settings -> Storage & Media Paths
+      # =========================================================================
+      # Windows Drive Examples (Use forward slashes for drive letters in Docker):
+      # - F:/INNE/InTheCrack/Pictures:/media/itc-pictures:ro
+      # - F:/INNE/InTheCrack/Videos:/media/itc-videos:ro
+      # - D:/Media/PhotoSets:/media/photos:ro
+      # - E:/Media/4KVideos:/media/videos:ro
+      #
+      # Linux / NAS / Unraid / Synology Examples:
+      # - /mnt/storage/Pictures:/media/pictures:ro
+      # - /mnt/user/vault/Videos:/media/videos:ro
+      # =========================================================================
+
+      # Persistent SQLite database storage (library.sqlite and WAL files)
+      - ./data:/app/data
+      # Persistent thumbnail cache
+      - ./cache:/app/cache
+      # Persistent app settings
+      - ./config.json:/app/config.json
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/stats').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
