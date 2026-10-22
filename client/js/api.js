@@ -19,6 +19,16 @@ const API = {
     return res.json();
   },
 
+  async updateUpcomingConfig(updates) {
+    const res = await fetch('/api/config/upcoming', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) throw new Error('Failed to update upcoming releases configuration');
+    return res.json();
+  },
+
   async getModels({ search, sortBy, country } = {}) {
     const params = new URLSearchParams();
     if (search) params.append('search', search);

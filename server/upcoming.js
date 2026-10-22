@@ -8,6 +8,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const db = require('./db');
+const configManager = require('./config');
 
 const CACHE_DIR = path.join(__dirname, '..', 'cache', 'upcoming');
 const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs');
@@ -33,7 +34,6 @@ const FALLBACK_RELEASES = [
 
 let memoryCache = null;
 let lastFetchTime = 0;
-const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour memory TTL
 
 /**
  * Perform HTTPS GET request with User-Agent and timeout
@@ -80,7 +80,6 @@ async function cacheTeaserImage(id) {
     fs.writeFileSync(localFile, buffer);
     return localFile;
   } catch (err) {
-    // If download fails and file doesn't exist, return null
     return fs.existsSync(localFile) ? localFile : null;
   }
 }
@@ -122,13 +121,10 @@ function enrichRelease(item) {
   const countdown = calculateCountdown(item.releaseDate);
   const cleanTitle = (item.title || '').trim();
 
-  // Try matching against local models database
   let localModel = null;
   try {
-    // Exact match or search
     const candidates = db.getAllModels({ search: cleanTitle });
     if (candidates && candidates.length > 0) {
-      // Find candidate matching name exactly or slug exactly
       const norm = cleanTitle.toLowerCase();
       localModel = candidates.find(c =>
         c.name.toLowerCase() === norm ||
@@ -161,14 +157,31 @@ function enrichRelease(item) {
 }
 
 /**
- * Fetch upcoming releases from InTheCrack or cache
+ * Fetch upcoming releases from InTheCrack or cache, applying limit, filters, and refresh config
  */
-async function getUpcomingReleases(forceRefresh = false) {
+async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
+  const fullConfig = configManager.getConfig();
+  const upConfig = {
+    ...fullConfig.upcoming,
+    ...overrides
+  };
+
+  const limit = overrides.limit !== undefined ? parseInt(overrides.limit, 10) : (upConfig.limit !== undefined ? parseInt(upConfig.limit, 10) : 12);
+  const vaultOnly = overrides.showOnlyVaultPerformers !== undefined ? Boolean(overrides.showOnlyVaultPerformers) : Boolean(upConfig.showOnlyVaultPerformers);
+  const autoRefreshHours = overrides.autoRefreshHours !== undefined ? parseFloat(overrides.autoRefreshHours) : parseFloat(upConfig.autoRefreshHours || 1);
+  const cacheTtlMs = Math.max(0.1, autoRefreshHours) * 3600 * 1000;
+
   const now = Date.now();
-  if (!forceRefresh && memoryCache && (now - lastFetchTime < CACHE_TTL_MS)) {
-    // Re-enrich with latest DB state in case models were added
+  if (!forceRefresh && memoryCache && (now - lastFetchTime < cacheTtlMs)) {
+    let enriched = memoryCache.raw.map(enrichRelease);
+    if (vaultOnly) {
+      enriched = enriched.filter(r => r.in_archive);
+    }
+    const sliced = limit > 0 ? enriched.slice(0, limit) : enriched;
     return {
-      releases: memoryCache.raw.map(enrichRelease),
+      releases: sliced,
+      totalScraped: memoryCache.raw.length,
+      config: upConfig,
       lastUpdated: new Date(lastFetchTime).toISOString(),
       source: 'memory'
     };
@@ -181,7 +194,7 @@ async function getUpcomingReleases(forceRefresh = false) {
     try {
       const fileContent = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
       const fileAge = now - (fileContent.timestamp || 0);
-      if (fileAge < CACHE_TTL_MS && Array.isArray(fileContent.releases)) {
+      if (fileAge < cacheTtlMs && Array.isArray(fileContent.releases)) {
         rawData = fileContent.releases;
         lastFetchTime = fileContent.timestamp;
         source = 'disk_cache';
@@ -200,7 +213,6 @@ async function getUpcomingReleases(forceRefresh = false) {
         lastFetchTime = now;
         source = 'live';
 
-        // Persist to disk
         fs.writeFileSync(CACHE_FILE, JSON.stringify({
           timestamp: now,
           releases: rawData
@@ -211,7 +223,6 @@ async function getUpcomingReleases(forceRefresh = false) {
       }
     } catch (err) {
       console.warn('[Upcoming] Failed to fetch live InTheCrack releases:', err.message);
-      // Fallback to existing disk file if available
       if (fs.existsSync(CACHE_FILE)) {
         try {
           const fileContent = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
@@ -219,7 +230,6 @@ async function getUpcomingReleases(forceRefresh = false) {
           source = 'disk_fallback';
         } catch (e) {}
       }
-      // If still nothing, use hardcoded seed
       if (!rawData || rawData.length === 0) {
         rawData = FALLBACK_RELEASES;
         source = 'seed_fallback';
@@ -232,9 +242,16 @@ async function getUpcomingReleases(forceRefresh = false) {
     timestamp: lastFetchTime || now
   };
 
-  const enriched = rawData.map(enrichRelease);
+  let enriched = rawData.map(enrichRelease);
+  if (vaultOnly) {
+    enriched = enriched.filter(r => r.in_archive);
+  }
+  const sliced = limit > 0 ? enriched.slice(0, limit) : enriched;
+
   return {
-    releases: enriched,
+    releases: sliced,
+    totalScraped: rawData.length,
+    config: upConfig,
     lastUpdated: new Date(memoryCache.timestamp).toISOString(),
     source
   };

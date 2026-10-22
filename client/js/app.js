@@ -224,6 +224,82 @@ window.toggleZeroCropOverhaul = function(enabled) {
   handleRoute();
 };
 
+// Upcoming Releases Scraper & Carousel Settings Handlers
+window.syncUpcomingPrefsUI = async function(cfg) {
+  let config = cfg;
+  if (!config) {
+    try {
+      const data = await API.getUpcoming();
+      config = data?.config || {};
+    } catch (e) {
+      config = {};
+    }
+  }
+
+  const enabledChk = document.getElementById('upcomingEnabledToggleCheckbox');
+  const limitSel = document.getElementById('upcomingLimitSelect');
+  const refreshSel = document.getElementById('upcomingRefreshHoursSelect');
+  const speedSel = document.getElementById('upcomingAutoAdvanceSpeedSelect');
+  const vaultChk = document.getElementById('upcomingVaultOnlyCheckbox');
+  const statusLbl = document.getElementById('upcomingConfigStatusLabel');
+
+  if (enabledChk) enabledChk.checked = config.enabled !== false;
+  if (limitSel) limitSel.value = String(config.limit !== undefined ? config.limit : 12);
+  if (refreshSel) refreshSel.value = String(config.autoRefreshHours !== undefined ? config.autoRefreshHours : 1);
+  if (speedSel) speedSel.value = String(config.autoAdvance === false ? 0 : (config.autoAdvanceSpeed || 5));
+  if (vaultChk) vaultChk.checked = Boolean(config.showOnlyVaultPerformers);
+  if (statusLbl) {
+    statusLbl.textContent = `Live Schedule Scraper • ${config.enabled !== false ? 'Active' : 'Disabled'} • ${config.showOnlyVaultPerformers ? 'Vault Performers Only' : 'All Upcoming Drops'}`;
+  }
+};
+
+window.saveUpcomingSettingsFromUI = async function() {
+  const enabledChk = document.getElementById('upcomingEnabledToggleCheckbox');
+  const limitSel = document.getElementById('upcomingLimitSelect');
+  const refreshSel = document.getElementById('upcomingRefreshHoursSelect');
+  const speedSel = document.getElementById('upcomingAutoAdvanceSpeedSelect');
+  const vaultChk = document.getElementById('upcomingVaultOnlyCheckbox');
+
+  const enabled = enabledChk ? enabledChk.checked : true;
+  const limit = limitSel ? parseInt(limitSel.value, 10) : 12;
+  const autoRefreshHours = refreshSel ? parseFloat(refreshSel.value) : 1;
+  const speedVal = speedSel ? parseInt(speedSel.value, 10) : 5;
+  const autoAdvance = speedVal > 0;
+  const autoAdvanceSpeed = speedVal > 0 ? speedVal : 5;
+  const showOnlyVaultPerformers = vaultChk ? vaultChk.checked : false;
+
+  try {
+    const res = await API.updateUpcomingConfig({
+      enabled,
+      limit,
+      autoRefreshHours,
+      autoAdvance,
+      autoAdvanceSpeed,
+      showOnlyVaultPerformers
+    });
+    showToast('Upcoming releases preferences saved! ✓');
+    window.syncUpcomingPrefsUI(res.config);
+    if (state.currentRoute === '/' || state.currentRoute === '') {
+      handleRoute();
+    }
+  } catch (err) {
+    showToast('Failed to save upcoming preferences: ' + err.message);
+  }
+};
+
+window.toggleUpcomingEnabled = async function(enabled) {
+  try {
+    const res = await API.updateUpcomingConfig({ enabled });
+    showToast(enabled ? 'Upcoming Releases Carousel: Enabled ✓' : 'Upcoming Releases Carousel: Disabled');
+    window.syncUpcomingPrefsUI(res.config);
+    if (state.currentRoute === '/' || state.currentRoute === '') {
+      handleRoute();
+    }
+  } catch (err) {
+    showToast('Failed to toggle upcoming carousel: ' + err.message);
+  }
+};
+
 window.openMissingSetModal = async function(setNumber) {
   const modal = document.getElementById('missingSetModal');
   const titleEl = document.getElementById('msModalTitle');
@@ -725,6 +801,8 @@ async function renderHome(container) {
   const videoSets = (latestVideos && latestVideos.length > 0)
     ? latestVideos.slice(0, 5)
     : allSets.filter(s => s.type === 'video' || s.type === 'hybrid').slice(0, 5);
+  const upcomingConfig = upcomingData?.config || {};
+  const isUpcomingEnabled = upcomingConfig.enabled !== false;
   const upcomingReleases = (upcomingData && Array.isArray(upcomingData.releases))
     ? upcomingData.releases
     : [];
@@ -874,7 +952,7 @@ async function renderHome(container) {
     </section>
 
     <!-- InTheCrack Coming Soon / Upcoming Releases Carousel -->
-    ${upcomingReleases.length > 0 ? `
+    ${(isUpcomingEnabled && upcomingReleases.length > 0) ? `
       <section class="upcoming-carousel-section" id="upcomingSection">
         <div class="section-header upcoming-header">
           <div class="upcoming-title-group">
@@ -884,7 +962,7 @@ async function renderHome(container) {
             </div>
             <h2 class="section-title">
               Upcoming Releases
-              <span class="section-count">InTheCrack Scheduled Drops</span>
+              <span class="section-count">${upcomingConfig.showOnlyVaultPerformers ? 'Vault Performers Scheduled Drops' : 'InTheCrack Scheduled Drops'}</span>
             </h2>
           </div>
 
@@ -957,8 +1035,8 @@ async function renderHome(container) {
   `;
 
   // Initialize interactive upcoming carousel
-  if (upcomingReleases.length > 0) {
-    initUpcomingCarousel(upcomingReleases);
+  if (isUpcomingEnabled && upcomingReleases.length > 0) {
+    initUpcomingCarousel(upcomingReleases, upcomingConfig);
   }
 }
 
@@ -1047,7 +1125,7 @@ function createUpcomingCardHtml(item, idx) {
  * navigation buttons, dot indicators, and pause-on-hover auto-advance.
  */
 let upcomingCarouselTimer = null;
-function initUpcomingCarousel(releases) {
+function initUpcomingCarousel(releases, config = {}) {
   const viewport = document.getElementById('upcomingViewport');
   const track = document.getElementById('upcomingTrack');
   const prevBtn = document.getElementById('upcomingPrevBtn');
@@ -1171,12 +1249,17 @@ function initUpcomingCarousel(releases) {
   if (nextBtn) nextBtn.onclick = () => nextSlide();
   if (prevBtn) prevBtn.onclick = () => prevSlide();
 
-  // Auto-advance slideshow with pause on hover
-  upcomingCarouselTimer = setInterval(() => {
-    if (!isHovered && document.visibilityState === 'visible') {
-      nextSlide();
-    }
-  }, 5500);
+  // Auto-advance slideshow with configurable speed and pause on hover
+  const autoAdvance = config.autoAdvance !== false;
+  const autoAdvanceSpeed = (config.autoAdvanceSpeed || 5) * 1000;
+
+  if (autoAdvance) {
+    upcomingCarouselTimer = setInterval(() => {
+      if (!isHovered && document.visibilityState === 'visible') {
+        nextSlide();
+      }
+    }, autoAdvanceSpeed);
+  }
 
   viewport.onmouseenter = () => { isHovered = true; };
   viewport.onmouseleave = () => { isHovered = false; };
@@ -1248,19 +1331,23 @@ async function handleRefreshUpcoming(event) {
   if (btn) btn.classList.add('spinning');
 
   try {
-    showToast('Refreshing upcoming drops from InTheCrack...');
-    const result = await API.refreshUpcoming();
+    showToast('Syncing live upcoming schedule from InTheCrack...');
+    const result = await API.getUpcoming({ force: true });
     if (result && Array.isArray(result.releases)) {
-      showToast(`Updated! ${result.releases.length} upcoming releases synchronized.`);
-      const track = document.getElementById('upcomingTrack');
-      if (track) {
-        track.innerHTML = result.releases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('');
-        initUpcomingCarousel(result.releases);
+      showToast(`✓ Upcoming schedule synced! (${result.releases.length} drops)`);
+      if (state.currentRoute === '/' || state.currentRoute === '') {
+        handleRoute();
+      } else {
+        const track = document.getElementById('upcomingTrack');
+        if (track) {
+          track.innerHTML = result.releases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('');
+          initUpcomingCarousel(result.releases, result.config);
+        }
       }
     }
   } catch (err) {
     console.error('Failed to refresh upcoming:', err);
-    showToast('Could not refresh from InTheCrack');
+    showToast('Could not refresh upcoming schedule');
   } finally {
     if (btn) btn.classList.remove('spinning');
   }
@@ -1705,12 +1792,6 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             <span>Missing Sets: <strong style="color:${shouldShowGaps ? 'var(--accent-cyan)' : 'var(--text-muted)'}">${shouldShowGaps ? 'ON' : 'OFF'}</strong></span>
           </button>
 
-          <!-- Staggered Card Fade-In Quick Toggle -->
-          <button type="button" class="btn-missing-toggle stagger-toolbar-toggle ${state.staggerAnimations ? 'active' : ''}" onclick="toggleStaggerAnimations()" title="Toggle subtle staggered card fade-in animation when loading or filtering">
-            <span class="missing-toggle-dot"></span>
-            <span>Stagger Fade: <strong class="stagger-status-val" style="color:${state.staggerAnimations ? 'var(--accent-gold)' : 'var(--text-muted)'}">${state.staggerAnimations ? 'ON' : 'OFF'}</strong></span>
-          </button>
-
           <!-- Scope Switcher (Vault | Missing | Unified) -->
           ${shouldShowGaps ? `
             <div class="catalog-scope-switcher">
@@ -1725,12 +1806,6 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
               </button>
             </div>
           ` : ''}
-
-          <div class="sets-filter-pills">
-            <a href="${getSetFilterUrl({ sort: sortBy === 'user_rating' ? null : 'user_rating' })}" class="sets-filter-pill ${sortBy === 'user_rating' ? 'active' : ''}" title="Sort releases by your personal star rating">
-              ★ My Rated Sets
-            </a>
-          </div>
 
           <div class="sets-select-wrap">
             <span>Sort by:</span>
@@ -2411,26 +2486,26 @@ async function renderSetDetail(container, slug, urlParams = null) {
                 </div>
               </div>
 
-              ${scenesWithTimestamps.length > 0 ? `
+              ${(enrichedClips.length <= 1 && scenesWithTimestamps.length > 0) ? `
                 <div class="set-scenes-container" style="margin-top:16px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius-md); padding:16px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                     <div style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
                       <span>🎬 Official Studio Scene Breakdown</span>
-                      <span style="font-size:11px; background:rgba(0,229,255,0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px; font-weight:700;">${scenesWithTimestamps.length} Clips</span>
+                      <span style="font-size:11px; background:rgba(0,229,255,0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px; font-weight:700;">${scenesWithTimestamps.length} Chapters</span>
                     </div>
-                    <span style="font-size:12px; color:var(--text-dim);">Click any scene card to load & play clip</span>
+                    <span style="font-size:12px; color:var(--text-dim);">Click any chapter card to jump to timestamp</span>
                   </div>
                   <div class="set-scenes-grid">
                     ${scenesWithTimestamps.map((sc, scIdx) => `
-                      <div class="scene-timeline-item" onclick="${enrichedClips.length > scIdx ? `selectCollectionClip(${scIdx}, true)` : `jumpToSceneTimestamp(${sc.startSec})`}" title="Play Clip #${String(scIdx + 1).padStart(2, '0')}: ${(sc.title || '').replace(/"/g, '&quot;')}">
+                      <div class="scene-timeline-item" onclick="jumpToSceneTimestamp(${sc.startSec})" title="Jump to Chapter #${String(scIdx + 1).padStart(2, '0')}: ${(sc.title || '').replace(/"/g, '&quot;')}">
                         <div class="scene-header-row">
-                          <span class="scene-number-badge">🎬 CLIP #${String(scIdx + 1).padStart(2, '0')}</span>
+                          <span class="scene-number-badge">🎬 CHAPTER #${String(scIdx + 1).padStart(2, '0')}</span>
                           ${sc.length ? `<span class="scene-duration-pill">${formatDuration(sc.length)}</span>` : ''}
                         </div>
-                        <div class="scene-title-text">${sc.title || `Clip #${scIdx + 1}`}</div>
+                        <div class="scene-title-text">${sc.title || `Chapter #${scIdx + 1}`}</div>
                         ${sc.description ? `<p class="scene-desc-text">${sc.description}</p>` : ''}
                         <div class="scene-play-cue" style="font-size:11px; color:var(--accent-cyan); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
-                          <span>▶ ${enrichedClips.length > scIdx ? `Play Clip #${String(scIdx + 1).padStart(2, '0')}` : `Start at ${formatDuration(sc.startSec)}`}</span>
+                          <span>▶ Start at ${formatDuration(sc.startSec)}</span>
                         </div>
                       </div>
                     `).join('')}
@@ -2452,11 +2527,6 @@ async function renderSetDetail(container, slug, urlParams = null) {
               <div style="font-size:14px; font-weight:700; color:#fff;">
                 Photo Gallery <span style="color:var(--accent-ruby); font-weight:700;">(${photos.length} Images)</span>
               </div>
-              ${enrichedClips.length > 0 && initialTab === 'photos' ? `
-                <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:12px; color:var(--accent-cyan); border-color:rgba(0,229,255,0.35);" onclick="switchCollectionTab('videos', 0)">
-                  🎬 Switch to Video Clips (${enrichedClips.length}) &rarr;
-                </button>
-              ` : ''}
             </div>
             
             <div class="grid-size-selector">
@@ -3026,25 +3096,6 @@ window.applyStarRating = async function(setId, score) {
       } else if (b) {
         b.remove();
       }
-
-      let footerStar = card.querySelector('.card-user-stars');
-      if (newRating) {
-        if (!footerStar) {
-          const footer = card.querySelector('.card-footer');
-          if (footer) {
-            footerStar = document.createElement('span');
-            footerStar.className = 'card-user-stars';
-            footer.appendChild(footerStar);
-          }
-        }
-        if (footerStar) {
-          footerStar.textContent = `★ ${newRating}`;
-          footerStar.title = `Your Star Rating: ${newRating} / 5`;
-          footerStar.style.display = 'inline-flex';
-        }
-      } else if (footerStar) {
-        footerStar.remove();
-      }
     });
 
     if (targetScore) {
@@ -3414,13 +3465,8 @@ async function renderModels(container) {
           ${state.modelSearchQuery ? `<button class="models-search-clear" onclick="clearModelSearch()">&times;</button>` : ''}
         </div>
 
-        <!-- Filter Pills, Country Selector & Sort Selector -->
+        <!-- Filter Pills & Sort Selector -->
         <div class="models-toolbar-controls">
-          <button type="button" class="btn-missing-toggle stagger-toolbar-toggle ${state.staggerAnimations ? 'active' : ''}" onclick="toggleStaggerAnimations()" title="Toggle subtle staggered card fade-in animation when loading or filtering">
-            <span class="missing-toggle-dot"></span>
-            <span>Stagger Fade: <strong class="stagger-status-val" style="color:${state.staggerAnimations ? 'var(--accent-gold)' : 'var(--text-muted)'}">${state.staggerAnimations ? 'ON' : 'OFF'}</strong></span>
-          </button>
-
           <div class="models-filter-pills">
             <button class="models-filter-pill ${state.modelFilterType === 'all' ? 'active' : ''}" onclick="setModelFilterType('all')">
               All (${models.length})
@@ -3534,58 +3580,6 @@ async function renderModels(container) {
   }
 }
 
-window.toggleModelCountryDropdown = function(event) {
-  if (event) event.stopPropagation();
-  const menu = document.getElementById('modelsCountryMenu');
-  const btn = document.getElementById('modelsCountryBtn');
-  const dropdown = document.getElementById('modelsCountryDropdown');
-  const toolbar = dropdown ? dropdown.closest('.models-toolbar') : null;
-  if (!menu) return;
-  const isHidden = menu.style.display === 'none';
-  menu.style.display = isHidden ? 'flex' : 'none';
-  if (btn) btn.classList.toggle('open', isHidden);
-  if (dropdown) dropdown.classList.toggle('open', isHidden);
-  if (toolbar) toolbar.classList.toggle('dropdown-open', isHidden);
-  if (isHidden) {
-    const input = document.getElementById('modelsCountrySearchInput');
-    if (input) {
-      input.value = '';
-      window.filterModelsCountryList('');
-      setTimeout(() => input.focus(), 50);
-    }
-  }
-};
-
-window.filterModelsCountryList = function(query) {
-  const q = (query || '').toLowerCase().trim();
-  const items = document.querySelectorAll('#modelsCountryOptions .country-option-item');
-  items.forEach(el => {
-    const name = el.getAttribute('data-name') || el.textContent.toLowerCase();
-    if (!q || name.includes(q)) {
-      el.style.display = 'flex';
-    } else {
-      el.style.display = 'none';
-    }
-  });
-  const titles = document.querySelectorAll('#modelsCountryOptions .country-optgroup-title');
-  titles.forEach(t => {
-    t.style.display = q ? 'none' : 'block';
-  });
-};
-
-window.setModelCountryFilter = function(country) {
-  state.modelFilterCountry = country;
-  const menu = document.getElementById('modelsCountryMenu');
-  if (menu) menu.style.display = 'none';
-  const btn = document.getElementById('modelsCountryBtn');
-  if (btn) btn.classList.remove('open');
-  const dropdown = document.getElementById('modelsCountryDropdown');
-  if (dropdown) dropdown.classList.remove('open');
-  const toolbar = dropdown ? dropdown.closest('.models-toolbar') : null;
-  if (toolbar) toolbar.classList.remove('dropdown-open');
-  const main = document.getElementById('appMain');
-  renderModels(main);
-};
 
 window.filterByPerformerCountry = function(country, event) {
   if (event) {
@@ -3807,45 +3801,6 @@ async function renderCollectionsHub(container) {
 }
 
 /**
- * Collection #1: Photo Sets
- */
-async function renderPhotoCollection(container, urlParams) {
-  const search = urlParams ? urlParams.get('search') || '' : '';
-  const tag = urlParams ? urlParams.get('tag') || null : null;
-  const year = urlParams ? urlParams.get('year') || 'all' : 'all';
-  const sort = urlParams ? urlParams.get('sort') || 'newest' : 'newest';
-  const country = urlParams ? urlParams.get('country') || 'all' : 'all';
-  await renderSets(container, 'photo', search, tag, year, sort, country);
-
-  // Inject switcher above the header if not present
-  const header = container.querySelector('.sets-header') || container.querySelector('.sets-toolbar') || container.firstElementChild;
-  if (header && !container.querySelector('.collections-switch-bar')) {
-    const wrap = document.createElement('div');
-    wrap.innerHTML = createCollectionsSwitcherHtml('1');
-    container.insertBefore(wrap.firstElementChild, header);
-  }
-}
-
-/**
- * Collection #2: 4K Videos
- */
-async function renderVideoCollection(container, urlParams) {
-  const search = urlParams ? urlParams.get('search') || '' : '';
-  const tag = urlParams ? urlParams.get('tag') || null : null;
-  const year = urlParams ? urlParams.get('year') || 'all' : 'all';
-  const sort = urlParams ? urlParams.get('sort') || 'newest' : 'newest';
-  const country = urlParams ? urlParams.get('country') || 'all' : 'all';
-  await renderSets(container, 'video', search, tag, year, sort, country);
-
-  const header = container.querySelector('.sets-header') || container.querySelector('.sets-toolbar') || container.firstElementChild;
-  if (header && !container.querySelector('.collections-switch-bar')) {
-    const wrap = document.createElement('div');
-    wrap.innerHTML = createCollectionsSwitcherHtml('2');
-    container.insertBefore(wrap.firstElementChild, header);
-  }
-}
-
-/**
  * Collection #7: Lesbian (Multi-Performer Releases)
  */
 async function renderLesbianCollection(container, urlParams) {
@@ -3855,21 +3810,6 @@ async function renderLesbianCollection(container, urlParams) {
   const sort = urlParams ? urlParams.get('sort') || 'newest' : 'newest';
   const country = urlParams ? urlParams.get('country') || 'all' : 'all';
   await renderSets(container, type, search, 'lesbian', year, sort, country);
-}
-
-/**
- * Collection #3: Performers (A-Z)
- */
-async function renderModelsCollection(container, urlParams) {
-  state.modelSortBy = 'name';
-  await renderModels(container);
-
-  const banner = container.querySelector('.models-header-banner') || container.querySelector('.models-toolbar') || container.firstElementChild;
-  if (banner && !container.querySelector('.collections-switch-bar')) {
-    const wrap = document.createElement('div');
-    wrap.innerHTML = createCollectionsSwitcherHtml('3');
-    container.insertBefore(wrap.firstElementChild, banner);
-  }
 }
 
 /**
@@ -5053,11 +4993,11 @@ async function renderModelDetail(container, slug) {
           ` : ''}
 
           <div class="model-vip-meta-pills">
-            ${model.birthdate && calculateAge(model.birthdate, model.deathdate) !== null ? `
+            ${model.birthdate ? `
               ${model.deathdate ? `
-                <span title="Born: ${formatDate(model.birthdate)} • Passed: ${formatDate(model.deathdate)}">🕊️ Lifespan: <strong>${formatDate(model.birthdate)} – ${formatDate(model.deathdate)}</strong> <small style="color:var(--text-dim); margin-left:4px;">(Aged ${calculateAge(model.birthdate, model.deathdate)})</small></span>
+                <span title="Born: ${formatDate(model.birthdate)} • Passed: ${formatDate(model.deathdate)}">🕊️ Lifespan: <strong>${formatDate(model.birthdate)} – ${formatDate(model.deathdate)}</strong></span>
               ` : `
-                <span title="Born: ${formatDate(model.birthdate)}">🎂 Born: <strong>${formatDate(model.birthdate)}</strong> <small style="color:var(--text-dim); margin-left:4px;">(${calculateAge(model.birthdate)} years)</small></span>
+                <span title="Born: ${formatDate(model.birthdate)}">🎂 Born: <strong>${formatDate(model.birthdate)}</strong></span>
               `}
               <span>•</span>
             ` : ''}
@@ -5988,7 +5928,6 @@ function createSetCardHtml(set, options = {}) {
               <div class="card-footer card-footer-profile">
                 <span class="card-released-text">${set.release_date ? `Released: <strong>${formatDate(set.release_date)}</strong>` : `Set #${set.set_number || 1}`}</span>
                 ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
-                ${(set.user_rating && set.user_rating > 0) ? `<span class="card-user-stars" title="Your Star Rating: ${set.user_rating} / 5">★ ${set.user_rating}</span>` : ''}
                 <span class="card-media-count-text">${mediaSummary}</span>
               </div>
             `;
@@ -5998,7 +5937,6 @@ function createSetCardHtml(set, options = {}) {
             <div class="card-footer">
               <span>Set #${set.set_number || 1}</span>
               ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
-              ${(set.user_rating && set.user_rating > 0) ? `<span class="card-user-stars" title="Your Star Rating: ${set.user_rating} / 5">★ ${set.user_rating}</span>` : ''}
               <span>${mediaSummary}</span>
             </div>
           `;
@@ -6150,6 +6088,7 @@ async function openSettingsModal() {
   if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   await renderMediaPathsList();
 }
 
@@ -6379,6 +6318,7 @@ window.switchSettingsTab = async function(tab) {
     updateDateFormatPreview();
     if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
     if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+    if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   }
 };
 
@@ -7262,17 +7202,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const menu = document.getElementById('modelCountryDropdownMenu');
       if (menu) menu.style.display = 'none';
       editDropdown.classList.remove('open');
-    }
-
-    const toolbarDropdown = document.getElementById('modelsCountryDropdown');
-    if (toolbarDropdown && !toolbarDropdown.contains(e.target)) {
-      const menu = document.getElementById('modelsCountryMenu');
-      if (menu) menu.style.display = 'none';
-      const btn = document.getElementById('modelsCountryBtn');
-      if (btn) btn.classList.remove('open');
-      toolbarDropdown.classList.remove('open');
-      const toolbar = toolbarDropdown.closest('.models-toolbar');
-      if (toolbar) toolbar.classList.remove('dropdown-open');
     }
   });
 

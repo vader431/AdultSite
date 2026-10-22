@@ -165,17 +165,6 @@
             </div>
           </form>
 
-          <!-- Demo Showcase Data Section -->
-          <div class="settings-section-title" style="margin-top:28px;">Sample Catalog & Demo Showcase</div>
-          <div class="demo-removal-box" style="background:rgba(255, 42, 95, 0.06); border:1px solid rgba(255, 42, 95, 0.25); border-radius:var(--radius-sm); padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
-            <div>
-              <div style="font-size:13px; font-weight:700; color:#fff;">Remove Demo Showcase Data</div>
-              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                Purge bundled sample sets (#142 Scarlett Vance, #108 Elena Rostova, etc.) from your database archive.
-              </div>
-            </div>
-          </div>
-
           <!-- Database Maintenance Section -->
           <div class="settings-section-title" style="margin-top:28px;">Database Maintenance & Reset</div>
           <div class="db-reset-box" style="background:rgba(255, 42, 95, 0.06); border:1px solid rgba(255, 42, 95, 0.25); border-radius:var(--radius-sm); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
@@ -493,6 +482,74 @@
                 <input type="checkbox" id="staggerAnimToggleCheckbox" onchange="toggleStaggerAnimations(this.checked)" checked style="opacity:0; width:0; height:0;">
                 <span class="slider-toggle-round"></span>
               </label>
+            </div>
+          </div>
+
+          <div class="settings-section-title">Upcoming Releases Carousel & Scraper</div>
+          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px; display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
+              <div>
+                <div style="font-size:14px; color:var(--text-main); font-weight:700;">Show Upcoming Releases Carousel</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
+                  Displays live scheduled drops and upcoming performer releases on the Home Vault page.
+                </div>
+              </div>
+              <label class="switch-toggle" style="position:relative; display:inline-block; width:48px; height:26px; flex-shrink:0;">
+                <input type="checkbox" id="upcomingEnabledToggleCheckbox" onchange="toggleUpcomingEnabled(this.checked)" checked style="opacity:0; width:0; height:0;">
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+
+            <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
+              <div class="form-group" style="flex:1; min-width:200px;">
+                <label for="upcomingLimitSelect">Max Items to Display / Scrape</label>
+                <select id="upcomingLimitSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="saveUpcomingSettingsFromUI()">
+                  <option value="6">6 Scheduled Drops</option>
+                  <option value="12" selected>12 Scheduled Drops (Default)</option>
+                  <option value="18">18 Scheduled Drops</option>
+                  <option value="24">24 Scheduled Drops</option>
+                  <option value="36">36 Scheduled Drops</option>
+                  <option value="-1">All Scraped Releases</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="flex:1; min-width:200px;">
+                <label for="upcomingRefreshHoursSelect">Cache Refresh Schedule</label>
+                <select id="upcomingRefreshHoursSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="saveUpcomingSettingsFromUI()">
+                  <option value="1" selected>Every 1 Hour (Standard)</option>
+                  <option value="3">Every 3 Hours</option>
+                  <option value="6">Every 6 Hours</option>
+                  <option value="12">Every 12 Hours</option>
+                  <option value="24">Every 24 Hours (Daily)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap; align-items:center;">
+              <div class="form-group" style="flex:1; min-width:200px;">
+                <label for="upcomingAutoAdvanceSpeedSelect">Slideshow Speed</label>
+                <select id="upcomingAutoAdvanceSpeedSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="saveUpcomingSettingsFromUI()">
+                  <option value="3">⚡ Fast (3 Seconds)</option>
+                  <option value="5" selected>⏱ Medium (5 Seconds)</option>
+                  <option value="8">🐢 Slow (8 Seconds)</option>
+                  <option value="12">☕ Relaxed (12 Seconds)</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="flex:1; min-width:220px; display:flex; flex-direction:column; justify-content:center;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-main); font-weight:600; cursor:pointer; margin-bottom:4px;">
+                  <input type="checkbox" id="upcomingVaultOnlyCheckbox" onchange="saveUpcomingSettingsFromUI()" style="cursor:pointer; accent-color:var(--accent-gold);">
+                  <span>Show Only Vault Performers</span>
+                </label>
+                <span style="font-size:11px; color:var(--text-muted);">Filter upcoming drops to performers already indexed in your library</span>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap; gap:10px;">
+              <span style="font-size:11px; color:var(--text-dim);" id="upcomingConfigStatusLabel">Live InTheCrack Schedule Scraper</span>
+              <button type="button" class="btn-primary" onclick="handleRefreshUpcoming(event)" style="padding:7px 16px; font-size:12px; display:flex; align-items:center; gap:6px;">
+                <span>⚡ Sync Schedule Live</span>
+              </button>
             </div>
           </div>
 

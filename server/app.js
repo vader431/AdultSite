@@ -36,7 +36,13 @@ app.get('/api/stats', (req, res) => {
 // InTheCrack Upcoming Drops & Scheduled Sets
 app.get('/api/upcoming', async (req, res) => {
   try {
-    const data = await upcomingManager.getUpcomingReleases(false);
+    const force = req.query.force === '1' || req.query.force === 'true';
+    const limit = req.query.limit !== undefined ? parseInt(req.query.limit, 10) : undefined;
+    const vaultOnly = req.query.vaultOnly !== undefined ? (req.query.vaultOnly === '1' || req.query.vaultOnly === 'true') : undefined;
+    const data = await upcomingManager.getUpcomingReleases(force, {
+      limit,
+      showOnlyVaultPerformers: vaultOnly
+    });
     res.json(data);
   } catch (err) {
     console.error('[API] /api/upcoming error:', err);
@@ -51,6 +57,16 @@ app.post('/api/upcoming/refresh', async (req, res) => {
   } catch (err) {
     console.error('[API] /api/upcoming/refresh error:', err);
     res.status(500).json({ error: 'Failed to refresh upcoming releases' });
+  }
+});
+
+app.post('/api/config/upcoming', (req, res) => {
+  try {
+    const updated = configManager.updateUpcomingConfig(req.body || {});
+    res.json({ success: true, upcoming: updated, config: configManager.getConfig() });
+  } catch (err) {
+    console.error('[API] /api/config/upcoming error:', err);
+    res.status(500).json({ error: 'Failed to update upcoming config: ' + err.message });
   }
 });
 

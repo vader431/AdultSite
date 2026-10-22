@@ -34,6 +34,14 @@ const DEFAULT_CONFIG = {
     ollamaModel: 'llama3.2-vision',
     autoDescribe: true,
     executionProvider: 'auto'
+  },
+  upcoming: {
+    enabled: true,
+    limit: 12,
+    autoRefreshHours: 1,
+    autoAdvance: true,
+    autoAdvanceSpeed: 5,
+    showOnlyVaultPerformers: false
   }
 };
 
@@ -79,6 +87,7 @@ class ConfigManager {
         server: serverConfig,
         scanner: { ...DEFAULT_CONFIG.scanner, ...(parsed.scanner || {}) },
         ai: { ...DEFAULT_CONFIG.ai, ...(parsed.ai || {}) },
+        upcoming: { ...DEFAULT_CONFIG.upcoming, ...(parsed.upcoming || {}) },
         mediaPaths
       };
     } catch (err) {
@@ -172,6 +181,15 @@ class ConfigManager {
     };
     this.save();
     return this.config.ai;
+  }
+
+  updateUpcomingConfig(updates = {}) {
+    this.config.upcoming = {
+      ...(this.config.upcoming || DEFAULT_CONFIG.upcoming),
+      ...updates
+    };
+    this.save();
+    return this.config.upcoming;
   }
 
   updateStashDbConfig(updates = {}) {
