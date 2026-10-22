@@ -36,8 +36,11 @@ Dedicated tracking document for completed milestones, active features, and plann
   - `launch_ecosystem.bat` / `launch_all_docker.bat`: Starts complete Docker stack + Nginx reverse proxy.
   - `stop_all_docker.bat`: Cleanly terminates all gateway containers.
 
-### Native Desktop Orchestrator & StudioVault Hub (Rust + Tauri v2)
-- [x] **Rust Desktop Command Center (`src-tauri/`)**:
+### Decoupled Standalone Desktop App (StudioPortalDesktop)
+- [x] **Separation of Desktop App from Gateway Container**:
+  - Standalone desktop repository at `c:\Users\User\Desktop\StudioPortalDesktop` ([StudioPortalDesktop/TODO.md](file:///c:/Users/User/Desktop/StudioPortalDesktop/TODO.md)).
+  - Clean separation allowing `StudioGateway` to remain 100% focused on Docker Nginx reverse proxy and web gateway.
+- [x] **Rust Desktop Command Center (`StudioPortalDesktop/src-tauri/`)**:
   - Native Windows desktop application compiled via Rust (`rustc 1.99.1` MSVC) and Tauri v2 (`studioportal.exe`).
   - Ultra-lightweight footprint (~17MB binary, <25MB RAM idle) utilizing native Windows Edge WebView2.
 - [x] **Process Lifecycle & Service Spawner (`src-tauri/src/lib.rs`)**:
@@ -50,7 +53,7 @@ Dedicated tracking document for completed milestones, active features, and plann
   - System Tray resident icon with quick jump links to all 9 studios and start/stop controls.
 - [x] **Embedded Multi-Vault In-App Browser & Desktop Launchers**:
   - Fullscreen embedded viewer allowing seamless browsing across studios without external browser chrome.
-  - Convenient 1-click launchers (`Launch_StudioVault_Desktop.bat` & `Desktop/StudioVault.bat`).
+  - Convenient 1-click launchers (`StudioPortalDesktop/Launch_StudioVault.bat` & `Desktop/StudioVault.bat`).
 
 ---
 
