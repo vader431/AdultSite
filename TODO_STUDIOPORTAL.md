@@ -1,0 +1,48 @@
+# StudioGateway & Master Portal — Roadmap & TODO
+
+Dedicated tracking document for completed milestones, active features, and planned future enhancements for the **StudioGateway Reverse Proxy & Master Studio Orchestrator** (Port 80/443).
+
+- **Local Path**: `c:\Users\User\Desktop\StudioGateway`
+- **Port**: `80 / 443` (`http://localhost` / `https://localhost`)
+- **DNS Standard**: RFC 6761 `*.localhost` virtual host loopback routing
+- **Master Index**: [TODO.md](file:///c:/Users/User/Desktop/AdultSite/TODO.md)
+
+---
+
+## 🚀 Completed Milestones
+
+### Master Gateway Architecture & Multi-Studio Orchestration
+- [x] **Master Nginx Reverse Proxy Engine (Port 80 / 443)**:
+  - High-performance, zero-buffering HTTP 206 byte-range streaming proxy (`nginx/nginx.conf`).
+  - Standardized RFC 6761 `*.localhost` domain routing requiring zero manual `/etc/hosts` changes.
+  - Dedicated virtual host configurations for all 9 studio vaults:
+    1. `inthecrack.conf`: `inthecrack.localhost`, `itc.localhost` → Port 3000 (`upstream_itc`)
+    2. `digitaldesire.conf`: `digitaldesire.localhost`, `dd.localhost` → Port 3001 (`upstream_dd`)
+    3. `metart.conf`: `metart.localhost`, `metartx.localhost` → Port 3002 (`upstream_metart`)
+    4. `twistys.conf`: `twistys.localhost`, `tw.localhost` → Port 3003 (`upstream_tw`)
+    5. `givemepink.conf`: `givemepink.localhost`, `gmp.localhost` → Port 3004 (`upstream_gmp`)
+    6. `girlsway.conf`: `girlsway.localhost`, `gw.localhost` → Port 3005 (`upstream_gw`)
+    7. `cinemavault.conf`: `cinemavault.localhost`, `movies.localhost`, `cv.localhost` → Port 3006 (`upstream_cv`)
+    8. `welivetogether.conf`: `welivetogether.localhost`, `wlt.localhost` → Port 3007 (`upstream_wlt`)
+    9. `penthouse.conf`: `penthouse.localhost`, `ph.localhost` → Port 3010 (`upstream_penthouse`)
+- [x] **Fault-Tolerant Health & Telemetry Probes (`default.conf`)**:
+  - Live aggregate telemetry endpoints `/api/status/{itc,dd,metart,tw,gmp,gw,cv,wlt,penthouse}`.
+  - Graceful `@offline_json` fallback returning status JSON when a target studio vault is offline.
+  - Gateway self-health check at `/api/gateway/health`.
+- [x] **Studio Hub Portal Launchpad (`html/index.html`)**:
+  - Central dark-mode launchpad displaying live status cards for all active studio vaults with one-click navigation pills, port labels, and real-time responsiveness.
+- [x] **One-Click Lifecycle Scripts**:
+  - `launch_proxy_only.bat`: Starts Nginx reverse proxy routing to native Node.js instances.
+  - `launch_ecosystem.bat` / `launch_all_docker.bat`: Starts complete Docker stack + Nginx reverse proxy.
+  - `stop_all_docker.bat`: Cleanly terminates all gateway containers.
+
+---
+
+## 📌 Upcoming Enhancements
+
+- [ ] **Universal Top Navigation Quick-Switcher Bar**:
+  - Injected persistent top bar across all 9 web apps allowing immediate 1-click switching with live status pings.
+- [ ] **Single Sign-On (SSO) & Master Vault Password**:
+  - Optional central session authentication proxy guarding all 9 vaults.
+- [ ] **Cross-Studio Global Search Engine**:
+  - Federated search query endpoint broadcasting across all 9 studio APIs and aggregating results.

@@ -361,3 +361,4 @@ npm start
 `);
 
 console.log('[Scaffold] Step 1 complete. Core configuration generated.');
+

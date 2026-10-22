@@ -40,3 +40,4 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Indexes 1,087+ high-resolution plates across 19 pictorial collections.
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - General atelier options, media storage directory manager, library maintenance/re-index controls, and diagnostic system stats.
+

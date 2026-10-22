@@ -399,3 +399,4 @@ app.listen(PORT, '0.0.0.0', () => {
 `);
 
 console.log('[Scaffold] Step 3 complete. Scanner and Express server created.');
+

@@ -24,14 +24,16 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 ## 🧭 Cross-Studio Shared Milestones
 
 ### Completed Cross-Studio Standards
+- [x] **Universal Collision-Free Lifecycle & Desktop Shortcuts**: Complete suite of start/stop batch scripts (`start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`, `scripts/create_shortcuts.js`) and `.lnk` desktop shortcuts standardized across all 9 studio vaults.
 - [x] **Universal 5-Point Hover Video Scrubber**: Standardized 5-frame WebP keyframe caching pipeline (`/cache/thumbs/sets/<slug>/scrub_%d.webp`) and interactive card scrubber UI across all video-capable sister studios.
 - [x] **Universal Multi-Studio Metadata & Authentic Date Engine**: Unified provider cascade (Direct API → StashDB GraphQL → Local EXIF/Container creation date) eliminating scan-day fallback dates across all vaults.
-- [x] **Multi-Container Docker Orchestration (`docker-compose.master.yml`)**: Unified reverse proxy gateway with RFC 6761 `*.localhost` virtual host routing.
-- [x] **Clean Database Recreation Pipeline**: One-click purge & deep re-index utility across all active SQLite instances.
+- [x] **Multi-Container Docker Orchestration (`docker-compose.master.yml`)**: Unified reverse proxy gateway with RFC 6761 `*.localhost` virtual host routing for all 9 studios.
+- [x] **Clean Database Recreation Pipeline**: One-click purge & deep re-index utility across active SQLite instances.
 
 ### Active Cross-Studio Initiatives
-- [ ] **Unified 4-Tab Settings Modal & Configuration Architecture Across All 7 Vaults (`#settingsModal` / `GET|POST /api/config`)**:
-  - Standardize the comprehensive 4-tab Settings Modal (modeled after InTheCrack's full implementation) across all sister studio vaults:
+- [ ] **Unified 4-Tab Settings Modal & Configuration Architecture Across All 9 Vaults (`#settingsModal` / `GET|POST /api/config`)**:
+  - **Status**: 7 of 9 Studio Vaults Complete (✅ InTheCrack, ✅ DigitalDesire, ✅ Twistys, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive | ⏳ MetArt, ⏳ GiveMePink).
+  - Standardize the comprehensive 4-tab Settings Modal (modeled after InTheCrack's full implementation):
     1. **📁 Storage Paths & Database**: Multi-path local/NAS directory mounting (`config.json`), live path existence verification, one-click incremental/deep scanner trigger with live worker queue progress (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     2. **🌐 Official Metadata & Dates**: Studio-specific zero-key official API sync controls (release dates, official covers, performer physical biometrics, studio ratings, editorial synopses), StashDB GraphQL API key & connection tester, and offline EXIF/container timestamp fallback toggle.
     3. **🎨 Display Preferences**: Multi-theme palette switcher, configurable date format selector (`MM-DD-YYYY`, `YYYY-MM-DD`, `MMM D, YYYY`, etc.), **Show Missing Sets (Gap Analysis)** toggle, and **Zero-Crop Hero Banner & VIP Performer Backdrop** mode selectors (`Showcase`/`Classic`, `Mosaic`/`Full Fit`/`Focal Y%`).

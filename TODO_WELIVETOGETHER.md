@@ -46,3 +46,4 @@ Dedicated tracking document for completed milestones, active features, and plann
   - 5-frame WebP hover scrubber pipeline (`/cache/thumbs/scenes/<slug>/scrub_%d.webp`).
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - Storage paths management, clean database recreation, theme customization, and pairing telemetry.
+

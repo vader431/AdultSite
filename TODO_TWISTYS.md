@@ -65,8 +65,8 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 📌 Active & Upcoming Enhancements
 
-- [ ] **Full 4-Tab Settings Modal Expansion (`#settingsModal` Parity with InTheCrack)**:
-  - Expand the Twistys Settings Modal into the standardized 4-tab configuration suite:
+- [x] **Full 4-Tab Settings Modal Expansion (`#settingsModal` Parity with InTheCrack)**:
+  - Standardized 4-tab configuration suite:
     - **📁 Storage Paths & Database**: Multi-path storage manager for *Twistys Solo*, *Twistys Hardcore*, and *When Girls Play* folders, live async `ffmpeg` thumbnail worker progress (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     - **🌐 Official Metadata & Dates**: 1-click **Sync Official Twistys Project1Service API** (auto-negotiated guest `instance_token` → `/v2/releases` & `/v1/actors` for release dates, official covers, TOTM/TOTY awards, and performer bios), Wikidata + StashDB GraphQL API key/connection tester, and local EXIF date fallback toggle.
     - **🎨 Display Preferences**: Theme palette selector (*Signature Light Pop* ☀️, *Midnight Plum* 🌙, *Hot Raspberry*, *Sunshine Gold*), configurable Date Format selector, **Show Missing Sets & TOTM Gaps** toggle, and **Zero-Crop Hero & Performer VIP Backdrop** mode selectors (`Mosaic`, `Full Fit`, `Focal Y%`, `Classic`).
