@@ -1057,7 +1057,7 @@ function createUpcomingCardHtml(item, idx) {
   const formattedDate = formatDate(item.releaseDate);
 
   return `
-    <div class="upcoming-card" data-idx="${idx}" data-set-id="${item.id}">
+    <div class="upcoming-card upcoming-card-enter" data-idx="${idx}" data-set-id="${item.id}" style="--upcoming-idx: ${idx};">
       <div class="upcoming-thumb-container">
         <img 
           src="${item.imageUrl}" 
@@ -6089,6 +6089,7 @@ async function openSettingsModal() {
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();
 }
 
@@ -6284,7 +6285,49 @@ window.deleteSetTag = async function(setId, tagId, slug) {
   }
 };
 
+const SETTINGS_TAB_META = {
+  storage: {
+    icon: '📂',
+    title: 'Storage & Media Folders',
+    badge: 'STORAGE',
+    desc: 'Configure local hard drive directories, external drives, or NAS shares to index photo sets and 4K video releases.'
+  },
+  metadata: {
+    icon: '📅',
+    title: 'Official Metadata & Catalog Sync',
+    badge: 'INTHECRACK + STASHDB',
+    desc: 'Synchronize release dates, shoot locations, official studio cover posters, performer biometrics, and multi-scene synopses.'
+  },
+  ai: {
+    icon: '✨',
+    title: 'AI Vision, Tagger & Face Engine',
+    badge: 'ONNX + ARCFACE',
+    desc: 'Manage hardware-accelerated WD14 ONNX tagging, 512-D facial recognition embeddings, and local Ollama descriptions.'
+  },
+  prefs: {
+    icon: '🎨',
+    title: 'Display, Themes & Motion Preferences',
+    badge: 'APPEARANCE',
+    desc: 'Customize color palettes, staggered entrance choreography, zero-crop hero stages, and the upcoming releases carousel.'
+  }
+};
+
+window.activeSettingsTabKey = 'storage';
+
 window.switchSettingsTab = async function(tab) {
+  window.activeSettingsTabKey = tab;
+
+  // Clear any active quick-filter when explicitly switching tabs
+  const searchInput = document.getElementById('settingsQuickSearchInput');
+  const clearBtn = document.getElementById('settingsSearchClearBtn');
+  if (searchInput && searchInput.value.trim() !== '') {
+    searchInput.value = '';
+    if (clearBtn) clearBtn.style.display = 'none';
+    document.querySelectorAll('#settingsDialogBody .settings-card').forEach(c => {
+      c.style.display = '';
+    });
+  }
+
   const tabStorage = document.getElementById('settingsTabStorage');
   const tabMetadata = document.getElementById('settingsTabMetadata');
   const tabAi = document.getElementById('settingsTabAi');
@@ -6299,6 +6342,16 @@ window.switchSettingsTab = async function(tab) {
 
   tabs.forEach(t => { if (t) t.style.display = 'none'; });
   btns.forEach(b => { if (b) b.classList.remove('active'); });
+
+  const meta = SETTINGS_TAB_META[tab] || SETTINGS_TAB_META.storage;
+  const iconEl = document.getElementById('settingsActiveTabIcon');
+  const titleEl = document.getElementById('settingsActiveTabTitle');
+  const badgeEl = document.getElementById('settingsActiveTabBadge');
+  const descEl = document.getElementById('settingsActiveTabDesc');
+  if (iconEl) iconEl.textContent = meta.icon;
+  if (titleEl) titleEl.textContent = meta.title;
+  if (badgeEl) badgeEl.textContent = meta.badge;
+  if (descEl) descEl.textContent = meta.desc;
 
   if (tab === 'storage') {
     if (tabStorage) tabStorage.style.display = 'block';
@@ -6320,6 +6373,84 @@ window.switchSettingsTab = async function(tab) {
     if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
     if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   }
+};
+
+window.filterSettingsCards = async function(rawQuery) {
+  const q = (rawQuery || '').toLowerCase().trim();
+  const clearBtn = document.getElementById('settingsSearchClearBtn');
+  if (clearBtn) clearBtn.style.display = q ? 'inline-flex' : 'none';
+
+  const tabStorage = document.getElementById('settingsTabStorage');
+  const tabMetadata = document.getElementById('settingsTabMetadata');
+  const tabAi = document.getElementById('settingsTabAi');
+  const tabPrefs = document.getElementById('settingsTabPrefs');
+
+  if (!q) {
+    await window.switchSettingsTab(window.activeSettingsTabKey || 'storage');
+    return;
+  }
+
+  // Ensure AI settings are rendered at least once so its cards are searchable
+  const aiContent = document.getElementById('aiSettingsContent');
+  if (aiContent && !aiContent.querySelector('.settings-card')) {
+    await renderAiSettings();
+  }
+
+  // Show all panels that have matching cards
+  [tabStorage, tabMetadata, tabAi, tabPrefs].forEach(panel => {
+    if (!panel) return;
+    let panelMatches = 0;
+    panel.querySelectorAll('.settings-card').forEach(card => {
+      const text = (card.textContent + ' ' + (card.getAttribute('data-settings-keywords') || '')).toLowerCase();
+      const matched = text.includes(q);
+      card.style.display = matched ? '' : 'none';
+      if (matched) panelMatches++;
+    });
+    panel.style.display = panelMatches > 0 ? 'block' : 'none';
+  });
+
+  const titleEl = document.getElementById('settingsActiveTabTitle');
+  const badgeEl = document.getElementById('settingsActiveTabBadge');
+  const descEl = document.getElementById('settingsActiveTabDesc');
+  if (titleEl) titleEl.textContent = `Search Results: "${rawQuery.trim()}"`;
+  if (badgeEl) badgeEl.textContent = 'FILTER';
+  if (descEl) descEl.textContent = 'Showing matching configuration controls across all studio categories.';
+};
+
+window.clearSettingsSearch = function(restoreTab = true) {
+  const searchInput = document.getElementById('settingsQuickSearchInput');
+  const clearBtn = document.getElementById('settingsSearchClearBtn');
+  if (searchInput) searchInput.value = '';
+  if (clearBtn) clearBtn.style.display = 'none';
+  document.querySelectorAll('#settingsDialogBody .settings-card').forEach(c => {
+    c.style.display = '';
+  });
+  if (restoreTab) {
+    window.switchSettingsTab(window.activeSettingsTabKey || 'storage');
+  }
+};
+
+window.triggerFullStudioMetadataSync = async function() {
+  showToast('Running full studio metadata pipeline (Dates → Covers → Performers → Synopses)...');
+  await window.triggerMetadataSync(false);
+  await window.triggerOfficialCoverSync(false);
+  await window.triggerPerformerBioSync(false);
+  await window.triggerEditorialSynopsesSync(false);
+  showToast('✓ All 4 studio metadata pipelines synchronized!');
+};
+
+window.resetUiPreferencesToDefault = function() {
+  setGalleryTheme('theme-nexora');
+  setGalleryDateFormat('MMM D, YYYY');
+  if (typeof window.toggleZeroCropOverhaul === 'function') window.toggleZeroCropOverhaul(true);
+  if (typeof window.setHeroBannerStyle === 'function') window.setHeroBannerStyle('showcase');
+  if (typeof window.setVipBackdropStyle === 'function') window.setVipBackdropStyle('mosaic');
+  if (typeof window.toggleStaggerAnimations === 'function') window.toggleStaggerAnimations(true);
+  if (typeof window.toggleUpcomingEnabled === 'function') window.toggleUpcomingEnabled(true);
+  if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  showToast('Display & motion preferences restored to defaults! ✓');
 };
 
 window.renderMetadataSettings = async function() {
@@ -6761,8 +6892,10 @@ function applyThemeToBody(themeKey) {
   const themeObj = THEMES.find(t => t.key === themeKey) || THEMES[0];
   const iconSpan = document.getElementById('themeToggleIcon');
   const textSpan = document.getElementById('themeToggleText');
+  const sidebarThemeLbl = document.getElementById('settingsSidebarThemeLabel');
   if (iconSpan) iconSpan.textContent = themeObj.icon;
   if (textSpan) textSpan.textContent = themeObj.name.split(' ')[0];
+  if (sidebarThemeLbl) sidebarThemeLbl.textContent = `${themeObj.icon} ${themeObj.name}`;
 
   updateThemePickerState();
 }
@@ -6808,6 +6941,7 @@ try {
 
 window.renderAiSettings = async function() {
   const container = document.getElementById('aiSettingsContent');
+  if (!container) return;
   container.innerHTML = '<div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>';
 
   try {
@@ -6826,124 +6960,140 @@ window.renderAiSettings = async function() {
     };
 
     container.innerHTML = `
-      <div style="display:flex; flex-direction:column; gap:16px;">
-        <!-- Engine Status -->
-        <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div class="settings-tab-panel" style="display:flex; flex-direction:column; gap:16px;">
+        <!-- 1. Engine & Hardware Telemetry Card -->
+        <div class="settings-card" data-settings-keywords="wd14 tagger engine onnx hardware acceleration gpu benchmark ollama">
+          <div class="settings-card-header">
             <div>
-              <div style="font-weight:700; font-size:14px; color:#fff;">WD14 Tagger Engine</div>
-              <div style="font-size:12px; color:var(--text-dim);">Model: SmilingWolf / wd-v1-4-convnext-tagger-v2 (ONNX)</div>
+              <div class="settings-card-title">AI Vision &amp; Inference Telemetry</div>
+              <div class="settings-card-desc">Real-time status of local ONNX neural vision models and LLM description synthesizers.</div>
             </div>
-            <span class="ai-status-badge ${status.isModelReady ? 'completed' : 'processing'}">
-              ${status.isModelReady ? '✓ Model Ready' : '⏳ Ready on Demand'}
-            </span>
-          </div>
-
-          <!-- Hardware Acceleration Status -->
-          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px; margin-bottom:10px;">
-            <div>
-              <div style="font-weight:700; font-size:13px; color:#fff; display:flex; align-items:center; gap:8px;">
-                <span>⚡ ONNX Hardware Acceleration</span>
-                <span class="ai-status-badge ${hardware.isAccelerated ? 'completed' : 'queued'}" style="font-size:11px; padding:2px 8px;">
-                  ${hardware.isAccelerated ? '✓ ' + (hardware.providerLabel || 'GPU Active') : 'CPU Mode'}
-                </span>
-              </div>
-              <div style="font-size:12px; color:var(--text-dim); margin-top:2px;">
-                Providers: [${(hardware.resolvedProviders || []).join(' → ')}] • Platform: ${hardware.platform || 'native'}-${hardware.arch || 'x64'}
-              </div>
-            </div>
-            <button class="btn-secondary" style="font-size:11px; padding:5px 12px; font-weight:700;" onclick="runAiHardwareBenchmark()">
-              ⚡ Test GPU Speed
+            <button type="button" class="btn-secondary" style="font-size:12px; padding:6px 12px; font-weight:700;" onclick="runAiHardwareBenchmark()">
+              ⚡ Benchmark GPU Speed
             </button>
           </div>
 
-          <!-- Live Benchmark Container -->
-          <div id="benchmarkResultBox" style="display:none; margin-bottom:10px;"></div>
-
-          <!-- Ollama Status -->
-          <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
-            <div>
-              <div style="font-weight:700; font-size:13px; color:#fff;">Auto-Description Service</div>
-              <div style="font-size:12px; color:var(--text-dim);">
-                ${ollama.online ? `Ollama Connected (${ollama.models.length} local models)` : 'Ollama Offline (Using smart offline editorial synthesizer)'}
+          <div class="settings-telemetry-stack">
+            <div class="settings-telemetry-item">
+              <div>
+                <div class="settings-toggle-title">WD14 Vision Tagger Engine</div>
+                <div class="settings-toggle-sub">Model: <code>SmilingWolf/wd-v1-4-convnext-tagger-v2</code> (ONNX Runtime)</div>
               </div>
+              <span class="ai-status-badge ${status.isModelReady ? 'completed' : 'processing'}">
+                ${status.isModelReady ? '✓ Model Ready' : '⏳ On-Demand'}
+              </span>
             </div>
-            <span class="ai-status-badge ${ollama.online ? 'completed' : 'queued'}">
-              ${ollama.online ? 'Online' : 'Offline Fallback'}
-            </span>
+
+            <div class="settings-telemetry-item">
+              <div>
+                <div class="settings-toggle-title">ONNX Hardware Execution Provider</div>
+                <div class="settings-toggle-sub">
+                  Chain: <code>[${(hardware.resolvedProviders || []).join(' → ')}]</code> • Host: ${hardware.platform || 'native'}-${hardware.arch || 'x64'}
+                </div>
+              </div>
+              <span class="ai-status-badge ${hardware.isAccelerated ? 'completed' : 'queued'}">
+                ${hardware.isAccelerated ? '⚡ ' + (hardware.providerLabel || 'GPU Active') : 'CPU Mode'}
+              </span>
+            </div>
+
+            <div id="benchmarkResultBox" style="display:none;"></div>
+
+            <div class="settings-telemetry-item">
+              <div>
+                <div class="settings-toggle-title">Editorial Description Synthesizer</div>
+                <div class="settings-toggle-sub">
+                  ${ollama.online ? `Ollama Connected (${ollama.models.length} local LLM models)` : 'Ollama Offline (Using deterministic studio editorial synthesizer)'}
+                </div>
+              </div>
+              <span class="ai-status-badge ${ollama.online ? 'completed' : 'queued'}">
+                ${ollama.online ? '✓ Ollama Online' : 'Smart Fallback'}
+              </span>
+            </div>
           </div>
         </div>
 
-        <!-- Configuration Controls -->
-        <div class="add-path-form" style="display:flex; flex-direction:column; gap:14px;">
-          <div class="form-row">
-            <div class="form-group" style="flex:1;">
-              <label>Tag Confidence Threshold (Current: <strong id="threshVal">${cfg.confidenceThreshold || 0.35}</strong>)</label>
-              <input type="range" id="aiThresholdInput" min="0.2" max="0.65" step="0.05" value="${cfg.confidenceThreshold || 0.35}" 
+        <!-- 2. Inference Thresholds & Provider Configuration -->
+        <div class="settings-card" data-settings-keywords="tag confidence threshold video frame samples execution provider directml cuda cpu ollama endpoint">
+          <div class="settings-card-header">
+            <div>
+              <div class="settings-card-title">Inference Parameters &amp; Execution Provider</div>
+              <div class="settings-card-desc">Fine-tune tag sensitivity, video frame extraction density, and GPU execution backend.</div>
+            </div>
+          </div>
+
+          <div class="form-row" style="gap:16px; flex-wrap:wrap; margin-bottom:12px;">
+            <div class="form-group" style="flex:1; min-width:220px;">
+              <label for="aiThresholdInput">Tag Confidence Threshold (<strong id="threshVal" style="color:var(--accent-gold);">${cfg.confidenceThreshold || 0.35}</strong>)</label>
+              <input type="range" id="aiThresholdInput" min="0.2" max="0.65" step="0.05" value="${cfg.confidenceThreshold || 0.35}"
                 oninput="document.getElementById('threshVal').textContent = this.value">
             </div>
-            <div class="form-group" style="flex:1;">
-              <label>Video Frame Samples</label>
+            <div class="form-group" style="flex:1; min-width:180px;">
+              <label for="aiSampleFramesInput">Video Frame Samples per Clip</label>
               <input type="number" id="aiSampleFramesInput" min="2" max="10" value="${cfg.sampleFrames || 5}">
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-group" style="flex:1;">
-              <label>Hardware Acceleration (ONNX Execution Provider)</label>
-              <select id="aiExecutionProviderInput" style="width:100%; padding:8px 12px; background:var(--bg-input, #1c1c24); border:1px solid var(--border-light); border-radius:var(--radius-sm); color:#fff; font-size:13px;">
+          <div class="form-row" style="gap:16px; flex-wrap:wrap;">
+            <div class="form-group" style="flex:1; min-width:240px;">
+              <label for="aiExecutionProviderInput">ONNX Hardware Acceleration Backend</label>
+              <select id="aiExecutionProviderInput" class="models-sort-select settings-select">
                 <option value="auto" ${cfg.executionProvider === 'auto' || !cfg.executionProvider ? 'selected' : ''}>Auto (DirectML GPU on Windows / CUDA on Linux)</option>
                 <option value="dml" ${cfg.executionProvider === 'dml' ? 'selected' : ''}>DirectML (DirectX 12 GPU - NVIDIA / AMD / Intel)</option>
                 <option value="cuda" ${cfg.executionProvider === 'cuda' ? 'selected' : ''}>CUDA (NVIDIA GPU via CUDA EP)</option>
                 <option value="cpu" ${cfg.executionProvider === 'cpu' ? 'selected' : ''}>CPU Only (Multi-threaded Fallback)</option>
               </select>
             </div>
+            <div class="form-group" style="flex:1; min-width:220px;">
+              <label for="aiOllamaUrlInput">Ollama Local LLM Endpoint</label>
+              <input type="text" id="aiOllamaUrlInput" value="${cfg.ollamaUrl || 'http://localhost:11434'}">
+            </div>
           </div>
 
-          <div class="form-group">
-            <label>Ollama Server Endpoint</label>
-            <input type="text" id="aiOllamaUrlInput" value="${cfg.ollamaUrl || 'http://localhost:11434'}">
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
-            <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted); cursor:pointer;">
+          <div class="settings-card-footer-row" style="margin-top:14px;">
+            <label class="settings-checkbox-label" for="aiAutoTagScan">
               <input type="checkbox" id="aiAutoTagScan" ${cfg.autoTagOnScan ? 'checked' : ''}>
-              <span>Auto-tag new releases when scanning directories</span>
+              <span>Automatically tag &amp; describe new sets when scanning directories</span>
             </label>
-            <button class="btn-primary" style="padding:7px 16px; font-size:13px;" onclick="saveAiSettings()">Save AI Preferences</button>
+            <button type="button" class="btn-primary" style="padding:8px 18px; font-size:13px;" onclick="saveAiSettings()">
+              💾 Save AI Config
+            </button>
           </div>
         </div>
 
-        <!-- Batch Action -->
-        <div style="background:rgba(223,35,106,0.06); border:1px solid rgba(223,35,106,0.25); border-radius:var(--radius-md); padding:16px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-weight:700; font-size:13px; color:#fff;">Batch Auto-Tagger</div>
-            <div style="font-size:12px; color:var(--text-dim);">Queue all untagged studio sets for background analysis</div>
-            ${status.queueLength > 0 ? `<div style="font-size:12px; color:var(--accent-ruby); margin-top:4px;">${status.queueLength} items currently in queue</div>` : ''}
-          </div>
-          <button class="btn-ai-sparkle" style="padding:8px 18px; font-size:13px;" onclick="triggerBatchTagging()">
-            <span>✨ Run on All Untagged</span>
-          </button>
-        </div>
-
-        <!-- Face Recognition Engine -->
-        <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-            <div>
-              <div style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
-                <span>🤖 AI Face Recognition & Co-Star Identification</span>
-                <span class="ai-status-badge completed">✓ UltraFace + ArcFace Ready</span>
-              </div>
-              <div style="font-size:12px; color:var(--text-dim); margin-top:3px;">
-                512-dimensional facial embedding vectors stored locally in SQLite with cosine similarity matching.
-              </div>
-              <div id="faceStatusStats" style="font-size:12px; color:var(--text-muted); margin-top:4px;">
-                Loading enrolled stats...
+        <!-- 3. Batch Auto-Tagger & Face Recognition Grid -->
+        <div class="settings-grid-2">
+          <div class="settings-card settings-accent-ruby" data-settings-keywords="batch auto tagger queue untagged studio sets">
+            <div class="settings-card-header">
+              <div>
+                <div class="settings-card-title">Batch Auto-Tagger Queue</div>
+                <div class="settings-card-desc">Queue all untagged studio sets in your library for background WD14 analysis.</div>
               </div>
             </div>
-            <button id="btnEnrollAll" class="btn-secondary" style="font-size:12px; padding:7px 16px; font-weight:700;" onclick="triggerEnrollAllPerformers()">
-              👤 Enroll All Performers
-            </button>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+              ${status.queueLength > 0 ? `<strong style="color:var(--accent-ruby);">⏳ ${status.queueLength} sets currently processing in queue</strong>` : 'Queue idle — ready to analyze untagged sets.'}
+            </div>
+            <div class="settings-pipeline-actions">
+              <button type="button" class="btn-ai-sparkle" style="padding:8px 16px; font-size:12px; width:100%; justify-content:center;" onclick="triggerBatchTagging()">
+                <span>✨ Run Batch Tagger on Untagged Sets</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="settings-card settings-accent-cyan" data-settings-keywords="face recognition costar identification ultraface arcface embeddings">
+            <div class="settings-card-header">
+              <div>
+                <div class="settings-card-title">Biometric Face Recognition</div>
+                <div class="settings-card-desc">512-D ArcFace embeddings stored in SQLite for automatic performer &amp; co-star matching.</div>
+              </div>
+            </div>
+            <div id="faceStatusStats" style="font-size:12px; color:var(--accent-cyan); font-weight:600; margin-bottom:12px;">
+              Loading enrolled facial vectors...
+            </div>
+            <div class="settings-pipeline-actions">
+              <button type="button" id="btnEnrollAll" class="btn-secondary" style="font-size:12px; padding:8px 16px; font-weight:700; width:100%;" onclick="triggerEnrollAllPerformers()">
+                👤 Enroll All Library Performers
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -6953,7 +7103,7 @@ window.renderAiSettings = async function() {
     API.getFaceAiStatus().then(faceStats => {
       const el = document.getElementById('faceStatusStats');
       if (el) {
-        el.textContent = `${faceStats.enrolledPerformers || 0} performers indexed • ${faceStats.totalEmbeddings || 0} facial embedding vectors enrolled`;
+        el.textContent = `✓ ${faceStats.enrolledPerformers || 0} performers indexed • ${faceStats.totalEmbeddings || 0} facial vectors enrolled`;
       }
     }).catch(() => {});
   } catch (err) {
@@ -7089,6 +7239,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (settingsBtn) settingsBtn.addEventListener('click', openSettingsModal);
   if (settingsCloseBtn) settingsCloseBtn.addEventListener('click', closeSettingsModal);
   if (settingsOverlay) settingsOverlay.addEventListener('click', closeSettingsModal);
+
+  // Close modals on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const sModal = document.getElementById('settingsModal');
+      if (sModal && sModal.style.display !== 'none') {
+        closeSettingsModal();
+      }
+    }
+  });
 
   if (addPathForm) {
     addPathForm.addEventListener('submit', async (e) => {

@@ -18,19 +18,20 @@
     <div class="header-inner">
       <div class="brand-group">
         <a href="#/" class="brand-logo" id="brandLogo">
+          <span class="logo-mark-dot"></span>
           <span class="logo-accent">STUDIO</span><span class="logo-light">ARCHIVE</span>
-          <span class="logo-badge">LOCAL VAULT</span>
+          <span class="logo-badge">VAULT</span>
         </a>
       </div>
 
-      <nav class="nav-links">
+      <nav class="nav-links" aria-label="Primary Navigation">
         <a href="#/" class="nav-item active" data-nav="home">Home</a>
         <a href="#/featured" class="nav-item" data-nav="featured">Featured</a>
         <a href="#/sets?type=photo" class="nav-item" data-nav="photos">Photo Sets</a>
         <a href="#/sets?type=video" class="nav-item" data-nav="videos">Videos</a>
         <a href="#/lesbian" class="nav-item" data-nav="lesbian">Lesbian</a>
         <a href="#/models" class="nav-item" data-nav="models">Models</a>
-        <a href="#/favorites" class="nav-item" data-nav="favorites">★ Favorites</a>
+        <a href="#/favorites" class="nav-item nav-item-fav" data-nav="favorites">★ Favorites</a>
       </nav>
 
       <div class="header-actions">
@@ -39,34 +40,36 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" placeholder="Search models, sets, tags..." autocomplete="off">
-          <button id="searchClearBtn" class="search-clear-btn" style="display:none;">&times;</button>
+          <input type="text" id="searchInput" placeholder="Search vault..." autocomplete="off">
+          <button id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Clear search">&times;</button>
         </div>
 
-        <button id="scanBtn" class="btn-scan" title="Scan local media directory">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
-          </svg>
-          <span>Scan</span>
-        </button>
+        <div class="header-utility-dock" role="toolbar" aria-label="Quick Studio Actions">
+          <button id="scanBtn" class="btn-scan header-icon-btn" title="Scan local media directories">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+            <span class="header-btn-label">Scan</span>
+          </button>
 
-        <button id="staggerAnimToggleBtn" class="btn-scan stagger-header-btn active" onclick="toggleStaggerAnimations()" title="Toggle Staggered Card Fade-In Animation (ON / OFF)">
-          <span id="staggerAnimToggleIcon" style="font-size:14px; display:inline-block; line-height:1;">✨</span>
-          <span id="staggerAnimToggleText" style="display:inline-block; margin-left:4px;">Motion: ON</span>
-        </button>
+          <button id="staggerAnimToggleBtn" class="btn-scan header-icon-btn stagger-header-btn active" onclick="toggleStaggerAnimations()" title="Toggle Staggered Card Fade-In Animation (ON / OFF)">
+            <span id="staggerAnimToggleIcon" class="header-btn-emoji">✨</span>
+            <span id="staggerAnimToggleText" class="sr-only">Motion: ON</span>
+          </button>
 
-        <button id="themeToggleBtn" class="btn-scan" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber)">
-          <span id="themeToggleIcon" style="font-size:15px; display:inline-block; line-height:1;">🔮</span>
-          <span id="themeToggleText" style="display:inline-block; margin-left:4px;">Nexora</span>
-        </button>
+          <button id="themeToggleBtn" class="btn-scan header-icon-btn" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber)">
+            <span id="themeToggleIcon" class="header-btn-emoji">🔮</span>
+            <span id="themeToggleText" class="header-btn-label">Nexora</span>
+          </button>
 
-        <button id="settingsBtn" class="btn-scan" title="Storage & Media Paths Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px; height:16px;">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span>Settings</span>
-        </button>
+          <button id="settingsBtn" class="btn-scan header-settings-btn" title="Open Studio Settings & Control Center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px; flex-shrink:0;">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -111,462 +114,583 @@
     </div>
   </div>
 
-  <!-- Settings Modal (Media Paths & Storage) -->
+  <!-- Settings Modal (Studio Control Center) -->
   <div id="settingsModal" class="settings-modal" style="display: none;">
     <div class="settings-overlay" id="settingsOverlay"></div>
-    <div class="settings-dialog">
-      <div class="settings-dialog-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <h2 style="font-size:20px; font-weight:800; color:#fff;">⚙ Storage & Media Folders</h2>
-          <span class="logo-badge">CONFIG.JSON</span>
-        </div>
-        <button id="settingsCloseBtn" class="lb-btn lb-btn-close">&times;</button>
-      </div>
-
-      <div class="settings-dialog-body">
-        <div class="settings-tabs">
-          <button id="tabStorageBtn" class="settings-tab-btn active" onclick="switchSettingsTab('storage')">📂 Media Folders</button>
-          <button id="tabMetadataBtn" class="settings-tab-btn" onclick="switchSettingsTab('metadata')">📅 Official Metadata & Dates</button>
-          <button id="tabAiBtn" class="settings-tab-btn" onclick="switchSettingsTab('ai')">✨ AI Tagger & Descriptions</button>
-          <button id="tabPrefsBtn" class="settings-tab-btn" onclick="switchSettingsTab('prefs')">🎨 Display Preferences</button>
-        </div>
-
-        <!-- Tab 1: Storage & Media Paths -->
-        <div id="settingsTabStorage">
-          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
-            Configure local hard drive directories, external drives, or secondary SSD folders to scan for photo sets and 4K video releases.
-          </p>
-
-          <!-- Current Paths List -->
-          <div class="settings-section-title">Active Media Directories</div>
-          <div id="mediaPathsList" class="media-paths-list">
-            <div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>
-          </div>
-
-          <!-- Add New Path Form -->
-          <div class="settings-section-title" style="margin-top:24px;">Add New Storage Directory</div>
-          <form id="addPathForm" class="add-path-form">
-            <div class="form-row">
-              <div class="form-group" style="flex:1;">
-                <label>Folder Label / Name</label>
-                <input type="text" id="newPathName" placeholder="e.g. External Drive (D:)" required>
-              </div>
-              <div class="form-group" style="flex:2;">
-                <label>Absolute or Relative Path</label>
-                <input type="text" id="newPathLocation" placeholder="e.g. D:\AdultArchive or ./media" required>
-              </div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
-              <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted); cursor:pointer;">
-                <input type="checkbox" id="newPathWatch" checked>
-                <span>Auto-watch for new files & live sync</span>
-              </label>
-              <button type="submit" class="btn-primary" style="padding:8px 18px; font-size:13px;">+ Add Directory</button>
-            </div>
-          </form>
-
-          <!-- Database Maintenance Section -->
-          <div class="settings-section-title" style="margin-top:28px;">Database Maintenance & Reset</div>
-          <div class="db-reset-box" style="background:rgba(255, 42, 95, 0.06); border:1px solid rgba(255, 42, 95, 0.25); border-radius:var(--radius-sm); padding:16px 18px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap;">
-            <div style="flex:1; min-width:260px;">
-              <div style="font-size:13px; font-weight:700; color:#fff;">Recreate Clean Database</div>
-              <div style="font-size:12px; color:var(--text-muted); margin-top:2px; line-height:1.4;">
-                Wipe all database records (sets, models, media items, tags) and re-index 100% of your mounted media library from scratch with complete thumbnails.
-              </div>
-              <div style="margin-top:8px; display:flex; align-items:center; gap:8px;">
-                <input type="checkbox" id="cleanDbPurgeCacheItc" checked style="cursor:pointer; accent-color:var(--accent-ruby);">
-                <label for="cleanDbPurgeCacheItc" style="font-size:12px; color:var(--text-dim); cursor:pointer;">Purge and regenerate all cached thumbnails</label>
-              </div>
-            </div>
-            <button type="button" id="btnRecreateCleanDbItc" class="btn-secondary" onclick="confirmRecreateCleanDatabase()" style="color:var(--accent-ruby); border-color:var(--accent-ruby); font-size:12px; font-weight:700; white-space:nowrap; padding:8px 16px;">
-              🗑️ Recreate Clean Database
-            </button>
+    <div class="settings-dialog settings-dialog-studio">
+      <!-- Left Sidebar Navigation -->
+      <aside class="settings-sidebar">
+        <div class="settings-sidebar-brand">
+          <div class="settings-brand-icon">⚙</div>
+          <div>
+            <div class="settings-brand-title">Studio Settings</div>
+            <div class="settings-brand-sub">Archive Control Center</div>
           </div>
         </div>
 
-        <!-- Tab: InTheCrack Official Metadata & Release Dates -->
-        <div id="settingsTabMetadata" style="display:none;">
-          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
-            Synchronize your local collection with authentic, official release dates, production shoot dates, and filming locations from the live InTheCrack database (<code style="color:var(--accent-cyan); font-family:var(--font-mono);">api.inthecrack.com/Collection</code>).
-          </p>
+        <div class="settings-search-wrap">
+          <span class="settings-search-icon">🔍</span>
+          <input type="text" id="settingsQuickSearchInput" placeholder="Filter settings..." autocomplete="off" oninput="filterSettingsCards(this.value)">
+          <button type="button" id="settingsSearchClearBtn" class="settings-search-clear" style="display:none;" onclick="clearSettingsSearch()">&times;</button>
+        </div>
 
-          <div class="settings-section-title">Catalog & Vault Synchronization Status</div>
-          <div id="metadataStatusBox" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:16px 20px; margin-bottom:20px;">
-            <div class="loader-container" style="padding:15px;"><div class="spinner"></div></div>
-          </div>
+        <nav class="settings-tabs" aria-label="Settings Categories">
+          <button id="tabStorageBtn" class="settings-tab-btn active" onclick="switchSettingsTab('storage')">
+            <span class="settings-tab-icon">📂</span>
+            <span class="settings-tab-text">
+              <span class="settings-tab-label">Media Folders</span>
+              <span class="settings-tab-hint">Paths, indexing &amp; DB reset</span>
+            </span>
+          </button>
+          <button id="tabMetadataBtn" class="settings-tab-btn" onclick="switchSettingsTab('metadata')">
+            <span class="settings-tab-icon">📅</span>
+            <span class="settings-tab-text">
+              <span class="settings-tab-label">Official Metadata</span>
+              <span class="settings-tab-hint">InTheCrack &amp; StashDB sync</span>
+            </span>
+          </button>
+          <button id="tabAiBtn" class="settings-tab-btn" onclick="switchSettingsTab('ai')">
+            <span class="settings-tab-icon">✨</span>
+            <span class="settings-tab-text">
+              <span class="settings-tab-label">AI Vision &amp; Tags</span>
+              <span class="settings-tab-hint">WD14, Face ID &amp; Ollama</span>
+            </span>
+          </button>
+          <button id="tabPrefsBtn" class="settings-tab-btn" onclick="switchSettingsTab('prefs')">
+            <span class="settings-tab-icon">🎨</span>
+            <span class="settings-tab-text">
+              <span class="settings-tab-label">Display &amp; Motion</span>
+              <span class="settings-tab-hint">Themes, hero &amp; carousel</span>
+            </span>
+          </button>
+        </nav>
 
-          <div class="settings-section-title">Synchronize Release Dates & Locations</div>
-          <div style="background:rgba(56, 189, 248, 0.05); border:1px solid rgba(56, 189, 248, 0.2); border-radius:var(--radius-sm); padding:16px 20px; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-              <div>
-                <div style="font-size:14px; font-weight:700; color:#fff;">Automatic Vault Release Date Matching</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                  Matches your local sets by collection number against 2,000+ official InTheCrack releases and updates exact release dates and shoot locations.
-                </div>
-              </div>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <button type="button" id="btnSyncDates" class="btn-primary" onclick="triggerMetadataSync(false)" style="padding:9px 18px; font-size:13px; display:flex; align-items:center; gap:8px;">
-                  <span>⚡ Sync Release Dates</span>
-                </button>
-                <button type="button" id="btnRefreshCatalog" class="btn-secondary" onclick="triggerMetadataSync(true)" style="padding:9px 14px; font-size:13px;" title="Force re-fetch catalog from InTheCrack">
-                  <span>🔄 Refresh Catalog</span>
-                </button>
-              </div>
+        <div class="settings-sidebar-footer">
+          <div class="settings-quick-stat-box">
+            <div class="settings-quick-stat-row">
+              <span>Active Theme</span>
+              <strong id="settingsSidebarThemeLabel">Nexora Dark</strong>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
-              <input type="checkbox" id="syncMetaJsonCheckbox" checked style="cursor:pointer; accent-color:var(--accent-cyan);">
-              <label for="syncMetaJsonCheckbox" style="font-size:12px; color:var(--text-muted); cursor:pointer;">
-                Also update local <code style="color:var(--accent-cyan); font-family:var(--font-mono);">meta.json</code> files inside set folders so changes persist across directory scans
-              </label>
-            </div>
-          </div>
-
-          <!-- Official Studio Cover Posters Card -->
-          <div class="settings-section-title" style="margin-top:24px;">Official Studio Cover Posters (InTheCrack Postmasters)</div>
-          <div style="background:rgba(244, 196, 48, 0.05); border:1px solid rgba(244, 196, 48, 0.25); border-radius:var(--radius-sm); padding:16px 20px; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-              <div>
-                <div style="font-size:14px; font-weight:700; color:#fff;">Batch Scrape & Apply Studio Posters</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                  Pulls authentic, high-resolution official promotional posters from InTheCrack's CDN (<code style="color:var(--accent-gold); font-family:var(--font-mono);">api.inthecrack.com</code>) and assigns them to your local sets.
-                </div>
-              </div>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <button type="button" id="btnSyncCovers" class="btn-primary" onclick="triggerOfficialCoverSync(false)" style="padding:9px 18px; font-size:13px; display:flex; align-items:center; gap:8px;">
-                  <span>🖼️ Sync Official Covers</span>
-                </button>
-                <button type="button" id="btnRefreshCovers" class="btn-secondary" onclick="triggerOfficialCoverSync(true)" style="padding:9px 14px; font-size:13px;" title="Re-download and overwrite existing covers">
-                  <span>🔄 Force Re-download</span>
-                </button>
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
-              <input type="checkbox" id="syncCoverMetaJsonCheckbox" checked style="cursor:pointer; accent-color:var(--accent-gold);">
-              <label for="syncCoverMetaJsonCheckbox" style="font-size:12px; color:var(--text-muted); cursor:pointer;">
-                Also save official cover references into local <code style="color:var(--accent-gold); font-family:var(--font-mono);">meta.json</code> files inside set directories
-              </label>
+            <div class="settings-quick-stat-row">
+              <span>Config Engine</span>
+              <span class="logo-badge" style="font-size:10px; padding:1px 6px;">SQLITE + JSON</span>
             </div>
           </div>
+          <button type="button" class="btn-secondary settings-sidebar-scan-btn" onclick="triggerScan()">
+            <span>↻</span> Scan Mounted Folders
+          </button>
+        </div>
+      </aside>
 
-          <!-- Performer Physical Stats & Biometrics Sync Card -->
-          <div class="settings-section-title" style="margin-top:24px;">Performer Physical Stats & Biometrics (InTheCrack Official Roster)</div>
-          <div style="background:rgba(236, 72, 153, 0.05); border:1px solid rgba(236, 72, 153, 0.25); border-radius:var(--radius-sm); padding:16px 20px; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-              <div>
-                <div style="font-size:14px; font-weight:700; color:#fff;">Sync Performer Biometrics & Studio Ratings</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                  Matches vault models against all 678 official studio performers from <code style="color:var(--accent-ruby); font-family:var(--font-mono);">api.inthecrack.com/Model</code>. Backfills height, weight, ethnicity, birthdate, country, and member ratings.
-                </div>
+      <!-- Right Main Content Pane -->
+      <div class="settings-main-pane">
+        <div class="settings-dialog-header">
+          <div class="settings-header-title-wrap">
+            <span class="settings-header-icon" id="settingsActiveTabIcon">📂</span>
+            <div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <h2 class="settings-header-title" id="settingsActiveTabTitle">Storage &amp; Media Folders</h2>
+                <span class="logo-badge" id="settingsActiveTabBadge">STORAGE</span>
               </div>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <button type="button" id="btnSyncPerformers" class="btn-primary" onclick="triggerPerformerBioSync(false)" style="padding:9px 18px; font-size:13px; display:flex; align-items:center; gap:8px;">
-                  <span>⚡ Sync Performer Specs</span>
-                </button>
-                <button type="button" id="btnRefreshPerformers" class="btn-secondary" onclick="triggerPerformerBioSync(true)" style="padding:9px 14px; font-size:13px;" title="Re-fetch official model roster">
-                  <span>🔄 Refresh Roster</span>
-                </button>
-              </div>
+              <p class="settings-header-subtitle" id="settingsActiveTabDesc">
+                Configure local hard drive directories, external drives, or NAS shares to index photo sets and 4K video releases.
+              </p>
             </div>
           </div>
-
-          <!-- Editorial Scene Synopses & Multi-Scene Breakdown Card -->
-          <div class="settings-section-title" style="margin-top:24px;">Editorial Scene Synopses & Multi-Scene Breakdown</div>
-          <div style="background:rgba(168, 85, 247, 0.05); border:1px solid rgba(168, 85, 247, 0.25); border-radius:var(--radius-sm); padding:16px 20px; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-              <div>
-                <div style="font-size:14px; font-weight:700; color:#fff;">Batch Sync Official Synopses & Scene Chapters</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                  Fetches detailed collection breakdowns from <code style="color:#c084fc; font-family:var(--font-mono);">api.inthecrack.com/Collection/:id</code>. Populates multi-scene chapter titles, durations, and authentic studio writeups.
-                </div>
-              </div>
-              <div style="display:flex; gap:10px; align-items:center;">
-                <button type="button" id="btnSyncSynopses" class="btn-primary" onclick="triggerEditorialSynopsesSync(false)" style="padding:9px 18px; font-size:13px; display:flex; align-items:center; gap:8px;">
-                  <span>🎬 Sync Synopses & Scenes</span>
-                </button>
-                <button type="button" id="btnRefreshSynopses" class="btn-secondary" onclick="triggerEditorialSynopsesSync(true)" style="padding:9px 14px; font-size:13px;" title="Re-fetch editorial synopses">
-                  <span>🔄 Force Re-sync</span>
-                </button>
-              </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
-              <input type="checkbox" id="syncSynopsesMetaJsonCheckbox" checked style="cursor:pointer; accent-color:#c084fc;">
-              <label for="syncSynopsesMetaJsonCheckbox" style="font-size:12px; color:var(--text-muted); cursor:pointer;">
-                Also save multi-scene breakdown and synopsis into local <code style="color:#c084fc; font-family:var(--font-mono);">meta.json</code> files inside set directories
-              </label>
-            </div>
-          </div>
-
-          <!-- StashDB Provider Integration Card -->
-          <div class="settings-section-title" style="margin-top:24px;">Community StashDB GraphQL Provider (Digital Desire, Twistys, MetArt)</div>
-          <div style="background:rgba(217, 119, 6, 0.05); border:1px solid rgba(217, 119, 6, 0.25); border-radius:var(--radius-sm); padding:16px 20px; display:flex; flex-direction:column; gap:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div>
-                <div style="font-size:14px; font-weight:700; color:#fff;">StashDB.org GraphQL Client</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                  Connect to the open community database (<code style="color:var(--accent-gold); font-family:var(--font-mono);">stashdb.org</code>) to match releases for studios without public APIs.
-                </div>
-              </div>
-              <span id="stashDbStatusBadge" style="font-size:11px; font-weight:700; padding:4px 10px; border-radius:12px; background:rgba(255,255,255,0.06); color:var(--text-dim); border:1px solid rgba(255,255,255,0.1);">Checking...</span>
-            </div>
-            <div class="form-row" style="margin-top:4px; gap:12px;">
-              <div class="form-group" style="flex:1;">
-                <label style="font-size:12px; color:var(--text-dim);">StashDB API Key (<a href="https://stashdb.org/users/edit" target="_blank" style="color:var(--accent-gold); text-decoration:underline;">Get free key at stashdb.org</a>)</label>
-                <div style="display:flex; gap:8px;">
-                  <input type="password" id="stashDbApiKeyInput" placeholder="Paste StashDB API Key..." style="flex:1;">
-                  <button type="button" class="btn-primary" onclick="saveAndTestStashDb()" style="padding:8px 16px; font-size:12px; white-space:nowrap;">Save & Test</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div id="metadataSyncResults" style="margin-top:20px; display:none;">
-            <div class="settings-section-title">Last Sync Summary</div>
-            <div id="metadataSyncSummaryContent" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:14px 18px; font-size:13px;">
-            </div>
+          <div class="settings-header-actions">
+            <span class="settings-esc-badge" title="Press Escape to close">ESC</span>
+            <button id="settingsCloseBtn" class="lb-btn lb-btn-close" title="Close Settings">&times;</button>
           </div>
         </div>
 
-        <!-- Tab 2: AI Tagger & Descriptions -->
-        <div id="settingsTabAi" style="display:none;">
-          <div id="aiSettingsContent">
-            <div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>
-          </div>
-        </div>
-
-        <!-- Tab 3: Display Preferences -->
-        <div id="settingsTabPrefs" style="display:none;">
-          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
-            Customize color themes, date formatting, and visual atmosphere across the entire archive.
-          </p>
-
-          <div class="settings-section-title">Color Theme & Visual Atmosphere</div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:24px;">
-            <div style="font-size:13px; color:var(--text-main); font-weight:600; margin-bottom:12px;">Choose gallery color palette:</div>
-            
-            <div class="theme-picker-grid" id="themePickerGrid">
-              <!-- Swatch 0: Nexora Dark -->
-              <div class="theme-card-option active" id="themeOptNexora" onclick="setGalleryTheme('theme-nexora')">
-                <div class="theme-swatch-preview swatch-nexora">
-                  <div class="swatch-bar"></div>
-                  <div class="swatch-accent"></div>
+        <div class="settings-dialog-body" id="settingsDialogBody">
+          <!-- Tab 1: Storage & Media Paths -->
+          <div id="settingsTabStorage" class="settings-tab-panel">
+            <!-- Connected Paths Card -->
+            <div class="settings-card" data-settings-keywords="active media directories folders storage paths mount enable disable">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Connected Media Directories</div>
+                  <div class="settings-card-desc">Active library paths scanned for studio photo sets and video releases.</div>
                 </div>
-                <div class="theme-card-info">
-                  <div class="theme-card-title">🔮 Nexora Dark</div>
-                  <div class="theme-card-desc">Midnight indigo &amp; neon violet</div>
-                </div>
-                <span class="theme-check-icon">✓</span>
+                <button type="button" class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="renderMediaPathsList()">
+                  ↻ Refresh Paths
+                </button>
               </div>
-
-              <!-- Swatch 1: Gold Luxury -->
-              <div class="theme-card-option" id="themeOptGold" onclick="setGalleryTheme('theme-gold')">
-                <div class="theme-swatch-preview swatch-gold">
-                  <div class="swatch-bar"></div>
-                  <div class="swatch-accent"></div>
-                </div>
-                <div class="theme-card-info">
-                  <div class="theme-card-title">👑 Gold Luxury</div>
-                  <div class="theme-card-desc">Obsidian dark &amp; gold</div>
-                </div>
-                <span class="theme-check-icon">✓</span>
-              </div>
-
-              <!-- Swatch 2: Minimal Studio Light -->
-              <div class="theme-card-option" id="themeOptLight" onclick="setGalleryTheme('theme-light')">
-                <div class="theme-swatch-preview swatch-light">
-                  <div class="swatch-bar"></div>
-                  <div class="swatch-accent"></div>
-                </div>
-                <div class="theme-card-info">
-                  <div class="theme-card-title">☀️ Minimal Studio Light</div>
-                  <div class="theme-card-desc">Porcelain white & amber</div>
-                </div>
-                <span class="theme-check-icon">✓</span>
-              </div>
-
-              <!-- Swatch 3: Ruby Velvet -->
-              <div class="theme-card-option" id="themeOptRuby" onclick="setGalleryTheme('theme-ruby')">
-                <div class="theme-swatch-preview swatch-ruby">
-                  <div class="swatch-bar"></div>
-                  <div class="swatch-accent"></div>
-                </div>
-                <div class="theme-card-info">
-                  <div class="theme-card-title">🍷 Ruby Velvet</div>
-                  <div class="theme-card-desc">Burgundy & velvet rose</div>
-                </div>
-                <span class="theme-check-icon">✓</span>
-              </div>
-
-              <!-- Swatch 4: Cyber Obsidian -->
-              <div class="theme-card-option" id="themeOptCyber" onclick="setGalleryTheme('theme-cyber')">
-                <div class="theme-swatch-preview swatch-cyber">
-                  <div class="swatch-bar"></div>
-                  <div class="swatch-accent"></div>
-                </div>
-                <div class="theme-card-info">
-                  <div class="theme-card-title">⚡ Cyber Obsidian</div>
-                  <div class="theme-card-desc">Pitch black & neon cyan</div>
-                </div>
-                <span class="theme-check-icon">✓</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="settings-section-title">Date Format</div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px;">
-            <div style="font-size:13px; color:var(--text-main); font-weight:600; margin-bottom:8px;">Choose how release dates and birthdates are presented:</div>
-            
-            <div class="form-group" style="margin-bottom:12px;">
-              <select id="dateFormatSelect" class="models-sort-select" style="width:100%; max-width:380px; padding:10px 14px; font-size:13px; background:var(--bg-secondary); color:#fff; border:1px solid var(--border-light); border-radius:var(--radius-sm);" onchange="setGalleryDateFormat(this.value)">
-                <option value="MMM D, YYYY">Feb 3, 2026 (Short Month — Standard)</option>
-                <option value="YYYY-MM-DD">2026-02-03 (ISO Standard YYYY-MM-DD)</option>
-                <option value="DD-MM-YYYY">03-02-2026 (European DD-MM-YYYY)</option>
-                <option value="DD/MM/YYYY">03/02/2026 (European DD/MM/YYYY)</option>
-                <option value="MM-DD-YYYY">02-03-2026 (US MM-DD-YYYY)</option>
-                <option value="MM/DD/YYYY">02/03/2026 (US MM/DD/YYYY)</option>
-                <option value="D MMMM YYYY">3 February 2026 (Full Month)</option>
-              </select>
-            </div>
-
-            <div id="dateFormatPreviewBox" style="font-size:12px; color:var(--text-dim); display:flex; flex-direction:column; gap:4px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
-              <div style="font-weight:600; color:var(--text-muted);">Active Format Live Preview:</div>
-              <div>• Released: <strong id="previewReleaseDate" style="color:var(--accent-gold);">Feb 3, 2026</strong></div>
-              <div>• Birthdate: <strong id="previewBirthdate" style="color:#fff;">Aug 30, 1997</strong></div>
-            </div>
-          </div>
-
-          <div class="settings-section-title">Hero Banner & Performer Backdrop Layout</div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
-              <div>
-                <div style="font-size:14px; color:var(--text-main); font-weight:700;">Zero-Crop Banner & Backdrop Overhaul</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
-                  Prevents vertical cropping of 3:2 / 16:9 covers on the Home Hero Banner and Performer VIP Header. Toggle off to revert to the original full-bleed cover styles.
-                </div>
-              </div>
-              <label class="switch-toggle" style="position:relative; display:inline-block; width:48px; height:26px; flex-shrink:0;">
-                <input type="checkbox" id="zeroCropBannersToggleCheckbox" onchange="toggleZeroCropOverhaul(this.checked)" style="opacity:0; width:0; height:0;">
-                <span class="slider-toggle-round"></span>
-              </label>
-            </div>
-
-            <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
-              <div class="form-group" style="flex:1; min-width:220px;">
-                <label for="heroBannerStyleSelect">Home Hero Banner Style (<code>.hero-banner</code>)</label>
-                <select id="heroBannerStyleSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="setHeroBannerStyle(this.value)">
-                  <option value="showcase">✨ Uncropped Dual-Layer Showcase (Default)</option>
-                  <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
-                </select>
-              </div>
-              <div class="form-group" style="flex:1; min-width:220px;">
-                <label for="vipBackdropStyleSelect">Performer VIP Backdrop Style (<code>.model-vip-banner-backdrop</code>)</label>
-                <select id="vipBackdropStyleSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="setVipBackdropStyle(this.value)">
-                  <option value="mosaic">🎞️ Panoramic Multi-Set Mosaic (Zero Crop)</option>
-                  <option value="fit">🖼️ Uncropped Right Stage + Ambient Blur</option>
-                  <option value="focal">🎯 Adjustable Y-Axis Focal Point Cover</option>
-                  <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <div class="settings-section-title">Card Grid Motion & Staggered Fade-In</div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
-              <div>
-                <div style="font-size:14px; color:var(--text-main); font-weight:700;">Staggered Card Fade-In Animation</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
-                  Subtly fades and slides in cards across <code>.media-grid</code> and <code>.models-grid-luxe</code> with a cascading delay when pages load or when filters and sorts are applied.
-                </div>
-              </div>
-              <label class="switch-toggle" style="position:relative; display:inline-block; width:48px; height:26px; flex-shrink:0;">
-                <input type="checkbox" id="staggerAnimToggleCheckbox" onchange="toggleStaggerAnimations(this.checked)" checked style="opacity:0; width:0; height:0;">
-                <span class="slider-toggle-round"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="settings-section-title">Upcoming Releases Carousel & Scraper</div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px; display:flex; flex-direction:column; gap:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
-              <div>
-                <div style="font-size:14px; color:var(--text-main); font-weight:700;">Show Upcoming Releases Carousel</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
-                  Displays live scheduled drops and upcoming performer releases on the Home Vault page.
-                </div>
-              </div>
-              <label class="switch-toggle" style="position:relative; display:inline-block; width:48px; height:26px; flex-shrink:0;">
-                <input type="checkbox" id="upcomingEnabledToggleCheckbox" onchange="toggleUpcomingEnabled(this.checked)" checked style="opacity:0; width:0; height:0;">
-                <span class="slider-toggle-round"></span>
-              </label>
-            </div>
-
-            <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap;">
-              <div class="form-group" style="flex:1; min-width:200px;">
-                <label for="upcomingLimitSelect">Max Items to Display / Scrape</label>
-                <select id="upcomingLimitSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="saveUpcomingSettingsFromUI()">
-                  <option value="6">6 Scheduled Drops</option>
-                  <option value="12" selected>12 Scheduled Drops (Default)</option>
-                  <option value="18">18 Scheduled Drops</option>
-                  <option value="24">24 Scheduled Drops</option>
-                  <option value="36">36 Scheduled Drops</option>
-                  <option value="-1">All Scraped Releases</option>
-                </select>
-              </div>
-
-              <div class="form-group" style="flex:1; min-width:200px;">
-                <label for="upcomingRefreshHoursSelect">Cache Refresh Schedule</label>
-                <select id="upcomingRefreshHoursSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="saveUpcomingSettingsFromUI()">
-                  <option value="1" selected>Every 1 Hour (Standard)</option>
-                  <option value="3">Every 3 Hours</option>
-                  <option value="6">Every 6 Hours</option>
-                  <option value="12">Every 12 Hours</option>
-                  <option value="24">Every 24 Hours (Daily)</option>
-                </select>
+              <div id="mediaPathsList" class="media-paths-list">
+                <div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>
               </div>
             </div>
 
-            <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap; align-items:center;">
-              <div class="form-group" style="flex:1; min-width:200px;">
-                <label for="upcomingAutoAdvanceSpeedSelect">Slideshow Speed</label>
-                <select id="upcomingAutoAdvanceSpeedSelect" class="models-sort-select" style="width:100%; padding:9px 12px; font-size:13px;" onchange="saveUpcomingSettingsFromUI()">
-                  <option value="3">⚡ Fast (3 Seconds)</option>
-                  <option value="5" selected>⏱ Medium (5 Seconds)</option>
-                  <option value="8">🐢 Slow (8 Seconds)</option>
-                  <option value="12">☕ Relaxed (12 Seconds)</option>
-                </select>
+            <!-- Add New Path Card -->
+            <div class="settings-card" data-settings-keywords="add new storage directory folder path mount external drive">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Mount New Storage Directory</div>
+                  <div class="settings-card-desc">Add a local folder, secondary SSD, or mounted network volume to the vault scanner.</div>
+                </div>
               </div>
+              <form id="addPathForm" class="settings-inline-form">
+                <div class="form-row" style="flex-wrap:wrap;">
+                  <div class="form-group" style="flex:1; min-width:190px;">
+                    <label for="newPathName">Folder Label / Alias</label>
+                    <input type="text" id="newPathName" placeholder="e.g. Studio Archive SSD (D:)" required>
+                  </div>
+                  <div class="form-group" style="flex:2; min-width:260px;">
+                    <label for="newPathLocation">Absolute or Relative Directory Path</label>
+                    <input type="text" id="newPathLocation" placeholder="e.g. D:\AdultArchive or ./media" required>
+                  </div>
+                </div>
+                <div class="settings-card-footer-row">
+                  <label class="settings-checkbox-label">
+                    <input type="checkbox" id="newPathWatch" checked>
+                    <span>Auto-watch directory for newly added files &amp; live sync</span>
+                  </label>
+                  <button type="submit" class="btn-primary" style="padding:8px 18px; font-size:13px;">+ Mount Directory</button>
+                </div>
+              </form>
+            </div>
 
-              <div class="form-group" style="flex:1; min-width:220px; display:flex; flex-direction:column; justify-content:center;">
-                <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-main); font-weight:600; cursor:pointer; margin-bottom:4px;">
-                  <input type="checkbox" id="upcomingVaultOnlyCheckbox" onchange="saveUpcomingSettingsFromUI()" style="cursor:pointer; accent-color:var(--accent-gold);">
-                  <span>Show Only Vault Performers</span>
+            <!-- Database Maintenance Section -->
+            <div class="settings-card settings-card-danger" data-settings-keywords="database maintenance reset recreate clean wipe purge cache thumbnails">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title" style="color:var(--accent-ruby);">Database Maintenance &amp; Clean Rebuild</div>
+                  <div class="settings-card-desc">
+                    Wipe all indexed SQLite records (sets, performers, media items, tags) and re-index 100% of your mounted media library from scratch.
+                  </div>
+                </div>
+                <button type="button" id="btnRecreateCleanDbItc" class="btn-danger-outline" onclick="confirmRecreateCleanDatabase()">
+                  🗑️ Recreate Clean Database
+                </button>
+              </div>
+              <div class="settings-card-footer-row" style="border-top-color:rgba(255, 42, 95, 0.16);">
+                <label class="settings-checkbox-label" for="cleanDbPurgeCacheItc">
+                  <input type="checkbox" id="cleanDbPurgeCacheItc" checked style="accent-color:var(--accent-ruby);">
+                  <span>Purge and regenerate all cached WebP cover &amp; scrubber thumbnails</span>
                 </label>
-                <span style="font-size:11px; color:var(--text-muted);">Filter upcoming drops to performers already indexed in your library</span>
+                <span class="settings-hint-pill">Safe for source media files</span>
               </div>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap; gap:10px;">
-              <span style="font-size:11px; color:var(--text-dim);" id="upcomingConfigStatusLabel">Live InTheCrack Schedule Scraper</span>
-              <button type="button" class="btn-primary" onclick="handleRefreshUpcoming(event)" style="padding:7px 16px; font-size:12px; display:flex; align-items:center; gap:6px;">
-                <span>⚡ Sync Schedule Live</span>
-              </button>
             </div>
           </div>
 
-          <div class="settings-section-title">InTheCrack Catalog & Gap Analysis</div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-light); border-radius:var(--radius-md); padding:16px; margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:16px;">
-              <div>
-                <div style="font-size:14px; color:var(--text-main); font-weight:700;">Show Missing InTheCrack Catalog Sets</div>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
-                  Compares local vault against all 2,083 releases from <code style="color:var(--accent-cyan); font-family:var(--font-mono);">api.inthecrack.com</code>. Missing sets appear with grayscale covers, official shoot dates, locations, and discography completion bars.
+          <!-- Tab 2: Official Metadata & Release Dates -->
+          <div id="settingsTabMetadata" class="settings-tab-panel" style="display:none;">
+            <!-- Live Catalog Status Overview -->
+            <div class="settings-card" data-settings-keywords="catalog vault synchronization status inthecrack telemetry release count">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Catalog &amp; Archive Synchronization Telemetry</div>
+                  <div class="settings-card-desc">
+                    Live coverage comparison against <code class="settings-code-cyan">api.inthecrack.com/Collection</code>.
+                  </div>
+                </div>
+                <button type="button" class="btn-primary" style="padding:7px 14px; font-size:12px;" onclick="triggerFullStudioMetadataSync()">
+                  ⚡ Sync All Pipelines
+                </button>
+              </div>
+              <div id="metadataStatusBox">
+                <div class="loader-container" style="padding:15px;"><div class="spinner"></div></div>
+              </div>
+            </div>
+
+            <!-- 2x2 Grid of Sync Pipelines -->
+            <div class="settings-grid-2">
+              <!-- Pipeline 1: Release Dates & Locations -->
+              <div class="settings-card settings-accent-cyan" data-settings-keywords="synchronize release dates shoot locations meta.json">
+                <div class="settings-card-header">
+                  <div>
+                    <span class="settings-pipeline-tag cyan">PIPELINE 01</span>
+                    <div class="settings-card-title">Release Dates &amp; Locations</div>
+                    <div class="settings-card-desc">
+                      Matches sets by collection number against 2,083+ official releases for exact career dates and filming locations.
+                    </div>
+                  </div>
+                </div>
+                <label class="settings-checkbox-label" for="syncMetaJsonCheckbox" style="margin:6px 0 12px;">
+                  <input type="checkbox" id="syncMetaJsonCheckbox" checked style="accent-color:var(--accent-cyan);">
+                  <span>Write dates &amp; locations to local <code>meta.json</code></span>
+                </label>
+                <div class="settings-pipeline-actions">
+                  <button type="button" id="btnSyncDates" class="btn-primary" onclick="triggerMetadataSync(false)">
+                    <span>⚡ Sync Dates</span>
+                  </button>
+                  <button type="button" id="btnRefreshCatalog" class="btn-secondary" onclick="triggerMetadataSync(true)" title="Force re-fetch catalog from InTheCrack">
+                    <span>🔄 Refresh API</span>
+                  </button>
                 </div>
               </div>
-              <label class="switch-toggle" style="position:relative; display:inline-block; width:48px; height:26px; flex-shrink:0;">
-                <input type="checkbox" id="missingSetsToggleCheckbox" onchange="toggleMissingSetsEnabled(this.checked)" style="opacity:0; width:0; height:0;">
-                <span class="slider-toggle-round"></span>
-              </label>
+
+              <!-- Pipeline 2: Official Studio Cover Posters -->
+              <div class="settings-card settings-accent-gold" data-settings-keywords="official studio cover posters art postmasters">
+                <div class="settings-card-header">
+                  <div>
+                    <span class="settings-pipeline-tag gold">PIPELINE 02</span>
+                    <div class="settings-card-title">Official Studio Cover Posters</div>
+                    <div class="settings-card-desc">
+                      Pulls high-resolution promotional poster artwork from InTheCrack's CDN and assigns them to local vault sets.
+                    </div>
+                  </div>
+                </div>
+                <label class="settings-checkbox-label" for="syncCoverMetaJsonCheckbox" style="margin:6px 0 12px;">
+                  <input type="checkbox" id="syncCoverMetaJsonCheckbox" checked style="accent-color:var(--accent-gold);">
+                  <span>Save official cover path to local <code>meta.json</code></span>
+                </label>
+                <div class="settings-pipeline-actions">
+                  <button type="button" id="btnSyncCovers" class="btn-primary" onclick="triggerOfficialCoverSync(false)">
+                    <span>🖼️ Sync Covers</span>
+                  </button>
+                  <button type="button" id="btnRefreshCovers" class="btn-secondary" onclick="triggerOfficialCoverSync(true)" title="Re-download and overwrite existing covers">
+                    <span>🔄 Re-Download</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Pipeline 3: Performer Physical Stats & Biometrics -->
+              <div class="settings-card settings-accent-ruby" data-settings-keywords="performer physical stats biometrics height weight ethnicity ratings">
+                <div class="settings-card-header">
+                  <div>
+                    <span class="settings-pipeline-tag ruby">PIPELINE 03</span>
+                    <div class="settings-card-title">Performer Biometrics &amp; Ratings</div>
+                    <div class="settings-card-desc">
+                      Matches vault performers against 678 studio models to backfill height, weight, ethnicity, birthdate, country, and ratings.
+                    </div>
+                  </div>
+                </div>
+                <div class="settings-hint-row" style="margin:6px 0 12px; font-size:12px; color:var(--text-dim);">
+                  Includes automatic Wikidata &amp; Commons portrait enrichment.
+                </div>
+                <div class="settings-pipeline-actions">
+                  <button type="button" id="btnSyncPerformers" class="btn-primary" onclick="triggerPerformerBioSync(false)">
+                    <span>👑 Sync Performers</span>
+                  </button>
+                  <button type="button" id="btnRefreshPerformers" class="btn-secondary" onclick="triggerPerformerBioSync(true)" title="Re-fetch official model roster">
+                    <span>🔄 Refresh Roster</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Pipeline 4: Editorial Scene Synopses & Breakdown -->
+              <div class="settings-card settings-accent-purple" data-settings-keywords="editorial scene synopses multi-scene chapters breakdown">
+                <div class="settings-card-header">
+                  <div>
+                    <span class="settings-pipeline-tag purple">PIPELINE 04</span>
+                    <div class="settings-card-title">Editorial Synopses &amp; Chapters</div>
+                    <div class="settings-card-desc">
+                      Fetches collection breakdowns from <code>Collection/:id</code> for multi-scene chapter titles, durations, and studio writeups.
+                    </div>
+                  </div>
+                </div>
+                <label class="settings-checkbox-label" for="syncSynopsesMetaJsonCheckbox" style="margin:6px 0 12px;">
+                  <input type="checkbox" id="syncSynopsesMetaJsonCheckbox" checked style="accent-color:#c084fc;">
+                  <span>Save scene chapters &amp; synopsis to <code>meta.json</code></span>
+                </label>
+                <div class="settings-pipeline-actions">
+                  <button type="button" id="btnSyncSynopses" class="btn-primary" onclick="triggerEditorialSynopsesSync(false)">
+                    <span>🎬 Sync Synopses</span>
+                  </button>
+                  <button type="button" id="btnRefreshSynopses" class="btn-secondary" onclick="triggerEditorialSynopsesSync(true)" title="Re-fetch editorial synopses">
+                    <span>🔄 Force Re-Sync</span>
+                  </button>
+                </div>
+              </div>
             </div>
+
+            <!-- Last Sync Console Output -->
+            <div id="metadataSyncResults" class="settings-card" style="display:none;">
+              <div class="settings-card-header" style="margin-bottom:8px;">
+                <div class="settings-card-title">Synchronization Activity Report</div>
+                <button type="button" class="btn-secondary" style="padding:3px 10px; font-size:11px;" onclick="document.getElementById('metadataSyncResults').style.display='none'">Dismiss</button>
+              </div>
+              <div id="metadataSyncSummaryContent" style="font-size:13px;"></div>
+            </div>
+
+            <!-- StashDB Provider Integration Card -->
+            <div class="settings-card" data-settings-keywords="stashdb graphql api key community provider digital desire twistys metart">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">StashDB.org GraphQL Community Provider</div>
+                  <div class="settings-card-desc">
+                    Connect to the open community database (<a href="https://stashdb.org/users/edit" target="_blank" rel="noopener" style="color:var(--accent-gold); text-decoration:underline;">stashdb.org</a>) for performer auto-fill and third-party studio matching.
+                  </div>
+                </div>
+                <span id="stashDbStatusBadge" class="settings-status-pill">Checking...</span>
+              </div>
+              <div class="form-row" style="margin-top:8px; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+                <div class="form-group" style="flex:1; min-width:240px;">
+                  <label for="stashDbApiKeyInput">StashDB GraphQL API Key</label>
+                  <input type="password" id="stashDbApiKeyInput" placeholder="Paste your StashDB API key here...">
+                </div>
+                <button type="button" class="btn-primary" onclick="saveAndTestStashDb()" style="padding:9px 18px; font-size:13px; white-space:nowrap;">
+                  🔑 Save &amp; Verify Key
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3: AI Tagger & Descriptions -->
+          <div id="settingsTabAi" class="settings-tab-panel" style="display:none;">
+            <div id="aiSettingsContent">
+              <div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Display Preferences -->
+          <div id="settingsTabPrefs" class="settings-tab-panel" style="display:none;">
+            <!-- 1. Color Theme & Visual Atmosphere -->
+            <div class="settings-card" data-settings-keywords="color theme visual atmosphere palette nexora dark gold light ruby cyber">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Color Theme &amp; Visual Atmosphere</div>
+                  <div class="settings-card-desc">Select the studio color grading and ambient surface lighting across all views.</div>
+                </div>
+              </div>
+              <div class="theme-picker-grid" id="themePickerGrid">
+                <!-- Swatch 0: Nexora Dark -->
+                <div class="theme-card-option active" id="themeOptNexora" onclick="setGalleryTheme('theme-nexora')">
+                  <div class="theme-swatch-preview swatch-nexora">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">🔮 Nexora Dark</div>
+                    <div class="theme-card-desc">Midnight indigo &amp; neon violet</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+
+                <!-- Swatch 1: Gold Luxury -->
+                <div class="theme-card-option" id="themeOptGold" onclick="setGalleryTheme('theme-gold')">
+                  <div class="theme-swatch-preview swatch-gold">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">👑 Gold Luxury</div>
+                    <div class="theme-card-desc">Obsidian dark &amp; champagne gold</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+
+                <!-- Swatch 2: Minimal Studio Light -->
+                <div class="theme-card-option" id="themeOptLight" onclick="setGalleryTheme('theme-light')">
+                  <div class="theme-swatch-preview swatch-light">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">☀️ Minimal Studio Light</div>
+                    <div class="theme-card-desc">Porcelain daylight &amp; warm amber</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+
+                <!-- Swatch 3: Ruby Velvet -->
+                <div class="theme-card-option" id="themeOptRuby" onclick="setGalleryTheme('theme-ruby')">
+                  <div class="theme-swatch-preview swatch-ruby">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">🍷 Ruby Velvet</div>
+                    <div class="theme-card-desc">Deep burgundy &amp; velvet rose</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+
+                <!-- Swatch 4: Cyber Obsidian -->
+                <div class="theme-card-option" id="themeOptCyber" onclick="setGalleryTheme('theme-cyber')">
+                  <div class="theme-swatch-preview swatch-cyber">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">⚡ Cyber Obsidian</div>
+                    <div class="theme-card-desc">Pitch black &amp; laser cyan</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Motion Choreography & Banner Presentation -->
+            <div class="settings-card" data-settings-keywords="motion staggered card fade in animation hero banner performer vip backdrop zero crop">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Motion Choreography &amp; Stage Presentation</div>
+                  <div class="settings-card-desc">Configure entrance animations and zero-crop widescreen framing for hero &amp; VIP stages.</div>
+                </div>
+              </div>
+
+              <div class="settings-toggle-row">
+                <div>
+                  <div class="settings-toggle-title">Staggered Card &amp; Carousel Entrance Animation</div>
+                  <div class="settings-toggle-sub">
+                    Cascading fade-in and slide-up entrance when loading or filtering <code>.media-grid</code>, <code>.models-grid-luxe</code>, and the Upcoming Releases carousel.
+                  </div>
+                </div>
+                <label class="switch-toggle">
+                  <input type="checkbox" id="staggerAnimToggleCheckbox" onchange="toggleStaggerAnimations(this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div class="settings-toggle-row">
+                <div>
+                  <div class="settings-toggle-title">Zero-Crop Banner &amp; VIP Backdrop Framing</div>
+                  <div class="settings-toggle-sub">
+                    Prevents vertical head/body cropping on 3:2 and 16:9 artwork in the Home Hero Banner and Performer VIP Header.
+                  </div>
+                </div>
+                <label class="switch-toggle">
+                  <input type="checkbox" id="zeroCropBannersToggleCheckbox" onchange="toggleZeroCropOverhaul(this.checked)">
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid var(--border-light); flex-wrap:wrap;">
+                <div class="form-group" style="flex:1; min-width:220px;">
+                  <label for="heroBannerStyleSelect">Home Hero Banner Layout</label>
+                  <select id="heroBannerStyleSelect" class="models-sort-select settings-select" onchange="setHeroBannerStyle(this.value)">
+                    <option value="showcase">✨ Uncropped Dual-Layer Showcase (Default)</option>
+                    <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="flex:1; min-width:220px;">
+                  <label for="vipBackdropStyleSelect">Performer VIP Backdrop Layout</label>
+                  <select id="vipBackdropStyleSelect" class="models-sort-select settings-select" onchange="setVipBackdropStyle(this.value)">
+                    <option value="mosaic">🎞️ Panoramic Multi-Set Mosaic (Zero Crop)</option>
+                    <option value="fit">🖼️ Uncropped Right Stage + Ambient Blur</option>
+                    <option value="focal">🎯 Adjustable Y-Axis Focal Point Cover</option>
+                    <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Upcoming Releases Carousel & Scraper -->
+            <div class="settings-card" data-settings-keywords="upcoming releases carousel scraper scheduled drops slideshow speed limit">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Upcoming Releases Carousel &amp; Schedule Scraper</div>
+                  <div class="settings-card-desc">Control how many scheduled drops are scraped, cached, and auto-advanced on the Home view.</div>
+                </div>
+                <label class="switch-toggle">
+                  <input type="checkbox" id="upcomingEnabledToggleCheckbox" onchange="toggleUpcomingEnabled(this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div class="form-row" style="gap:14px; flex-wrap:wrap; margin-top:4px;">
+                <div class="form-group" style="flex:1; min-width:170px;">
+                  <label for="upcomingLimitSelect">Max Scheduled Drops</label>
+                  <select id="upcomingLimitSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                    <option value="6">6 Scheduled Drops</option>
+                    <option value="12" selected>12 Scheduled Drops (Default)</option>
+                    <option value="18">18 Scheduled Drops</option>
+                    <option value="24">24 Scheduled Drops</option>
+                    <option value="36">36 Scheduled Drops</option>
+                    <option value="-1">All Scraped Releases</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="flex:1; min-width:170px;">
+                  <label for="upcomingRefreshHoursSelect">Scraper Cache TTL</label>
+                  <select id="upcomingRefreshHoursSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                    <option value="1" selected>Every 1 Hour (Standard)</option>
+                    <option value="3">Every 3 Hours</option>
+                    <option value="6">Every 6 Hours</option>
+                    <option value="12">Every 12 Hours</option>
+                    <option value="24">Every 24 Hours (Daily)</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="flex:1; min-width:170px;">
+                  <label for="upcomingAutoAdvanceSpeedSelect">Auto-Advance Speed</label>
+                  <select id="upcomingAutoAdvanceSpeedSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                    <option value="3">⚡ Fast (3 Seconds)</option>
+                    <option value="5" selected>⏱ Medium (5 Seconds)</option>
+                    <option value="8">🐢 Slow (8 Seconds)</option>
+                    <option value="12">☕ Relaxed (12 Seconds)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-card-footer-row" style="margin-top:12px;">
+                <label class="settings-checkbox-label" for="upcomingVaultOnlyCheckbox">
+                  <input type="checkbox" id="upcomingVaultOnlyCheckbox" onchange="saveUpcomingSettingsFromUI()" style="accent-color:var(--accent-gold);">
+                  <span>Filter upcoming drops to performers already indexed in your vault</span>
+                </label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="font-size:11px; color:var(--text-dim);" id="upcomingConfigStatusLabel">Live Schedule Active</span>
+                  <button type="button" class="btn-primary" onclick="handleRefreshUpcoming(event)" style="padding:6px 14px; font-size:12px;">
+                    ⚡ Sync Schedule Now
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Date Format & Catalog Gap Analysis (2-Column Row) -->
+            <div class="settings-grid-2">
+              <div class="settings-card" data-settings-keywords="date format release birthdate iso european us">
+                <div class="settings-card-header">
+                  <div>
+                    <div class="settings-card-title">Regional Date Formatting</div>
+                    <div class="settings-card-desc">Choose how release dates and performer birthdates render across cards.</div>
+                  </div>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <select id="dateFormatSelect" class="models-sort-select settings-select" onchange="setGalleryDateFormat(this.value)">
+                    <option value="MMM D, YYYY">Feb 3, 2026 (Short Month — Standard)</option>
+                    <option value="YYYY-MM-DD">2026-02-03 (ISO Standard YYYY-MM-DD)</option>
+                    <option value="DD-MM-YYYY">03-02-2026 (European DD-MM-YYYY)</option>
+                    <option value="DD/MM/YYYY">03/02/2026 (European DD/MM/YYYY)</option>
+                    <option value="MM-DD-YYYY">02-03-2026 (US MM-DD-YYYY)</option>
+                    <option value="MM/DD/YYYY">02/03/2026 (US MM/DD/YYYY)</option>
+                    <option value="D MMMM YYYY">3 February 2026 (Full Month)</option>
+                  </select>
+                </div>
+                <div id="dateFormatPreviewBox" class="settings-preview-pill-box">
+                  <span>Released: <strong id="previewReleaseDate" style="color:var(--accent-gold);">Feb 3, 2026</strong></span>
+                  <span>•</span>
+                  <span>Born: <strong id="previewBirthdate">Aug 30, 1997</strong></span>
+                </div>
+              </div>
+
+              <div class="settings-card" data-settings-keywords="missing inthecrack catalog sets gap analysis grayscale unarchived">
+                <div class="settings-card-header">
+                  <div>
+                    <div class="settings-card-title">Catalog Gap Analysis</div>
+                    <div class="settings-card-desc">
+                      Compare your local vault against all 2,083 official releases from <code>api.inthecrack.com</code>.
+                    </div>
+                  </div>
+                  <label class="switch-toggle">
+                    <input type="checkbox" id="missingSetsToggleCheckbox" onchange="toggleMissingSetsEnabled(this.checked)">
+                    <span class="slider-toggle-round"></span>
+                  </label>
+                </div>
+                <div class="settings-preview-pill-box" style="margin-top:auto;">
+                  <span>Shows unarchived releases with grayscale covers &amp; completion bars on performer profiles.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sticky Footer -->
+        <div class="settings-pane-footer">
+          <div class="settings-footer-status">
+            <span class="status-dot online"></span>
+            <span>Changes are saved automatically to local vault &amp; server configuration</span>
+          </div>
+          <div class="settings-footer-actions">
+            <button type="button" class="btn-secondary" style="padding:7px 14px; font-size:12px;" onclick="resetUiPreferencesToDefault()">
+              ↺ Reset Display Defaults
+            </button>
+            <button type="button" class="btn-primary" style="padding:7px 20px; font-size:12px;" onclick="closeSettingsModal()">
+              Done
+            </button>
           </div>
         </div>
       </div>
