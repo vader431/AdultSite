@@ -15,6 +15,8 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 | **GiveMePink** | `3004`<br>`givemepink.localhost` | [TODO_GIVEMEPINK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIVEMEPINK.md) | 🟡 In Progress | Neon Noir Solo Cinema, 5-Point Hover Scrubber, Granular Anatomical Taxonomy |
 | **Girlsway** | `3005`<br>`girlsway.localhost` | [TODO_GIRLSWAY.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIRLSWAY.md) | 🟢 Active | Twilight Mauve Romance, Chemistry Matrix, Episodic Mini-Series Explorer |
 | **CinemaVault** | `3006`<br>`cinemavault.localhost` | [TODO_CINEMAVAULT.md](file:///c:/Users/User/Desktop/AdultSite/TODO_CINEMAVAULT.md) | 🟢 Active | Feature Films, 3D Box-Art Flip, Relational Chapter Engine, Storyboard Sprites |
+| **WeLiveTogether** | `3007`<br>`welivetogether.localhost` | [TODO_WELIVETOGETHER.md](file:///c:/Users/User/Desktop/AdultSite/TODO_WELIVETOGETHER.md) | 🟢 Active | Miami Reality Loft, 1080p Cinema, Floorplan Navigation, Chemistry Matrix |
+| **Penthouse Gold** | `3010`<br>`penthouse.localhost` | [TODO_PENTHOUSE.md](file:///c:/Users/User/Desktop/AdultSite/TODO_PENTHOUSE.md) | 🟢 Active | Editorial Pictorials, Double-Page Spreads, Pet of the Year/Month Archive |
 | **Studio Portal Hub** | `80 / 443`<br>`localhost` | [TODO_STUDIOPORTAL.md](file:///c:/Users/User/Desktop/AdultSite/TODO_STUDIOPORTAL.md) | 🟢 Active | Multi-Container Docker Stack, Launchpad Dashboard, Universal Scrubber |
 
 ---

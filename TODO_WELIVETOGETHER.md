@@ -1,0 +1,48 @@
+# We Live Together — Roadmap & TODO
+
+Dedicated tracking document for completed milestones, active features, and planned future enhancements for **We Live Together: Miami Reality Loft & All-Girl Cinema Vault** (Port 3007).
+
+- **Local Path**: `c:\Users\User\Desktop\WeLiveTogether`
+- **Port**: `3007` (`http://localhost:3007` / `welivetogether.localhost` / `wlt.localhost`)
+- **Master Index**: [TODO.md](file:///c:/Users/User/Desktop/AdultSite/TODO.md)
+
+---
+
+## 📌 Architecture & Design Milestones
+
+### Core Lifecycle & Miami Reality Loft Architecture (Port 3007)
+- [x] **Collision-Free Server Architecture (Port 3007)**:
+  - Independent native SQLite WAL database (`data/library.sqlite`) and Express 206 progressive video streaming server on port 3007.
+  - Dedicated lifecycle scripts (`start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`, `scripts/create_shortcuts.js`).
+  - Desktop shortcuts (`Start WeLiveTogether.lnk`, `Stop WeLiveTogether.lnk`).
+  - Multi-path storage configuration in `config.json` supporting `D:\WeLiveTogether.com` (109 full 1080p videos).
+- [x] **Containerization & Docker Deployment (Port 3007)**:
+  - Production `Dockerfile` and `docker-compose.yml` deploying the reality vault on port 3007 (`vault-welivetogether`).
+  - Volume mounting for reality videos, metadata, and persistent SQLite database.
+- [x] **Miami Sun-Drenched Cyan & Coral Design System**:
+  - Deep carbon navy `#0c1017` with neon cyan `#06b6d4`, coral rose `#f43f5e`, and sunshine gold `#fbbf24` accents.
+  - Modern bold typography (*Montserrat* + *Outfit*).
+  - Widescreen 16:9 encounter cards with floorplan room badges.
+
+---
+
+## 📌 Loft Floorplan & Roommate Chemistry Engine
+
+- [x] **Interactive Loft Floorplan Explorer (`#/loft`)**:
+  - Encounters categorized by penthouse location:
+    - 🛏️ Master Suite & Bed
+    - 🏊 Pool Deck & Sun Loungers
+    - 🛋️ Living Room Couch
+    - 🍳 Kitchen Counter & Breakfast Bar
+    - 🛁 Spa Bathroom & Jacuzzi
+- [x] **Roommate Co-Star Chemistry Matrix (`#/pairings`)**:
+  - Relational co-star pairing grid calculating mutual encounters, shared shoot counts, and duo ratings (e.g. *Lux Kassidy & Sammie Rhodes*, *Kirsten Price & Sammie Rhodes*).
+- [x] **Chronological Timeline & Eras Explorer (`#/eras`)**:
+  - Structured timeline grouping:
+    - **Classic Era (2010–2013)**: 72 Encounters
+    - **Golden Loft Era (2013–2016)**: 22 Encounters
+    - **Modern 1080p Era (2016–2020)**: 15 Encounters
+- [x] **Universal 5-Point Hover Video Scrubber**:
+  - 5-frame WebP hover scrubber pipeline (`/cache/thumbs/scenes/<slug>/scrub_%d.webp`).
+- [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
+  - Storage paths management, clean database recreation, theme customization, and pairing telemetry.
