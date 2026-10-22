@@ -454,3 +454,4 @@ module.exports = {
 `);
 
 console.log('[Scaffold] Step 2 complete. Database engine and config manager created.');
+

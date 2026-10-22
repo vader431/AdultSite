@@ -369,3 +369,4 @@ npm start
 `);
 
 console.log('[Scaffold] Step 1 complete. Core configuration and lifecycle files generated.');
+
