@@ -40,6 +40,9 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Indexes 1,087+ high-resolution plates across 19 pictorial collections.
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - General atelier options, media storage directory manager, library maintenance/re-index controls, and diagnostic system stats.
+- [ ] **Official Penthouse WordPress REST API Provider (`server/providers/penthouse.js`)**:
+  - Direct integration with Penthouse's open REST API (`https://penthouse.com/wp-json/wp/v2/pets` & `/posts` — verified live `200 OK`, 348KB payload).
+  - Synchronizes authentic Pet of the Month and Pet of the Year awards, full model biographies, high-resolution pictorial cover spreads, and publication dates without requiring API keys.
 
 
 

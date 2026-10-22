@@ -72,7 +72,7 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Local UltraFace + ArcFace ONNX facial embedding index.
   - One-click "Recreate Clean Database" in Settings.
 - [ ] **Official GiveMePink / Sapphix Public Catalog Provider (`server/providers/givemepink.js`)**:
-  - Direct parser for public SSR catalog feeds `https://www.givemepink.com/movies` (`200 OK`), `/movies/page-1/?tag=&q=&model=&sort=`, and `https://www.givemepink.com/models` (`200 OK`) to extract official episode codes, heart ratings, durations, cover art, and solo performer profiles without an API key, cascading into Wikidata + StashDB.
+  - Direct parser for public SSR catalog feeds `https://givemepink.com/movies` (verified live `200 OK`, 243KB payload), `/movies/page-{n}/?sort=recent`, and `https://givemepink.com/models` (`200 OK`, 87KB payload) to extract authentic episode codes, heart ratings (e.g. `4.75`), video durations, hover cover art (`media2.sapphix.com`), and solo performer rosters without an API key, cascading into Wikidata + StashDB.
 - [ ] **GiveMePink Missing Scenes & Fetish Cinema Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official GiveMePink catalog (`/movies`, `/models`) and StashDB GraphQL API (`studio: "GiveMePink"`).
   - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.

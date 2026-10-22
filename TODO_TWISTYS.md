@@ -75,7 +75,7 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Ingestion pipeline extracting 10-second lightweight looping MP4/WebP video previews.
   - Dynamic hover video playback with instant sound toggle on video cards.
 - [ ] **Official Twistys Project1Service API Provider (`server/providers/twistys.js`)**:
-  - Zero-account auto-authentication: fetches guest `instance_token` cookie from `https://www.twistys.com/` and passes it via the `Instance:` request header to `https://site-api.project1service.com` (`200 OK`).
+  - Zero-account auto-authentication: fetches guest `instance_token` cookie from `https://www.twistys.com/` and passes it via the `Instance:` request header to `https://site-api.project1service.com` (verified live `200 OK` returning 192KB JSON releases).
   - Queries `/v2/releases` (scenes & photo sets) and `/v1/actors` (performers) to sync official release dates, scene descriptions, HD poster covers, sub-network tags (*Twistys*, *Twistys Hardcore*, *When Girls Play*), and performer bios.
 - [ ] **Twistys Missing Sets & Treat of the Month (TOTM) Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official Twistys catalog via `site-api.project1service.com/v2/releases` (with StashDB fallback).

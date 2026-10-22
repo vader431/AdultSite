@@ -86,7 +86,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Background Batch Thumbnail Pre-Generator**:
   - One-click "Pre-Generate All Thumbnails" utility in Settings with background progress indicator and auto-resume.
 - [ ] **Official DigitalDesire Tour Catalog Scraper (`server/providers/digitaldesire.js`)**:
-  - Direct parser for public SSR catalog endpoints `https://www.digitaldesire.com/updates.php` (`200 OK`) and `https://www.digitaldesire.com/glamourgirls.php` (`200 OK`) to extract official release titles, cover thumbnails, and model roster entries without requiring an API key, cascading into Wikidata + StashDB.
+  - Direct parser for public SSR catalog endpoints `https://digitaldesire.com/updates.php` (verified live `200 OK`, 110KB payload) and `https://digitaldesire.com/glamourgirls.php` (`200 OK`, 139KB payload with dedicated `/{model}.php` profile pages) to extract authentic release titles, cover thumbnails, and model roster entries without requiring an API key, cascading into Wikidata + StashDB.
 - [ ] **DigitalDesire Missing Sets & StashDB Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official Digital Desire tour catalog (`/updates.php`, `/glamourgirls.php`) and StashDB GraphQL API (`studio: "Digital Desire"`).
   - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.

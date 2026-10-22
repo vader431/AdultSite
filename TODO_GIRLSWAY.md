@@ -48,7 +48,7 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Auto-play next episode in sequence upon video completion with customizable countdown.
   - Integrated episodic chapter navigation bar inside the video player.
 - [ ] **Official Girlsway / Gamma Algolia API Provider (`server/providers/girlsway.js`)**:
-  - Auto-extracts the embedded Algolia `applicationID` (`TSMKFA364Q`) and signed `apiKey` from `https://www.girlsway.com/en` (`200 OK`, 70,617+ records across `all_scenes_latest_desc`, `all_actors`, and `all_photosets`).
+  - Auto-extracts the embedded Algolia `applicationID` (`TSMKFA364Q`) and signed `apiKey` from `window.env` on `https://www.girlsway.com/` (verified live `200 OK`, returning 70,622 records across `all_scenes_latest_desc`, `all_actors`, and `all_photosets`).
   - Syncs official Girlsway & sub-studio (*Sweetheart Video*, *Girlfriends Films*, *We Like Girls*) scenes, episodic series arcs, director credits (Bree Mills, etc.), co-star pairings, and high-res widescreen posters without requiring an external API key.
 - [ ] **Girlsway Missing Episodes & Romance Series Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official Girlsway catalog via Algolia (`TSMKFA364Q-dsn.algolia.net` filtered by `sitename:girlsway` and sister imprints, with StashDB fallback).

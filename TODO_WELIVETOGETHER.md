@@ -46,6 +46,9 @@ Dedicated tracking document for completed milestones, active features, and plann
   - 5-frame WebP hover scrubber pipeline (`/cache/thumbs/scenes/<slug>/scrub_%d.webp`).
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - Storage paths management, clean database recreation, theme customization, and pairing telemetry.
+- [ ] **Official WeLiveTogether Project1Service API Provider (`server/providers/welivetogether.js`)**:
+  - Auto-negotiated guest `instance_token` JWT cookie from `https://www.welivetogether.com/` (brand `realitykings`) passed via `Instance:` header to `https://site-api.project1service.com/v2/releases` (verified live `200 OK`).
+  - Automatically syncs official release dates, full scene descriptions, roommate cast pairings, and official poster artwork (`card_main_rect`, `poster`).
 
 
 
