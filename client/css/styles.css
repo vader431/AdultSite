@@ -8626,6 +8626,268 @@ body.theme-light .itc-clip-card-thumb-wrap.lazy-loading::before {
 }
 
 /* ==========================================================================
+   Grid Card Density & View Scale Control (Comfortable, Compact, Dense)
+   ========================================================================== */
+
+/* 1. Comfortable Density (Default Spacious 3-4 Columns) */
+body[data-grid-density="comfortable"] .media-grid,
+.media-grid.density-comfortable {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+/* 2. Compact Density (~4-5 Columns, Balanced) */
+body[data-grid-density="compact"] .media-grid,
+.media-grid.density-compact {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+body[data-grid-density="compact"] .set-card .card-body {
+  padding: 12px 14px 14px;
+}
+
+body[data-grid-density="compact"] .set-card .card-title {
+  font-size: 0.94rem;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+
+body[data-grid-density="compact"] .set-card .card-badges {
+  top: 8px;
+  left: 8px;
+  gap: 4px;
+}
+
+body[data-grid-density="compact"] .set-card .badge-type,
+body[data-grid-density="compact"] .set-card .badge-studio,
+body[data-grid-density="compact"] .set-card .badge-res,
+body[data-grid-density="compact"] .set-card .badge-missing,
+body[data-grid-density="compact"] .set-card .badge-user-rating {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+}
+
+body[data-grid-density="compact"] .set-card .card-footer {
+  padding-top: 8px;
+  font-size: 0.76rem;
+  gap: 6px;
+}
+
+/* 3. Dense Density (~6-8 Columns, High-Yield View) */
+body[data-grid-density="dense"] .media-grid,
+.media-grid.density-dense {
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 12px;
+}
+
+body[data-grid-density="dense"] .set-card {
+  border-radius: var(--radius-sm, 6px);
+}
+
+body[data-grid-density="dense"] .set-card:hover {
+  transform: translateY(-4px);
+}
+
+body[data-grid-density="dense"] .set-card .card-body {
+  padding: 8px 10px 10px;
+}
+
+body[data-grid-density="dense"] .set-card .card-model-links-wrap {
+  margin-bottom: 3px;
+}
+
+body[data-grid-density="dense"] .set-card .card-model-link {
+  font-size: 0.74rem;
+}
+
+body[data-grid-density="dense"] .set-card .card-title {
+  font-size: 0.82rem;
+  line-height: 1.25;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body[data-grid-density="dense"] .set-card .card-badges {
+  top: 6px;
+  left: 6px;
+  gap: 3px;
+}
+
+body[data-grid-density="dense"] .set-card .badge-type,
+body[data-grid-density="dense"] .set-card .badge-studio,
+body[data-grid-density="dense"] .set-card .badge-res,
+body[data-grid-density="dense"] .set-card .badge-missing,
+body[data-grid-density="dense"] .set-card .badge-user-rating {
+  font-size: 0.58rem;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+body[data-grid-density="dense"] .set-card .card-duration {
+  bottom: 6px;
+  right: 6px;
+  font-size: 0.62rem;
+  padding: 1px 4px;
+}
+
+body[data-grid-density="dense"] .set-card .card-footer {
+  padding-top: 6px;
+  font-size: 0.70rem;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+body[data-grid-density="dense"] .set-card .missing-badge-pill {
+  font-size: 0.62rem;
+  padding: 1px 4px;
+}
+
+/* Mobile responsive constraints */
+@media (max-width: 480px) {
+  body[data-grid-density="comfortable"] .media-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  body[data-grid-density="compact"] .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+  }
+  body[data-grid-density="dense"] .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+}
+
+/* Toolbar Density Switcher */
+.grid-density-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-glass-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md, 8px);
+  padding: 3px 6px;
+  flex-shrink: 0;
+}
+
+.grid-density-label {
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding-left: 2px;
+}
+
+.grid-density-btn-group {
+  display: inline-flex;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.btn-density {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s ease;
+}
+
+.btn-density:hover {
+  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btn-density.active {
+  background: var(--gradient-primary, linear-gradient(135deg, #f43f5e, #ec4899));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(244, 63, 94, 0.35);
+}
+
+.density-icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/* Header Density Toggle Button */
+.density-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Settings Modal Density Option Cards */
+.density-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.density-option-card {
+  background: var(--bg-surface, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md, 8px);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+
+.density-option-card:hover {
+  border-color: var(--border-accent, #f43f5e);
+  background: rgba(244, 63, 94, 0.04);
+}
+
+.density-option-card.active {
+  border-color: var(--border-accent, #f43f5e);
+  background: rgba(244, 63, 94, 0.08);
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.2);
+}
+
+.density-option-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.density-option-card .theme-check-icon {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  color: var(--accent-gold, #f59e0b);
+  font-weight: 800;
+}
+
+.density-option-card.active .theme-check-icon {
+  opacity: 1;
+}
+
+.density-option-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* ==========================================================================
    🔮 NEXORA DARK THEME — Midnight Indigo, Chrome Silver & Electric Violet
    ========================================================================== */
 

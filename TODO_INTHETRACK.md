@@ -344,6 +344,15 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Header quick-toggle button with theme emoji/indicator to cycle themes in one click.
   - Interactive theme palette picker in `Settings > 🎨 Display Preferences` with color preview swatches.
   - Full persistence in browser storage (`localStorage`) with zero page-flash on initial load.
+- [x] **Grid Card Density & View Scale Control (Comfortable, Compact, Dense)**:
+  - 3 customizable view modes: **Comfortable** (default spacious 3–4 columns), **Compact** (~4–5 columns with tight padding and balanced text), and **Dense** (~6–8 columns with micro-badges and ultra-compact card bodies to maximize visible releases).
+  - Multi-point UI controls: 1-click segmented pill switcher in the Sets catalog toolbar (`#/sets`), header quick-cycle button (`densityToggleBtn`), and visual selector cards in `Settings > 🎨 Display Preferences`.
+  - Global persistence via `localStorage` (`vault_grid_density`) applying seamlessly to all `.media-grid` containers (Home, Catalog, Performer Profiles, and Favorites) with responsive mobile rules.
+- [x] **Lazy Loading for Thumbnail Images & Skeleton Shimmer (`.media-grid` & `.itc-clips-selector-grid`)**:
+  - High-performance `IntersectionObserver` lazy loading with `250px` rootMargin preloading, preventing hundreds of off-screen covers from downloading simultaneously.
+  - Ultra-lightweight inline placeholder SVG data URIs (`viewBox='0 0 16 10'`) preserving card aspect ratio with zero layout shift.
+  - Progressive blur-to-sharp fade-in transition (`lazy-thumb.loaded`) and animated skeleton shimmer wave effect (`lazyThumbShimmer`).
+  - Seamless hover video scrubber compatibility: automatically promotes `data-src` on `mouseenter` so 5-point frame previewing starts smoothly without delay.
 - [ ] **Master Keyboard Navigation (Vim & Media Center Shortcuts)**:
   - <kbd>/</kbd> to instantly focus search.
   - <kbd>G</kbd> then <kbd>H</kbd> for Home, <kbd>G</kbd> then <kbd>F</kbd> for Featured, <kbd>G</kbd> then <kbd>M</kbd> for Models, <kbd>G</kbd> then <kbd>S</kbd> for Sets.

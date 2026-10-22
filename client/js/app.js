@@ -36,7 +36,8 @@ const state = {
   catalogScope: 'vault', // 'vault' | 'missing' | 'unified'
   heroBannerStyle: localStorage.getItem('vault_hero_banner_style') || 'showcase', // 'showcase' | 'classic'
   vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic', // 'mosaic' | 'fit' | 'focal' | 'classic'
-  staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false'
+  staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false',
+  gridDensity: localStorage.getItem('vault_grid_density') || 'comfortable' // 'comfortable' | 'compact' | 'dense'
 };
 
 // Utilities
@@ -113,9 +114,117 @@ window.syncStaggerAnimUI = function() {
   });
 };
 
+const PLACEHOLDER_THUMB_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Crect width='16' height='10' fill='%23111827'/%3E%3C/svg%3E";
+
+window.initLazyImages = function(root = document) {
+  const container = root || document;
+  if (!container || typeof container.querySelectorAll !== 'function') return;
+
+  const lazyImgs = container.querySelectorAll('img.lazy-thumb:not([data-lazy-observed])');
+  if (!lazyImgs.length) return;
+
+  const loadImg = (img) => {
+    const realSrc = img.getAttribute('data-src');
+    if (!realSrc) {
+      img.classList.add('loaded');
+      const wrap = img.closest('.card-media, .itc-clip-card-thumb-wrap');
+      if (wrap) wrap.classList.remove('lazy-loading');
+      return;
+    }
+    img.removeAttribute('data-src');
+
+    const temp = new Image();
+    temp.onload = () => {
+      img.src = realSrc;
+      img.classList.add('loaded');
+      const wrap = img.closest('.card-media, .itc-clip-card-thumb-wrap');
+      if (wrap) wrap.classList.remove('lazy-loading');
+    };
+    temp.onerror = () => {
+      img.src = realSrc;
+      img.classList.add('loaded');
+      const wrap = img.closest('.card-media, .itc-clip-card-thumb-wrap');
+      if (wrap) wrap.classList.remove('lazy-loading');
+    };
+    temp.src = realSrc;
+  };
+
+  if ('IntersectionObserver' in window) {
+    if (!window._thumbLazyObserver) {
+      window._thumbLazyObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting || entry.intersectionRatio > 0) {
+            const img = entry.target;
+            observer.unobserve(img);
+            loadImg(img);
+          }
+        });
+      }, {
+        rootMargin: '250px 0px 250px 0px',
+        threshold: 0.01
+      });
+    }
+
+    lazyImgs.forEach(img => {
+      img.setAttribute('data-lazy-observed', '1');
+      window._thumbLazyObserver.observe(img);
+    });
+  } else {
+    lazyImgs.forEach(img => loadImg(img));
+  }
+};
+
+window.setGridDensity = function(density) {
+  const validDensities = ['comfortable', 'compact', 'dense'];
+  const newDensity = validDensities.includes(density) ? density : 'comfortable';
+  state.gridDensity = newDensity;
+  localStorage.setItem('vault_grid_density', newDensity);
+
+  window.syncGridDensityUI();
+
+  const labelMap = { comfortable: 'Comfortable (3-4 cols)', compact: 'Compact (4-5 cols)', dense: 'Dense (6-8 cols)' };
+  showToast(`Grid Density: ${labelMap[newDensity] || newDensity}`);
+};
+
+window.cycleGridDensity = function() {
+  const cycle = { comfortable: 'compact', compact: 'dense', dense: 'comfortable' };
+  const next = cycle[state.gridDensity] || 'comfortable';
+  window.setGridDensity(next);
+};
+
+window.syncGridDensityUI = function() {
+  const density = state.gridDensity || 'comfortable';
+  document.body.dataset.gridDensity = density;
+
+  // Sync toolbar buttons
+  document.querySelectorAll('.btn-density').forEach(btn => {
+    const btnDensity = btn.getAttribute('data-density');
+    btn.classList.toggle('active', btnDensity === density);
+  });
+
+  // Sync settings modal options
+  ['comfortable', 'compact', 'dense'].forEach(d => {
+    const card = document.getElementById(`densityOpt${d.charAt(0).toUpperCase() + d.slice(1)}`);
+    if (card) {
+      card.classList.toggle('active', d === density);
+    }
+  });
+
+  const headerIcon = document.getElementById('densityToggleIcon');
+  const headerText = document.getElementById('densityToggleText');
+  const iconMap = { comfortable: '⊞', compact: '⊟', dense: '▦' };
+  const labelMap = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' };
+  if (headerIcon) headerIcon.textContent = iconMap[density] || '⊞';
+  if (headerText) headerText.textContent = labelMap[density] || 'Comfortable';
+};
+
 window.applyGridStaggerAnimations = function(root = document, forceReplay = false) {
   const container = root || document;
   if (!container || typeof container.querySelectorAll !== 'function') return;
+
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
+  }
 
   const grids = container.querySelectorAll('.media-grid, .models-grid-luxe, .sets-grid');
   grids.forEach(grid => {
@@ -866,6 +975,9 @@ async function handleRoute() {
     `;
   } finally {
     window.applyGridStaggerAnimations(main);
+    if (typeof window.initLazyImages === 'function') {
+      window.initLazyImages(main);
+    }
     setTimeout(attachScrubberEvents, 100);
   }
 }
@@ -2099,6 +2211,22 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             </div>
           ` : ''}
 
+          <!-- Grid Density Switcher -->
+          <div class="grid-density-switcher" title="Adjust Card Grid Density">
+            <span class="grid-density-label">Density:</span>
+            <div class="grid-density-btn-group">
+              <button class="btn-density ${state.gridDensity === 'comfortable' ? 'active' : ''}" data-density="comfortable" onclick="setGridDensity('comfortable')" title="Comfortable (Standard 3-4 columns)">
+                <span class="density-icon">⊞</span> Comfortable
+              </button>
+              <button class="btn-density ${state.gridDensity === 'compact' ? 'active' : ''}" data-density="compact" onclick="setGridDensity('compact')" title="Compact (Fit more releases, 4-5 columns)">
+                <span class="density-icon">⊟</span> Compact
+              </button>
+              <button class="btn-density ${state.gridDensity === 'dense' ? 'active' : ''}" data-density="dense" onclick="setGridDensity('dense')" title="Dense (Maximum cards per view, 6-8 columns)">
+                <span class="density-icon">▦</span> Dense
+              </button>
+            </div>
+          </div>
+
           <div class="sets-select-wrap">
             <span>Sort by:</span>
             <select class="sets-sort-select" onchange="setSetSort(this.value)">
@@ -2285,6 +2413,9 @@ window.loadMoreSets = async function() {
       );
       grid.appendChild(fragment);
       window.applyGridStaggerAnimations(grid.parentElement || document);
+      if (typeof window.initLazyImages === 'function') {
+        window.initLazyImages(grid);
+      }
     }
 
     const countLabel = document.getElementById('setsLoadedCount');
@@ -2713,8 +2844,8 @@ async function renderSetDetail(container, slug, urlParams = null) {
               <div class="itc-clips-selector-grid" id="itcClipsSelectorGrid">
                 ${enrichedClips.map((clip, cIdx) => `
                   <div class="itc-clip-card ${cIdx === initialClipIdx ? 'active' : ''}" id="itcClipCard_${cIdx}" onclick="selectCollectionClip(${cIdx}, true)">
-                    <div class="itc-clip-card-thumb-wrap">
-                      <img src="${clip.thumbUrl}" alt="${clip.title.replace(/"/g, '&quot;')}" class="itc-clip-card-thumb" loading="lazy" onerror="this.onerror=null; this.src='${set.cover_image}';">
+                    <div class="itc-clip-card-thumb-wrap lazy-loading">
+                      <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${clip.thumbUrl}" alt="${clip.title.replace(/"/g, '&quot;')}" class="itc-clip-card-thumb lazy-thumb" loading="lazy" onerror="this.onerror=null; this.src='${set.cover_image}';">
                       <span class="itc-clip-card-num">CLIP #${clip.clipCode}</span>
                       ${clip.duration ? `<span class="itc-clip-card-dur">${formatDuration(clip.duration)}</span>` : ''}
                       <span class="itc-clip-card-play-indicator" id="itcClipIndicator_${cIdx}">
@@ -6091,8 +6222,8 @@ function createSetCardHtml(set, options = {}) {
 
     return `
       <div class="set-card set-card-missing ${isProfilePage ? 'set-card-profile' : ''}" data-set-num="${set.set_number}">
-        <a href="javascript:void(0)" onclick="openMissingSetModal(${set.set_number})" class="card-media" title="View details for missing Set #${set.set_number}">
-          <img src="${set.cover_image}" alt="${displayTitle}" class="card-thumb itc-missing-thumb" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${set.set_number}';">
+        <a href="javascript:void(0)" onclick="openMissingSetModal(${set.set_number})" class="card-media lazy-loading" title="View details for missing Set #${set.set_number}">
+          <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${set.cover_image}" alt="${displayTitle}" class="card-thumb itc-missing-thumb lazy-thumb" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${set.set_number}';">
           <div class="card-badges">
             <span class="badge-type badge-missing">⚠️ Missing</span>
             ${(set.is_lesbian || (set.models && set.models.length > 1)) ? `
@@ -6151,8 +6282,8 @@ function createSetCardHtml(set, options = {}) {
 
   return `
     <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}" data-id="${set.id}" data-slug="${set.slug}">
-      <a href="#/sets/${set.slug}" class="card-media" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-cover="${set.cover_image}"` : ''}>
-        <img src="${set.cover_image}" alt="${displayTitle}" class="card-thumb" loading="lazy">
+      <a href="#/sets/${set.slug}" class="card-media lazy-loading" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-cover="${set.cover_image}"` : ''}>
+        <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${set.cover_image}" alt="${displayTitle}" class="card-thumb lazy-thumb" loading="lazy">
         <div class="card-badges">
           <span class="badge-type ${badgeClass}">${badgeText}</span>
           ${(set.user_rating && set.user_rating > 0) ? `
@@ -7739,12 +7870,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize theme & staggered motion state
   initTheme();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncGridDensityUI === 'function') window.syncGridDensityUI();
 
-  // Observe #appMain so any page load or filter re-render on .media-grid and .models-grid-luxe triggers staggered fade-in
+  // Observe #appMain so any page load or filter re-render on .media-grid and .models-grid-luxe triggers staggered fade-in and lazy loading
   const appMainEl = document.getElementById('appMain');
   if (appMainEl && window.MutationObserver) {
     const gridObserver = new MutationObserver(() => {
       window.applyGridStaggerAnimations(appMainEl);
+      if (typeof window.initLazyImages === 'function') {
+        window.initLazyImages(appMainEl);
+      }
     });
     gridObserver.observe(appMainEl, { childList: true, subtree: true });
   }
@@ -8018,7 +8153,7 @@ function attachScrubberEvents() {
     const img = box.querySelector('.card-thumb');
     const segments = box.querySelectorAll('.si-segment');
     const slug = box.getAttribute('data-slug');
-    const originalSrc = box.getAttribute('data-cover') || (img ? img.src : '');
+    const originalSrc = box.getAttribute('data-cover') || (img ? (img.getAttribute('data-src') || img.src) : '');
     if (!img || !slug) return;
 
     let preloaded = false;
@@ -8032,6 +8167,14 @@ function attachScrubberEvents() {
     };
 
     box.addEventListener('mouseenter', () => {
+      // If thumbnail hasn't been swapped by lazy loader yet, promote data-src immediately
+      const pendingSrc = img.getAttribute('data-src');
+      if (pendingSrc) {
+        img.removeAttribute('data-src');
+        img.src = pendingSrc;
+        img.classList.add('loaded');
+        box.classList.remove('lazy-loading');
+      }
       preloadFrames();
     });
 
@@ -8050,13 +8193,17 @@ function attachScrubberEvents() {
     });
 
     box.addEventListener('mouseleave', () => {
-      img.src = originalSrc;
+      const targetCover = box.getAttribute('data-cover') || originalSrc;
+      if (targetCover && img.src !== targetCover) {
+        img.src = targetCover;
+      }
       segments.forEach((seg, idx) => seg.classList.toggle('active', idx === 0));
     });
 
     img.addEventListener('error', function onScrubErr() {
-      if (this.src !== originalSrc) {
-        this.src = originalSrc;
+      const fallbackCover = box.getAttribute('data-cover') || originalSrc;
+      if (fallbackCover && this.src !== fallbackCover) {
+        this.src = fallbackCover;
       }
     });
   });

@@ -62,6 +62,11 @@
             <span id="themeToggleText" class="header-btn-label">Nexora</span>
           </button>
 
+          <button id="densityToggleBtn" class="btn-scan header-icon-btn density-header-btn" onclick="cycleGridDensity()" title="Adjust Grid Density (Comfortable / Compact / Dense)">
+            <span id="densityToggleIcon" class="header-btn-emoji">⊞</span>
+            <span id="densityToggleText" class="header-btn-label">Comfortable</span>
+          </button>
+
           <button id="settingsBtn" class="btn-scan header-settings-btn" title="Open Studio Settings & Control Center">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px; flex-shrink:0;">
               <circle cx="12" cy="12" r="3"></circle>
@@ -513,7 +518,43 @@
               </div>
             </div>
 
-            <!-- 2. Motion Choreography & Banner Presentation -->
+            <!-- 2. Grid Card Density & View Scale -->
+            <div class="settings-card" data-settings-keywords="grid density card scale comfortable compact dense layout columns size">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Grid Card Density &amp; View Scale</div>
+                  <div class="settings-card-desc">Adjust thumbnail grid spacing and card sizing across the catalog and studio archives to fit more content on screen.</div>
+                </div>
+              </div>
+
+              <div class="density-options-grid">
+                <div class="density-option-card active" id="densityOptComfortable" onclick="setGridDensity('comfortable')">
+                  <div class="density-option-title">
+                    <span>⊞ Comfortable</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="density-option-desc">Standard spacious view (~3-4 columns). Large media thumbs, full badges, and relaxed padding.</div>
+                </div>
+
+                <div class="density-option-card" id="densityOptCompact" onclick="setGridDensity('compact')">
+                  <div class="density-option-title">
+                    <span>⊟ Compact</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="density-option-desc">Tighter layout (~4-5 columns). Balances thumb visibility with high item density.</div>
+                </div>
+
+                <div class="density-option-card" id="densityOptDense" onclick="setGridDensity('dense')">
+                  <div class="density-option-title">
+                    <span>▦ Dense</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="density-option-desc">Maximum density (~6-8 columns). Micro badges and ultra-compact metadata to fit maximum releases per viewport.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Motion Choreography & Banner Presentation -->
             <div class="settings-card" data-settings-keywords="motion staggered card fade in animation hero banner performer vip backdrop zero crop">
               <div class="settings-card-header">
                 <div>
