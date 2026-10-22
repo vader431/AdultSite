@@ -36,6 +36,22 @@ Dedicated tracking document for completed milestones, active features, and plann
   - `launch_ecosystem.bat` / `launch_all_docker.bat`: Starts complete Docker stack + Nginx reverse proxy.
   - `stop_all_docker.bat`: Cleanly terminates all gateway containers.
 
+### Native Desktop Orchestrator & StudioVault Hub (Rust + Tauri v2)
+- [x] **Rust Desktop Command Center (`src-tauri/`)**:
+  - Native Windows desktop application compiled via Rust (`rustc 1.99.1` MSVC) and Tauri v2 (`studioportal.exe`).
+  - Ultra-lightweight footprint (~17MB binary, <25MB RAM idle) utilizing native Windows Edge WebView2.
+- [x] **Process Lifecycle & Service Spawner (`src-tauri/src/lib.rs`)**:
+  - Asynchronous background process manager spawning Node.js daemons (`node server.js` / `server/app.js`) across all 9 studio directories with PID tracking and graceful termination.
+  - Master `[ 🚀 Launch All Vaults ]` and `[ ⏹️ Stop All Vaults ]` batch controls.
+- [x] **High-Speed Non-Blocking Health Probes (`reqwest` + `tokio`)**:
+  - Real-time HTTP checks across `:3000` to `:3010` reporting live latency in milliseconds (`12ms`).
+  - Active Ollama LLM integration check reporting running local models (`llama3.2`, `mistral:7b`, etc.).
+- [x] **Windows System Tray & Quick-Jump Context Menu**:
+  - System Tray resident icon with quick jump links to all 9 studios and start/stop controls.
+- [x] **Embedded Multi-Vault In-App Browser & Desktop Launchers**:
+  - Fullscreen embedded viewer allowing seamless browsing across studios without external browser chrome.
+  - Convenient 1-click launchers (`Launch_StudioVault_Desktop.bat` & `Desktop/StudioVault.bat`).
+
 ---
 
 ## 📌 Upcoming Enhancements
