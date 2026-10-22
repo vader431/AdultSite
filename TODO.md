@@ -13,7 +13,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 | **MetArt & MetArtX** | `3002`<br>`metart.localhost` | [TODO_METART.md](file:///c:/Users/User/Desktop/AdultSite/TODO_METART.md) | 🟡 In Progress | Dual-Brand Fine-Art Atelier, Museum UI, Photographer Directory, EXIF Specs |
 | **Twistys** | `3003`<br>`twistys.localhost` | [TODO_TWISTYS.md](file:///c:/Users/User/Desktop/AdultSite/TODO_TWISTYS.md) | 🟢 Active | Pop Glamour, Treat of the Month Calendar, Hall of Fame, Tier-List Builder |
 | **GiveMePink** | `3004`<br>`givemepink.localhost` | [TODO_GIVEMEPINK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIVEMEPINK.md) | 🟡 In Progress | Neon Noir Solo Cinema, 5-Point Hover Scrubber, Granular Anatomical Taxonomy |
-| **Girlsway** | `3005`<br>`girlsway.localhost` | [TODO_GIRLSWAY.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIRLSWAY.md) | ⚪ Planned | Twilight Mauve Romance, Chemistry Matrix, Episodic Mini-Series Explorer |
+| **Girlsway** | `3005`<br>`girlsway.localhost` | [TODO_GIRLSWAY.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIRLSWAY.md) | 🟢 Active | Twilight Mauve Romance, Chemistry Matrix, Episodic Mini-Series Explorer |
 | **CinemaVault** | `3006`<br>`cinemavault.localhost` | [TODO_CINEMAVAULT.md](file:///c:/Users/User/Desktop/AdultSite/TODO_CINEMAVAULT.md) | ⚪ Planned | Feature Films, 3D Box-Art Flip, Relational Chapter Engine, Storyboard Sprites |
 | **Studio Portal Hub** | `80 / 443`<br>`localhost` | [TODO_STUDIOPORTAL.md](file:///c:/Users/User/Desktop/AdultSite/TODO_STUDIOPORTAL.md) | 🟢 Active | Multi-Container Docker Stack, Launchpad Dashboard, Universal Scrubber |
 

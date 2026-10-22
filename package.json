@@ -1,18 +1,32 @@
 {
   "name": "adultsite",
   "version": "1.0.0",
-  "description": "",
+  "description": "InTheCrack - Studio Archive & 4K Cinema Vault",
   "main": "server/app.js",
   "scripts": {
     "dev": "node server/app.js",
     "build": "echo 'No build step required'",
     "lint": "node -c server/app.js server/db.js server/config.js server/scanner.js",
+    "prestart": "node scripts/stop_server.js",
     "start": "node server/app.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm start",
     "scan": "node .agents/skills/local-media-manager/scripts/scan_and_index.js",
-    "demo:remove": "node -e \"require('./server/scanner').removeDemoShowcaseData()\""
+    "enrich": "node scripts/enrich_performers.js",
+    "demo:remove": "node -e \"require('./server/scanner').removeDemoShowcaseData()\"",
+    "docker:build": "docker build -t adultsite:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "inthecrack",
+    "gallery",
+    "streaming",
+    "macro-loupe",
+    "cinema"
+  ],
+  "author": "Studio Archive Ecosystem",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

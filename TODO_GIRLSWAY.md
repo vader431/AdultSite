@@ -11,16 +11,16 @@ Dedicated tracking document for completed milestones, active features, and plann
 ## 📌 Architecture & Design Milestones
 
 ### Core Lifecycle & Twilight Mauve Design System
-- [ ] **Collision-Free Server Architecture (Port 3005)**:
+- [x] **Collision-Free Server Architecture (Port 3005)**:
   - Independent native SQLite WAL database (`data/library.sqlite`) and Express 206 video streaming server on port 3005.
   - Dedicated lifecycle scripts (`start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`).
   - Desktop shortcuts (`Start Girlsway.lnk`, `Stop Girlsway.lnk`).
   - Multi-path storage configuration in `config.json`.
-- [ ] **Containerization & Docker Deployment (Port 3005)**:
+- [x] **Containerization & Docker Deployment (Port 3005)**:
   - Production `Dockerfile` and `docker-compose.yml` deploying the romantic cinema vault on port 3005.
   - Volume mounting for episodic video libraries, series metadata, and persistent SQLite database (`/data/library.sqlite`).
   - Containerized ffmpeg keyframe ingestion worker.
-- [ ] **Twilight Mauve & Velvet Design System**:
+- [x] **Twilight Mauve & Velvet Design System**:
   - Deep carbon violet `#0a0812` with twilight mauve `#9333ea`, luminous orchid, and blush rose `#fb7185` accents.
   - Romantic editorial typography (*Playfair Display* + *Outfit*).
   - Cinematic widescreen cards with episode badges and storyline tags.
@@ -29,22 +29,22 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 📌 Narrative Cinema, Chemistry Matrix & Series Engine
 
-- [ ] **Comprehensive 4-Tab Settings Modal (`#settingsModal` & `server/config.js`)**:
+- [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal` & `server/config.js`)**:
   - Implement the unified 4-tab Settings Modal from day one:
     - **📁 Storage Paths & Database**: Multi-path storage mounting for *Girlsway*, *Sweetheart Video*, *Girlfriends Films*, and *We Like Girls* libraries, live async `ffmpeg` thumbnail & 5-point scrubber worker telemetry (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     - **🌐 Official Metadata & Dates**: 1-click **Sync Official Girlsway Algolia API** (`TSMKFA364Q-dsn.algolia.net` for 70,617+ scenes, series arcs, director credits, co-star pairings, and official ratings), Wikidata + StashDB GraphQL fallback settings, and local container timestamp fallback.
     - **🎨 Display Preferences**: Twilight Mauve theme palette selector (*Twilight Mauve*, *Blush Rose*, *Velvet Orchid*, *Daylight Romance*), configurable Date Format selector, **Show Missing Series Episodes (Gap Analysis)** toggle, continuous binge-player auto-advance countdown settings, and **Zero-Crop Hero & Duo VIP Backdrop** mode selectors.
     - **🤖 AI & Hardware Preferences**: DirectML/CUDA/CPU ONNX execution provider selector, live GPU benchmark, automatic duo/co-star face recognition (`Identify Co-Stars`), and batch Performer Face Enrollment.
-- [ ] **Duo & Co-Star Chemistry Matrix (`#/pairings`)**:
+- [x] **Duo & Co-Star Chemistry Matrix (`#/pairings`)**:
   - Relational co-star pairing grid calculating mutual screen time, shared releases, and duo ratings for favorite pairings (e.g. *Charlotte Stokely & Kenna James*, *Abigail Mac & Riley Reid*, *Bree Daniels & Dana DeArmond*).
   - 1-click filter for shoots featuring specific performer pairings with duo chemistry badges.
-- [ ] **Episodic Mini-Series & Story Arc Explorer (`#/series`)**:
+- [x] **Episodic Mini-Series & Story Arc Explorer (`#/series`)**:
   - Automatic grouping of multi-part narrative episodes (*The Real Me*, *Vampires*, *First Love*, *Besties*, *Girls In White*, *Sweet Sin*) with story synopsis cards, season/episode ordering, and continuous binge player.
   - Dedicated series landing pages with storyline summaries and chronological watch order.
-- [ ] **Director & Auteur Spotlight**:
+- [x] **Director & Auteur Spotlight**:
   - Profiling female-centric directorial vision (Bree Mills) and tone tagging (*Passionate, Romantic Drama, Playful, Slow-Burn, Fantasy, Emotional*).
   - Filter catalog by director or emotional tone.
-- [ ] **Continuous Binge Player & Story Player Mode**:
+- [x] **Continuous Binge Player & Story Player Mode**:
   - Auto-play next episode in sequence upon video completion with customizable countdown.
   - Integrated episodic chapter navigation bar inside the video player.
 - [ ] **Official Girlsway / Gamma Algolia API Provider (`server/providers/girlsway.js`)**:
