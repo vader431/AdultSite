@@ -238,12 +238,15 @@ window.toggleZeroCropOverhaul = function(enabled) {
 // Upcoming Releases Scraper & Carousel Settings Handlers
 window.syncUpcomingPrefsUI = async function(cfg) {
   let config = cfg;
-  if (!config) {
+  if (config && config.upcoming && typeof config.upcoming === 'object') {
+    config = config.upcoming;
+  }
+  if (!config || config.enabled === undefined) {
     try {
       const data = await API.getUpcoming();
       config = data?.config || {};
     } catch (e) {
-      config = {};
+      config = config || {};
     }
   }
 
@@ -289,7 +292,7 @@ window.saveUpcomingSettingsFromUI = async function() {
       showOnlyVaultPerformers
     });
     showToast('Upcoming releases preferences saved! ✓');
-    window.syncUpcomingPrefsUI(res.config);
+    window.syncUpcomingPrefsUI(res.upcoming || res.config?.upcoming || res.config);
     if (state.currentRoute === '/' || state.currentRoute === '') {
       handleRoute();
     }
@@ -302,12 +305,101 @@ window.toggleUpcomingEnabled = async function(enabled) {
   try {
     const res = await API.updateUpcomingConfig({ enabled });
     showToast(enabled ? 'Upcoming Releases Carousel: Enabled ✓' : 'Upcoming Releases Carousel: Disabled');
-    window.syncUpcomingPrefsUI(res.config);
+    window.syncUpcomingPrefsUI(res.upcoming || res.config?.upcoming || res.config);
     if (state.currentRoute === '/' || state.currentRoute === '') {
       handleRoute();
     }
   } catch (err) {
     showToast('Failed to toggle upcoming carousel: ' + err.message);
+  }
+};
+
+window.toggleUpcomingVaultOnly = async function(vaultOnly, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  try {
+    const res = await API.updateUpcomingConfig({ showOnlyVaultPerformers: Boolean(vaultOnly) });
+    const updatedCfg = res.upcoming || res.config?.upcoming || {};
+    window.syncUpcomingPrefsUI(updatedCfg);
+    showToast(vaultOnly ? 'Upcoming Drops: Filtering by Vault Performers' : 'Upcoming Drops: Showing All Scheduled Releases');
+    const freshData = await API.getUpcoming();
+    if (freshData) {
+      updateUpcomingSectionDOM(freshData);
+    }
+  } catch (err) {
+    showToast('Failed to update filter: ' + err.message);
+  }
+};
+
+window.toggleUpcomingAutoPlay = async function(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const btn = document.getElementById('upcomingAutoPlayBtn');
+  const currentlyActive = btn ? btn.getAttribute('data-autoplay') === 'true' : true;
+  const nextAutoAdvance = !currentlyActive;
+  try {
+    const res = await API.updateUpcomingConfig({ autoAdvance: nextAutoAdvance });
+    const updatedCfg = res.upcoming || res.config?.upcoming || {};
+    window.syncUpcomingPrefsUI(updatedCfg);
+    showToast(nextAutoAdvance ? `▶ Carousel Auto-Advance: Resumed (${updatedCfg.autoAdvanceSpeed || 5}s)` : '⏸ Carousel Auto-Advance: Paused');
+    if (window._upcomingCarouselState && Array.isArray(window._upcomingCarouselState.releases)) {
+      initUpcomingCarousel(window._upcomingCarouselState.releases, updatedCfg, window._upcomingCarouselState.currentIndex || 0);
+    }
+  } catch (err) {
+    showToast('Failed to toggle auto-advance: ' + err.message);
+  }
+};
+
+window.handleUpcomingThumbLoad = function(imgEl) {
+  if (!imgEl) return;
+  const container = imgEl.closest('.upcoming-thumb-container');
+  if (!container) return;
+  const w = imgEl.naturalWidth || 0;
+  const h = imgEl.naturalHeight || 0;
+  if (w > 0 && h > 0) {
+    if (h > w * 1.05) {
+      container.classList.add('is-portrait');
+      container.classList.remove('is-landscape');
+    } else {
+      container.classList.add('is-landscape');
+      container.classList.remove('is-portrait');
+    }
+  }
+};
+
+window.handleUpcomingThumbError = function(imgEl, remoteUrl, fallbackAvatar) {
+  if (!imgEl) return;
+  const step = parseInt(imgEl.getAttribute('data-fallback-step') || '0', 10);
+  const container = imgEl.closest('.upcoming-thumb-container');
+
+  if (step === 0 && remoteUrl && imgEl.src !== remoteUrl) {
+    imgEl.setAttribute('data-fallback-step', '1');
+    imgEl.src = remoteUrl;
+    if (container) {
+      const ambient = container.querySelector('.upcoming-thumb-ambient');
+      if (ambient) ambient.style.backgroundImage = `url('${remoteUrl}')`;
+    }
+    return;
+  }
+
+  if (step <= 1 && fallbackAvatar && !fallbackAvatar.includes('default.webp')) {
+    imgEl.setAttribute('data-fallback-step', '2');
+    imgEl.src = fallbackAvatar;
+    if (container) {
+      const ambient = container.querySelector('.upcoming-thumb-ambient');
+      if (ambient) ambient.style.backgroundImage = `url('${fallbackAvatar}')`;
+    }
+    return;
+  }
+
+  imgEl.onerror = null;
+  imgEl.style.display = 'none';
+  if (container) {
+    container.classList.add('has-thumb-fallback');
   }
 };
 
@@ -637,6 +729,9 @@ async function handleRoute() {
     window.setsScrollObserver.disconnect();
     window.setsScrollObserver = null;
   }
+  if (typeof cleanupUpcomingCarousel === 'function') {
+    cleanupUpcomingCarousel();
+  }
 
   // Parse raw URL, handling hash (#/path) or direct path (/path)
   let raw = window.location.hash ? window.location.hash.slice(1) : window.location.pathname;
@@ -963,44 +1058,7 @@ async function renderHome(container) {
     </section>
 
     <!-- InTheCrack Coming Soon / Upcoming Releases Carousel -->
-    ${(isUpcomingEnabled && upcomingReleases.length > 0) ? `
-      <section class="upcoming-carousel-section" id="upcomingSection">
-        <div class="section-header upcoming-header">
-          <div class="upcoming-title-group">
-            <div class="upcoming-badge-pill">
-              <span class="pulsing-dot"></span>
-              <span>COMING SOON</span>
-            </div>
-            <h2 class="section-title">
-              Upcoming Releases
-              <span class="section-count">${upcomingConfig.showOnlyVaultPerformers ? 'Vault Performers Scheduled Drops' : 'InTheCrack Scheduled Drops'}</span>
-            </h2>
-          </div>
-
-          <div class="upcoming-controls">
-            <button class="upcoming-nav-btn" id="upcomingPrevBtn" title="Previous Upcoming Releases" aria-label="Previous">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <div class="upcoming-counter" id="upcomingCounter">1 of ${upcomingReleases.length}</div>
-            <button class="upcoming-nav-btn" id="upcomingNextBtn" title="Next Upcoming Releases" aria-label="Next">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-            <button class="upcoming-refresh-btn" id="upcomingRefreshBtn" onclick="handleRefreshUpcoming(event)" title="Refresh Live Schedule from InTheCrack">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <div class="upcoming-carousel-viewport" id="upcomingViewport">
-          <div class="upcoming-track" id="upcomingTrack">
-            ${upcomingReleases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('')}
-          </div>
-        </div>
-
-        <!-- Carousel Pagination Dots -->
-        <div class="upcoming-dots" id="upcomingDots"></div>
-      </section>
-    ` : ''}
+    ${isUpcomingEnabled && (upcomingReleases.length > 0 || (upcomingData?.totalScraped || 0) > 0) ? renderUpcomingSectionHtml(upcomingData) : ''}
 
     <!-- Archive Overview & Explore Shortcuts -->
     <section>
@@ -1052,6 +1110,116 @@ async function renderHome(container) {
 }
 
 /**
+ * Renders the full Upcoming Releases section wrapper (supports both populated track & Vault-Only empty state)
+ */
+function renderUpcomingSectionHtml(upcomingData = {}) {
+  const upcomingReleases = Array.isArray(upcomingData.releases) ? upcomingData.releases : [];
+  const upcomingConfig = upcomingData.config || {};
+  const totalScraped = upcomingData.totalScraped || upcomingReleases.length;
+  const vaultMatchCount = upcomingData.vaultMatchCount !== undefined
+    ? upcomingData.vaultMatchCount
+    : upcomingReleases.filter(r => r.in_archive).length;
+  const isVaultOnly = Boolean(upcomingConfig.showOnlyVaultPerformers);
+  const isAutoPlay = upcomingConfig.autoAdvance !== false;
+  const speedSec = upcomingConfig.autoAdvanceSpeed || 5;
+
+  return `
+    <section class="upcoming-carousel-section" id="upcomingSection">
+      <div class="section-header upcoming-header">
+        <div class="upcoming-title-group">
+          <div class="upcoming-badge-pill">
+            <span class="pulsing-dot"></span>
+            <span>COMING SOON</span>
+          </div>
+          <h2 class="section-title">
+            Upcoming Releases
+            <span class="section-count">${isVaultOnly ? `Vault Performers (${upcomingReleases.length})` : `InTheCrack Schedule (${upcomingReleases.length})`}</span>
+          </h2>
+        </div>
+
+        <div class="upcoming-controls">
+          <div class="upcoming-scope-pills" role="group" aria-label="Upcoming Releases Filter">
+            <button type="button" class="upcoming-scope-pill ${!isVaultOnly ? 'active' : ''}" onclick="toggleUpcomingVaultOnly(false, event)" title="Show all scheduled InTheCrack drops">
+              All Drops <span class="upcoming-pill-num">${totalScraped}</span>
+            </button>
+            <button type="button" class="upcoming-scope-pill ${isVaultOnly ? 'active' : ''}" onclick="toggleUpcomingVaultOnly(true, event)" title="Show only upcoming drops from performers already in your local vault">
+              ★ In Vault <span class="upcoming-pill-num">${vaultMatchCount}</span>
+            </button>
+          </div>
+
+          ${upcomingReleases.length > 0 ? `
+            <div class="upcoming-nav-group">
+              <button type="button" class="upcoming-nav-btn" id="upcomingPrevBtn" title="Previous Slide (Left Arrow)" aria-label="Previous">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <div class="upcoming-counter" id="upcomingCounter">1–${Math.min(4, upcomingReleases.length)} of ${upcomingReleases.length}</div>
+              <button type="button" class="upcoming-nav-btn" id="upcomingNextBtn" title="Next Slide (Right Arrow)" aria-label="Next">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+
+            <button type="button" class="upcoming-autoplay-btn ${isAutoPlay ? 'active' : ''}" id="upcomingAutoPlayBtn" data-autoplay="${isAutoPlay ? 'true' : 'false'}" onclick="toggleUpcomingAutoPlay(event)" title="${isAutoPlay ? `Auto-Advancing every ${speedSec}s (Click to Pause)` : 'Auto-Advance Paused (Click to Resume)'}">
+              <span class="autoplay-icon">${isAutoPlay ? '⏸' : '▶'}</span>
+              <span class="autoplay-label">${isAutoPlay ? `${speedSec}s` : 'Paused'}</span>
+            </button>
+          ` : ''}
+
+          <button type="button" class="upcoming-refresh-btn" id="upcomingRefreshBtn" onclick="handleRefreshUpcoming(event)" title="Refresh Live Schedule from InTheCrack">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          </button>
+        </div>
+      </div>
+
+      ${upcomingReleases.length > 0 ? `
+        <div class="upcoming-carousel-viewport" id="upcomingViewport">
+          <div class="upcoming-track" id="upcomingTrack">
+            ${upcomingReleases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('')}
+          </div>
+        </div>
+
+        <!-- Carousel Pagination Dots -->
+        <div class="upcoming-dots" id="upcomingDots"></div>
+      ` : `
+        <div class="upcoming-empty-state">
+          <div class="upcoming-empty-icon">🗓️</div>
+          <div class="upcoming-empty-text">
+            <strong>No upcoming drops match your "In Vault Performers Only" filter</strong>
+            <span>There are currently ${totalScraped} scheduled studio releases queued on InTheCrack featuring new or unindexed performers.</span>
+          </div>
+          <button type="button" class="btn-primary" style="padding:8px 16px; font-size:12.5px;" onclick="toggleUpcomingVaultOnly(false, event)">
+            Show All ${totalScraped} Scheduled Drops
+          </button>
+        </div>
+      `}
+    </section>
+  `;
+}
+
+/**
+ * Updates #upcomingSection in-place without reloading the entire Home page
+ */
+function updateUpcomingSectionDOM(upcomingData) {
+  const existingSection = document.getElementById('upcomingSection');
+  if (!existingSection) {
+    if (state.currentRoute === '/' || state.currentRoute === '') {
+      handleRoute();
+    }
+    return;
+  }
+  const newHtml = renderUpcomingSectionHtml(upcomingData);
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = newHtml.trim();
+  const nextSection = wrapper.firstElementChild;
+  if (nextSection) {
+    existingSection.replaceWith(nextSection);
+    const releases = Array.isArray(upcomingData.releases) ? upcomingData.releases : [];
+    if (releases.length > 0) {
+      initUpcomingCarousel(releases, upcomingData.config || {});
+    }
+  }
+}
+
+/**
  * Creates individual preview card for an upcoming scheduled release
  */
 function createUpcomingCardHtml(item, idx) {
@@ -1063,30 +1231,77 @@ function createUpcomingCardHtml(item, idx) {
   } else if (item.daysRemaining === 1) {
     countdownClass = 'tomorrow';
     countdownText = '⚡ TOMORROW';
+  } else if (item.isPast) {
+    countdownClass = 'released';
+    countdownText = '✓ JUST RELEASED';
+  } else if (typeof item.daysRemaining === 'number' && item.daysRemaining <= 5) {
+    countdownClass = 'soon';
+    countdownText = `🔥 IN ${item.daysRemaining} DAYS`;
+  } else if (typeof item.daysRemaining === 'number' && item.daysRemaining > 5) {
+    countdownText = `🗓️ IN ${item.daysRemaining} DAYS`;
   }
 
   const formattedDate = formatDate(item.releaseDate);
+  const safeTitle = escapeHtml(item.title || `Release #${item.id}`);
+  const safeImageUrl = escapeHtml(item.imageUrl || `/api/upcoming/image/${item.id}`);
+  const safeRemoteUrl = escapeHtml(item.remoteImageUrl || `https://api.inthecrack.com/FileStore/images/coming_soon/${item.id}.jpg`);
+  const safeAvatar = escapeHtml(item.model_avatar || '');
+
+  const primaryHref = item.set_in_vault && item.set_slug
+    ? `#/sets/${encodeURIComponent(item.set_slug)}`
+    : (item.in_archive && item.model_slug
+      ? `#/models/${encodeURIComponent(item.model_slug)}`
+      : `#/sets?search=${encodeURIComponent(item.title || '')}`);
+
+  const initials = (item.title || 'ITC')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0]?.toUpperCase() || '')
+    .join('');
+
+  const matchedModels = Array.isArray(item.models) && item.models.length > 0
+    ? item.models
+    : (item.in_archive && item.model_slug ? [{ name: item.model_name || item.title, slug: item.model_slug, country: item.model_country }] : []);
+
+  const countryFlagHtml = item.model_country && typeof getCountryFlagImg === 'function'
+    ? `<span class="upcoming-country-flag" title="${escapeHtml(item.model_country)}">${getCountryFlagImg(item.model_country, '16x12')}</span>`
+    : '';
 
   return `
-    <div class="upcoming-card upcoming-card-enter" data-idx="${idx}" data-set-id="${item.id}" style="--upcoming-idx: ${idx};">
-      <div class="upcoming-thumb-container">
+    <div class="upcoming-card upcoming-card-enter" data-idx="${idx}" data-set-id="${escapeHtml(item.id)}" style="--upcoming-idx: ${idx};" onanimationend="this.classList.remove('upcoming-card-enter')">
+      <a href="${primaryHref}" class="upcoming-thumb-container" title="${safeTitle} — Set #${escapeHtml(item.id)} (${escapeHtml(formattedDate)})">
+        <div class="upcoming-thumb-ambient" style="background-image: url('${safeImageUrl}');"></div>
         <img 
-          src="${item.imageUrl}" 
-          alt="${item.title}" 
+          src="${safeImageUrl}" 
+          alt="${safeTitle}" 
           class="upcoming-thumb" 
           loading="lazy"
-          onerror="this.onerror=null; this.src='${item.remoteImageUrl}';"
+          onload="handleUpcomingThumbLoad(this)"
+          onerror="handleUpcomingThumbError(this, '${safeRemoteUrl}', '${safeAvatar}')"
         >
-        <div class="upcoming-thumb-overlay"></div>
-        <div class="upcoming-set-badge">SET #${item.id}</div>
-        <div class="upcoming-countdown-badge ${countdownClass}">
-          ${countdownText}
+        <div class="upcoming-thumb-fallback">
+          <div class="upcoming-fallback-initials">${escapeHtml(initials)}</div>
+          <div class="upcoming-fallback-sub">STUDIO TEASER #${escapeHtml(item.id)}</div>
         </div>
-      </div>
+        <div class="upcoming-thumb-overlay"></div>
+        <div class="upcoming-set-badge">SET #${escapeHtml(item.id)}</div>
+        <div class="upcoming-countdown-badge ${countdownClass}">
+          ${escapeHtml(countdownText)}
+        </div>
+      </a>
 
       <div class="upcoming-card-body">
         <div class="upcoming-card-meta">
-          <h3 class="upcoming-model-name">${item.title}</h3>
+          <div class="upcoming-model-header-row">
+            <h3 class="upcoming-model-name" title="${safeTitle}">
+              ${matchedModels.length > 0
+                ? matchedModels.map(m => `<a href="#/models/${encodeURIComponent(m.slug)}" class="upcoming-model-link">${escapeHtml(m.name)}</a>`).join('<span class="card-model-sep"> &amp; </span>')
+                : `<a href="${primaryHref}" class="upcoming-model-link">${safeTitle}</a>`
+              }
+            </h3>
+            ${countryFlagHtml}
+          </div>
           <div class="upcoming-date-row">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="upcoming-cal-icon">
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -1094,36 +1309,48 @@ function createUpcomingCardHtml(item, idx) {
               <line x1="8" y1="2" x2="8" y2="6"></line>
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
-            <span class="upcoming-date-val">${formattedDate}</span>
+            <span class="upcoming-date-val">${escapeHtml(formattedDate)}</span>
           </div>
         </div>
 
         <div class="upcoming-card-status">
-          ${item.in_archive ? `
+          ${item.set_in_vault ? `
             <div class="upcoming-archive-chip in-vault">
               <span class="chip-dot"></span>
-              <span>⭐ In Vault: ${item.model_sets} ${item.model_sets === 1 ? 'Release' : 'Releases'}</span>
+              <span>✓ Release Archived in Vault</span>
+            </div>
+          ` : item.in_archive ? `
+            <div class="upcoming-archive-chip in-vault">
+              <span class="chip-dot"></span>
+              <span>⭐ In Vault: ${item.model_sets} ${item.model_sets === 1 ? 'Release' : 'Releases'}${item.model_rating ? ` • ★ ${Number(item.model_rating).toFixed(2)}` : ''}</span>
             </div>
           ` : `
             <div class="upcoming-archive-chip new-model">
-              <span>✨ New Performer Drop</span>
+              <span>✨ Debut Performer Drop</span>
             </div>
           `}
         </div>
 
         <div class="upcoming-actions-row">
-          ${item.in_archive && item.model_slug ? `
-            <a href="#/models/${item.model_slug}" class="upcoming-card-btn primary">
+          ${item.set_in_vault && item.set_slug ? `
+            <a href="#/sets/${encodeURIComponent(item.set_slug)}" class="upcoming-card-btn primary">
+              🎬 Open Release
+            </a>
+          ` : item.in_archive && item.model_slug ? `
+            <a href="#/models/${encodeURIComponent(item.model_slug)}" class="upcoming-card-btn primary">
               👑 Performer Profile
             </a>
-            <a href="#/sets?search=${encodeURIComponent(item.title)}" class="upcoming-card-btn secondary" title="Search Vault Sets">
+            <a href="#/sets?search=${encodeURIComponent(item.title)}" class="upcoming-card-btn secondary" title="Search Vault Sets for ${safeTitle}">
               🔍 Sets
             </a>
           ` : `
-            <a href="#/sets?search=${encodeURIComponent(item.title)}" class="upcoming-card-btn primary" title="Search Vault Archive">
+            <a href="#/sets?search=${encodeURIComponent(item.title)}" class="upcoming-card-btn primary" title="Search Vault Archive for ${safeTitle}">
               🔍 Search Vault
             </a>
           `}
+          <a href="https://inthecrack.com/collections/${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer" class="upcoming-card-btn secondary upcoming-ext-btn" title="View Set #${escapeHtml(item.id)} on InTheCrack.com">
+            ↗
+          </a>
         </div>
       </div>
     </div>
@@ -1136,7 +1363,24 @@ function createUpcomingCardHtml(item, idx) {
  * navigation buttons, dot indicators, and pause-on-hover auto-advance.
  */
 let upcomingCarouselTimer = null;
-function initUpcomingCarousel(releases, config = {}) {
+let upcomingCleanupFns = [];
+
+function cleanupUpcomingCarousel() {
+  if (upcomingCarouselTimer) {
+    clearInterval(upcomingCarouselTimer);
+    upcomingCarouselTimer = null;
+  }
+  if (upcomingCleanupFns.length > 0) {
+    upcomingCleanupFns.forEach(fn => {
+      try { fn(); } catch (e) {}
+    });
+    upcomingCleanupFns = [];
+  }
+}
+
+function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
+  cleanupUpcomingCarousel();
+
   const viewport = document.getElementById('upcomingViewport');
   const track = document.getElementById('upcomingTrack');
   const prevBtn = document.getElementById('upcomingPrevBtn');
@@ -1146,20 +1390,26 @@ function initUpcomingCarousel(releases, config = {}) {
 
   if (!viewport || !track || releases.length === 0) return;
 
-  // Clear previous timer
-  if (upcomingCarouselTimer) {
-    clearInterval(upcomingCarouselTimer);
-    upcomingCarouselTimer = null;
-  }
-
-  let currentIndex = 0;
+  let currentIndex = initialIndex || 0;
   let isHovered = false;
+
+  window._upcomingCarouselState = {
+    releases,
+    config,
+    currentIndex
+  };
+
+  function getInnerViewportWidth() {
+    const style = window.getComputedStyle(viewport);
+    const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    return Math.max(220, (viewport.clientWidth || window.innerWidth) - padX);
+  }
 
   function getVisibleCount() {
     const width = viewport.clientWidth || window.innerWidth;
-    if (width < 600) return 1;
-    if (width < 960) return 2;
-    if (width < 1360) return 3;
+    if (width < 580) return 1;
+    if (width < 940) return 2;
+    if (width < 1320) return 3;
     return 4;
   }
 
@@ -1168,10 +1418,20 @@ function initUpcomingCarousel(releases, config = {}) {
     return Math.max(0, releases.length - visible);
   }
 
-  function updateLayout() {
+  function getCardMetrics() {
     const visible = getVisibleCount();
-    const gap = 16; // 16px gap
-    const cardWidth = (viewport.clientWidth - (gap * (visible - 1))) / visible;
+    const gap = 16;
+    const innerWidth = getInnerViewportWidth();
+    const cardWidth = Math.max(180, (innerWidth - (gap * (visible - 1))) / visible);
+    return { visible, gap, cardWidth };
+  }
+
+  function updateLayout() {
+    if (!document.body.contains(viewport)) {
+      cleanupUpcomingCarousel();
+      return;
+    }
+    const { cardWidth } = getCardMetrics();
 
     const cards = track.querySelectorAll('.upcoming-card');
     cards.forEach(c => {
@@ -1194,13 +1454,13 @@ function initUpcomingCarousel(releases, config = {}) {
 
     let dotsHtml = '';
     for (let i = 0; i <= maxIdx; i++) {
-      dotsHtml += `<button class="upcoming-dot ${i === currentIndex ? 'active' : ''}" data-idx="${i}" title="Go to slide ${i + 1}"></button>`;
+      dotsHtml += `<button type="button" class="upcoming-dot ${i === currentIndex ? 'active' : ''}" data-idx="${i}" title="Go to slide ${i + 1}" aria-label="Slide ${i + 1}"></button>`;
     }
     dotsContainer.innerHTML = dotsHtml;
 
     dotsContainer.querySelectorAll('.upcoming-dot').forEach(btn => {
       btn.addEventListener('click', (e) => {
-        currentIndex = parseInt(e.target.dataset.idx, 10);
+        currentIndex = parseInt(e.currentTarget.dataset.idx, 10) || 0;
         updatePosition();
       });
     });
@@ -1211,12 +1471,14 @@ function initUpcomingCarousel(releases, config = {}) {
     if (currentIndex > maxIdx) currentIndex = maxIdx;
     if (currentIndex < 0) currentIndex = 0;
 
-    const visible = getVisibleCount();
-    const gap = 16;
-    const cardWidth = (viewport.clientWidth - (gap * (visible - 1))) / visible;
+    if (window._upcomingCarouselState) {
+      window._upcomingCarouselState.currentIndex = currentIndex;
+    }
+
+    const { visible, gap, cardWidth } = getCardMetrics();
     const offset = currentIndex * (cardWidth + gap);
 
-    track.style.transform = `translateX(-${offset}px)`;
+    track.style.transform = `translate3d(-${offset.toFixed(2)}px, 0, 0)`;
 
     // Update counter
     if (counter) {
@@ -1225,9 +1487,10 @@ function initUpcomingCarousel(releases, config = {}) {
       counter.textContent = `${start}–${end} of ${releases.length}`;
     }
 
-    // Update nav button states
-    if (prevBtn) prevBtn.disabled = currentIndex === 0;
-    if (nextBtn) nextBtn.disabled = currentIndex >= maxIdx;
+    // Only disable prev/next when all cards fit in a single viewport (maxIdx === 0);
+    // otherwise allow seamless looping at ends
+    if (prevBtn) prevBtn.disabled = maxIdx === 0;
+    if (nextBtn) nextBtn.disabled = maxIdx === 0;
 
     // Update dots
     if (dotsContainer) {
@@ -1239,8 +1502,9 @@ function initUpcomingCarousel(releases, config = {}) {
 
   function nextSlide() {
     const maxIdx = getMaxIndex();
+    if (maxIdx <= 0) return;
     if (currentIndex >= maxIdx) {
-      currentIndex = 0; // Loop back
+      currentIndex = 0; // Loop back to start
     } else {
       currentIndex++;
     }
@@ -1249,6 +1513,7 @@ function initUpcomingCarousel(releases, config = {}) {
 
   function prevSlide() {
     const maxIdx = getMaxIndex();
+    if (maxIdx <= 0) return;
     if (currentIndex <= 0) {
       currentIndex = maxIdx; // Loop to end
     } else {
@@ -1262,9 +1527,9 @@ function initUpcomingCarousel(releases, config = {}) {
 
   // Auto-advance slideshow with configurable speed and pause on hover
   const autoAdvance = config.autoAdvance !== false;
-  const autoAdvanceSpeed = (config.autoAdvanceSpeed || 5) * 1000;
+  const autoAdvanceSpeed = Math.max(2, Number(config.autoAdvanceSpeed) || 5) * 1000;
 
-  if (autoAdvance) {
+  if (autoAdvance && releases.length > getVisibleCount()) {
     upcomingCarouselTimer = setInterval(() => {
       if (!isHovered && document.visibilityState === 'visible') {
         nextSlide();
@@ -1279,28 +1544,28 @@ function initUpcomingCarousel(releases, config = {}) {
   let startX = 0;
   let isDragging = false;
 
-  viewport.addEventListener('touchstart', (e) => {
-    startX = e.touches[0].clientX;
-  }, { passive: true });
-
-  viewport.addEventListener('touchend', (e) => {
-    const endX = e.changedTouches[0].clientX;
-    const diff = startX - endX;
-    if (Math.abs(diff) > 40) {
-      if (diff > 0) nextSlide();
-      else prevSlide();
+  const onTouchStart = (e) => {
+    if (e.touches && e.touches[0]) {
+      startX = e.touches[0].clientX;
     }
-  }, { passive: true });
-
-  viewport.addEventListener('mousedown', (e) => {
-    // Only drag on left button and not on anchor or button click
+  };
+  const onTouchEnd = (e) => {
+    if (e.changedTouches && e.changedTouches[0]) {
+      const endX = e.changedTouches[0].clientX;
+      const diff = startX - endX;
+      if (Math.abs(diff) > 40) {
+        if (diff > 0) nextSlide();
+        else prevSlide();
+      }
+    }
+  };
+  const onMouseDown = (e) => {
     if (e.button !== 0 || e.target.closest('a') || e.target.closest('button')) return;
     startX = e.clientX;
     isDragging = true;
     track.style.cursor = 'grabbing';
-  });
-
-  window.addEventListener('mouseup', (e) => {
+  };
+  const onMouseUp = (e) => {
     if (!isDragging) return;
     isDragging = false;
     track.style.cursor = '';
@@ -1309,11 +1574,8 @@ function initUpcomingCarousel(releases, config = {}) {
       if (diff > 0) nextSlide();
       else prevSlide();
     }
-  });
-
-  // Keyboard navigation when hovered/focused
-  viewport.setAttribute('tabindex', '0');
-  viewport.addEventListener('keydown', (e) => {
+  };
+  const onKeyDown = (e) => {
     if (e.key === 'ArrowRight') {
       nextSlide();
       e.preventDefault();
@@ -1321,44 +1583,63 @@ function initUpcomingCarousel(releases, config = {}) {
       prevSlide();
       e.preventDefault();
     }
-  });
+  };
 
-  // Resize listener
   let resizeTimeout;
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     clearTimeout(resizeTimeout);
-    resizeTimeout = setTimeout(updateLayout, 100);
+    resizeTimeout = setTimeout(updateLayout, 80);
+  };
+
+  viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+  viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+  viewport.addEventListener('mousedown', onMouseDown);
+  viewport.setAttribute('tabindex', '0');
+  viewport.addEventListener('keydown', onKeyDown);
+  window.addEventListener('mouseup', onMouseUp);
+  window.addEventListener('resize', onResize);
+
+  upcomingCleanupFns.push(() => {
+    clearTimeout(resizeTimeout);
+    viewport.removeEventListener('touchstart', onTouchStart);
+    viewport.removeEventListener('touchend', onTouchEnd);
+    viewport.removeEventListener('mousedown', onMouseDown);
+    viewport.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('mouseup', onMouseUp);
+    window.removeEventListener('resize', onResize);
   });
 
-  // Initial layout
-  setTimeout(updateLayout, 50);
+  // Initial layout pass
+  requestAnimationFrame(updateLayout);
+  setTimeout(updateLayout, 60);
 }
 
 /**
  * Handle manual schedule refresh from InTheCrack
  */
 async function handleRefreshUpcoming(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
   const btn = event?.currentTarget || document.getElementById('upcomingRefreshBtn');
   if (btn) btn.classList.add('spinning');
 
   try {
     showToast('Syncing live upcoming schedule from InTheCrack...');
-    const result = await API.getUpcoming({ force: true });
+    const result = await API.refreshUpcoming();
     if (result && Array.isArray(result.releases)) {
-      showToast(`✓ Upcoming schedule synced! (${result.releases.length} drops)`);
-      if (state.currentRoute === '/' || state.currentRoute === '') {
+      showToast(`✓ Upcoming schedule synced! (${result.releases.length} scheduled drops)`);
+      window.syncUpcomingPrefsUI(result.config);
+      if (document.getElementById('upcomingSection')) {
+        updateUpcomingSectionDOM(result);
+      } else if (state.currentRoute === '/' || state.currentRoute === '') {
         handleRoute();
-      } else {
-        const track = document.getElementById('upcomingTrack');
-        if (track) {
-          track.innerHTML = result.releases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('');
-          initUpcomingCarousel(result.releases, result.config);
-        }
       }
     }
   } catch (err) {
     console.error('Failed to refresh upcoming:', err);
-    showToast('Could not refresh upcoming schedule');
+    showToast('Could not refresh upcoming schedule: ' + err.message);
   } finally {
     if (btn) btn.classList.remove('spinning');
   }
@@ -6472,38 +6753,38 @@ window.renderMetadataSettings = async function() {
   try {
     const status = await API.getMetadataStatus();
     box.innerHTML = `
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px;">
-        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">InTheCrack Official Catalog</div>
-          <div style="font-size:22px; font-weight:800; color:var(--accent-cyan); margin-top:4px;">${status.catalogTotalReleases ? status.catalogTotalReleases.toLocaleString() : '2,083'} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Releases</span></div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Live collection database coverage</div>
+      <div class="settings-stat-grid">
+        <div class="settings-stat-tile">
+          <div class="settings-stat-lbl">InTheCrack Official Catalog</div>
+          <div class="settings-stat-val cyan">${status.catalogTotalReleases ? status.catalogTotalReleases.toLocaleString() : '2,083'} <span class="settings-stat-unit">Releases</span></div>
+          <div class="settings-stat-sub">Live collection database coverage</div>
         </div>
-        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">Local Vault Library</div>
-          <div style="font-size:22px; font-weight:800; color:#fff; margin-top:4px;">${status.vaultTotalSets || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Sets</span></div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Indexed in local SQLite archive</div>
+        <div class="settings-stat-tile">
+          <div class="settings-stat-lbl">Local Vault Library</div>
+          <div class="settings-stat-val">${status.vaultTotalSets || 0} <span class="settings-stat-unit">Sets</span></div>
+          <div class="settings-stat-sub">Indexed in local SQLite archive</div>
         </div>
-        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">Historical Release Dates</div>
-          <div style="font-size:22px; font-weight:800; color:var(--accent-green); margin-top:4px;">${status.vaultSetsWithHistoricalDates || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Sets</span></div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Exact career dates (2007-2026)</div>
+        <div class="settings-stat-tile">
+          <div class="settings-stat-lbl">Historical Release Dates</div>
+          <div class="settings-stat-val green">${status.vaultSetsWithHistoricalDates || 0} <span class="settings-stat-unit">Sets</span></div>
+          <div class="settings-stat-sub">Exact career dates (2007–2026)</div>
         </div>
-        <div style="background:rgba(255,255,255,0.03); padding:12px 14px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
-          <div style="font-size:11px; text-transform:uppercase; color:var(--text-muted); font-weight:700; letter-spacing:0.5px;">Filming Locations</div>
-          <div style="font-size:22px; font-weight:800; color:var(--accent-gold); margin-top:4px;">${status.vaultSetsWithLocation || 0} <span style="font-size:12px; font-weight:500; color:var(--text-dim);">Sets</span></div>
-          <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Production shoot locations identified</div>
+        <div class="settings-stat-tile">
+          <div class="settings-stat-lbl">Filming Locations</div>
+          <div class="settings-stat-val gold">${status.vaultSetsWithLocation || 0} <span class="settings-stat-unit">Sets</span></div>
+          <div class="settings-stat-sub">Production shoot locations identified</div>
         </div>
       </div>
-      <div style="font-size:11px; color:var(--text-dim); margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div class="settings-stat-meta-bar">
         <span>Catalog Cache Status: <strong>${status.hasCache ? '✓ Active & Valid' : 'Not cached'}</strong></span>
         <span>Last Checked: <strong>${status.cacheLastUpdated ? new Date(status.cacheLastUpdated).toLocaleString() : 'Live'}</strong></span>
       </div>
       ${status.studios && status.studios.length > 0 ? `
-        <div style="margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:11px; font-weight:700; color:var(--text-muted);">Vault Studios:</span>
+        <div class="settings-studios-strip">
+          <span class="settings-studios-lbl">Vault Studios:</span>
           ${status.studios.map(s => `
-            <span style="font-size:11px; background:rgba(255,255,255,0.05); padding:3px 9px; border-radius:12px; border:1px solid rgba(255,255,255,0.08); color:var(--text-main);">
-              🏢 <strong>${s.studio}</strong> (${s.count})
+            <span class="settings-studio-chip">
+              🏢 <strong>${escapeHtml(s.studio)}</strong> <span class="settings-studio-count">${s.count}</span>
             </span>
           `).join('')}
         </div>

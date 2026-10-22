@@ -7,8 +7,13 @@ const API = {
     return res.json();
   },
 
-  async getUpcoming() {
-    const res = await fetch('/api/upcoming');
+  async getUpcoming({ force, limit, vaultOnly } = {}) {
+    const params = new URLSearchParams();
+    if (force) params.set('force', '1');
+    if (limit !== undefined && limit !== null) params.set('limit', String(limit));
+    if (vaultOnly !== undefined && vaultOnly !== null) params.set('vaultOnly', vaultOnly ? '1' : '0');
+    const qs = params.toString();
+    const res = await fetch(`/api/upcoming${qs ? '?' + qs : ''}`);
     if (!res.ok) throw new Error('Failed to fetch upcoming releases');
     return res.json();
   },

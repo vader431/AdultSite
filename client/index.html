@@ -9,8 +9,8 @@
   <meta property="og:description" content="Local private ultra-high-definition photo sets and 4K 60fps video studio archive.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css?v=3.0">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css?v=3.3">
 </head>
 <body class="dark-theme theme-nexora">
   <!-- Top Navigation Header -->
@@ -608,6 +608,7 @@
                 <div class="form-group" style="flex:1; min-width:170px;">
                   <label for="upcomingAutoAdvanceSpeedSelect">Auto-Advance Speed</label>
                   <select id="upcomingAutoAdvanceSpeedSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                    <option value="0">⏸ Paused (Manual Navigation)</option>
                     <option value="3">⚡ Fast (3 Seconds)</option>
                     <option value="5" selected>⏱ Medium (5 Seconds)</option>
                     <option value="8">🐢 Slow (8 Seconds)</option>
@@ -854,9 +855,9 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Client Scripts -->
-  <script src="/js/api.js?v=3.1"></script>
-  <script src="/js/lightbox.js?v=3.1"></script>
-  <script src="/js/countries.js?v=3.1"></script>
-  <script src="/js/app.js?v=3.1"></script>
+  <script src="/js/api.js?v=3.3"></script>
+  <script src="/js/lightbox.js?v=3.3"></script>
+  <script src="/js/countries.js?v=3.3"></script>
+  <script src="/js/app.js?v=3.3"></script>
 </body>
 </html>
