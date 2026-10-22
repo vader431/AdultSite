@@ -384,3 +384,4 @@ Or use Windows batch scripts: \`start.bat\`, \`stop.bat\`, \`restart.bat\`.
 `);
 
 console.log('[Scaffold] Step 1 complete. Core configuration and project scaffolding generated.');
+

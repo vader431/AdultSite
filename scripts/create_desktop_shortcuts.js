@@ -97,3 +97,4 @@ try {
 } finally {
   if (fs.existsSync(vbsPath)) fs.unlinkSync(vbsPath);
 }
+
