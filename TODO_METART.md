@@ -116,3 +116,24 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Classical Vitruvian Sculpture Silhouette**:
   - Antique bronze and marble patina outline overlay displaying Greek canonical proportions (golden ratio $\phi \approx 1.618$).
   - Resident muse physical specifications card with measurement calipers.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Instant gallery synopsis generation and card summary chips (<2.2 GB VRAM, 80+ tok/s).
+    - `gemma2:2b`: Ultra-fast CPU-compatible model for museum catalog indexing and structured JSON muse tags.
+    - `qwen2.5:3b`: Lightweight multilingual model for foreign artist notes.
+  - **Tier 2 (High-Art Editorial & Muse Biographies — 7B to 14B Parameters)**:
+    - `gemma2:9b-instruct`: Primary recommended model for MetArt — poetic, elevated fine-art prose, aesthetic critique, and museum exhibition tone.
+    - `llama3.1:8b-instruct`: Detailed muse biography synthesizer, photographer portfolio retrospectives, and classic art homage commentary.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Multilingual powerhouse for authentic translation of Czech, Russian, French, and Italian muse profiles and photographer notes.
+    - `mistral:7b-instruct`: High-coherence reasoning for artistic narrative summaries and studio setting descriptions.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Visual appreciation of high-resolution pictorial stills (lighting direction, chiaroscuro contrast, natural outdoor settings, classical poses).
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for artistic concepts (e.g., *"golden hour tuscan villa nude portraiture"*).
+  - **MetArt Fine-Art Atelier Preset**:
+    - Sophisticated, poetic, non-vulgar fine-art critique celebrating feminine aesthetics, natural lighting, and master photographer craftsmanship (`temperature: 0.65`, `num_predict: 200`).

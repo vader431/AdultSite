@@ -420,3 +420,24 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [ ] **"Upcoming Drops" Live Calendar Widget (`/Home/coming_soon`)**:
   - Live query to `https://api.inthecrack.com/Home/coming_soon` displaying upcoming scheduled InTheCrack releases (model names, release dates, countdown days ticker).
   - Elegant header marquee banner and Home page showcase card keeping the archive in sync with future drops.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/describer.js` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Default recommended ultra-fast model (<2.2 GB VRAM, 80+ tok/s) for real-time chapter synopsis generation, video breakdown chips, and instant search query expansion.
+    - `gemma2:2b`: Compact Google instruction model for low-spec CPU environments and structured JSON metadata extraction.
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual model for quick foreign-language alias and title translation.
+  - **Tier 2 (In-Depth Editorial & Performer Biographies — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Flagship all-rounder for comprehensive performer career retrospectives, milestone release retrospectives, and co-star pairing notes.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Sensual, highly articulate scene progression writer with explicit-aware chapter breakdowns.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Leading multilingual model for translating foreign performer aliases, background trivia, and international fan community notes.
+    - `gemma2:9b-instruct`: Polished stylistic prose for featured model spotlight profiles.
+  - **Tier 3 (Vision-Language Multimodal Keyframe Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b` / `minicpm-v:8b`: Direct visual analysis of 1400w cover stills and 10-column contact sheets to automatically detect outfits, camera angles, physical attributes, and production settings without external taggers.
+  - **Tier 4 (Vector Embeddings & Semantic Catalog Search)**:
+    - `nomic-embed-text` & `bge-m3`: Dense vector indexing for natural language catalog queries (e.g., *"brunette outdoor balcony oil 4k"*).
+  - **InTheCrack Persona & Tone Preset**:
+    - High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns (`temperature: 0.70`, `num_predict: 220`).

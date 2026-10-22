@@ -82,3 +82,23 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Calibrated side-by-side silhouette visualizer comparing roommate co-stars on a shared height baseline.
   - Miami cyan and coral rose dual-silhouette rendering with height delta ($\Delta h$) and waist/hip contrast.
   - Integrated directly into the Chemistry Matrix (`#/pairings`) and scene detail views.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Instant loft scene recap chips, roommate dynamic badges, and card summaries (<2.2 GB VRAM).
+    - `gemma2:2b`: Compact model for rapid apartment zone activity tagging.
+  - **Tier 2 (Roommate Chemistry & Loft Narrative Synopses — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Primary model for roommate timeline recaps, recurring girl-next-door character arcs, and multi-girl loft chemistry analysis.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Casual, playful, voyeuristic narrative synopses capturing the candid reality of shared loft living.
+    - `qwen2.5:7b-instruct`: Multilingual bios and international cast translation for European visiting roommates.
+    - `gemma2:9b-instruct`: Nuanced slice-of-life storytelling for apartment morning and sunlit balcony scenes.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Visual verification of loft zones (kitchen counter, shared living room sofa, master loft bed, sunlit balcony) and casual loungewear/lingerie.
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Natural language search across apartment situations (e.g., *"morning coffee kitchen counter lingerie surprise"*).
+  - **WeLiveTogether Loft Reality Persona Preset**:
+    - Casual, intimate, voyeuristic girl-next-door narrative voice emphasizing authentic roommate camaraderie and spontaneous passion (`temperature: 0.70`, `num_predict: 200`).

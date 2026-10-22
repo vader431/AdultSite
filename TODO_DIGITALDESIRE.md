@@ -118,3 +118,23 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Editorial Fashion Mannequin Silhouette**:
   - Platinum and cyber magenta vector silhouette for resident models with fashion proportions analysis (head-to-body 1:8 ratio, inseam length, bust-waist-hip ratios).
   - Integrated into the VIP Model Profile editor with unit toggle between metric and imperial.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Quick fashion collection blurbs and portfolio card summary chips (<2.2 GB VRAM).
+    - `gemma2:2b`: Fast model for designer attire and studio lighting tag extraction.
+  - **Tier 2 (Haute Couture Editorial & Fashion Retrospectives — 7B to 14B Parameters)**:
+    - `gemma2:9b-instruct`: Top recommendation for DigitalDesire — elegant, high-fashion editorial prose reminiscent of Vogue, Harper's Bazaar, and Parisian atelier spreads.
+    - `llama3.1:8b-instruct`: Comprehensive high-fashion model portfolios, photographer spotlight articles, and seasonal fashion collection critiques.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Sleek, chic narrative copy focusing on styling, fabric textures, and studio lighting contrasts.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Multilingual translations of French, Italian, and European fashion model profiles.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Visual runway and studio analysis (identifying silk slipdresses, corsetry, high-key studio lighting, monochrome contrast, and editorial poses).
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for fashion concepts (e.g., *"black silk stiletto dramatic shadow monochrome fashion"*).
+  - **DigitalDesire Haute Couture Persona Preset**:
+    - Ultra-chic, minimalist, fashion-forward editorial prose celebrating couture styling, provocative elegance, and high-fashion aesthetics (`temperature: 0.68`, `num_predict: 200`).

@@ -82,3 +82,23 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Romance Duo Chemistry Silhouette Matcher**:
   - Side-by-side co-star visualizer in twilight mauve and velvet orchid displaying relative heights and physical symmetry.
   - Linked to the Co-Star Chemistry Matrix (`#/pairings`) with WHR and height delta calipers.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Instant episodic narrative chips, romance blurb generation, and series recap cards (<2.2 GB VRAM).
+    - `gemma2:2b`: Ultra-fast model for series arc and cast summary extraction.
+  - **Tier 2 (Cinematic Romance Narrative & Chemistry Analysis — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Deep episodic story summaries, recurring character arcs, and multi-part series synopses across Girlsway anthology lines.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Passionate, emotionally resonant storytelling and chemistry matrix analysis between resident starlets.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Multilingual translation of international performer filmographies and foreign subtitle parsing.
+    - `gemma2:9b-instruct`: Literary, evocative narrative prose for romantic cinema releases.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Visual recognition of romantic mood, candlelit bedroom mise-en-scène, lingerie aesthetics, and intimate duo framing.
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for narrative tropes (e.g., *"rival roommates slow burn intimate massage romance"*).
+  - **Girlsway Sapphic Cinema Persona Preset**:
+    - Romantic, emotionally compelling, narrative-focused editorial voice emphasizing mutual tenderness, dramatic tension, and authentic chemistry (`temperature: 0.75`, `num_predict: 220`).

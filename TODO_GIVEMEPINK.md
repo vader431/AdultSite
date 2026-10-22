@@ -104,3 +104,23 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 - [ ] **Neon Noir Silhouette & Anatomical Callout**:
   - Laser pink silhouette highlighting physical curvature, pubic styling, and body type with close-up focus chips.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Instant heart rating summary chips, quick video blurb generation, and mobile card summaries (<2.2 GB VRAM).
+    - `gemma2:2b`: Fast low-memory model for Sapphix video tag classification.
+  - **Tier 2 (Sensual Sapphic Romance & Performer Retrospectives — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: In-depth muse spotlights, filmographies, and romantic pairing analyses across GiveMePink's European sapphic catalog.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Warm, sensual, emotionally tender narrative synopses honoring intimate female connection.
+    - `qwen2.5:7b-instruct`: Multilingual parsing of Hungarian, Czech, and European performer filmography credits.
+    - `gemma2:9b-instruct`: Delicate, artistic romance prose highlighting soft lighting, pastel color palettes, and intimate passion.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Visual verification of video preview keyframes (pastel bedroom sets, floral styling, soft focus, and sensual close-ups).
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for sapphic themes (e.g., *"soft pastel bedroom tender romantic kiss 1080p"*).
+  - **GiveMePink Romantic Sapphic Persona Preset**:
+    - Warm, delicate, and deeply sensual narrative voice emphasizing emotional intimacy, mutual pleasure, and aesthetic warmth (`temperature: 0.70`, `num_predict: 200`).

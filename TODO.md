@@ -37,7 +37,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     1. **📁 Storage Paths & Database**: Multi-path local/NAS directory mounting (`config.json`), live path existence verification, one-click incremental/deep scanner trigger with live worker queue progress (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     2. **🌐 Official Metadata & Dates**: Studio-specific zero-key official API sync controls (release dates, official covers, performer physical biometrics, studio ratings, editorial synopses), StashDB GraphQL API key & connection tester, and offline EXIF/container timestamp fallback toggle.
     3. **🎨 Display Preferences**: Multi-theme palette switcher, configurable date format selector (`MM-DD-YYYY`, `YYYY-MM-DD`, `MMM D, YYYY`, etc.), **Show Missing Sets (Gap Analysis)** toggle, and **Zero-Crop Hero Banner & VIP Performer Backdrop** mode selectors (`Showcase`/`Classic`, `Mosaic`/`Full Fit`/`Focal Y%`).
-    4. **🤖 AI & Performance Preferences**: Hardware execution provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), GPU vs CPU ONNX benchmark runner, WD14 vision confidence threshold slider, Ollama LLM model selector, and 1-click batch Performer Face Enrollment.
+    4. **🤖 AI & Performance Preferences**: Hardware execution provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), GPU vs CPU ONNX benchmark runner, WD14 vision confidence threshold slider, Ollama / Local OpenAI LLM model selector (with Tier 1-4 supported model presets), and 1-click batch Performer Face Enrollment.
 - [ ] **Official Zero-Key Studio API Providers (`server/providers/`)**:
   - **InTheCrack (`api.inthecrack.com`)**: ✅ Catalog Ingested & Verified (`200 OK` Open JSON — `/Collection`, `/Model`, `/Region`, `/Home/coming_soon`, plus 1400w master covers, 10-column contact sheets, 15 public sample photos, and scene chapter breakdowns).
   - **MetArt & MetArtX (`api.metart.com` & `api.metartx.com`)**: ✅ Verified Live (`200 OK` Open JSON `/api/galleries` & `/api/movies` — 4,584+ models, photographer credits, UUIDs, release dates, tags, and cover assets).
@@ -64,3 +64,25 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Dual-View & 360° Rotational Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
   - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline rendering for co-stars comparing absolute height differentials ($\Delta h$) and silhouette contrast.
   - **Anatomical Golden Ratio & Proportions Radar**: Spider chart displaying Waist-to-Hip Ratio (WHR), Bust-to-Waist Ratio (BWR), and curvature indices with metric/imperial toggle.
+- [ ] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Default recommended lightweight models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
+    - `gemma2:2b`: Compact Google instruction model with strict JSON formatting compliance for metadata synthesis in low-resource environments.
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual model for quick foreign-language alias and title translation.
+  - **Tier 2 (Flagship Editorial Prose & Deep Performer Retrospectives — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Primary all-round workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: High-coherence reasoning for long-form narrative arcs, cinema scene progression breakdowns, and sensual tone-tagged editorial copy.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating Eastern European, French, Czech, and Japanese muse profiles and production notes.
+    - `gemma2:9b-instruct`: Elevated, poetic prose tailored for MetArt classical atelier critiques and DigitalDesire haute couture fashion spreads.
+  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Analysis)**:
+    - `llama3.2-vision:11b`: Flagship multimodal model for direct inspection of release covers and video keyframes (detecting lingerie fabrics, architectural interior settings, lighting styles, and pose geometry without external taggers).
+    - `llava:7b` / `llava:13b`: Classical open vision-language model for zero-shot pose and scene description.
+    - `minicpm-v:8b`: High-efficiency multimodal model with superior OCR, watermark detection, and spatial detail recognition.
+  - **Tier 4 (Vector Embedding Models for Semantic Catalog Search)**:
+    - `nomic-embed-text`: Matryoshka 768/512/256-dim embeddings for natural language semantic search across set descriptions, performer bios, and tags.
+    - `bge-m3`: Dense multilingual embeddings for cross-studio federated semantic retrieval.
+    - `all-minilm-l6-v2`: Ultra-compact 384-dim embeddings for instant CPU-only vector similarity search.
+  - **Ecosystem Integration Specifications**:
+    - **Dynamic Model Auto-Discovery**: Settings modal Tab 4 automatically queries `GET /api/tags` on `http://localhost:11434` to populate the dropdown with locally installed models, grouped by capability.
+    - **OpenAI-Compatible Endpoint Fallback**: Configurable custom endpoint URL (`http://localhost:1234/v1`, `http://localhost:8000/v1`) for LM Studio, vLLM, LocalAI, Jan, or text-generation-webui.
+    - **Studio-Specific System Prompting**: Custom temperature and aesthetic guidelines per studio (e.g. fine-art atelier for MetArt, romantic cinema for Girlsway, glamorous pop-editorial for Twistys, high-fashion for DigitalDesire).

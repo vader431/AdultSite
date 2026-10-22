@@ -103,3 +103,23 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 - [ ] **Theatrical Casting Call Silhouette & Specifications**:
   - Cinema gold and midnight noir physical casting profile card with height and proportions comparison for leading ensemble cast.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Quick feature-length film loglines, scene chapter summary pills, and trickplay preview summaries (<2.2 GB VRAM).
+    - `gemma2:2b`: Fast screenplay logline generator for low-VRAM setups.
+  - **Tier 2 (Feature Film Scripts & Auteur Director Retrospectives — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Comprehensive movie script recaps, director auteur analyses (e.g. Bree Mills cinema productions), and ensemble cast breakdowns.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Multi-act screenplay synopsis generation and episodic plot tension analysis.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Multilingual film festival notes, international distribution credits, and actress filmographies.
+    - `gemma2:9b-instruct`: Sophisticated film-critic editorial reviews and cinematographic lighting breakdowns.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Scene storyboard analysis, cinematic lighting style classification (anamorphic, film grain, chiaroscuro), and costume design tagging.
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Natural language search across plot synopses and character relationships (e.g., *"neo-noir rainy motel dramatic mystery"*).
+  - **CinemaVault Cinephile Persona Preset**:
+    - Polished film-critic editorial tone, analyzing directorial vision, narrative pacing, cinematography, and dramatic character dynamics (`temperature: 0.72`, `num_predict: 240`).

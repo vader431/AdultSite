@@ -60,3 +60,23 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Direct deep-link navigation pills launching into the exact release page on each studio's virtual host domain.
 - [ ] **Universal Studio Quick-Switcher Floating Filter Bar**:
   - Persistent global top filter component with live studio ping telemetry and 1-click vault jumping.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Federated Query Rewriting & Instant Synthesis — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Real-time cross-studio natural language query translation and disambiguation (sub-50ms execution).
+    - `gemma2:2b`: Structured JSON federated dispatcher translating user intent into studio-specific query filters.
+  - **Tier 2 (Cross-Studio Performer Retrospectives & Ecosystem Intelligence — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Master performer cross-studio career synthesis (correlating appearances across InTheCrack, Twistys, MetArt, Girlsway, WeLiveTogether, Penthouse, etc.).
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Unified studio ecosystem briefing and automated editorial recommendations.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Universal performer alias and multilingual stage name mapping across European and US studio databases.
+    - `gemma2:9b-instruct`: Polished studio-hub executive summaries and comparative aesthetic analyses.
+  - **Tier 3 (Vision-Language Multimodal Verification — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Cross-vault visual performer verification and face/physique confirmation across varying studio photographic styles.
+  - **Tier 4 (Federated Vector Embeddings & Universal Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Universal cross-studio embedding index powering unified natural language search across all 9 studio vaults from a single search bar.
+  - **StudioGateway Universal Orchestrator Preset**:
+    - Objective, federated, cross-referencing knowledge synthesis mapping performer career crossovers and studio production eras (`temperature: 0.30`, `num_predict: 200`).

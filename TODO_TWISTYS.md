@@ -121,3 +121,23 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Side-by-side co-star comparison for all-girl duo releases with calibrated height ruler and measurement calipers.
 - [ ] **Bust Cup & Curve Proportions Spider Radar**:
   - Real-time radar chart calculating WHR, cup projection delta, and hourglass symmetry.
+
+---
+
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
+- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Instant energetic synopsis cards and Treat of the Month summary badges (<2.2 GB VRAM, 80+ tok/s).
+    - `gemma2:2b`: Compact low-VRAM model for rapid tag synthesis and awards badge formatting.
+  - **Tier 2 (Glamour Editorial & Treat of the Month Spotlights — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Primary flagship model for performer career timelines, Treat of the Month (TOTM) and Treat of the Year (TOTY) feature retrospectives.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: Playful, glamorous, high-energy pop-editorial copy for solo sets and duo bedroom releases.
+    - `qwen2.5:7b-instruct`: Multilingual parsing for international starlets and foreign co-productions.
+    - `gemma2:9b-instruct`: Polished lifestyle and glamour magazine commentary.
+  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
+    - `llama3.2-vision:11b` & `llava:7b`: Automated visual inspection of 1080p covers and preview stills to identify lingerie styling, swimwear, sunlit pool decks, and bedroom interiors.
+  - **Tier 4 (Vector Embeddings & Semantic Search)**:
+    - `nomic-embed-text` & `bge-m3`: Natural language search across Twistys releases (e.g., *"blonde bikini beach summer sunshine"*).
+  - **Twistys Glamour Persona Preset**:
+    - Vibrant, flirtatious, high-energy glamour editorial tone highlighting performer charisma, styling, and awards pedigree (`temperature: 0.72`, `num_predict: 180`).
