@@ -436,7 +436,7 @@ Comprehensive tracking document for completed milestones, active features, and p
 
 ## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
 
-- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/describer.js` & `#settingsModal`)**:
+- [x] **Standardized Local Model Support & Studio Integration (`server/ai/describer.js` & `#settingsModal`)**:
   - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
     - `llama3.2:3b` / `llama3.2:1b`: Default recommended ultra-fast model (<2.2 GB VRAM, 80+ tok/s) for real-time chapter synopsis generation, video breakdown chips, and instant search query expansion.
     - `gemma2:2b`: Compact Google instruction model for low-spec CPU environments and structured JSON metadata extraction.

@@ -4,6 +4,186 @@
  */
 
 /**
+ * Standardized Model Catalog Matrix
+ */
+const MODEL_TIERS = {
+  tier1: [
+    {
+      id: 'llama3.2:3b',
+      name: 'Llama 3.2 (3B)',
+      tier: 'Tier 1',
+      vram: '<2.2 GB VRAM, 80+ tok/s',
+      desc: 'Default recommended ultra-fast model (<2.2 GB VRAM, 80+ tok/s) for real-time chapter synopsis generation, video breakdown chips, and instant search query expansion.'
+    },
+    {
+      id: 'llama3.2:1b',
+      name: 'Llama 3.2 (1B)',
+      tier: 'Tier 1',
+      vram: '<1.2 GB VRAM, 100+ tok/s',
+      desc: 'Ultra-light edge inference model for instant search query expansion and lightweight metadata chips.'
+    },
+    {
+      id: 'gemma2:2b',
+      name: 'Gemma 2 (2B)',
+      tier: 'Tier 1',
+      vram: '<2.0 GB VRAM',
+      desc: 'Compact Google instruction model for low-spec CPU environments and structured JSON metadata extraction.'
+    },
+    {
+      id: 'qwen2.5:3b',
+      name: 'Qwen 2.5 (3B)',
+      tier: 'Tier 1',
+      vram: '<2.5 GB VRAM',
+      desc: 'High-density edge multilingual model for quick foreign-language alias and title translation.'
+    },
+    {
+      id: 'qwen2.5:1.5b',
+      name: 'Qwen 2.5 (1.5B)',
+      tier: 'Tier 1',
+      vram: '<1.5 GB VRAM',
+      desc: 'Ultra-compact multilingual edge model for quick foreign-language alias and title translation.'
+    }
+  ],
+  tier2: [
+    {
+      id: 'llama3.1:8b-instruct',
+      name: 'Llama 3.1 Instruct (8B)',
+      tier: 'Tier 2',
+      vram: '~5.5 GB VRAM',
+      desc: 'Flagship all-rounder for comprehensive performer career retrospectives, milestone release retrospectives, and co-star pairing notes.'
+    },
+    {
+      id: 'mistral:7b-instruct',
+      name: 'Mistral Instruct (7B)',
+      tier: 'Tier 2',
+      vram: '~5.0 GB VRAM',
+      desc: 'Sensual, highly articulate scene progression writer with explicit-aware chapter breakdowns.'
+    },
+    {
+      id: 'mistral-nemo:12b',
+      name: 'Mistral NeMo (12B)',
+      tier: 'Tier 2',
+      vram: '~7.5 GB VRAM',
+      desc: 'Sensual, highly articulate scene progression writer with explicit-aware chapter breakdowns and deep narrative pacing.'
+    },
+    {
+      id: 'qwen2.5:7b-instruct',
+      name: 'Qwen 2.5 Instruct (7B)',
+      tier: 'Tier 2',
+      vram: '~5.0 GB VRAM',
+      desc: 'Leading multilingual model for translating foreign performer aliases, background trivia, and international fan community notes.'
+    },
+    {
+      id: 'qwen2.5:14b-instruct',
+      name: 'Qwen 2.5 Instruct (14B)',
+      tier: 'Tier 2',
+      vram: '~9.0 GB VRAM',
+      desc: 'Leading multilingual flagship model for deep foreign performer aliases, background trivia, and international community retrospectives.'
+    },
+    {
+      id: 'gemma2:9b-instruct',
+      name: 'Gemma 2 Instruct (9B)',
+      tier: 'Tier 2',
+      vram: '~6.5 GB VRAM',
+      desc: 'Polished stylistic prose for featured model spotlight profiles.'
+    }
+  ],
+  tier3: [
+    {
+      id: 'llama3.2-vision:11b',
+      name: 'Llama 3.2 Vision (11B)',
+      tier: 'Tier 3',
+      vram: '~8.0 GB VRAM',
+      desc: 'Direct visual analysis of 1400w cover stills and 10-column contact sheets to automatically detect outfits, camera angles, physical attributes, and production settings without external taggers.'
+    },
+    {
+      id: 'llava:7b',
+      name: 'LLaVA (7B)',
+      tier: 'Tier 3',
+      vram: '~5.0 GB VRAM',
+      desc: 'Direct visual analysis of cover stills and contact sheets for outfits, camera angles, physical attributes, and production settings.'
+    },
+    {
+      id: 'minicpm-v:8b',
+      name: 'MiniCPM-V (8B)',
+      tier: 'Tier 3',
+      vram: '~5.5 GB VRAM',
+      desc: 'High-density visual analysis of cover stills and 10-column contact sheets for fine-grained styling, camera angles, and production details.'
+    }
+  ],
+  tier4: [
+    {
+      id: 'nomic-embed-text',
+      name: 'Nomic Embed Text',
+      tier: 'Tier 4',
+      vram: '<1.0 GB VRAM',
+      desc: 'Dense vector indexing for natural language catalog queries (e.g., "brunette outdoor balcony oil 4k") with 8192 context.'
+    },
+    {
+      id: 'bge-m3',
+      name: 'BGE-M3',
+      tier: 'Tier 4',
+      vram: '<1.5 GB VRAM',
+      desc: 'Dense multilingual vector indexing and semantic catalog search.'
+    }
+  ]
+};
+
+/**
+ * Standardized Model Preference Order for Auto-Routing (Cleaned up, no duplicate mess)
+ */
+const STANDARDIZED_MODELS_PREFERENCE = [
+  'llama3.2-vision:11b',
+  'minicpm-v:8b',
+  'llava:7b',
+  'llama3.1:8b-instruct',
+  'mistral-nemo:12b',
+  'mistral:7b-instruct',
+  'qwen2.5:14b-instruct',
+  'qwen2.5:7b-instruct',
+  'gemma2:9b-instruct',
+  'llama3.2:3b',
+  'llama3.2:1b',
+  'gemma2:2b',
+  'qwen2.5:3b',
+  'qwen2.5:1.5b'
+];
+
+/**
+ * InTheCrack Persona & Tone Preset
+ */
+const INTHECRACK_PERSONA_PRESET = {
+  name: 'InTheCrack 4K Cinema Studio Archive',
+  tone: 'High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns',
+  options: {
+    temperature: 0.70,
+    num_predict: 220
+  }
+};
+
+/**
+ * Match a requested model ID against installed Ollama models intelligently
+ */
+function findMatchingInstalledModel(preferredId, installedModels = []) {
+  if (!Array.isArray(installedModels) || installedModels.length === 0) return null;
+  // 1. Exact match
+  if (installedModels.includes(preferredId)) return preferredId;
+  // 2. Base match (e.g. llama3.2-vision matching llama3.2-vision:11b or llama3.2 matching llama3.2:3b)
+  const basePreferred = preferredId.split(':')[0];
+  const exactBaseMatch = installedModels.find(m => m === basePreferred);
+  if (exactBaseMatch) return exactBaseMatch;
+  // 3. Tag match with base prefix
+  const tagMatch = installedModels.find(m => m.startsWith(basePreferred + ':') || (preferredId.includes(':') && m.startsWith(preferredId)));
+  if (tagMatch) return tagMatch;
+  // 4. Check if installed is base of preferred
+  const baseInstalledMatch = installedModels.find(m => {
+    const instBase = m.split(':')[0];
+    return instBase === basePreferred;
+  });
+  return baseInstalledMatch || null;
+}
+
+/**
  * Check if Ollama service is reachable
  */
 async function checkOllamaHealth(ollamaUrl = 'http://localhost:11434') {
@@ -33,12 +213,9 @@ async function checkOllamaHealth(ollamaUrl = 'http://localhost:11434') {
 }
 
 /**
- * Generate description using Ollama API
- */
-/**
  * Generate description using Ollama API with InTheCrack Persona & Tone Preset
  */
-async function generateWithOllama({ ollamaUrl = 'http://localhost:11434', model = 'llama3.2-vision', set, performerName, tags, videoDuration, resolution }) {
+async function generateWithOllama({ ollamaUrl = 'http://localhost:11434', model = 'llama3.2-vision:11b', set, performerName, tags, videoDuration, resolution }) {
   const topAttire = tags.filter(t => t.category === 'attire').slice(0, 5).map(t => t.humanName || t.name).join(', ');
   const topSetting = tags.filter(t => t.category === 'setting').slice(0, 4).map(t => t.humanName || t.name).join(', ');
   const topPoses = tags.filter(t => t.category === 'pose').slice(0, 5).map(t => t.humanName || t.name).join(', ');
@@ -57,7 +234,7 @@ Observed Setting & Atmosphere: ${topSetting || 'Intimate high-contrast studio en
 Key Poses & Camera Shots: ${topPoses || 'Detailed portraiture, graceful angles, and close-up camera presence'}
 
 Editorial Pacing & Style Guidelines:
-- InTheCrack Persona & Tone: High-detail, sensual, elegant, and anatomically articulate in authentic studio archive tradition.
+- InTheCrack Persona & Tone: High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns.
 - Structure: Capture chapter-by-chapter movement, lighting nuances, camera shot breakdowns, and physical presence across 2 to 3 rich sentences.
 - Do NOT use vulgar or crude slang; maintain a polished, artistic, and alluring editorial tone.
 - Return ONLY the finalized description text without any conversational preamble or quotes.
@@ -74,8 +251,8 @@ Editorial Pacing & Style Guidelines:
       prompt,
       stream: false,
       options: {
-        temperature: 0.70,
-        num_predict: 220
+        temperature: INTHECRACK_PERSONA_PRESET.options.temperature,
+        num_predict: INTHECRACK_PERSONA_PRESET.options.num_predict
       }
     }),
     signal: controller.signal
@@ -185,7 +362,7 @@ async function generateDescription({
   config = {}
 }) {
   const ollamaUrl = String(config.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
-  const configuredModel = config.ollamaModel || 'llama3.2-vision';
+  const configuredModel = config.ollamaModel || 'llama3.2-vision:11b';
 
   // If user explicitly selected deterministic offline synthesizer mode, skip Ollama
   if (configuredModel === 'offline' || configuredModel === 'synthesizer') {
@@ -206,40 +383,19 @@ async function generateDescription({
       const installed = health.models || [];
 
       if (configuredModel === 'auto' && installed.length > 0) {
-        const preferredOrder = [
-          'llama3.2-vision:11b',
-          'llama3.2-vision',
-          'minicpm-v:8b',
-          'minicpm-v',
-          'llava:7b',
-          'llava',
-          'llama3.2:3b',
-          'llama3.2:1b',
-          'llama3.1:8b-instruct',
-          'llama3.1:8b',
-          'mistral:7b-instruct',
-          'mistral:7b',
-          'mistral-nemo:12b',
-          'qwen2.5:14b-instruct',
-          'qwen2.5:7b-instruct',
-          'gemma2:9b-instruct',
-          'gemma2:2b',
-          'llama3.3'
-        ];
-        const matched = preferredOrder
-          .map(pref => installed.find(m => m === pref || m.startsWith(pref + ':')))
+        const matched = STANDARDIZED_MODELS_PREFERENCE
+          .map(pref => findMatchingInstalledModel(pref, installed))
           .find(Boolean);
         targetModel = matched || installed[0];
       } else if (installed.length > 0 && !installed.includes(configuredModel)) {
-        const baseName = configuredModel.split(':')[0];
-        const tagMatch = installed.find(m => m === baseName || m.startsWith(baseName + ':'));
-        if (tagMatch) {
-          targetModel = tagMatch;
+        const matched = findMatchingInstalledModel(configuredModel, installed);
+        if (matched) {
+          targetModel = matched;
         }
       }
 
       if (targetModel === 'auto') {
-        targetModel = 'llama3.2-vision';
+        targetModel = 'llama3.2-vision:11b';
       }
 
       console.log(`[AI Describer] Ollama is online. Using model "${targetModel}"...`);
@@ -268,6 +424,10 @@ async function generateDescription({
 }
 
 module.exports = {
+  MODEL_TIERS,
+  STANDARDIZED_MODELS_PREFERENCE,
+  INTHECRACK_PERSONA_PRESET,
+  findMatchingInstalledModel,
   checkOllamaHealth,
   generateWithOllama,
   generateEmbeddings,

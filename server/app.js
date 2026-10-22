@@ -719,7 +719,9 @@ app.get('/api/config/ai/ollama-models', async (req, res) => {
     res.json({
       success: true,
       url: targetUrl,
-      currentModel: ai.ollamaModel || 'llama3.2-vision',
+      currentModel: ai.ollamaModel || 'llama3.2-vision:11b',
+      modelTiers: describer.MODEL_TIERS,
+      personaPreset: describer.INTHECRACK_PERSONA_PRESET,
       ...ollamaCheck
     });
   } catch (err) {

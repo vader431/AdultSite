@@ -7372,47 +7372,41 @@ const OLLAMA_TIER1_FAST_MODELS = [
 
 const OLLAMA_TIER2_EDITORIAL_MODELS = [
   { id: 'llama3.1:8b-instruct', label: 'Tier 2: Llama 3.1 Instruct (8B • Flagship Performer Retrospectives & Bios)' },
-  { id: 'llama3.1:8b', label: 'Tier 2: Llama 3.1 (8B • Career Retrospectives & Co-Star Notes)' },
   { id: 'mistral:7b-instruct', label: 'Tier 2: Mistral Instruct (7B • Sensual & Articulate Scene Progression)' },
-  { id: 'mistral:7b', label: 'Tier 2: Mistral (7B • Explicit-Aware Chapter Breakdowns)' },
-  { id: 'mistral-nemo:12b', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Pacing)' },
+  { id: 'mistral-nemo:12b', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Explicit-Aware Chapter Breakdowns)' },
+  { id: 'qwen2.5:7b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (7B • Foreign Performer Aliases, Trivia & Fan Notes)' },
   { id: 'qwen2.5:14b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (14B • In-Depth Multilingual Studio Writing)' },
-  { id: 'qwen2.5:7b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (7B • Foreign Performer Aliases & Trivia)' },
-  { id: 'gemma2:9b-instruct', label: 'Tier 2: Gemma 2 Instruct (9B • Polished Spotlight Profile Prose)' },
-  { id: 'gemma2:9b', label: 'Tier 2: Gemma 2 (9B • Featured Spotlight Prose)' },
-  { id: 'llama3.3:70b', label: 'Tier 2: Llama 3.3 (70B • Masterpiece Studio Editorial)' }
+  { id: 'gemma2:9b-instruct', label: 'Tier 2: Gemma 2 Instruct (9B • Polished Spotlight Profile Prose)' }
 ];
 
 const OLLAMA_TIER3_VISION_MODELS = [
   { id: 'llama3.2-vision:11b', label: 'Tier 3: Llama 3.2 Vision (11B • Direct Cover & Contact Sheet Analysis)' },
-  { id: 'llama3.2-vision', label: 'Tier 3: Llama 3.2 Vision (11B • Multimodal Visual Analysis)' },
-  { id: 'llava:7b', label: 'Tier 3: LLaVA (7B • Keyframe, Attire & Setting Analysis)' },
-  { id: 'minicpm-v:8b', label: 'Tier 3: MiniCPM-V (8B • Direct Contact Sheet Analysis)' },
-  { id: 'llava:latest', label: 'Tier 3: LLaVA 1.6 (7B • Zero-Shot Attire & Poses)' },
-  { id: 'llava:13b', label: 'Tier 3: LLaVA (13B • Detailed Visual Aesthetic Captioning)' },
-  { id: 'qwen2.5vl:latest', label: 'Tier 3: Qwen 2.5 VL (7B • Dynamic Resolution Vision-Language)' }
+  { id: 'llava:7b', label: 'Tier 3: LLaVA (7B • Keyframe, Attire, Camera Angle & Setting Analysis)' },
+  { id: 'minicpm-v:8b', label: 'Tier 3: MiniCPM-V (8B • Direct Contact Sheet Visual Comprehension)' }
 ];
 
 const OLLAMA_TIER4_EMBEDDING_MODELS = [
   { id: 'nomic-embed-text', label: 'Tier 4: Nomic Embed Text (8192 Context • Natural Language Catalog Queries)' },
-  { id: 'bge-m3', label: 'Tier 4: BGE-M3 (Dense Vector Indexing & Multi-Lingual Semantic Search)' },
-  { id: 'mxbai-embed-large', label: 'Tier 4: mxbai-embed-large (High-Density Vector Search)' }
+  { id: 'bge-m3', label: 'Tier 4: BGE-M3 (Dense Vector Indexing & Multi-Lingual Semantic Search)' }
 ];
 
 function isOllamaModelInstalled(modelId, installedModels = []) {
   if (!modelId || modelId === 'auto' || modelId === 'offline') return false;
+  if (!Array.isArray(installedModels) || installedModels.length === 0) return false;
+  if (installedModels.includes(modelId)) return true;
   const base = modelId.split(':')[0];
-  return installedModels.some(m => m === modelId || m === base || m === `${modelId}:latest` || m.startsWith(`${base}:`));
+  return installedModels.some(m => m === base || m === `${base}:latest` || m === `${modelId}:latest` || m.startsWith(`${base}:`));
 }
 
 function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
-  const current = selectedModel || 'llama3.2-vision';
+  const current = selectedModel || 'llama3.2-vision:11b';
   const installedList = Array.isArray(ollamaData.models) ? ollamaData.models : [];
   const detailsList = Array.isArray(ollamaData.modelDetails) ? ollamaData.modelDetails : [];
 
   const allCuratedIds = new Set([
     'auto',
     'offline',
+    'llama3.2-vision',
     ...OLLAMA_TIER3_VISION_MODELS.map(m => m.id),
     ...OLLAMA_TIER2_EDITORIAL_MODELS.map(m => m.id),
     ...OLLAMA_TIER1_FAST_MODELS.map(m => m.id),
@@ -7435,12 +7429,13 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
       if (detail?.parameterSize) metaParts.push(detail.parameterSize);
       if (detail?.quantizationLevel) metaParts.push(detail.quantizationLevel);
       const metaSuffix = metaParts.length > 0 ? ` (${metaParts.join(' • ')})` : '';
-      html += `<option value="${escapeHtml(modelName)}" ${current === modelName ? 'selected' : ''}>🟢 ${escapeHtml(modelName)}${escapeHtml(metaSuffix)} — Installed</option>`;
+      const isSelected = current === modelName || (current === 'llama3.2-vision' && modelName.startsWith('llama3.2-vision'));
+      html += `<option value="${escapeHtml(modelName)}" ${isSelected ? 'selected' : ''}>🟢 ${escapeHtml(modelName)}${escapeHtml(metaSuffix)} — Installed</option>`;
     }
     html += `</optgroup>`;
   }
 
-  html += `<optgroup label="Tier 3: Multimodal Vision-Language Models (8B–13B)">`;
+  html += `<optgroup label="Tier 3: Vision-Language Multimodal Keyframe Analysis (8B–13B)">`;
   for (const m of OLLAMA_TIER3_VISION_MODELS) {
     if (installedList.includes(m.id)) continue;
     const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
@@ -7449,7 +7444,7 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
   }
   html += `</optgroup>`;
 
-  html += `<optgroup label="Tier 2: Flagship Editorial Prose &amp; Biographies (7B–14B)">`;
+  html += `<optgroup label="Tier 2: In-Depth Editorial &amp; Performer Biographies (7B–14B)">`;
   for (const m of OLLAMA_TIER2_EDITORIAL_MODELS) {
     if (installedList.includes(m.id)) continue;
     const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
@@ -7458,7 +7453,7 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
   }
   html += `</optgroup>`;
 
-  html += `<optgroup label="Tier 1: Ultra-Fast Lightweight Synthesizers (1B–3B)">`;
+  html += `<optgroup label="Tier 1: Ultra-Fast Lightweight Editorial &amp; Summary Chips (1B–3B)">`;
   for (const m of OLLAMA_TIER1_FAST_MODELS) {
     if (installedList.includes(m.id)) continue;
     const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
@@ -7721,6 +7716,40 @@ window.renderAiSettings = async function() {
               </select>
               <div id="aiOllamaModelHint" style="font-size:11px; margin-top:6px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
                 ${buildOllamaModelHintHtml(selectedOllamaModel, ollama)}
+              </div>
+
+              <!-- InTheCrack Persona & Tone Preset Badge -->
+              <div style="background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.25); border-radius:8px; padding:10px 14px; margin-top:12px; display:flex; align-items:flex-start; gap:10px;">
+                <span style="font-size:18px; line-height:1.2;">💎</span>
+                <div style="flex:1;">
+                  <div style="font-size:12px; font-weight:700; color:var(--accent-gold); display:flex; align-items:center; gap:8px;">
+                    InTheCrack Persona &amp; Tone Preset
+                    <span style="font-size:10px; padding:1px 6px; border-radius:4px; background:rgba(217,119,6,0.2); color:var(--accent-gold); font-family:monospace;">temperature: 0.70 • num_predict: 220</span>
+                  </div>
+                  <div style="font-size:11px; color:var(--text-muted); margin-top:3px; line-height:1.4;">
+                    High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Standardized Model Tiers Matrix Quick Reference -->
+              <div style="margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+                <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
+                  <div style="font-size:11px; font-weight:700; color:#38bdf8;">⚡ Tier 1: Ultra-Fast (1B–3B)</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.2:3b/1b, gemma2:2b, qwen2.5:3b/1.5b (&lt;2.2 GB VRAM, 80+ tok/s)</div>
+                </div>
+                <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
+                  <div style="font-size:11px; font-weight:700; color:#c084fc;">✍️ Tier 2: In-Depth Editorial (7B–14B)</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.1:8b-instruct, mistral:7b/nemo:12b, qwen2.5:7b/14b, gemma2:9b</div>
+                </div>
+                <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
+                  <div style="font-size:11px; font-weight:700; color:#4ade80;">👁️ Tier 3: Multimodal Vision (8B–13B)</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.2-vision:11b, llava:7b, minicpm-v:8b (Direct cover &amp; contact sheets)</div>
+                </div>
+                <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
+                  <div style="font-size:11px; font-weight:700; color:#f59e0b;">🔍 Tier 4: Vector Embeddings</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">nomic-embed-text &amp; bge-m3 (Dense semantic search &amp; catalog queries)</div>
+                </div>
               </div>
             </div>
           </div>
