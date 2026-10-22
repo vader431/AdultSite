@@ -8,18 +8,27 @@
  */
 async function checkOllamaHealth(ollamaUrl = 'http://localhost:11434') {
   try {
+    const cleanUrl = String(ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(`${ollamaUrl}/api/tags`, { signal: controller.signal });
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(`${cleanUrl}/api/tags`, { signal: controller.signal });
     clearTimeout(timeoutId);
-    if (!res.ok) return { online: false, models: [] };
+    if (!res.ok) return { online: false, models: [], modelDetails: [] };
     const data = await res.json();
+    const rawModels = Array.isArray(data.models) ? data.models : [];
     return {
       online: true,
-      models: (data.models || []).map(m => m.name)
+      models: rawModels.map(m => m.name),
+      modelDetails: rawModels.map(m => ({
+        name: m.name,
+        size: m.size || 0,
+        parameterSize: m.details?.parameter_size || '',
+        family: m.details?.family || '',
+        quantizationLevel: m.details?.quantization_level || ''
+      }))
     };
   } catch (err) {
-    return { online: false, models: [] };
+    return { online: false, models: [], modelDetails: [] };
   }
 }
 
@@ -142,17 +151,60 @@ async function generateDescription({
   resolution = '4K UHD',
   config = {}
 }) {
-  const ollamaUrl = config.ollamaUrl || 'http://localhost:11434';
-  const ollamaModel = config.ollamaModel || 'llama3.2-vision';
+  const ollamaUrl = String(config.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
+  const configuredModel = config.ollamaModel || 'llama3.2-vision';
+
+  // If user explicitly selected deterministic offline synthesizer mode, skip Ollama
+  if (configuredModel === 'offline' || configuredModel === 'synthesizer') {
+    return synthesizeEditorialDescription({
+      set,
+      performerName,
+      tags,
+      videoDuration,
+      resolution
+    });
+  }
 
   // 1. Try Ollama if enabled
   try {
     const health = await checkOllamaHealth(ollamaUrl);
     if (health.online) {
-      console.log(`[AI Describer] Ollama is online. Using model "${ollamaModel}"...`);
+      let targetModel = configuredModel;
+      const installed = health.models || [];
+
+      if (configuredModel === 'auto' && installed.length > 0) {
+        const preferredOrder = [
+          'llama3.2-vision',
+          'minicpm-v',
+          'qwen2.5vl',
+          'llava-llama3',
+          'llava',
+          'llama3.3',
+          'llama3.1',
+          'mistral-nemo',
+          'gemma2',
+          'qwen2.5'
+        ];
+        const matched = preferredOrder
+          .map(pref => installed.find(m => m === pref || m.startsWith(pref + ':')))
+          .find(Boolean);
+        targetModel = matched || installed[0];
+      } else if (installed.length > 0 && !installed.includes(configuredModel)) {
+        const baseName = configuredModel.split(':')[0];
+        const tagMatch = installed.find(m => m === baseName || m.startsWith(baseName + ':'));
+        if (tagMatch) {
+          targetModel = tagMatch;
+        }
+      }
+
+      if (targetModel === 'auto') {
+        targetModel = 'llama3.2-vision';
+      }
+
+      console.log(`[AI Describer] Ollama is online. Using model "${targetModel}"...`);
       return await generateWithOllama({
         ollamaUrl,
-        model: ollamaModel,
+        model: targetModel,
         set,
         performerName,
         tags,

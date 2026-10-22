@@ -711,6 +711,22 @@ app.get('/api/config/ai', async (req, res) => {
   res.json({ ...ai, ollama: ollamaCheck, hardware });
 });
 
+app.get('/api/config/ai/ollama-models', async (req, res) => {
+  try {
+    const ai = configManager.getConfig().ai || {};
+    const targetUrl = (req.query.url && String(req.query.url).trim()) || ai.ollamaUrl || 'http://localhost:11434';
+    const ollamaCheck = await describer.checkOllamaHealth(targetUrl);
+    res.json({
+      success: true,
+      url: targetUrl,
+      currentModel: ai.ollamaModel || 'llama3.2-vision',
+      ...ollamaCheck
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, online: false, models: [], modelDetails: [], error: err.message });
+  }
+});
+
 app.patch('/api/config/ai', (req, res) => {
   const prevConfig = configManager.getConfig().ai || {};
   const updated = configManager.updateAiConfig(req.body);

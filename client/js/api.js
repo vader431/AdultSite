@@ -205,6 +205,12 @@ const API = {
     return res.json();
   },
 
+  async getOllamaModels(ollamaUrl = '') {
+    const qs = ollamaUrl ? `?url=${encodeURIComponent(ollamaUrl)}` : '';
+    const res = await fetch(`/api/config/ai/ollama-models${qs}`);
+    return res.json();
+  },
+
   async updateAiConfig(updates) {
     const res = await fetch('/api/config/ai', {
       method: 'PATCH',

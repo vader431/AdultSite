@@ -40,6 +40,17 @@ const state = {
 };
 
 // Utilities
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+window.escapeHtml = escapeHtml;
+
 function showToast(message, duration = 3000) {
   const toast = document.getElementById('toastNotification');
   if (!toast) return;
@@ -6939,6 +6950,201 @@ try {
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
 } catch (e) {}
 
+const OLLAMA_CURATED_VISION_MODELS = [
+  { id: 'llama3.2-vision', label: 'Llama 3.2 Vision (11B • Multimodal Editorial & Frame Vision)' },
+  { id: 'llama3.2-vision:90b', label: 'Llama 3.2 Vision (90B • Flagship Studio Vision)' },
+  { id: 'minicpm-v:latest', label: 'MiniCPM-V 2.6 (8B • High-Density Fine Texture Vision)' },
+  { id: 'qwen2.5vl:latest', label: 'Qwen 2.5 VL (7B • Dynamic Resolution Vision-Language)' },
+  { id: 'llava-llama3:latest', label: 'LLaVA Llama-3 (8B • High-Detail Visual Captioning)' },
+  { id: 'llava:latest', label: 'LLaVA 1.6 (7B • Fast Visual Scene & Attire Analysis)' },
+  { id: 'moondream:latest', label: 'Moondream 2 (1.8B • Ultra-Lightweight Edge Vision)' }
+];
+
+const OLLAMA_CURATED_TEXT_MODELS = [
+  { id: 'llama3.1:8b', label: 'Llama 3.1 (8B • Balanced Studio Copywriting & Synopses)' },
+  { id: 'llama3.3:70b', label: 'Llama 3.3 (70B • Masterpiece Editorial Prose)' },
+  { id: 'mistral-nemo:latest', label: 'Mistral NeMo (12B • Rich Literary & Nuanced Tone)' },
+  { id: 'gemma2:9b', label: 'Gemma 2 (9B • Crisp Magazine-Style Summaries)' },
+  { id: 'qwen2.5:14b', label: 'Qwen 2.5 (14B • Structured Scene & Editorial Synthesis)' }
+];
+
+function isOllamaModelInstalled(modelId, installedModels = []) {
+  if (!modelId || modelId === 'auto' || modelId === 'offline') return false;
+  const base = modelId.split(':')[0];
+  return installedModels.some(m => m === modelId || m === base || m === `${modelId}:latest` || m.startsWith(`${base}:`));
+}
+
+function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
+  const current = selectedModel || 'llama3.2-vision';
+  const installedList = Array.isArray(ollamaData.models) ? ollamaData.models : [];
+  const detailsList = Array.isArray(ollamaData.modelDetails) ? ollamaData.modelDetails : [];
+
+  const allCuratedIds = new Set([
+    'auto',
+    'offline',
+    ...OLLAMA_CURATED_VISION_MODELS.map(m => m.id),
+    ...OLLAMA_CURATED_TEXT_MODELS.map(m => m.id),
+    ...installedList
+  ]);
+
+  let html = `
+    <optgroup label="Synthesizer Routing Mode">
+      <option value="auto" ${current === 'auto' ? 'selected' : ''}>✨ Auto-Detect Best Local Model (Vision / Editorial LLM)</option>
+      <option value="offline" ${current === 'offline' ? 'selected' : ''}>🏛️ Deterministic Studio Editorial Synthesizer (Offline Mode)</option>
+    </optgroup>
+  `;
+
+  if (installedList.length > 0) {
+    html += `<optgroup label="Installed on Local Ollama Server (${installedList.length})">`;
+    for (const modelName of installedList) {
+      const detail = detailsList.find(d => d.name === modelName);
+      const metaParts = [];
+      if (detail?.parameterSize) metaParts.push(detail.parameterSize);
+      if (detail?.quantizationLevel) metaParts.push(detail.quantizationLevel);
+      const metaSuffix = metaParts.length > 0 ? ` (${metaParts.join(' • ')})` : '';
+      html += `<option value="${escapeHtml(modelName)}" ${current === modelName ? 'selected' : ''}>🟢 ${escapeHtml(modelName)}${escapeHtml(metaSuffix)} — Installed</option>`;
+    }
+    html += `</optgroup>`;
+  }
+
+  html += `<optgroup label="Recommended Multimodal &amp; Vision Models (Ollama)">`;
+  for (const m of OLLAMA_CURATED_VISION_MODELS) {
+    if (installedList.includes(m.id)) continue;
+    const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
+    const badge = installedTagMatch ? '🟢 ' : '👁️ ';
+    html += `<option value="${escapeHtml(m.id)}" ${current === m.id ? 'selected' : ''}>${badge}${escapeHtml(m.label)}</option>`;
+  }
+  html += `</optgroup>`;
+
+  html += `<optgroup label="Recommended Editorial Copywriting LLMs (Ollama)">`;
+  for (const m of OLLAMA_CURATED_TEXT_MODELS) {
+    if (installedList.includes(m.id)) continue;
+    const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
+    const badge = installedTagMatch ? '🟢 ' : '✍️ ';
+    html += `<option value="${escapeHtml(m.id)}" ${current === m.id ? 'selected' : ''}>${badge}${escapeHtml(m.label)}</option>`;
+  }
+  html += `</optgroup>`;
+
+  if (!allCuratedIds.has(current)) {
+    html += `
+      <optgroup label="Custom Configured Model">
+        <option value="${escapeHtml(current)}" selected>⚙️ ${escapeHtml(current)} (Custom Model)</option>
+      </optgroup>
+    `;
+  }
+
+  return html;
+}
+
+function buildOllamaModelHintHtml(selectedModel, ollamaData = {}) {
+  const model = selectedModel || 'llama3.2-vision';
+  const installedList = Array.isArray(ollamaData.models) ? ollamaData.models : [];
+  const isOnline = Boolean(ollamaData.online);
+
+  if (model === 'offline') {
+    return `<span style="color:var(--text-muted);">🏛️ Using built-in deterministic studio editorial synthesizer (zero VRAM required).</span>`;
+  }
+  if (model === 'auto') {
+    if (isOnline && installedList.length > 0) {
+      return `<span style="color:var(--accent-green);">✓ Auto-routing active (${installedList.length} local model${installedList.length === 1 ? '' : 's'} detected on Ollama).</span>`;
+    }
+    return `<span style="color:var(--text-muted);">✨ Will automatically use the highest-priority vision/editorial model when Ollama is online.</span>`;
+  }
+
+  const installed = isOllamaModelInstalled(model, installedList);
+  if (isOnline && installed) {
+    return `<span style="color:var(--accent-green);">🟢 <strong>${escapeHtml(model)}</strong> is installed and ready on your local Ollama server.</span>`;
+  }
+
+  return `
+    <span style="color:var(--text-muted);">
+      💡 Install locally via CLI: <code style="user-select:all; color:var(--accent-gold);">ollama pull ${escapeHtml(model)}</code>
+    </span>
+    <button type="button" class="btn-secondary" style="font-size:10px; padding:2px 7px; margin-left:6px;" onclick="copyOllamaPullCommand('${escapeHtml(model)}')">
+      📋 Copy CLI
+    </button>
+  `;
+}
+
+window.copyOllamaPullCommand = function(modelName) {
+  const cmd = `ollama pull ${modelName || 'llama3.2-vision'}`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(cmd).then(() => {
+      showToast(`Copied "${cmd}" to clipboard! ✓`);
+    }).catch(() => {
+      showToast(`Run in terminal: ${cmd}`);
+    });
+  } else {
+    showToast(`Run in terminal: ${cmd}`);
+  }
+};
+
+window.onOllamaModelSelectChange = function() {
+  const sel = document.getElementById('aiOllamaModelSelect');
+  const hintBox = document.getElementById('aiOllamaModelHint');
+  if (!sel || !hintBox) return;
+  const cachedOllama = window._lastOllamaHealth || { online: false, models: [], modelDetails: [] };
+  hintBox.innerHTML = buildOllamaModelHintHtml(sel.value, cachedOllama);
+};
+
+window.refreshOllamaModelsDropdown = async function() {
+  const btn = document.getElementById('btnRefreshOllamaModels');
+  const urlInput = document.getElementById('aiOllamaUrlInput');
+  const sel = document.getElementById('aiOllamaModelSelect');
+  const hintBox = document.getElementById('aiOllamaModelHint');
+  const telemetrySub = document.getElementById('ollamaTelemetrySub');
+  const telemetryBadge = document.getElementById('ollamaTelemetryBadge');
+
+  const targetUrl = (urlInput && urlInput.value.trim()) || 'http://localhost:11434';
+  const currentSelected = (sel && sel.value) || 'llama3.2-vision';
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Probing...';
+  }
+
+  try {
+    const res = await API.getOllamaModels(targetUrl);
+    const ollamaData = {
+      online: Boolean(res.online),
+      models: res.models || [],
+      modelDetails: res.modelDetails || []
+    };
+    window._lastOllamaHealth = ollamaData;
+
+    if (sel) {
+      sel.innerHTML = buildOllamaModelOptionsHtml(currentSelected, ollamaData);
+    }
+    if (hintBox) {
+      hintBox.innerHTML = buildOllamaModelHintHtml(sel ? sel.value : currentSelected, ollamaData);
+    }
+    if (telemetrySub) {
+      telemetrySub.innerHTML = `Model: <code>${escapeHtml(sel ? sel.value : currentSelected)}</code> • ${
+        ollamaData.online
+          ? `Ollama Connected (${ollamaData.models.length} local LLM model${ollamaData.models.length === 1 ? '' : 's'})`
+          : 'Ollama Offline (Using deterministic studio editorial synthesizer)'
+      }`;
+    }
+    if (telemetryBadge) {
+      telemetryBadge.className = `ai-status-badge ${ollamaData.online ? 'completed' : 'queued'}`;
+      telemetryBadge.textContent = ollamaData.online ? '✓ Ollama Online' : 'Smart Fallback';
+    }
+
+    if (ollamaData.online) {
+      showToast(`Connected to Ollama! Found ${ollamaData.models.length} installed model${ollamaData.models.length === 1 ? '' : 's'}. ✓`);
+    } else {
+      showToast('Ollama endpoint offline — showing curated model catalog & offline fallback.');
+    }
+  } catch (err) {
+    showToast('Could not reach Ollama endpoint: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '🔄 Refresh Models';
+    }
+  }
+};
+
 window.renderAiSettings = async function() {
   const container = document.getElementById('aiSettingsContent');
   if (!container) return;
@@ -6950,7 +7156,9 @@ window.renderAiSettings = async function() {
       API.getAiConfig().catch(() => ({ hardware: {} }))
     ]);
     const cfg = aiConfigRes || status.config || {};
-    const ollama = status.ollama || { online: false, models: [] };
+    const ollama = aiConfigRes.ollama || status.ollama || { online: false, models: [], modelDetails: [] };
+    window._lastOllamaHealth = ollama;
+    const selectedOllamaModel = cfg.ollamaModel || 'llama3.2-vision';
     const hardware = aiConfigRes.hardware || {
       isAccelerated: true,
       providerLabel: 'DirectML (DirectX 12 GPU Acceleration)',
@@ -7001,11 +7209,11 @@ window.renderAiSettings = async function() {
             <div class="settings-telemetry-item">
               <div>
                 <div class="settings-toggle-title">Editorial Description Synthesizer</div>
-                <div class="settings-toggle-sub">
-                  ${ollama.online ? `Ollama Connected (${ollama.models.length} local LLM models)` : 'Ollama Offline (Using deterministic studio editorial synthesizer)'}
+                <div class="settings-toggle-sub" id="ollamaTelemetrySub">
+                  Model: <code>${escapeHtml(selectedOllamaModel)}</code> • ${ollama.online ? `Ollama Connected (${ollama.models.length} local LLM model${ollama.models.length === 1 ? '' : 's'})` : 'Ollama Offline (Using deterministic studio editorial synthesizer)'}
                 </div>
               </div>
-              <span class="ai-status-badge ${ollama.online ? 'completed' : 'queued'}">
+              <span id="ollamaTelemetryBadge" class="ai-status-badge ${ollama.online ? 'completed' : 'queued'}">
                 ${ollama.online ? '✓ Ollama Online' : 'Smart Fallback'}
               </span>
             </div>
@@ -7013,11 +7221,11 @@ window.renderAiSettings = async function() {
         </div>
 
         <!-- 2. Inference Thresholds & Provider Configuration -->
-        <div class="settings-card" data-settings-keywords="tag confidence threshold video frame samples execution provider directml cuda cpu ollama endpoint">
+        <div class="settings-card" data-settings-keywords="tag confidence threshold video frame samples execution provider directml cuda cpu ollama endpoint editorial vision llm model picker">
           <div class="settings-card-header">
             <div>
               <div class="settings-card-title">Inference Parameters &amp; Execution Provider</div>
-              <div class="settings-card-desc">Fine-tune tag sensitivity, video frame extraction density, and GPU execution backend.</div>
+              <div class="settings-card-desc">Fine-tune tag sensitivity, video frame extraction density, GPU execution backend, and Ollama editorial model.</div>
             </div>
           </div>
 
@@ -7033,7 +7241,7 @@ window.renderAiSettings = async function() {
             </div>
           </div>
 
-          <div class="form-row" style="gap:16px; flex-wrap:wrap;">
+          <div class="form-row" style="gap:16px; flex-wrap:wrap; margin-bottom:12px;">
             <div class="form-group" style="flex:1; min-width:240px;">
               <label for="aiExecutionProviderInput">ONNX Hardware Acceleration Backend</label>
               <select id="aiExecutionProviderInput" class="models-sort-select settings-select">
@@ -7045,7 +7253,24 @@ window.renderAiSettings = async function() {
             </div>
             <div class="form-group" style="flex:1; min-width:220px;">
               <label for="aiOllamaUrlInput">Ollama Local LLM Endpoint</label>
-              <input type="text" id="aiOllamaUrlInput" value="${cfg.ollamaUrl || 'http://localhost:11434'}">
+              <input type="text" id="aiOllamaUrlInput" value="${escapeHtml(cfg.ollamaUrl || 'http://localhost:11434')}" placeholder="http://localhost:11434">
+            </div>
+          </div>
+
+          <div class="form-row" style="gap:16px; flex-wrap:wrap;">
+            <div class="form-group" style="flex:1; min-width:280px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <label for="aiOllamaModelSelect" style="margin-bottom:0;">Ollama Editorial Vision / LLM Model</label>
+                <button type="button" id="btnRefreshOllamaModels" class="btn-secondary" style="font-size:11px; padding:3px 10px; font-weight:600;" onclick="refreshOllamaModelsDropdown()">
+                  🔄 Refresh Models
+                </button>
+              </div>
+              <select id="aiOllamaModelSelect" class="models-sort-select settings-select" onchange="onOllamaModelSelectChange()">
+                ${buildOllamaModelOptionsHtml(selectedOllamaModel, ollama)}
+              </select>
+              <div id="aiOllamaModelHint" style="font-size:11px; margin-top:6px; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                ${buildOllamaModelHintHtml(selectedOllamaModel, ollama)}
+              </div>
             </div>
           </div>
 
@@ -7140,6 +7365,7 @@ window.saveAiSettings = async function() {
   const threshold = parseFloat(document.getElementById('aiThresholdInput').value);
   const sampleFrames = parseInt(document.getElementById('aiSampleFramesInput').value, 10);
   const ollamaUrl = document.getElementById('aiOllamaUrlInput').value.trim();
+  const ollamaModel = document.getElementById('aiOllamaModelSelect')?.value || 'llama3.2-vision';
   const autoTagOnScan = document.getElementById('aiAutoTagScan').checked;
   const executionProvider = document.getElementById('aiExecutionProviderInput')?.value || 'auto';
 
@@ -7148,10 +7374,11 @@ window.saveAiSettings = async function() {
       confidenceThreshold: threshold,
       sampleFrames,
       ollamaUrl,
+      ollamaModel,
       autoTagOnScan,
       executionProvider
     });
-    showToast('AI & Hardware Acceleration settings saved! ✓');
+    showToast(`AI settings saved (Model: ${ollamaModel})! ✓`);
     await renderAiSettings();
   } catch (err) {
     showToast('Failed to save AI settings: ' + err.message);
