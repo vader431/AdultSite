@@ -54,3 +54,12 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Penthouse Gold Filter Drawer UI & Active Filter Chips Bar**:
   - Metallic gold and velvet noir slide-out drawer with real-time pictorial counts.
   - Active filter chips bar and URL hash synchronization (`#/sets?award=poty&spread=centerspread`).
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Penthouse Pet Golden Silhouette Visualizer**:
+  - Metallic gold and velvet noir silhouette model for Pet of the Month and Pet of the Year portfolio profiles.
+  - Centerspread dimension overlay and Pet of the Year medallion laurels.

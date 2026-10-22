@@ -109,3 +109,12 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Digital Noir Filter Drawer UI & Active Filter Chips Bar**:
   - Electric magenta and matte carbon slide-out drawer with dynamic facet counts.
   - Active filter chips bar and URL hash synchronization (`#/sets?era=classic&format=magazine&country=US`).
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Editorial Fashion Mannequin Silhouette**:
+  - Platinum and cyber magenta vector silhouette for resident models with fashion proportions analysis (head-to-body 1:8 ratio, inseam length, bust-waist-hip ratios).
+  - Integrated into the VIP Model Profile editor with unit toggle between metric and imperial.

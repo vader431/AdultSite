@@ -107,3 +107,12 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **MetArt Museum Filter Drawer UI & Active Filter Chips Bar**:
   - Antique bronze and electric violet luxury drawer with live exhibit counts.
   - Active filter chips bar and URL hash synchronization (`#/gallery?brand=metart&artist=leonardo&setting=outdoor`).
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Classical Vitruvian Sculpture Silhouette**:
+  - Antique bronze and marble patina outline overlay displaying Greek canonical proportions (golden ratio $\phi \approx 1.618$).
+  - Resident muse physical specifications card with measurement calipers.

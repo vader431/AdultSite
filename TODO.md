@@ -56,3 +56,9 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Active Filter Chips & Instant Dismissal**: Floating horizontal chip bar with individual `[ Tag: Value × ]` removal and 1-click `Clear All` reset.
   - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
   - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.
+- [ ] **Interactive Models Measurements Silhouette Visualizer**:
+  - Full engineering and mathematical blueprint in [models_measurements_silhouette_visualizer_plan.md](file:///C:/Users/User/.gemini/antigravity/brain/d64f0d7d-99f2-414d-8cdd-e818f1f952d4/models_measurements_silhouette_visualizer_plan.md).
+  - **Parametric Anthropometric Spline Engine**: Dynamic SVG/Canvas cubic Bézier body curves calculated from normalized physical measurements (height, weight, bust band/cup, natural vs enhanced, waist, hips).
+  - **Dual-View & 360° Rotational Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
+  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline rendering for co-stars comparing absolute height differentials ($\Delta h$) and silhouette contrast.
+  - **Anatomical Golden Ratio & Proportions Radar**: Spider chart displaying Waist-to-Hip Ratio (WHR), Bust-to-Waist Ratio (BWR), and curvature indices with metric/imperial toggle.

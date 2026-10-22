@@ -73,3 +73,12 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Girlsway Filter Drawer UI & Active Filter Chips Bar**:
   - Twilight mauve slide-out filter panel with dynamic facet count badges.
   - Active filter chips bar and URL hash synchronization (`#/episodes?tone=romantic&series=vampires&director=bree-mills`).
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Romance Duo Chemistry Silhouette Matcher**:
+  - Side-by-side co-star visualizer in twilight mauve and velvet orchid displaying relative heights and physical symmetry.
+  - Linked to the Co-Star Chemistry Matrix (`#/pairings`) with WHR and height delta calipers.

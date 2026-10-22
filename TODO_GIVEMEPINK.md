@@ -96,3 +96,11 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **GiveMePink Filter Drawer UI & Active Filter Chips Bar**:
   - Laser pink and cyber magenta slide-out panel with live count badges.
   - Active filter chips bar and URL hash synchronization (`#/episodes?anatomy=smooth&setting=balcony&min_rating=4.8`).
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Neon Noir Silhouette & Anatomical Callout**:
+  - Laser pink silhouette highlighting physical curvature, pubic styling, and body type with close-up focus chips.

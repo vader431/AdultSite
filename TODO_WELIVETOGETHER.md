@@ -69,3 +69,13 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Loft Filter Drawer UI & Active Filter Chips Bar**:
   - Cyan and coral accented slide-out filter panel with real-time match counters.
   - URL hash query synchronization (`#/scenes?room=pool&era=golden&min_chemistry=3`) and saved custom loft presets.
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Roommate Chemistry & Proportions Comparison ("Duo Visualizer")**:
+  - Calibrated side-by-side silhouette visualizer comparing roommate co-stars on a shared height baseline.
+  - Miami cyan and coral rose dual-silhouette rendering with height delta ($\Delta h$) and waist/hip contrast.
+  - Integrated directly into the Chemistry Matrix (`#/pairings`) and scene detail views.

@@ -95,3 +95,11 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Theatrical Filter Drawer UI & Active Filter Chips Bar**:
   - Velvet burgundy and cinema gold slide-out drawer with 3D poster previews.
   - Active filter chips ribbon with 1-click dismissal and URL hash sync (`#/movies?genre=romance,drama&runtime=90-120&director=...`).
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Theatrical Casting Call Silhouette & Specifications**:
+  - Cinema gold and midnight noir physical casting profile card with height and proportions comparison for leading ensemble cast.

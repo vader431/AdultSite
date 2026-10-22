@@ -386,3 +386,16 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Bi-directional synchronization of complete filter state to URL hash (`#/sets?rating_min=9.4&cast=duo&country=cz`) enabling deep linking, bookmarking, and native browser Back/Forward navigation.
 - [ ] **Smart Collections & Saved Filter Presets**:
   - 1-click "Save Filter Preset" modal creating named custom collections (e.g. *9.5+ Solo 4K Masterpieces*, *European Summer Shoots*), saved to `localStorage` and SQLite `user_presets`.
+
+
+---
+
+## 💃 Models Measurements Silhouette Visualizer
+
+- [ ] **Parametric Silhouette Spline Generator (`client/js/silhouette.js`)**:
+  - Pure SVG vector body curve engine mapping performer biometrics (100% of archive models have height/weight) into elegant cyber obsidian and cyan laser silhouettes.
+  - Frontal view with waist-to-hip ratio calipers and lateral profile with natural vs enhanced bust curvature.
+- [ ] **Lesbian Duo Proportions Comparison ("Chemistry Matcher")**:
+  - Calibrated baseline comparison for Collection #7 multi-model encounters, showing height delta and physical contrast side-by-side.
+- [ ] **Golden Ratio & Anthropometrics Radar Chart**:
+  - Spider chart for WHR (`0.67–0.72` target), BWR, and slenderness indices with metric/imperial toggle.
