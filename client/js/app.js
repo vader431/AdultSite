@@ -7363,31 +7363,40 @@ try {
 } catch (e) {}
 
 const OLLAMA_TIER1_FAST_MODELS = [
-  { id: 'llama3.2:3b', label: 'Tier 1: Llama 3.2 (3B • Ultra-Fast Real-Time Summaries & Chips)' },
-  { id: 'llama3.2:1b', label: 'Tier 1: Llama 3.2 (1B • Ultra-Light Edge Inference & Query Expansion)' },
-  { id: 'gemma2:2b', label: 'Tier 1: Gemma 2 (2B • Compact JSON Metadata & CPU Inference)' },
-  { id: 'qwen2.5:3b', label: 'Tier 1: Qwen 2.5 (3B • High-Speed Multilingual Edge Model)' },
-  { id: 'qwen2.5:1.5b', label: 'Tier 1: Qwen 2.5 (1.5B • Ultra-Compact Translation & Tags)' }
+  { id: 'llama3.2:3b', label: 'Tier 1: Llama 3.2 (3B • Ultra-Fast Real-Time Summaries & Chapter Chips — Recommended)' },
+  { id: 'llama3.2:1b', label: 'Tier 1: Llama 3.2 (1B • Ultra-Light Edge Inference & Instant Search Expansion)' },
+  { id: 'gemma2:2b', label: 'Tier 1: Gemma 2 (2B • Compact JSON Metadata & Low-Spec CPU Inference)' },
+  { id: 'qwen2.5:3b', label: 'Tier 1: Qwen 2.5 (3B • High-Density Edge Multilingual Model)' },
+  { id: 'qwen2.5:1.5b', label: 'Tier 1: Qwen 2.5 (1.5B • Ultra-Compact Alias & Title Translation)' }
 ];
 
 const OLLAMA_TIER2_EDITORIAL_MODELS = [
-  { id: 'llama3.1:8b', label: 'Tier 2: Llama 3.1 (8B • Flagship Performer Retrospectives & Bios)' },
-  { id: 'mistral:7b', label: 'Tier 2: Mistral (7B • Sensual & Articulate Scene Breakdown)' },
-  { id: 'mistral-nemo:latest', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Pacing)' },
-  { id: 'qwen2.5:14b', label: 'Tier 2: Qwen 2.5 (14B • In-Depth Multilingual Studio Writing)' },
-  { id: 'qwen2.5:7b', label: 'Tier 2: Qwen 2.5 (7B • Structured Scene & Bio Translation)' },
-  { id: 'gemma2:9b', label: 'Tier 2: Gemma 2 (9B • Polished Studio Spotlight Prose)' },
+  { id: 'llama3.1:8b-instruct', label: 'Tier 2: Llama 3.1 Instruct (8B • Flagship Performer Retrospectives & Bios)' },
+  { id: 'llama3.1:8b', label: 'Tier 2: Llama 3.1 (8B • Career Retrospectives & Co-Star Notes)' },
+  { id: 'mistral:7b-instruct', label: 'Tier 2: Mistral Instruct (7B • Sensual & Articulate Scene Progression)' },
+  { id: 'mistral:7b', label: 'Tier 2: Mistral (7B • Explicit-Aware Chapter Breakdowns)' },
+  { id: 'mistral-nemo:12b', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Pacing)' },
+  { id: 'qwen2.5:14b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (14B • In-Depth Multilingual Studio Writing)' },
+  { id: 'qwen2.5:7b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (7B • Foreign Performer Aliases & Trivia)' },
+  { id: 'gemma2:9b-instruct', label: 'Tier 2: Gemma 2 Instruct (9B • Polished Spotlight Profile Prose)' },
+  { id: 'gemma2:9b', label: 'Tier 2: Gemma 2 (9B • Featured Spotlight Prose)' },
   { id: 'llama3.3:70b', label: 'Tier 2: Llama 3.3 (70B • Masterpiece Studio Editorial)' }
 ];
 
 const OLLAMA_TIER3_VISION_MODELS = [
-  { id: 'llama3.2-vision', label: 'Tier 3: Llama 3.2 Vision (11B • Direct Cover & Keyframe Analysis)' },
-  { id: 'llama3.2-vision:90b', label: 'Tier 3: Llama 3.2 Vision (90B • Flagship High-DPI Multimodal Vision)' },
-  { id: 'minicpm-v:latest', label: 'Tier 3: MiniCPM-V 2.6 (8B • High-Density Contact Sheet Analysis)' },
-  { id: 'llava:latest', label: 'Tier 3: LLaVA 1.6 (7B • Zero-Shot Attire, Poses & Setting)' },
+  { id: 'llama3.2-vision:11b', label: 'Tier 3: Llama 3.2 Vision (11B • Direct Cover & Contact Sheet Analysis)' },
+  { id: 'llama3.2-vision', label: 'Tier 3: Llama 3.2 Vision (11B • Multimodal Visual Analysis)' },
+  { id: 'llava:7b', label: 'Tier 3: LLaVA (7B • Keyframe, Attire & Setting Analysis)' },
+  { id: 'minicpm-v:8b', label: 'Tier 3: MiniCPM-V (8B • Direct Contact Sheet Analysis)' },
+  { id: 'llava:latest', label: 'Tier 3: LLaVA 1.6 (7B • Zero-Shot Attire & Poses)' },
   { id: 'llava:13b', label: 'Tier 3: LLaVA (13B • Detailed Visual Aesthetic Captioning)' },
-  { id: 'qwen2.5vl:latest', label: 'Tier 3: Qwen 2.5 VL (7B • Dynamic Resolution Vision-Language)' },
-  { id: 'llava-llama3:latest', label: 'Tier 3: LLaVA Llama-3 (8B • Visual Scene & Attire Analysis)' }
+  { id: 'qwen2.5vl:latest', label: 'Tier 3: Qwen 2.5 VL (7B • Dynamic Resolution Vision-Language)' }
+];
+
+const OLLAMA_TIER4_EMBEDDING_MODELS = [
+  { id: 'nomic-embed-text', label: 'Tier 4: Nomic Embed Text (8192 Context • Natural Language Catalog Queries)' },
+  { id: 'bge-m3', label: 'Tier 4: BGE-M3 (Dense Vector Indexing & Multi-Lingual Semantic Search)' },
+  { id: 'mxbai-embed-large', label: 'Tier 4: mxbai-embed-large (High-Density Vector Search)' }
 ];
 
 function isOllamaModelInstalled(modelId, installedModels = []) {
@@ -7407,6 +7416,7 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
     ...OLLAMA_TIER3_VISION_MODELS.map(m => m.id),
     ...OLLAMA_TIER2_EDITORIAL_MODELS.map(m => m.id),
     ...OLLAMA_TIER1_FAST_MODELS.map(m => m.id),
+    ...OLLAMA_TIER4_EMBEDDING_MODELS.map(m => m.id),
     ...installedList
   ]);
 
@@ -7453,6 +7463,15 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
     if (installedList.includes(m.id)) continue;
     const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
     const badge = installedTagMatch ? '🟢 ' : '⚡ ';
+    html += `<option value="${escapeHtml(m.id)}" ${current === m.id ? 'selected' : ''}>${badge}${escapeHtml(m.label)}</option>`;
+  }
+  html += `</optgroup>`;
+
+  html += `<optgroup label="Tier 4: Vector Embeddings &amp; Semantic Catalog Search">`;
+  for (const m of OLLAMA_TIER4_EMBEDDING_MODELS) {
+    if (installedList.includes(m.id)) continue;
+    const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
+    const badge = installedTagMatch ? '🟢 ' : '🔍 ';
     html += `<option value="${escapeHtml(m.id)}" ${current === m.id ? 'selected' : ''}>${badge}${escapeHtml(m.label)}</option>`;
   }
   html += `</optgroup>`;

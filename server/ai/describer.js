@@ -35,26 +35,32 @@ async function checkOllamaHealth(ollamaUrl = 'http://localhost:11434') {
 /**
  * Generate description using Ollama API
  */
+/**
+ * Generate description using Ollama API with InTheCrack Persona & Tone Preset
+ */
 async function generateWithOllama({ ollamaUrl = 'http://localhost:11434', model = 'llama3.2-vision', set, performerName, tags, videoDuration, resolution }) {
   const topAttire = tags.filter(t => t.category === 'attire').slice(0, 5).map(t => t.humanName || t.name).join(', ');
   const topSetting = tags.filter(t => t.category === 'setting').slice(0, 4).map(t => t.humanName || t.name).join(', ');
   const topPoses = tags.filter(t => t.category === 'pose').slice(0, 5).map(t => t.humanName || t.name).join(', ');
 
   const prompt = `
-Write a sophisticated, alluring, and elegant 2 to 3 sentence editorial description for this studio release.
+You are the master editorial writer for the InTheCrack 4K Cinema Studio Archive.
+Write a sophisticated, highly-detailed, sensual, and anatomically articulate editorial description for this studio release.
+
+Release Context:
 Performer: ${performerName}
 Release Title: ${set.title || 'Studio Feature'}
-Type: ${set.type === 'video' ? `Video (${Math.round(videoDuration / 60)} minutes)` : `${set.photo_count || 'Multi-shot'} Photo Set`}
+Type: ${set.type === 'video' ? `4K Video (${Math.round(videoDuration / 60)} minutes)` : `${set.photo_count || 'Multi-shot'} Ultra-HD Photo Set`}
 ${set.type === 'video' || set.type === 'hybrid' ? `Resolution: ${resolution || '4K UHD'}` : 'Format: High-Resolution Photo Stills'}
-Observed Styling & Attire: ${topAttire || 'Lingerie and elegant styling'}
-Observed Setting & Atmosphere: ${topSetting || 'Intimate studio environment'}
-Key Poses & Camera Shots: ${topPoses || 'Portraiture and detailed angles'}
+Observed Styling & Attire: ${topAttire || 'Lingerie and elegant studio styling'}
+Observed Setting & Atmosphere: ${topSetting || 'Intimate high-contrast studio environment'}
+Key Poses & Camera Shots: ${topPoses || 'Detailed portraiture, graceful angles, and close-up camera presence'}
 
-Guidelines:
-- Tone: Premium, sensual, artistic, and polished.
-- Do NOT use crude, vulgar, or generic slang.
-- Focus on the visual aesthetics, mood, lighting, and performer elegance.
-- Return ONLY the description text, no introductory preamble or quotes.
+Editorial Pacing & Style Guidelines:
+- InTheCrack Persona & Tone: High-detail, sensual, elegant, and anatomically articulate in authentic studio archive tradition.
+- Structure: Capture chapter-by-chapter movement, lighting nuances, camera shot breakdowns, and physical presence across 2 to 3 rich sentences.
+- Do NOT use vulgar or crude slang; maintain a polished, artistic, and alluring editorial tone.
+- Return ONLY the finalized description text without any conversational preamble or quotes.
 `;
 
   const controller = new AbortController();
@@ -84,6 +90,33 @@ Guidelines:
   const description = data.response?.trim();
   if (!description) throw new Error('Empty response from Ollama');
   return description;
+}
+
+/**
+ * Generate vector embeddings via Ollama API (Tier 4 Embeddings: nomic-embed-text / bge-m3)
+ */
+async function generateEmbeddings({ ollamaUrl = 'http://localhost:11434', model = 'nomic-embed-text', text = '' }) {
+  if (!text || !text.trim()) return [];
+  const cleanUrl = String(ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const res = await fetch(`${cleanUrl}/api/embeddings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, prompt: text }),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    if (!res.ok) throw new Error(`Ollama Embedding error: ${res.status}`);
+    const data = await res.json();
+    return data.embedding || [];
+  } catch (err) {
+    console.warn(`[AI Describer] Embedding generation failed (${err.message})`);
+    return [];
+  }
 }
 
 /**
@@ -174,16 +207,24 @@ async function generateDescription({
 
       if (configuredModel === 'auto' && installed.length > 0) {
         const preferredOrder = [
+          'llama3.2-vision:11b',
           'llama3.2-vision',
+          'minicpm-v:8b',
           'minicpm-v',
-          'qwen2.5vl',
-          'llava-llama3',
+          'llava:7b',
           'llava',
-          'llama3.3',
-          'llama3.1',
-          'mistral-nemo',
-          'gemma2',
-          'qwen2.5'
+          'llama3.2:3b',
+          'llama3.2:1b',
+          'llama3.1:8b-instruct',
+          'llama3.1:8b',
+          'mistral:7b-instruct',
+          'mistral:7b',
+          'mistral-nemo:12b',
+          'qwen2.5:14b-instruct',
+          'qwen2.5:7b-instruct',
+          'gemma2:9b-instruct',
+          'gemma2:2b',
+          'llama3.3'
         ];
         const matched = preferredOrder
           .map(pref => installed.find(m => m === pref || m.startsWith(pref + ':')))
@@ -229,6 +270,7 @@ async function generateDescription({
 module.exports = {
   checkOllamaHealth,
   generateWithOllama,
+  generateEmbeddings,
   synthesizeEditorialDescription,
   generateDescription
 };

@@ -295,12 +295,12 @@ Comprehensive tracking document for completed milestones, active features, and p
   - "Find Visually Similar" button in lightbox to discover matching poses, outfits, and lighting styles across all 25,000+ photos.
 - [ ] **Natural Language & Mood Search**:
   - Semantic text search querying tags, descriptions, and visual metadata (e.g. "outdoor sunlight", "black lace", "studio solo").
-- [x] **AI Performer Identification & Co-Star Suggestions**:
-  - Pure Node.js local facial recognition via UltraFace ONNX (detector) and ArcFace ONNX (512-dimensional facial embedding extractor).
-  - SQLite `performer_faces` vector database with cosine similarity dot-product matching.
-  - Interactive "Identify Co-Stars" tool on Set Detail page scanning representative stills, verifying credited performers, and highlighting suggested uncredited co-stars with match confidence scores.
-  - 1-click `[+ Add as Co-Star]` action button dynamically updating `set_models` relationships.
-  - Full performer facial vector enrollment tool in Settings with background indexing.
+- [x] **Standardized Local Model Support & Studio Integration (`server/ai/describer.js` & `#settingsModal`)**:
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**: `llama3.2:3b` / `llama3.2:1b` (default recommended <2.2 GB VRAM, 80+ tok/s model for real-time chapter synopses and chips), `gemma2:2b`, and `qwen2.5:3b` / `qwen2.5:1.5b`.
+  - **Tier 2 (In-Depth Editorial & Performer Biographies — 7B to 14B Parameters)**: `llama3.1:8b-instruct`, `mistral:7b-instruct` / `mistral-nemo:12b`, `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`, and `gemma2:9b-instruct`.
+  - **Tier 3 (Vision-Language Multimodal Keyframe Analysis — 8B to 13B Parameters)**: `llama3.2-vision:11b`, `llava:7b`, and `minicpm-v:8b` for direct visual analysis of cover stills and contact sheets.
+  - **Tier 4 (Vector Embeddings & Semantic Catalog Search)**: `nomic-embed-text` & `bge-m3` for dense vector indexing and natural language queries via `/api/embeddings`.
+  - **InTheCrack Persona & Tone Preset**: High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns (`temperature: 0.70`, `num_predict: 220`).
 
 ### 3. Next-Gen VIP Performer Profile Pages Overhaul
 - [x] **VIP Header Decluttering & 1-Line Frequent Co-Stars Pill**:
