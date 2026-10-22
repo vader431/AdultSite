@@ -399,3 +399,24 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Calibrated baseline comparison for Collection #7 multi-model encounters, showing height delta and physical contrast side-by-side.
 - [ ] **Golden Ratio & Anthropometrics Radar Chart**:
   - Spider chart for WHR (`0.67–0.72` target), BWR, and slenderness indices with metric/imperial toggle.
+
+
+---
+
+## 🌐 Official InTheCrack Asset Scraping & Direct Integration Pipeline
+
+- [ ] **Instant Official 10-Column Hover Scrubber (Zero CPU/FFmpeg Overhead)**:
+  - Pipe pre-rendered official high-DPI Contact Sheet sprite sheets (`https://api.inthecrack.com/FileStore/images/ContactSheets/{clipBaseName}.jpg`) with 10-column CSS background position mapping.
+  - Eliminates local multi-minute `ffmpeg` frame extraction on 20GB+ 4K files while delivering instant, silky-smooth 60fps hover scrubbing on video cards.
+- [ ] **Gap Analysis with 15 Public High-Res Sample Stills**:
+  - Integrate public gallery sample photos (`https://api.inthecrack.com/FileStore/images/gallerysamples/{id}/{filename}`) into Set Detail and Gap Analysis modals.
+  - Allows previewing up to 15 authentic uncompressed photo stills in full lightbox mode for any missing release before downloading.
+- [ ] **1-Click "Upgrade to Official Master Covers" (`Settings > 🌐 Official Metadata`)**:
+  - In-app utility to batch download pristine 1400w official master posters (`https://api.inthecrack.com/image/resize/images/posters/collections/{id}.jpg?w=1400` or original raw masters) directly into local set directories.
+  - Replaces blurry, generic, or legacy folder covers with studio master one-sheets.
+- [ ] **Scene Chapter Drawer & Timeline Markers on Local 4K Video Player**:
+  - Map official collection scene breakdowns from `api.inthecrack.com/Collection/{id}` onto the local HTML5/VOD progressive cinema player.
+  - Displays color-coded chapter segments on the timeline scrub bar, tooltip previews with scene titles, and an interactive slide-out **Scene Drawer** with 1-click seeking directly to scene start times.
+- [ ] **"Upcoming Drops" Live Calendar Widget (`/Home/coming_soon`)**:
+  - Live query to `https://api.inthecrack.com/Home/coming_soon` displaying upcoming scheduled InTheCrack releases (model names, release dates, countdown days ticker).
+  - Elegant header marquee banner and Home page showcase card keeping the archive in sync with future drops.
