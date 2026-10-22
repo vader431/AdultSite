@@ -7231,22 +7231,32 @@ try {
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
 } catch (e) {}
 
-const OLLAMA_CURATED_VISION_MODELS = [
-  { id: 'llama3.2-vision', label: 'Llama 3.2 Vision (11B • Multimodal Editorial & Frame Vision)' },
-  { id: 'llama3.2-vision:90b', label: 'Llama 3.2 Vision (90B • Flagship Studio Vision)' },
-  { id: 'minicpm-v:latest', label: 'MiniCPM-V 2.6 (8B • High-Density Fine Texture Vision)' },
-  { id: 'qwen2.5vl:latest', label: 'Qwen 2.5 VL (7B • Dynamic Resolution Vision-Language)' },
-  { id: 'llava-llama3:latest', label: 'LLaVA Llama-3 (8B • High-Detail Visual Captioning)' },
-  { id: 'llava:latest', label: 'LLaVA 1.6 (7B • Fast Visual Scene & Attire Analysis)' },
-  { id: 'moondream:latest', label: 'Moondream 2 (1.8B • Ultra-Lightweight Edge Vision)' }
+const OLLAMA_TIER1_FAST_MODELS = [
+  { id: 'llama3.2:3b', label: 'Tier 1: Llama 3.2 (3B • Ultra-Fast Real-Time Summaries & Chips)' },
+  { id: 'llama3.2:1b', label: 'Tier 1: Llama 3.2 (1B • Ultra-Light Edge Inference & Query Expansion)' },
+  { id: 'gemma2:2b', label: 'Tier 1: Gemma 2 (2B • Compact JSON Metadata & CPU Inference)' },
+  { id: 'qwen2.5:3b', label: 'Tier 1: Qwen 2.5 (3B • High-Speed Multilingual Edge Model)' },
+  { id: 'qwen2.5:1.5b', label: 'Tier 1: Qwen 2.5 (1.5B • Ultra-Compact Translation & Tags)' }
 ];
 
-const OLLAMA_CURATED_TEXT_MODELS = [
-  { id: 'llama3.1:8b', label: 'Llama 3.1 (8B • Balanced Studio Copywriting & Synopses)' },
-  { id: 'llama3.3:70b', label: 'Llama 3.3 (70B • Masterpiece Editorial Prose)' },
-  { id: 'mistral-nemo:latest', label: 'Mistral NeMo (12B • Rich Literary & Nuanced Tone)' },
-  { id: 'gemma2:9b', label: 'Gemma 2 (9B • Crisp Magazine-Style Summaries)' },
-  { id: 'qwen2.5:14b', label: 'Qwen 2.5 (14B • Structured Scene & Editorial Synthesis)' }
+const OLLAMA_TIER2_EDITORIAL_MODELS = [
+  { id: 'llama3.1:8b', label: 'Tier 2: Llama 3.1 (8B • Flagship Performer Retrospectives & Bios)' },
+  { id: 'mistral:7b', label: 'Tier 2: Mistral (7B • Sensual & Articulate Scene Breakdown)' },
+  { id: 'mistral-nemo:latest', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Pacing)' },
+  { id: 'qwen2.5:14b', label: 'Tier 2: Qwen 2.5 (14B • In-Depth Multilingual Studio Writing)' },
+  { id: 'qwen2.5:7b', label: 'Tier 2: Qwen 2.5 (7B • Structured Scene & Bio Translation)' },
+  { id: 'gemma2:9b', label: 'Tier 2: Gemma 2 (9B • Polished Studio Spotlight Prose)' },
+  { id: 'llama3.3:70b', label: 'Tier 2: Llama 3.3 (70B • Masterpiece Studio Editorial)' }
+];
+
+const OLLAMA_TIER3_VISION_MODELS = [
+  { id: 'llama3.2-vision', label: 'Tier 3: Llama 3.2 Vision (11B • Direct Cover & Keyframe Analysis)' },
+  { id: 'llama3.2-vision:90b', label: 'Tier 3: Llama 3.2 Vision (90B • Flagship High-DPI Multimodal Vision)' },
+  { id: 'minicpm-v:latest', label: 'Tier 3: MiniCPM-V 2.6 (8B • High-Density Contact Sheet Analysis)' },
+  { id: 'llava:latest', label: 'Tier 3: LLaVA 1.6 (7B • Zero-Shot Attire, Poses & Setting)' },
+  { id: 'llava:13b', label: 'Tier 3: LLaVA (13B • Detailed Visual Aesthetic Captioning)' },
+  { id: 'qwen2.5vl:latest', label: 'Tier 3: Qwen 2.5 VL (7B • Dynamic Resolution Vision-Language)' },
+  { id: 'llava-llama3:latest', label: 'Tier 3: LLaVA Llama-3 (8B • Visual Scene & Attire Analysis)' }
 ];
 
 function isOllamaModelInstalled(modelId, installedModels = []) {
@@ -7263,8 +7273,9 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
   const allCuratedIds = new Set([
     'auto',
     'offline',
-    ...OLLAMA_CURATED_VISION_MODELS.map(m => m.id),
-    ...OLLAMA_CURATED_TEXT_MODELS.map(m => m.id),
+    ...OLLAMA_TIER3_VISION_MODELS.map(m => m.id),
+    ...OLLAMA_TIER2_EDITORIAL_MODELS.map(m => m.id),
+    ...OLLAMA_TIER1_FAST_MODELS.map(m => m.id),
     ...installedList
   ]);
 
@@ -7288,8 +7299,8 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
     html += `</optgroup>`;
   }
 
-  html += `<optgroup label="Recommended Multimodal &amp; Vision Models (Ollama)">`;
-  for (const m of OLLAMA_CURATED_VISION_MODELS) {
+  html += `<optgroup label="Tier 3: Multimodal Vision-Language Models (8B–13B)">`;
+  for (const m of OLLAMA_TIER3_VISION_MODELS) {
     if (installedList.includes(m.id)) continue;
     const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
     const badge = installedTagMatch ? '🟢 ' : '👁️ ';
@@ -7297,11 +7308,20 @@ function buildOllamaModelOptionsHtml(selectedModel, ollamaData = {}) {
   }
   html += `</optgroup>`;
 
-  html += `<optgroup label="Recommended Editorial Copywriting LLMs (Ollama)">`;
-  for (const m of OLLAMA_CURATED_TEXT_MODELS) {
+  html += `<optgroup label="Tier 2: Flagship Editorial Prose &amp; Biographies (7B–14B)">`;
+  for (const m of OLLAMA_TIER2_EDITORIAL_MODELS) {
     if (installedList.includes(m.id)) continue;
     const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
     const badge = installedTagMatch ? '🟢 ' : '✍️ ';
+    html += `<option value="${escapeHtml(m.id)}" ${current === m.id ? 'selected' : ''}>${badge}${escapeHtml(m.label)}</option>`;
+  }
+  html += `</optgroup>`;
+
+  html += `<optgroup label="Tier 1: Ultra-Fast Lightweight Synthesizers (1B–3B)">`;
+  for (const m of OLLAMA_TIER1_FAST_MODELS) {
+    if (installedList.includes(m.id)) continue;
+    const installedTagMatch = isOllamaModelInstalled(m.id, installedList);
+    const badge = installedTagMatch ? '🟢 ' : '⚡ ';
     html += `<option value="${escapeHtml(m.id)}" ${current === m.id ? 'selected' : ''}>${badge}${escapeHtml(m.label)}</option>`;
   }
   html += `</optgroup>`;

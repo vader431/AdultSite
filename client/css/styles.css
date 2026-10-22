@@ -8526,6 +8526,106 @@ body.theme-light .stagger-header-btn:not(.active) {
 }
 
 /* ==========================================================================
+   Lazy Loading Thumbnails & Skeleton Shimmer (.media-grid & .itc-clips-selector-grid)
+   ========================================================================== */
+
+/* Shimmer pulse placeholder on media frames while thumbnail is loading */
+.card-media.lazy-loading,
+.itc-clip-card-thumb-wrap.lazy-loading {
+  position: relative;
+  background: rgba(18, 18, 24, 0.95);
+  overflow: hidden;
+}
+
+.card-media.lazy-loading::before,
+.itc-clip-card-thumb-wrap.lazy-loading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.05) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: lazyThumbShimmer 1.7s infinite linear;
+  z-index: 1;
+  pointer-events: none;
+}
+
+@keyframes lazyThumbShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Progressive blur-to-sharp fade-in on lazy thumbnails */
+.media-grid .card-thumb.lazy-thumb,
+.itc-clips-selector-grid .itc-clip-card-thumb.lazy-thumb {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(1.02);
+  transition: opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+              filter 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.5s ease;
+  will-change: opacity, filter;
+}
+
+.media-grid .card-thumb.lazy-thumb.loaded,
+.itc-clips-selector-grid .itc-clip-card-thumb.lazy-thumb.loaded {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+.media-grid .set-card:hover .card-thumb.lazy-thumb.loaded {
+  transform: scale(1.06);
+}
+
+.itc-clips-selector-grid .itc-clip-card:hover .itc-clip-card-thumb.lazy-thumb.loaded {
+  transform: scale(1.04);
+}
+
+/* Stop shimmer once image is loaded */
+.card-media:has(.lazy-thumb.loaded)::before,
+.itc-clip-card-thumb-wrap:has(.lazy-thumb.loaded)::before {
+  display: none !important;
+}
+
+body.theme-light .card-media.lazy-loading,
+body.theme-light .itc-clip-card-thumb-wrap.lazy-loading {
+  background: #e2e8f0;
+}
+
+body.theme-light .card-media.lazy-loading::before,
+body.theme-light .itc-clip-card-thumb-wrap.lazy-loading::before {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-media.lazy-loading::before,
+  .itc-clip-card-thumb-wrap.lazy-loading::before {
+    animation: none;
+  }
+  .media-grid .card-thumb.lazy-thumb,
+  .itc-clips-selector-grid .itc-clip-card-thumb.lazy-thumb {
+    transition: opacity 0.15s ease, transform 0.2s ease;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
    🔮 NEXORA DARK THEME — Midnight Indigo, Chrome Silver & Electric Violet
    ========================================================================== */
 

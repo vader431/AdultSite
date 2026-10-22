@@ -417,9 +417,11 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [ ] **Scene Chapter Drawer & Timeline Markers on Local 4K Video Player**:
   - Map official collection scene breakdowns from `api.inthecrack.com/Collection/{id}` onto the local HTML5/VOD progressive cinema player.
   - Displays color-coded chapter segments on the timeline scrub bar, tooltip previews with scene titles, and an interactive slide-out **Scene Drawer** with 1-click seeking directly to scene start times.
-- [ ] **"Upcoming Drops" Live Calendar Widget (`/Home/coming_soon`)**:
-  - Live query to `https://api.inthecrack.com/Home/coming_soon` displaying upcoming scheduled InTheCrack releases (model names, release dates, countdown days ticker).
-  - Elegant header marquee banner and Home page showcase card keeping the archive in sync with future drops.
+- [x] **"Upcoming Drops" Live Calendar Widget (`/Home/coming_soon`)**:
+  - Direct live scraper and local cache (`server/upcoming.js`) querying `https://api.inthecrack.com/Home/coming_soon` with 1-hour cache TTL, fallback releases (2085–2090), and performer biometrics/country cross-referencing.
+  - Interactive multi-card horizontal carousel on Home view (`client/index.html` & `client/js/app.js`) with responsive card layout (1–4 cards), uncropped portrait (`2085.jpg`) vs landscape framing, ambient lighting glow, and real-time countdown badges (`🎉 RELEASING TODAY`, `⚡ TOMORROW`, `⏳ In X days`).
+  - Local vault correlation badge (`⭐ In Vault (X Releases)`) with direct links to VIP Performer Profiles, header filter pills (`All Drops` vs `★ In Vault`), manual drag/swipe gestures, and auto-advance speed selector (`0s` pause to `12s`).
+  - Settings Modal Tab 4 configuration: enable/disable toggle, max scheduled drops dropdown, cache TTL selector, auto-advance speed dropdown, and 1-click `⚡ Sync Schedule Now` trigger.
 
 ---
 

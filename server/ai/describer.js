@@ -68,8 +68,8 @@ Guidelines:
       prompt,
       stream: false,
       options: {
-        temperature: 0.7,
-        num_predict: 180
+        temperature: 0.70,
+        num_predict: 220
       }
     }),
     signal: controller.signal
