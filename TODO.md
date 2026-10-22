@@ -46,5 +46,13 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **DigitalDesire (`digitaldesire.com`)**: `[ ]` Integrate public SSR catalog scraper (`/updates.php`, `/glamourgirls.php`) alongside Wikidata + StashDB fallback.
   - **GiveMePink (`givemepink.com`)**: `[ ]` Integrate public Sapphix SSR catalog scraper (`/movies`, `/models`, `/movies/page-1/`) alongside Wikidata + StashDB fallback.
 - [ ] **Cross-Studio Performer Face Vector Matching**: Shared 512-dimensional ArcFace vector index linking performer identities and aliases across studios.
-- [ ] **Universal Studio Quick-Switcher Bar**: Persistent top navigation component to jump between all 7 vaults with live latency/ping indicators.
+- [ ] **Universal Studio Quick-Switcher Bar**: Persistent top navigation component to jump between all 9 vaults with live latency/ping indicators.
 - [ ] **Unified Media Center Keyboard Protocol**: Universal hotkey standard across all web apps (<kbd>/</kbd>, <kbd>G</kbd> navigation chords, <kbd>Space</kbd>/<kbd>K</kbd>, <kbd>←</kbd>/<kbd>→</kbd>).
+- [ ] **Universal Multi-Facet Advanced Filtering & Discovery Systems**:
+  - Full engineering blueprint in [advanced_filtering_systems_plan.md](file:///C:/Users/User/.gemini/antigravity/brain/d64f0d7d-99f2-414d-8cdd-e818f1f952d4/advanced_filtering_systems_plan.md).
+  - **Dynamic Compound Query Builder**: SQL CTE and parameterized multi-condition builder supporting multi-dimensional filtering across rating ranges, performer age-at-shoot, cast composition (Solo vs Duo), filming destinations, resolution, and AI tags.
+  - **Dynamic Facet Counting (`GET /api/facets`)**: Live counts for each available filter option based on current active criteria to prevent dead-end zero-match states.
+  - **URL-Synchronized Bookmarkable State**: Bi-directional serialization of full filter state into URL hash queries (`#/sets?min_rating=9.4&cast=duo...`) with browser back/forward history support.
+  - **Active Filter Chips & Instant Dismissal**: Floating horizontal chip bar with individual `[ Tag: Value × ]` removal and 1-click `Clear All` reset.
+  - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
+  - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.

@@ -92,3 +92,18 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
   - **Performer & Artist Discography Completion**: Profiles feature an archive completion progress bar (e.g. *Elena — 3 / 11 MetArt Galleries Archived*) and photographer shoot completion tracking.
   - **Missing Release Details Modal**: Shows release date, credited muse, photographer, shoot location, copy title shortcut, and official MetArt / StashDB link.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Dual-Brand & Fine-Art Museum Filter Matrix (`server/db.js` & `client/js/app.js`)**:
+  - Filter across brand imprints (*MetArt Classical*, *MetArtX Explicit*, or *Combined Atelier*).
+  - Filter by Artist (Photographer / Director) directory.
+- [ ] **Environment, Setting & Technical EXIF Filtering**:
+  - Setting filter: *Natural Outdoor Studies* vs *Indoor Architectural / Studio*.
+  - EXIF technical specs filter: Camera body (e.g. *Canon EOS, Nikon, Sony Alpha*) and prime lens focal length.
+- [ ] **MetArt Museum Filter Drawer UI & Active Filter Chips Bar**:
+  - Antique bronze and electric violet luxury drawer with live exhibit counts.
+  - Active filter chips bar and URL hash synchronization (`#/gallery?brand=metart&artist=leonardo&setting=outdoor`).

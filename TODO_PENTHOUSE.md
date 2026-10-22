@@ -41,3 +41,16 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - General atelier options, media storage directory manager, library maintenance/re-index controls, and diagnostic system stats.
 
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Pet Awards & Magazine Spread Filtering (`server/db.js` & `client/js/app.js`)**:
+  - Filter by award honors: *Pet of the Year*, *Pet of the Month*, and official cover features.
+  - Pictorial spread layout filter: Solo Studio pictorials vs Magazine Centerspreads.
+  - High-res plate density filter (`<30`, `30–60`, `60+` plates per pictorial).
+- [ ] **Penthouse Gold Filter Drawer UI & Active Filter Chips Bar**:
+  - Metallic gold and velvet noir slide-out drawer with real-time pictorial counts.
+  - Active filter chips bar and URL hash synchronization (`#/sets?award=poty&spread=centerspread`).

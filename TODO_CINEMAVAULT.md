@@ -78,3 +78,20 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Features ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Complete Filmography ]`.
   - **Cast & Star Filmography Completion**: Actress and actor profiles show filmography completion progress bar (e.g. *Riley Reid — 12 / 38 Full Feature Films Archived*).
   - **Missing Movie Details Modal**: Shows release year, director, studio imprint, runtime, full ensemble cast, synopsis, copy title shortcut, and TMDB / StashDB links.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Theatrical Genre Matrix & Relational Filter (`server/db.js` & `client/js/app.js`)**:
+  - Multi-select genre filtering across 12 theatrical genres with boolean `AND` / `OR` toggle.
+  - Live facet counters showing exact movie counts per genre.
+- [ ] **Feature Runtime & Chapter Granularity Filtering**:
+  - Runtime duration range slider and quick buckets (`<60m`, `60–90m`, `90–120m`, `120m+ Epic Features`).
+  - Chapter count filter: Standalone Scenes vs Multi-Scene Features (e.g. *4+ Chapters*).
+- [ ] **Auteur, Director & Studio Imprint Directory**:
+  - Filter movies by visionary director, production studio imprint, and award recognition.
+- [ ] **Theatrical Filter Drawer UI & Active Filter Chips Bar**:
+  - Velvet burgundy and cinema gold slide-out drawer with 3D poster previews.
+  - Active filter chips ribbon with 1-click dismissal and URL hash sync (`#/movies?genre=romance,drama&runtime=90-120&director=...`).

@@ -362,3 +362,27 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Optional privacy PIN code screen to unlock gallery access.
 - [ ] **One-Click SQLite Backup & Restore Utility**:
   - Download or restore compressed database snapshots directly from the Settings modal.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Compound Parameterized Query Engine (`server/db.js` & `GET /api/sets`)**:
+  - Multi-condition SQL CTE accumulator supporting simultaneous combinations:
+    - **Studio Rating Range**: Dual slider filtering sets by official studio rating (`8.50–10.00`).
+    - **Age-at-Shoot Range**: Slider filtering releases by model's exact age during filming (`18–35+`).
+    - **Cast Composition**: Segmented pills for Solo, Lesbian Duo, and Group shoots.
+    - **Filming Destinations**: Multi-select filtering across 39 countries and 24 exotic regions.
+    - **Media Type & Resolution**: 4K Cinema, 1080p Full HD, and High-Resolution Photo Stills.
+    - **AI & Anatomical Tags**: Searchable multi-tag selection with boolean `AND` / `OR` toggle.
+    - **Release Date & Year Range**: Dual-ended year slider (`2007–2026`).
+- [ ] **Dynamic Real-Time Facet Aggregator (`GET /api/facets`)**:
+  - Live facet counting endpoint computing available match counts for each filter option based on currently active filters, preventing dead-end zero-match states.
+- [ ] **Collapsible Filter Drawer UI & Active Filter Chips Bar**:
+  - Slide-out filter panel with smooth glassmorphism backdrop, dual-range sliders, and instant live count updates.
+  - Sticky active filter chips ribbon (`[ Studio Rating: ≥9.4 ★ × ]`, `[ Cast: Duo × ]`) with individual removal and 1-click `Clear All` reset.
+- [ ] **URL Hash & Query State Synchronization**:
+  - Bi-directional synchronization of complete filter state to URL hash (`#/sets?rating_min=9.4&cast=duo&country=cz`) enabling deep linking, bookmarking, and native browser Back/Forward navigation.
+- [ ] **Smart Collections & Saved Filter Presets**:
+  - 1-click "Save Filter Preset" modal creating named custom collections (e.g. *9.5+ Solo 4K Masterpieces*, *European Summer Shoots*), saved to `localStorage` and SQLite `user_presets`.

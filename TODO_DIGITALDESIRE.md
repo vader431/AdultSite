@@ -94,3 +94,18 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
   - **Performer Discography Completion**: Profiles feature an archive completion progress bar (e.g. `4 / 18 Sets Collected — 22%`) and `Missing Gaps` / `Full Discography` sub-tabs.
   - **Missing Release Details Modal**: Shows release date, credited models, photo/video duration, copy set name shortcut, and direct StashDB / Digital Desire link.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Chronological Era & Editorial Format Filtering (`server/db.js` & `client/js/app.js`)**:
+  - Filter by historical era (*2000–2009 Classic*, *2010–2018 Golden HD*, *2019–Present 4K*).
+  - Format toggle: Two-Page Magazine Pictorials vs 4K Companion Cinema.
+- [ ] **Cover Star, Hall of Fame & Country Filter**:
+  - Filter for crowned *Cover Star* / Vault Headliner releases.
+  - Multi-select country / nationality filter with live model count badges.
+- [ ] **Digital Noir Filter Drawer UI & Active Filter Chips Bar**:
+  - Electric magenta and matte carbon slide-out drawer with dynamic facet counts.
+  - Active filter chips bar and URL hash synchronization (`#/sets?era=classic&format=magazine&country=US`).

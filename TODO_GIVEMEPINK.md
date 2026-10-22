@@ -80,3 +80,19 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
   - **Performer Discography Completion**: Profiles feature an archive completion progress bar and filmography gap audit.
   - **Missing Release Details Modal**: Shows release date, credited model, video duration, copy title shortcut, and StashDB link.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Granular Anatomical & Aesthetic Filter Matrix (`server/db.js` & `client/js/app.js`)**:
+  - Filter 4K solo episodes by anatomical attributes:
+    - **Labia Classification**: Tight, Medium, Prominent.
+    - **Pubic Styling**: Smooth / Shaved, Trimmed Strip, Natural Bush.
+- [ ] **Cinematographic Setting & Heart Rating Threshold**:
+  - Filter by scene environment (*Living Room, Sunlit Balcony, Bedroom, Luxury Bath, Studio Draped*).
+  - Minimum Heart Rating slider (`❤️ 4.00` to `❤️ 5.00`).
+- [ ] **GiveMePink Filter Drawer UI & Active Filter Chips Bar**:
+  - Laser pink and cyber magenta slide-out panel with live count badges.
+  - Active filter chips bar and URL hash synchronization (`#/episodes?anatomy=smooth&setting=balcony&min_rating=4.8`).

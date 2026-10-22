@@ -47,3 +47,25 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - Storage paths management, clean database recreation, theme customization, and pairing telemetry.
 
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Loft Floorplan & Room Filtering Engine (`server/db.js` & `client/js/app.js`)**:
+  - Filter encounters by specific penthouse location:
+    - 🛏️ *Master Suite & Bed*
+    - 🏊 *Pool Deck & Sun Loungers*
+    - 🛋️ *Living Room Couch*
+    - 🍳 *Kitchen Counter & Breakfast Bar*
+    - 🛁 *Spa Bathroom & Jacuzzi*
+- [ ] **Roommate Chemistry & Pairing Filter Matrix**:
+  - Filter encounters featuring specific roommate duos or multi-roommate scenes.
+  - Minimum co-star chemistry score slider (e.g. *Mutual Shoots ≥ 3*).
+- [ ] **Chronological Era & Release Decade Filter**:
+  - Quick-switch pills for *Classic Era (2010–2013)*, *Golden Loft Era (2013–2016)*, and *Modern 1080p Era (2016–2020)*.
+  - Scene runtime duration slider (`<20m`, `20–35m`, `35m+`).
+- [ ] **Loft Filter Drawer UI & Active Filter Chips Bar**:
+  - Cyan and coral accented slide-out filter panel with real-time match counters.
+  - URL hash query synchronization (`#/scenes?room=pool&era=golden&min_chemistry=3`) and saved custom loft presets.

@@ -46,3 +46,17 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Optional central session authentication proxy guarding all 9 vaults.
 - [ ] **Cross-Studio Global Search Engine**:
   - Federated search query endpoint broadcasting across all 9 studio APIs and aggregating results.
+
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Cross-Studio Federated Search & Filter Hub (`server/federated.js` & `html/index.html`)**:
+  - Asynchronous fan-out query dispatcher querying all 9 studio APIs concurrently:
+    - InTheCrack (`:3000`), DigitalDesire (`:3001`), MetArt (`:3002`), Twistys (`:3003`), GiveMePink (`:3004`), Girlsway (`:3005`), CinemaVault (`:3006`), WeLiveTogether (`:3007`), Penthouse (`:3010`).
+  - Search by performer name, studio brand, tag, or release date with normalized cross-studio result cards.
+  - Direct deep-link navigation pills launching into the exact release page on each studio's virtual host domain.
+- [ ] **Universal Studio Quick-Switcher Floating Filter Bar**:
+  - Persistent global top filter component with live studio ping telemetry and 1-click vault jumping.

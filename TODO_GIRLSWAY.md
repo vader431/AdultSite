@@ -58,3 +58,18 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
   - **Performer & Pairing Completion**: Profiles and Chemistry Matrix feature archive completion progress bars and pairing gap tracking.
   - **Missing Release Details Modal**: Shows release date, credited cast, storyline summary, copy title shortcut, and official Girlsway / StashDB link.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Narrative Story Arc & Emotional Tone Filtering (`server/db.js` & `client/js/app.js`)**:
+  - Filter releases by narrative emotional tone (*Passionate, Romantic Drama, Playful, Slow-Burn, Fantasy, Emotional*).
+  - Dedicated series filter isolating standalone episodes vs multi-part episodic arcs (*The Real Me, Vampires, First Love, Besties*).
+- [ ] **Director & Co-Star Chemistry Matrix Filtering**:
+  - Filter by female-centric directorial vision (Bree Mills, etc.).
+  - Co-star pairing selector filtering shoots with specific performer chemistry ratings.
+- [ ] **Girlsway Filter Drawer UI & Active Filter Chips Bar**:
+  - Twilight mauve slide-out filter panel with dynamic facet count badges.
+  - Active filter chips bar and URL hash synchronization (`#/episodes?tone=romantic&series=vampires&director=bree-mills`).

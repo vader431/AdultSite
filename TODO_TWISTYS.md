@@ -86,3 +86,25 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
   - **Performer Discography Completion**: Profiles feature an archive completion progress bar (e.g. *Tori Black — 5 / 24 Twistys Sets Collected*) and Hall of Fame gap tracking.
   - **Missing Release Details Modal**: Shows release date, credited model, sub-brand, award status, copy title shortcut, and official Twistys / StashDB link.
+
+
+---
+
+## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+
+- [ ] **Physical Biometrics & Glamour Filter Matrix (`server/db.js` & `client/js/app.js`)**:
+  - Multi-condition filtering across performer measurements and physical traits:
+    - **Bust Measurements**: Cup size selector (`A` through `H`) and band size range (`30–38`).
+    - **Natural vs Enhanced**: Filter for all-natural or cosmetically enhanced performers.
+    - **Hair & Eye Color**: Multi-select pills for Blonde, Brunette, Black, Redhead, Hazel, Blue, Green, Brown.
+    - **Height & Body Specs**: Height range slider and tattoos/piercings filter.
+- [ ] **Sub-Brand & Award Laurel Filtering**:
+  - Filter across network channels (*Twistys Solo*, *Twistys Hardcore*, *When Girls Play*).
+  - Award winner filter: Crowned *Treat of the Month* (TOTM) winners, *Treat of the Year* (TOTY) champions, and nominees.
+  - Personal Tier-List filter: Filter sets by user's assigned tier rank (`Tier S`, `Tier A`, `Tier B`, `Tier C`, `Tier D`).
+- [ ] **Twistys Filter Drawer UI & Active Chips Bar**:
+  - Slide-out filter drawer styled with glossy light pop and midnight plum accents.
+  - Active filter chips bar with instant single-click badge dismissal and reset.
+- [ ] **URL Hash Query State Sync & Saved Glamour Presets**:
+  - Sync filter combinations to URL hash (`#/sets?sub_brand=solo&cup=D&natural=true&totm=true`).
+  - 1-click saved presets in `localStorage` (e.g. *Natural Blonde TOTM Winners*, *When Girls Play Classics*).
