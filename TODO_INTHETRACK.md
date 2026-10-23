@@ -220,7 +220,23 @@ Comprehensive tracking document for completed milestones, active features, and p
   - **Batch 1-Click Sync**: "🖼️ Sync Official Covers" and "🔄 Force Re-download" in Settings (*Official Metadata & Dates*) syncing all vault releases with numerical set numbers (209 sets) and updating local `meta.json` files.
   - **Automated Scanner Ingestion**: Automatic assignment of official studio poster covers during folder scans and single-set rescans whenever a valid `set_number` is detected.
   - **Single Set Detail Action**: "🖼️ Official Cover" button in set detail header actions to immediately pull and assign official studio art on demand.
-  - **Resilient Fallback Proxy (`/api/itc/cover/:setNumber`)**: High-speed disk-cached proxy under `cache/thumbs/itc_covers/` with seamless fallback to set's generated thumbnail if remote CDN is unreachable.
+  - **Resilient Fallback Proxy (`/api/itc/cover/:setNumber`)**: High-speed disk-cached proxy under `cache/thumbs/itc_covers/` with seamless fallback to set's generated thumbnail if remote CDN is unreachable.
+- [x] **Official InTheCrack Direct Asset Scraping & Integration Pipeline**:
+  - **Instant 10-Column Contact Sheet Hover Scrubber**:
+    - Direct reverse-engineered scraping of official InTheCrack video contact sheets from `api.inthecrack.com/FileStore/images/ContactSheets/{clipBaseName}.jpg`.
+    - Local disk caching under `cache/metadata/itc_assets/contact_sheets/` and high-speed API routes `GET /api/itc/contactsheet/:setNumber` and `GET /api/itc/contactsheet/:setNumber/:clipNumber`.
+    - Hardware-accelerated `<canvas>` multi-row sprite scrubber mapping mouse hover across 120–140 chronological video frames with zero server CPU/ffmpeg video decoding overhead.
+    - Graceful automatic fallback to local 5-point webp scrubber if contact sheet is not yet cached.
+  - **15-Still Master Preview Gallery & Filmstrip**:
+    - Scrapes and serves all 15 authentic uncompressed sample stills from `api.inthecrack.com/FileStore/images/gallerysamples/{setNumber}/{setNumber}_{pad3}.jpg`.
+    - Manifest endpoint `GET /api/itc/samples/:setNumber` and cached binary proxy `GET /api/itc/sample/:setNumber/:index`.
+    - Responsive 15-photo preview grid integrated into Set Detail pages and Gap Analysis Unarchived Release modals with 1-click fullscreen Lightbox navigation.
+  - **1400w Ultra HD Master Posters Upgrade**:
+    - Upgrade pipeline pulling 1400w Ultra HD master posters from `api.inthecrack.com/image/resize/images/posters/collections/{padded}.jpg?w=1400` with raw master asset fallback.
+    - REST endpoint `POST /api/itc/upgrade-covers` and 1-click **"✨ Upgrade to 1400w Master Posters"** action in Settings (*Official Metadata & Dates*) with real-time progress toast.
+  - **HTML5 Player Scene Chapter Drawer & Timeline Markers**:
+    - Endpoint `GET /api/itc/chapters/:setNumber` calculating cumulative timeline boundaries, durations, scene titles, descriptions, and contact sheet thumbnails.
+    - Visual chapter notches along the video scrub-bar and collapsible Scene Chapters drawer with 1-click seeking.
 
 ### Client UX & Lightbox
 - [x] **Full-Featured Photo Lightbox**: Zoom in/out, pan, keyboard arrows, auto-advancing slideshow, fullscreen mode, and bottom filmstrip scrubber.

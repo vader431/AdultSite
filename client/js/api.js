@@ -472,6 +472,31 @@ const API = {
     const res = await fetch('/api/regions');
     if (!res.ok) throw new Error('Failed to fetch filming regions');
     return res.json();
+  },
+
+  async getItcSamples(setNumber) {
+    const res = await fetch(`/api/itc/samples/${encodeURIComponent(setNumber)}`);
+    if (!res.ok) throw new Error('Failed to fetch sample stills');
+    return res.json();
+  },
+
+  async getItcChapters(setNumber) {
+    const res = await fetch(`/api/itc/chapters/${encodeURIComponent(setNumber)}`);
+    if (!res.ok) throw new Error('Failed to fetch scene chapters');
+    return res.json();
+  },
+
+  async upgradeCovers(options = {}) {
+    const res = await fetch('/api/itc/upgrade-covers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to upgrade covers');
+    }
+    return res.json();
   }
 };
 

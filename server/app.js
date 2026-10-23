@@ -120,6 +120,95 @@ app.get('/api/itc/cover/:setNumber', async (req, res) => {
   }
 });
 
+// Official InTheCrack Video Contact Sheet Proxy & Scrubber Cache
+const handleContactSheet = async (req, res) => {
+  try {
+    const { setNumber, clipNumber = 1 } = req.params;
+    const buffer = await metadataSync.getItcContactSheet(setNumber, clipNumber);
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      return res.send(buffer);
+    }
+    return res.status(404).json({ error: 'Contact sheet not found for this release' });
+  } catch (err) {
+    console.error('[API] /api/itc/contactsheet error:', err);
+    res.status(500).json({ error: 'Failed to serve contact sheet: ' + err.message });
+  }
+};
+app.get('/api/itc/contactsheet/:setNumber', handleContactSheet);
+app.get('/api/itc/contactsheet/:setNumber/:clipNumber', handleContactSheet);
+if (false) app.get('/api/itc/contactsheet/:dummy', async (req, res) => {
+  try {
+    const { setNumber, clipNumber = 1 } = req.params;
+    const buffer = await metadataSync.getItcContactSheet(setNumber, clipNumber);
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      return res.send(buffer);
+    }
+    return res.status(404).json({ error: 'Contact sheet not found for this release' });
+  } catch (err) {
+    console.error('[API] /api/itc/contactsheet error:', err);
+    res.status(500).json({ error: 'Failed to serve contact sheet: ' + err.message });
+  }
+});
+
+// Official InTheCrack Gallery Sample Preview Stills Manifest (15 Photos)
+app.get('/api/itc/samples/:setNumber', async (req, res) => {
+  try {
+    const data = await metadataSync.getItcSampleList(req.params.setNumber);
+    res.json(data);
+  } catch (err) {
+    console.error('[API] /api/itc/samples error:', err);
+    res.status(500).json({ error: 'Failed to retrieve sample stills: ' + err.message });
+  }
+});
+
+// Official InTheCrack Sample Still Image Proxy & Cache
+app.get('/api/itc/sample/:setNumber/:index', async (req, res) => {
+  try {
+    const { setNumber, index } = req.params;
+    const buffer = await metadataSync.getItcSampleStill(setNumber, index);
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      return res.send(buffer);
+    }
+    return res.status(404).send('Sample still not found');
+  } catch (err) {
+    console.error('[API] /api/itc/sample error:', err);
+    res.status(500).send('Failed to serve sample still: ' + err.message);
+  }
+});
+
+// Official InTheCrack Scene Chapters & Breakdown Timeline
+app.get('/api/itc/chapters/:setNumber', async (req, res) => {
+  try {
+    const chapters = await metadataSync.getItcChapters(req.params.setNumber);
+    if (chapters) {
+      res.json(chapters);
+    } else {
+      res.status(404).json({ error: 'No official scene breakdown found for collection #' + req.params.setNumber });
+    }
+  } catch (err) {
+    console.error('[API] /api/itc/chapters error:', err);
+    res.status(500).json({ error: 'Failed to retrieve scene chapters: ' + err.message });
+  }
+});
+
+// Upgrade Vault Covers to 1400w Ultra HD Master Posters
+app.post('/api/itc/upgrade-covers', async (req, res) => {
+  try {
+    const { forceRefresh = true, syncMetadataFiles = true, limit = null } = req.body || {};
+    const results = await metadataSync.upgradeLibraryCoversTo1400w({ forceRefresh, syncMetadataFiles, limit });
+    res.json(results);
+  } catch (err) {
+    console.error('[API] /api/itc/upgrade-covers error:', err);
+    res.status(500).json({ error: 'Failed to upgrade covers: ' + err.message });
+  }
+});
+
 // InTheCrack Official Metadata & Release Date Sync
 app.get('/api/metadata/status', async (req, res) => {
   try {

@@ -606,9 +606,28 @@ window.openMissingSetModal = async function(setNumber) {
               🔗 View on InTheCrack.com ↗
             </a>
           </div>
+
+          <!-- Official Preview Stills & Scene Breakdown for Unarchived Release -->
+          <div id="msModalSamplesContainer_${set.set_number}" style="margin-top:20px; border-top:1px solid rgba(255,255,255,0.08); padding-top:16px;">
+            <div style="font-weight:700; font-size:13px; color:#fff; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+              <span>📸 Official Preview Stills (15 Photos)</span>
+              <button type="button" class="btn-secondary" style="font-size:11px; padding:3px 8px;" onclick="openOfficialSamplesLightbox(${set.set_number})">
+                🔍 Fullscreen Stills
+              </button>
+            </div>
+            <div class="itc-preview-stills-grid" id="itcPreviewStillsGrid_${set.set_number}" style="grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap:8px;">
+              <div style="color:var(--text-dim); font-size:12px;">Loading official stills...</div>
+            </div>
+          </div>
+          <div id="itcChaptersDrawerContainer_${set.set_number}" style="margin-top:16px;"></div>
         </div>
       </div>
     `;
+
+    setTimeout(() => {
+      loadSetPreviewStills(set.set_number);
+      loadSetPlayerChapters(set.set_number, set.video_duration);
+    }, 50);
   } catch (err) {
     bodyEl.innerHTML = `<div class="loader-container"><p style="color:#f87171;">Failed to load set details: ${err.message}</p></div>`;
   }
@@ -2830,6 +2849,8 @@ async function renderSetDetail(container, slug, urlParams = null) {
             </video>
           </div>
           <div id="resumeNotice" style="display:none; font-size:13px; color:var(--accent-ruby); margin-top:8px;"></div>
+          <div id="itcChaptersBarContainer_${set.set_number || ''}"></div>
+          <div id="itcChaptersDrawerContainer_${set.set_number || ''}"></div>
 
           <!-- Multi-Clip Visual Selector Strip -->
           ${enrichedClips.length > 1 ? `
@@ -2974,6 +2995,26 @@ async function renderSetDetail(container, slug, urlParams = null) {
         </section>
       ` : ''}
     </div>
+
+    <!-- OFFICIAL STUDIO PREVIEW STILLS (15 PHOTOS) -->
+    ${set.set_number ? `
+      <section class="itc-preview-stills-section" id="itcPreviewStillsSection_${set.set_number}">
+        <div class="set-desc-header" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div class="set-desc-title-group" style="display:flex; align-items:center; gap:8px;">
+            <span class="set-desc-label">📸 Official Studio Preview Stills</span>
+            <span style="font-size:11px; background:rgba(0,212,255,0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px; font-weight:700;">15 Master Stills</span>
+          </div>
+          <div class="set-desc-actions-right">
+            <button type="button" class="btn-secondary" style="font-size:12px; padding:4px 12px; display:flex; align-items:center; gap:6px;" onclick="openOfficialSamplesLightbox(${set.set_number})">
+              <span>🔍 View Fullscreen Stills</span>
+            </button>
+          </div>
+        </div>
+        <div class="itc-preview-stills-grid" id="itcPreviewStillsGrid_${set.set_number}">
+          <div style="color:var(--text-dim); font-size:13px; padding:10px 0;">Loading official studio preview stills...</div>
+        </div>
+      </section>
+    ` : ''}
   `;
 
   // Store state for interactive collection tab & multi-clip switching
@@ -2985,6 +3026,14 @@ async function renderSetDetail(container, slug, urlParams = null) {
   window.currentSetId = set.id;
   window.currentSetSlug = set.slug;
   window.currentSetCover = set.cover_image;
+
+  // Load Official Preview Stills & Video Chapters
+  if (set.set_number) {
+    setTimeout(() => {
+      loadSetPreviewStills(set.set_number);
+      loadSetPlayerChapters(set.set_number, set.video_duration);
+    }, 50);
+  }
 
   // Attach video resume & auto-advance handler
   if (activeClip) {
@@ -6280,9 +6329,10 @@ function createSetCardHtml(set, options = {}) {
     }
   }
 
-  return `
+    const hasScrubber = isVideoOrHybrid || Boolean(set.set_number);
+    return `
     <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}" data-id="${set.id}" data-slug="${set.slug}">
-      <a href="#/sets/${set.slug}" class="card-media lazy-loading" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-cover="${set.cover_image}"` : ''}>
+      <a href="#/sets/${set.slug}" class="card-media lazy-loading" ${hasScrubber ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-set-number="${set.set_number || ''}" data-cover="${set.cover_image}"` : ''}>
         <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${set.cover_image}" alt="${displayTitle}" class="card-thumb lazy-thumb" loading="lazy">
         <div class="card-badges">
           <span class="badge-type ${badgeClass}">${badgeText}</span>
@@ -6302,9 +6352,14 @@ function createSetCardHtml(set, options = {}) {
         ${isVideoOrHybrid && set.video_duration ? `
           <span class="card-duration">${formatDuration(set.video_duration)}</span>
         ` : ''}
-        ${isVideoOrHybrid ? `
+        ${hasScrubber ? `
           <div class="si-indicator">
             <div class="si-segment active"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
+            <div class="si-segment"></div>
             <div class="si-segment"></div>
             <div class="si-segment"></div>
             <div class="si-segment"></div>
@@ -8192,7 +8247,7 @@ function updateModelEditCountryDisplay(countryName) {
   `;
 }
 
-// 5-Point Hover Video Scrubber Logic
+// Instant 10-Column Official Contact Sheet & 5-Point Hover Video Scrubber
 function attachScrubberEvents() {
   document.querySelectorAll('.card-media[data-has-scrubber="true"]').forEach(box => {
     if (box._scrubberAttached) return;
@@ -8201,13 +8256,43 @@ function attachScrubberEvents() {
     const img = box.querySelector('.card-thumb');
     const segments = box.querySelectorAll('.si-segment');
     const slug = box.getAttribute('data-slug');
+    const setNum = box.getAttribute('data-set-number');
     const originalSrc = box.getAttribute('data-cover') || (img ? (img.getAttribute('data-src') || img.src) : '');
     if (!img || !slug) return;
 
-    let preloaded = false;
-    const preloadFrames = () => {
-      if (preloaded) return;
-      preloaded = true;
+    let csCanvas = null;
+    let csImage = null;
+    let csLoaded = false;
+    let csFailed = false;
+
+    if (setNum) {
+      csCanvas = document.createElement('canvas');
+      csCanvas.className = 'card-cs-canvas';
+      csCanvas.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:none;z-index:2;pointer-events:none;border-radius:inherit;';
+      box.appendChild(csCanvas);
+    }
+
+    const preloadContactSheet = () => {
+      if (!setNum || csLoaded || csFailed || csImage) return;
+      csImage = new Image();
+      csImage.crossOrigin = 'anonymous';
+      csImage.src = `/api/itc/contactsheet/${setNum}/1`;
+      csImage.onload = () => {
+        csLoaded = true;
+        if (csCanvas) {
+          csCanvas.width = 320;
+          csCanvas.height = 180;
+        }
+      };
+      csImage.onerror = () => {
+        csFailed = true;
+      };
+    };
+
+    let webpPreloaded = false;
+    const preloadWebpFrames = () => {
+      if (webpPreloaded) return;
+      webpPreloaded = true;
       for (let z = 0; z < 5; z++) {
         const pre = new Image();
         pre.src = `/cache/thumbs/sets/${slug}/scrub_${z}.webp`;
@@ -8215,7 +8300,6 @@ function attachScrubberEvents() {
     };
 
     box.addEventListener('mouseenter', () => {
-      // If thumbnail hasn't been swapped by lazy loader yet, promote data-src immediately
       const pendingSrc = img.getAttribute('data-src');
       if (pendingSrc) {
         img.removeAttribute('data-src');
@@ -8223,17 +8307,42 @@ function attachScrubberEvents() {
         img.classList.add('loaded');
         box.classList.remove('lazy-loading');
       }
-      preloadFrames();
+      if (setNum) preloadContactSheet();
+      preloadWebpFrames();
     });
 
     box.addEventListener('mousemove', (e) => {
       const rect = box.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const pct = Math.max(0, Math.min(0.999, x / rect.width));
+
+      const segCount = segments.length || 10;
+      const activeSegIdx = Math.min(segCount - 1, Math.max(0, Math.floor(pct * segCount)));
+      segments.forEach((seg, idx) => seg.classList.toggle('active', idx === activeSegIdx));
+
+      // 1. If Official Contact Sheet is loaded, render instantaneous frame via Canvas
+      if (csLoaded && csCanvas && csImage) {
+        csCanvas.style.display = 'block';
+        const cols = 10;
+        const tileW = 160;
+        const tileH = 90;
+        const rows = Math.floor(csImage.naturalHeight / tileH) || 12;
+        const totalFrames = cols * rows;
+        const frameIdx = Math.min(totalFrames - 1, Math.max(0, Math.floor(pct * totalFrames)));
+        const col = frameIdx % cols;
+        const row = Math.floor(frameIdx / cols);
+
+        const ctx = csCanvas.getContext('2d');
+        ctx.drawImage(
+          csImage,
+          col * tileW + 1, row * tileH + 1, tileW - 2, tileH - 2,
+          0, 0, csCanvas.width, csCanvas.height
+        );
+        return;
+      }
+
+      // 2. Fallback to 5-point webp
       const zone = Math.min(4, Math.max(0, Math.floor(pct * 5)));
-
-      segments.forEach((seg, idx) => seg.classList.toggle('active', idx === zone));
-
       const scrubSrc = `/cache/thumbs/sets/${slug}/scrub_${zone}.webp`;
       if (img.src !== scrubSrc) {
         img.src = scrubSrc;
@@ -8241,6 +8350,9 @@ function attachScrubberEvents() {
     });
 
     box.addEventListener('mouseleave', () => {
+      if (csCanvas) {
+        csCanvas.style.display = 'none';
+      }
       const targetCover = box.getAttribute('data-cover') || originalSrc;
       if (targetCover && img.src !== targetCover) {
         img.src = targetCover;
@@ -8257,3 +8369,134 @@ function attachScrubberEvents() {
   });
 }
 
+
+
+// ==========================================================================
+// InTheCrack Official Direct Asset Scraper & Integration Pipeline Functions
+// ==========================================================================
+
+window.loadSetPreviewStills = async function(setNumber) {
+  const container = document.getElementById(`itcPreviewStillsGrid_${setNumber}`);
+  if (!container) return;
+
+  try {
+    const data = await API.getItcSamples(setNumber);
+    if (!data || !Array.isArray(data.samples) || data.samples.length === 0) {
+      container.innerHTML = '<div style="color:var(--text-dim); font-size:12px;">No preview stills available.</div>';
+      return;
+    }
+
+    container.innerHTML = data.samples.map(s => `
+      <div class="itc-preview-still-card" onclick="openOfficialSamplesLightbox(${setNumber}, ${s.index - 1})" title="Preview Still #${s.index} - Click to enlarge">
+        <img src="${s.url}" alt="Still #${s.index}" loading="lazy" onerror="this.onerror=null; this.src='${s.cdnUrl}';">
+        <span class="itc-preview-still-badge">#${String(s.index).padStart(2, '0')}</span>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<div style="color:var(--text-dim); font-size:12px;">Could not load preview stills: ${err.message}</div>`;
+  }
+};
+
+window.openOfficialSamplesLightbox = async function(setNumber, startIndex = 0) {
+  try {
+    const data = await API.getItcSamples(setNumber);
+    if (!data || !data.samples || data.samples.length === 0) {
+      showToast('No official sample stills found');
+      return;
+    }
+    const photos = data.samples.map(s => ({
+      url: s.url,
+      relative_path: s.url,
+      thumb_path: s.url,
+      title: `Set #${setNumber} - Official Studio Master Still #${s.index}`
+    }));
+    if (window.lightbox) {
+      window.lightbox.open(photos, startIndex, `Official Studio Preview Stills #${setNumber} (15 Photos)`);
+    }
+  } catch (err) {
+    showToast('Failed to open sample stills: ' + err.message);
+  }
+};
+
+window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
+  const barContainer = document.getElementById(`itcChaptersBarContainer_${setNumber}`);
+  const drawerContainer = document.getElementById(`itcChaptersDrawerContainer_${setNumber}`);
+  if (!barContainer && !drawerContainer) return;
+
+  try {
+    const data = await API.getItcChapters(setNumber);
+    if (!data || !Array.isArray(data.clips) || data.clips.length === 0) return;
+
+    const clips = data.clips;
+    const dur = totalRuntime || data.totalDuration || clips.reduce((acc, c) => acc + (c.duration || 0), 0);
+
+    // 1. Timeline markers
+    if (barContainer && dur > 0) {
+      barContainer.innerHTML = `
+        <div class="itc-chapters-timeline-bar" title="Video Timeline Chapters (click to jump)">
+          ${clips.map(c => {
+            const pct = Math.min(100, (c.startSeconds / dur) * 100);
+            return `<div class="itc-chapter-timeline-notch" style="left:${pct}%;" data-title="Scene #${c.scene}: ${c.title} (${formatDuration(c.startSeconds)})" onclick="jumpToSceneTimestamp(${c.startSeconds})"></div>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // 2. Chapters Drawer
+    if (drawerContainer) {
+      drawerContainer.innerHTML = `
+        <div class="itc-player-chapters-drawer">
+          <div class="itc-chapters-drawer-header">
+            <span style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
+              <span>📑 Official Scene Chapters (${clips.length} Scenes • Total ${formatDuration(dur)})</span>
+            </span>
+            <span style="font-size:12px; color:var(--text-dim);">1-Click jump to scene</span>
+          </div>
+          <div class="itc-chapters-drawer-list">
+            ${clips.map(c => `
+              <div class="itc-chapter-drawer-item" onclick="jumpToSceneTimestamp(${c.startSeconds})">
+                <div class="itc-chapter-cs-thumb-wrap">
+                  <img src="${c.contactSheetUrl}" alt="Scene ${c.scene}" loading="lazy" onerror="this.style.display='none';">
+                </div>
+                <div class="itc-chapter-info">
+                  <div class="itc-chapter-info-title">Scene #${c.scene}: ${c.title}</div>
+                  ${c.description ? `<div class="itc-chapter-info-desc">${c.description}</div>` : ''}
+                </div>
+                <div class="itc-chapter-jump-btn">
+                  ▶ ${formatDuration(c.startSeconds)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.warn('[Chapters] Could not load chapters for set', setNumber, err.message);
+  }
+};
+
+window.triggerUpgradeCovers1400w = async function() {
+  const btn = document.getElementById('btnUpgrade1400w');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ Upgrading to 1400w Master Posters...</span>';
+  }
+
+  showToast('Connecting to InTheCrack CDN: Upgrading library to 1400w Master Posters...');
+
+  try {
+    const res = await API.upgradeCovers({ forceRefresh: true });
+    showToast(`✨ Successfully upgraded ${res.upgradedCount} covers to 1400w Master Posters (${res.alreadyHighResCount} already high-res)!`);
+    if (typeof loadMetadataStatus === 'function') {
+      loadMetadataStatus();
+    }
+  } catch (err) {
+    showToast('Cover upgrade failed: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>✨ Upgrade 1400w Master Posters</span>';
+    }
+  }
+};

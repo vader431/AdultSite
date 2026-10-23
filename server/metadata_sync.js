@@ -348,9 +348,23 @@ async function getStatus() {
 }
 
 const ITC_COVERS_DIR = path.join(__dirname, '..', 'cache', 'thumbs', 'itc_covers');
+const ITC_ASSETS_DIR = path.join(__dirname, '..', 'cache', 'metadata', 'itc_assets');
+const ITC_CONTACT_SHEETS_DIR = path.join(ITC_ASSETS_DIR, 'contact_sheets');
+const ITC_SAMPLES_DIR = path.join(ITC_ASSETS_DIR, 'samples');
+
 if (!fs.existsSync(ITC_COVERS_DIR)) {
   try {
     fs.mkdirSync(ITC_COVERS_DIR, { recursive: true });
+  } catch (e) {}
+}
+if (!fs.existsSync(ITC_CONTACT_SHEETS_DIR)) {
+  try {
+    fs.mkdirSync(ITC_CONTACT_SHEETS_DIR, { recursive: true });
+  } catch (e) {}
+}
+if (!fs.existsSync(ITC_SAMPLES_DIR)) {
+  try {
+    fs.mkdirSync(ITC_SAMPLES_DIR, { recursive: true });
   } catch (e) {}
 }
 
@@ -360,10 +374,9 @@ function slugify(text) {
 }
 
 /**
-/**
- * Fetch and cache official InTheCrack collection poster cover art
+ * Fetch and cache official InTheCrack collection poster cover art (1400w Ultra HD default)
  */
-async function getItcCover(setNumber, width = 800) {
+async function getItcCover(setNumber, width = 1400) {
   if (!setNumber) return null;
   const num = parseInt(setNumber, 10);
   if (isNaN(num)) return null;
@@ -374,10 +387,10 @@ async function getItcCover(setNumber, width = 800) {
     return fs.readFileSync(localFile);
   }
 
-  // Fetch live from InTheCrack CDN (high-res studio poster)
+  // Fetch live from InTheCrack CDN (high-res 1400w studio poster)
   const remoteUrl = `https://api.inthecrack.com/image/resize/images/posters/collections/${padded}.jpg?w=${width}`;
   try {
-    const buffer = await httpsGet(remoteUrl, 10000);
+    const buffer = await httpsGet(remoteUrl, 12000);
     if (buffer && buffer.length > 500) {
       try {
         fs.writeFileSync(localFile, buffer);
@@ -388,7 +401,7 @@ async function getItcCover(setNumber, width = 800) {
     // Fallback without resize query (raw master asset)
     try {
       const fallbackUrl = `https://api.inthecrack.com/FileStore/images/posters/collections/${padded}.jpg`;
-      const fallbackBuffer = await httpsGet(fallbackUrl, 10000);
+      const fallbackBuffer = await httpsGet(fallbackUrl, 12000);
       if (fallbackBuffer && fallbackBuffer.length > 500) {
         try {
           fs.writeFileSync(localFile, fallbackBuffer);
@@ -399,6 +412,261 @@ async function getItcCover(setNumber, width = 800) {
   }
 
   return null;
+}
+
+/**
+ * Fetch and cache official InTheCrack video contact sheet
+ * @param {number|string} setNumber - Numerical collection id (e.g. 2083)
+ * @param {number|string} clipNumber - 1-based clip/scene number (e.g. 1, 2) or clip index (default 1)
+ */
+async function getItcContactSheet(setNumber, clipNumber = 1) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+
+  const detail = await fetchCollectionDetail(num);
+  if (!detail || !Array.isArray(detail.clips) || detail.clips.length === 0) {
+    return null;
+  }
+
+  const cNum = parseInt(clipNumber, 10) || 1;
+  // Try scene match first, then 0-based index
+  let targetClip = detail.clips.find(c => c.scene === cNum || c.id === cNum);
+  if (!targetClip && cNum <= detail.clips.length) {
+    targetClip = detail.clips[cNum - 1];
+  }
+  if (!targetClip) {
+    targetClip = detail.clips[0];
+  }
+
+  if (!targetClip || !Array.isArray(targetClip.videos) || targetClip.videos.length === 0) {
+    return null;
+  }
+
+  const v = targetClip.videos[0];
+  if (!v || !v.filename) return null;
+
+  // Extract base filename: 2083_01_poolitsurprise1280x720.mp4 -> 2083_01_poolitsurprise
+  const baseName = v.filename.replace(/\d+x\d+\.mp4$/i, '').replace(/\.mp4$/i, '');
+  const localFile = path.join(ITC_CONTACT_SHEETS_DIR, `${baseName}.jpg`);
+
+  if (fs.existsSync(localFile) && fs.statSync(localFile).size > 1000) {
+    return fs.readFileSync(localFile);
+  }
+
+  const remoteUrl = `https://api.inthecrack.com/FileStore/images/ContactSheets/${baseName}.jpg`;
+  try {
+    const buffer = await httpsGet(remoteUrl, 15000);
+    if (buffer && buffer.length > 1000) {
+      try {
+        fs.writeFileSync(localFile, buffer);
+      } catch (e) {}
+      return buffer;
+    }
+  } catch (err) {
+    console.warn(`[MetadataSync] Failed to fetch contact sheet ${baseName}:`, err.message);
+  }
+
+  return null;
+}
+
+/**
+ * Fetch and cache official InTheCrack gallery preview still (1-15)
+ * @param {number|string} setNumber - Numerical collection id (e.g. 2083)
+ * @param {number|string} index - Sample index (1 to 15)
+ */
+async function getItcSampleStill(setNumber, index = 1) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+
+  const idx = Math.max(1, Math.min(15, parseInt(index, 10) || 1));
+  const pad = String(idx).padStart(3, '0');
+  const filename = `${num}_${pad}.jpg`;
+  const localFile = path.join(ITC_SAMPLES_DIR, filename);
+
+  if (fs.existsSync(localFile) && fs.statSync(localFile).size > 1000) {
+    return fs.readFileSync(localFile);
+  }
+
+  const remoteUrl = `https://api.inthecrack.com/FileStore/images/gallerysamples/${num}/${filename}`;
+  try {
+    const buffer = await httpsGet(remoteUrl, 12000);
+    if (buffer && buffer.length > 500) {
+      try {
+        fs.writeFileSync(localFile, buffer);
+      } catch (e) {}
+      return buffer;
+    }
+  } catch (err) {
+    console.warn(`[MetadataSync] Failed to fetch sample still ${filename}:`, err.message);
+  }
+
+  return null;
+}
+
+/**
+ * Get sample stills manifest for a collection (all 15 official preview photos)
+ */
+async function getItcSampleList(setNumber) {
+  if (!setNumber) return { setNumber: null, count: 0, samples: [] };
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return { setNumber: null, count: 0, samples: [] };
+
+  const samples = [];
+  for (let i = 1; i <= 15; i++) {
+    const pad = String(i).padStart(3, '0');
+    samples.push({
+      index: i,
+      filename: `${num}_${pad}.jpg`,
+      url: `/api/itc/sample/${num}/${i}`,
+      cdnUrl: `https://api.inthecrack.com/FileStore/images/gallerysamples/${num}/${num}_${pad}.jpg`
+    });
+  }
+
+  return {
+    setNumber: num,
+    count: samples.length,
+    samples
+  };
+}
+
+/**
+ * Fetch and construct video chapter & scene breakdown timeline
+ */
+async function getItcChapters(setNumber) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+
+  const detail = await fetchCollectionDetail(num);
+  if (!detail || !Array.isArray(detail.clips) || detail.clips.length === 0) {
+    return null;
+  }
+
+  let totalDuration = 0;
+  const clips = detail.clips.map((clip, idx) => {
+    const duration = clip.length || 0;
+    const startSeconds = totalDuration;
+    totalDuration += duration;
+    const endSeconds = totalDuration;
+    const sceneNum = clip.scene || (idx + 1);
+
+    let baseName = null;
+    if (clip.videos && clip.videos.length > 0 && clip.videos[0].filename) {
+      baseName = clip.videos[0].filename.replace(/\d+x\d+\.mp4$/i, '').replace(/\.mp4$/i, '');
+    }
+
+    return {
+      id: clip.id,
+      scene: sceneNum,
+      title: clip.title || `Scene ${sceneNum}`,
+      description: clip.description || '',
+      duration,
+      startSeconds,
+      endSeconds,
+      releaseDate: clip.releaseDate || null,
+      contactSheetUrl: `/api/itc/contactsheet/${num}/${sceneNum}`,
+      baseName
+    };
+  });
+
+  return {
+    setNumber: num,
+    title: detail.title || `Collection ${num}`,
+    description: detail.description || '',
+    shootDate: detail.shootDate || null,
+    shootLocation: detail.shootLocation || null,
+    regionId: detail.regionId || null,
+    totalDuration,
+    clipsCount: clips.length,
+    clips
+  };
+}
+
+/**
+ * Upgrade all library posters to official 1400w Ultra HD Master Posters
+ */
+async function upgradeLibraryCoversTo1400w(options = {}) {
+  const {
+    forceRefresh = true,
+    syncMetadataFiles = true,
+    limit = null
+  } = options;
+
+  let query = 'SELECT id, set_number, title, slug, cover_image, folder_path FROM sets WHERE set_number IS NOT NULL';
+  if (limit) query += ` LIMIT ${parseInt(limit, 10)}`;
+  const sets = db.db.prepare(query).all();
+
+  const results = {
+    total: sets.length,
+    upgradedCount: 0,
+    alreadyHighResCount: 0,
+    failedCount: 0,
+    details: []
+  };
+
+  const updateStmt = db.db.prepare('UPDATE sets SET cover_image = ? WHERE id = ?');
+
+  for (const set of sets) {
+    const num = extractSetNumber(set) || set.set_number;
+    if (!num) continue;
+
+    const padded = String(num).padStart(3, '0');
+    const localFile = path.join(ITC_COVERS_DIR, `${padded}.jpg`);
+    const officialCoverUrl = `/api/itc/cover/${num}`;
+
+    try {
+      // Check if already 1400w (>120KB typically)
+      let needsDownload = forceRefresh || !fs.existsSync(localFile) || fs.statSync(localFile).size < 120000;
+      let buffer = null;
+
+      if (needsDownload) {
+        // Fetch 1400w poster
+        const url1400 = `https://api.inthecrack.com/image/resize/images/posters/collections/${padded}.jpg?w=1400`;
+        try {
+          buffer = await httpsGet(url1400, 15000);
+        } catch (_) {
+          // Fallback to raw master poster
+          const urlMaster = `https://api.inthecrack.com/FileStore/images/posters/collections/${padded}.jpg`;
+          try {
+            buffer = await httpsGet(urlMaster, 15000);
+          } catch (_) {}
+        }
+
+        if (buffer && buffer.length > 1000) {
+          fs.writeFileSync(localFile, buffer);
+          results.upgradedCount++;
+          results.details.push({ id: set.id, setNumber: num, title: set.title, bytes: buffer.length, status: 'upgraded' });
+        } else {
+          results.failedCount++;
+          results.details.push({ id: set.id, setNumber: num, title: set.title, status: 'fetch_failed' });
+          continue;
+        }
+      } else {
+        results.alreadyHighResCount++;
+        results.details.push({ id: set.id, setNumber: num, title: set.title, status: 'already_high_res' });
+      }
+
+      // Update SQLite DB
+      if (set.cover_image !== officialCoverUrl) {
+        updateStmt.run(officialCoverUrl, set.id);
+      }
+
+      // If set folder exists and syncMetadataFiles is true, write folder cover.jpg
+      if (syncMetadataFiles && set.folder_path && buffer) {
+        try {
+          const folderCover = path.join(set.folder_path, 'cover.jpg');
+          fs.writeFileSync(folderCover, buffer);
+        } catch (_) {}
+      }
+    } catch (err) {
+      results.failedCount++;
+      results.details.push({ id: set.id, setNumber: num, title: set.title, status: 'error', error: err.message });
+    }
+  }
+
+  return results;
 }
 
 /**
@@ -1076,6 +1344,11 @@ module.exports = {
   extractSetNumber,
   getMissingSets,
   getItcCover,
+  getItcContactSheet,
+  getItcSampleStill,
+  getItcSampleList,
+  getItcChapters,
+  upgradeLibraryCoversTo1400w,
   slugify
 };
 

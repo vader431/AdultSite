@@ -162,7 +162,7 @@ class Lightbox {
       thumb.dataset.index = idx;
       
       const img = document.createElement('img');
-      img.src = photo.thumb_path || photo.relative_path;
+      img.src = photo.thumb_path || photo.relative_path || photo.url;
       img.alt = `Thumb ${idx + 1}`;
       img.loading = 'lazy';
 
@@ -179,7 +179,7 @@ class Lightbox {
     const photo = this.photos[this.currentIndex];
 
     this.counter.textContent = `${this.currentIndex + 1} / ${this.photos.length}`;
-    this.mainImage.src = photo.relative_path;
+    this.mainImage.src = photo.relative_path || photo.url;
     this.resetTransform();
 
     // Update filmstrip active state
