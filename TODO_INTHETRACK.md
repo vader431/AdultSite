@@ -210,7 +210,7 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Fully responsive across mobile (1 card), tablet (2 cards), desktop (3 cards), and ultrawide (4 cards), with support for all 4 gallery themes.
 - [x] **InTheCrack Missing Sets & Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive (190 sets) against all 2,083 official releases from `api.inthecrack.com/Collection` to detect 1,874 unarchived release gaps.
-  - **Enable / Disable Control**: Dedicated toggle switch in Settings (*Display Preferences* tab) and an interactive 1-click pill button in the catalog toolbar (`Missing Sets: ON / OFF`) persisting state in `localStorage`.
+  - **Enable / Disable Control & Auto-Scope Switch**: Dedicated toggle switch in Settings (*Display Preferences* tab) and an interactive 1-click pill button in the catalog toolbar (`Missing Sets: ON / OFF`) persisting state in `localStorage`. Automatically transitions `state.catalogScope` from `'vault'` to `'missing'` upon enabling.
   - **Grayscale Cover Presentation**: Missing releases display with authentic official cover art loaded via server-side cached image proxy (`/api/itc/cover/:setNumber`), styled with high-contrast grayscale (`filter: grayscale(100%) opacity(0.62)`), transitioning smoothly towards partial color on hover.
   - **3-Way Catalog Scope Switcher**: Segmented toggle in catalog toolbar when enabled: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
   - **Performer Discography Completion**: Profiles feature an archive completion progress bar (e.g. `2 / 13 Releases Archived — 15% Complete`) and sub-tabs (`In Vault`, `Photos`, `Videos`, `Missing Gaps`, `Discography`).
@@ -220,8 +220,9 @@ Comprehensive tracking document for completed milestones, active features, and p
   - **Batch 1-Click Sync**: "🖼️ Sync Official Covers" and "🔄 Force Re-download" in Settings (*Official Metadata & Dates*) syncing all vault releases with numerical set numbers (209 sets) and updating local `meta.json` files.
   - **Automated Scanner Ingestion**: Automatic assignment of official studio poster covers during folder scans and single-set rescans whenever a valid `set_number` is detected.
   - **Single Set Detail Action**: "🖼️ Official Cover" button in set detail header actions to immediately pull and assign official studio art on demand.
-  - **Resilient Fallback Proxy (`/api/itc/cover/:setNumber`)**: High-speed disk-cached proxy under `cache/thumbs/itc_covers/` with seamless fallback to set's generated thumbnail if remote CDN is unreachable.
+  - **Resilient Fallback Proxy (`/api/itc/cover/:setNumber`)**: High-speed disk-cached proxy under `cache/thumbs/itc_covers/` with seamless fallback to set's generated thumbnail if remote CDN is unreachable.
 - [x] **Official InTheCrack Direct Asset Scraping & Integration Pipeline**:
+  - **Toggleable Asset Scraping Controls**: Settings pipeline toggles (`scrapeContactSheets`, `scrapeSampleStills`) for on/off control over automatic background contact sheet and sample stills downloading.
   - **Instant 10-Column Contact Sheet Hover Scrubber**:
     - Direct reverse-engineered scraping of official InTheCrack video contact sheets from `api.inthecrack.com/FileStore/images/ContactSheets/{clipBaseName}.jpg`.
     - Local disk caching under `cache/metadata/itc_assets/contact_sheets/` and high-speed API routes `GET /api/itc/contactsheet/:setNumber` and `GET /api/itc/contactsheet/:setNumber/:clipNumber`.
@@ -269,12 +270,17 @@ Comprehensive tracking document for completed milestones, active features, and p
     - Expand Settings Modal ("Official Metadata & Dates" tab) with a **StashDB Integration Card**: API Key input field (link to StashDB.org), connection status indicator, and local EXIF fallback toggle.
 
 ### 2. Video Playback & Cinema Player Innovations
-- [x] **Universal 5-Point Hover Video Scrubber**:
+- [x] **Universal Interactive Hover Video & Photo Scrubber Settings**:
   - Ingestion pipeline using ffmpeg to extract 5 equidistant keyframe stills from 4K videos (`0%`, `20%`, `40%`, `60%`, `80%`) saved into `/cache/thumbs/sets/<slug>/scrub_%d.webp` with mirroring to `/cache/thumbs/<setId>/`.
   - On-demand server route in `server/app.js` generating missing scrub frames dynamically.
-  - Dynamic card hover scrubbing: as cursor moves across any video set card, thumbnail instantly swaps between the 5 keyframes with frame preloading on enter.
-  - Multi-segment active position indicator bar (`si-indicator`) displaying live scrubbing progress.
-  - Smooth fallback to primary cover thumbnail on mouse leave and error.
+  - Dynamic card hover scrubbing: as cursor moves across any video or photo set card, thumbnail instantly swaps between contact sheet frames or keyframe stills with frame preloading on enter.
+  - Multi-segment active position indicator bar (`si-indicator`) dynamically rendering segment indicators corresponding to configured steps.
+  - **Configurable Scrubber Target Mode**: Settings UI selector for `Both Photos & Videos`, `Videos Only`, `Photos Only`, or `Disabled` (`state.scrubberMode`).
+  - **Configurable Scrubber Step Granularity**: Settings UI selector for step density (`state.scrubberSteps`):
+    - `10% Step (10 Columns / Segments)` — Standard fine-grain precision.
+    - `20% Step (5 Columns / Segments)` — Fast 5-step quick preview.
+    - `5% Step (20 Columns / Segments)` — Micro 20-step high precision keyframe inspection.
+    - `25% Step (4 Columns / Segments)` — Broad 4-quarter preview.
 - [ ] **Keyboard Shortcuts for Video Player**:
   - <kbd>Space</kbd> / <kbd>K</kbd>: Play / Pause
   - <kbd>J</kbd> / <kbd>L</kbd>: Seek backward / forward 10 seconds

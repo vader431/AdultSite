@@ -38,7 +38,8 @@ const state = {
   vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic', // 'mosaic' | 'fit' | 'focal' | 'classic'
   staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false',
   gridDensity: localStorage.getItem('vault_grid_density') || 'comfortable', // 'comfortable' | 'compact' | 'dense'
-  scrubberMode: localStorage.getItem('vault_scrubber_mode') || 'both' // 'both' | 'photos' | 'videos' | 'disabled'
+  scrubberMode: localStorage.getItem('vault_scrubber_mode') || 'both', // 'both' | 'photos' | 'videos' | 'disabled'
+  scrubberSteps: parseInt(localStorage.getItem('vault_scrubber_steps'), 10) || 10
 };
 
 // Utilities
@@ -77,6 +78,10 @@ window.toggleMissingSetsEnabled = function(customVal) {
 
   if (!state.showMissingSets) {
     state.catalogScope = 'vault';
+  } else {
+    if (state.catalogScope === 'vault') {
+      state.catalogScope = 'missing';
+    }
   }
 
   handleRoute();
@@ -6366,16 +6371,7 @@ function createSetCardHtml(set, options = {}) {
         ` : ''}
         ${hasScrubber ? `
           <div class="si-indicator">
-            <div class="si-segment active"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
-            <div class="si-segment"></div>
+            ${Array.from({ length: parseInt(state.scrubberSteps, 10) || 10 }).map((_, i) => `<div class="si-segment ${i === 0 ? 'active' : ''}"></div>`).join('')}
           </div>
         ` : ''}
       </a>
@@ -6579,6 +6575,7 @@ async function openSettingsModal() {
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
+  if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();
@@ -6863,6 +6860,7 @@ window.switchSettingsTab = async function(tab) {
     if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
     if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
     if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
+    if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
     if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   }
 };
@@ -6960,10 +6958,36 @@ window.syncScrubberModeUI = function() {
   });
 };
 
+window.setScrubberSteps = function(steps) {
+  const num = parseInt(steps, 10);
+  const validSteps = [4, 5, 10, 20];
+  const newSteps = validSteps.includes(num) ? num : 10;
+  state.scrubberSteps = newSteps;
+  localStorage.setItem('vault_scrubber_steps', String(newSteps));
+  window.syncScrubberStepsUI();
+  const stepPct = Math.round(100 / newSteps);
+  showToast(`Card hover scrubber step set to: ${stepPct}% (${newSteps} columns/frames)! ✓`);
+  const main = document.getElementById('appMain');
+  if (main && typeof handleRoute === 'function') {
+    handleRoute();
+  }
+};
+
+window.syncScrubberStepsUI = function() {
+  const current = parseInt(state.scrubberSteps, 10) || 10;
+  [4, 5, 10, 20].forEach(s => {
+    const card = document.getElementById(`scrubberStepOpt${s}`);
+    if (card) {
+      card.classList.toggle('active', current === s);
+    }
+  });
+};
+
 window.resetUiPreferencesToDefault = function() {
   setGalleryTheme('theme-nexora');
   setGalleryDateFormat('MMM D, YYYY');
   window.setScrubberMode('both');
+  window.setScrubberSteps(10);
   if (typeof window.toggleZeroCropOverhaul === 'function') window.toggleZeroCropOverhaul(true);
   if (typeof window.setHeroBannerStyle === 'function') window.setHeroBannerStyle('showcase');
   if (typeof window.setVipBackdropStyle === 'function') window.setVipBackdropStyle('mosaic');
@@ -6972,6 +6996,7 @@ window.resetUiPreferencesToDefault = function() {
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
+  if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   showToast('Display & motion preferences restored to defaults! ✓');
 };
@@ -8383,10 +8408,14 @@ function attachScrubberEvents() {
     box.addEventListener('mousemove', (e) => {
       const rect = box.getBoundingClientRect();
       const x = e.clientX - rect.left;
-      const pct = Math.max(0, Math.min(0.999, x / rect.width));
+      const rawPct = Math.max(0, Math.min(0.999, x / rect.width));
 
-      const segCount = segments.length || 10;
-      const activeSegIdx = Math.min(segCount - 1, Math.max(0, Math.floor(pct * segCount)));
+      const configuredSteps = parseInt(state.scrubberSteps, 10) || 10;
+      const stepIdx = Math.min(configuredSteps - 1, Math.max(0, Math.floor(rawPct * configuredSteps)));
+      const pct = (stepIdx + 0.5) / configuredSteps;
+
+      const segCount = segments.length || configuredSteps;
+      const activeSegIdx = Math.min(segCount - 1, Math.max(0, Math.floor(rawPct * segCount)));
       segments.forEach((seg, idx) => seg.classList.toggle('active', idx === activeSegIdx));
 
       // 1. If Official Contact Sheet is loaded, render instantaneous frame via Canvas

@@ -640,6 +640,50 @@
               </div>
             </div>
 
+            <!-- 3b. Card Hover Scrubber Steps & Column Resolution -->
+            <div class="settings-card" data-settings-keywords="hover scrubber step resolution columns 10% 20% 5% 25% keyframe granularity frame rate speed">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Card Hover Scrubber Step Granularity</div>
+                  <div class="settings-card-desc">Define the hover scrubber step density across card thumbnails (e.g. 10% steps with 10 columns vs 20% steps with 5 columns).</div>
+                </div>
+              </div>
+
+              <div class="scrubber-options-grid">
+                <div class="scrubber-option-card active" id="scrubberStepOpt10" onclick="setScrubberSteps(10)">
+                  <div class="scrubber-option-title">
+                    <span>⚡ 10% Step (10 Columns)</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Standard 10-step granularity (10% step width • 10 indicator segments). Smooth preview control.</div>
+                </div>
+
+                <div class="scrubber-option-card" id="scrubberStepOpt5" onclick="setScrubberSteps(5)">
+                  <div class="scrubber-option-title">
+                    <span>⏩ 20% Step (5 Columns)</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Fast 5-step quick preview (20% step width • 5 indicator segments). Rapid scene overview.</div>
+                </div>
+
+                <div class="scrubber-option-card" id="scrubberStepOpt20" onclick="setScrubberSteps(20)">
+                  <div class="scrubber-option-title">
+                    <span>🔍 5% Step (20 Columns)</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Micro 20-step high precision (5% step width • 20 indicator segments). Detailed keyframe inspection.</div>
+                </div>
+
+                <div class="scrubber-option-card" id="scrubberStepOpt4" onclick="setScrubberSteps(4)">
+                  <div class="scrubber-option-title">
+                    <span>📊 25% Step (4 Columns)</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Broad 4-quarter preview (25% step width • 4 indicator segments). Minimal hover scrubbing.</div>
+                </div>
+              </div>
+            </div>
+
             <!-- 3. Motion Choreography & Banner Presentation -->
             <div class="settings-card" data-settings-keywords="motion staggered card fade in animation hero banner performer vip backdrop zero crop">
               <div class="settings-card-header">
