@@ -9,6 +9,7 @@ const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 const db = require('./db');
+const configManager = require('./config');
 
 const CACHE_DIR = path.join(__dirname, '..', 'cache', 'metadata');
 const CACHE_FILE = path.join(CACHE_DIR, 'collections.json');
@@ -421,6 +422,10 @@ async function getItcCover(setNumber, width = 1400) {
  */
 async function getItcContactSheet(setNumber, clipNumber = 1) {
   if (!setNumber) return null;
+  const cfg = configManager.getConfig();
+  if (cfg.metadata && cfg.metadata.scrapeContactSheets === false) {
+    return null;
+  }
   const num = parseInt(setNumber, 10);
   if (isNaN(num)) return null;
 
@@ -477,6 +482,10 @@ async function getItcContactSheet(setNumber, clipNumber = 1) {
  */
 async function getItcSampleStill(setNumber, index = 1) {
   if (!setNumber) return null;
+  const cfg = configManager.getConfig();
+  if (cfg.metadata && cfg.metadata.scrapeSampleStills === false) {
+    return null;
+  }
   const num = parseInt(setNumber, 10);
   if (isNaN(num)) return null;
 
@@ -510,6 +519,10 @@ async function getItcSampleStill(setNumber, index = 1) {
  */
 async function getItcSampleList(setNumber) {
   if (!setNumber) return { setNumber: null, count: 0, samples: [] };
+  const cfg = configManager.getConfig();
+  if (cfg.metadata && cfg.metadata.scrapeSampleStills === false) {
+    return { setNumber: parseInt(setNumber, 10) || null, count: 0, samples: [] };
+  }
   const num = parseInt(setNumber, 10);
   if (isNaN(num)) return { setNumber: null, count: 0, samples: [] };
 

@@ -818,6 +818,20 @@ app.get('/api/config/ai/ollama-models', async (req, res) => {
   }
 });
 
+app.get('/api/config', (req, res) => {
+  res.json(configManager.getConfig());
+});
+
+app.patch('/api/config/metadata', (req, res) => {
+  try {
+    const updated = configManager.updateMetadataConfig(req.body || {});
+    res.json({ success: true, metadata: updated, config: configManager.getConfig() });
+  } catch (err) {
+    console.error('[API] /api/config/metadata error:', err);
+    res.status(500).json({ error: 'Failed to update metadata config: ' + err.message });
+  }
+});
+
 app.patch('/api/config/ai', (req, res) => {
   const prevConfig = configManager.getConfig().ai || {};
   const updated = configManager.updateAiConfig(req.body);

@@ -402,6 +402,45 @@
                   </button>
                 </div>
               </div>
+
+              <!-- Pipeline 5: Contact Sheets & Sample Stills Scraping Toggles -->
+              <div class="settings-card settings-accent-gold" data-settings-keywords="contact sheets hover scrubber sample stills gallery scraping preview">
+                <div class="settings-card-header">
+                  <div>
+                    <span class="settings-pipeline-tag gold">PIPELINE 05</span>
+                    <div class="settings-card-title">Official Media Asset Scraping &amp; Contact Sheets</div>
+                    <div class="settings-card-desc">
+                      Configure automatic downloading and local disk caching of 10-column video contact sheet scrubbers and 15 gallery sample preview stills.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="settings-toggle-row">
+                  <div>
+                    <div class="settings-toggle-title">10-Column Video Contact Sheet Scrubbers</div>
+                    <div class="settings-toggle-sub">
+                      Enables downloading and caching of official 10-column video contact sheets for instant hover scrubbing on clips.
+                    </div>
+                  </div>
+                  <label class="switch-toggle">
+                    <input type="checkbox" id="scrapeContactSheetsCheckbox" checked onchange="saveMetadataSettings()">
+                    <span class="slider-toggle-round"></span>
+                  </label>
+                </div>
+
+                <div class="settings-toggle-row">
+                  <div>
+                    <div class="settings-toggle-title">15 Gallery Preview Sample Stills</div>
+                    <div class="settings-toggle-sub">
+                      Enables scraping and serving of 15 high-res official gallery preview stills per collection release.
+                    </div>
+                  </div>
+                  <label class="switch-toggle">
+                    <input type="checkbox" id="scrapeSampleStillsCheckbox" checked onchange="saveMetadataSettings()">
+                    <span class="slider-toggle-round"></span>
+                  </label>
+                </div>
+              </div>
             </div>
 
             <!-- Last Sync Console Output -->
@@ -553,6 +592,50 @@
                     <span class="theme-check-icon">✓</span>
                   </div>
                   <div class="density-option-desc">Maximum density (~6-8 columns). Micro badges and ultra-compact metadata to fit maximum releases per viewport.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Card Hover Scrubber Target -->
+            <div class="settings-card" data-settings-keywords="hover scrubber settings photos videos both disabled contact sheet preview keyframes">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">Card Hover Scrubber Target</div>
+                  <div class="settings-card-desc">Choose which set types display the interactive hover scrubber / contact sheet indicator when hovering card thumbnails.</div>
+                </div>
+              </div>
+
+              <div class="scrubber-options-grid">
+                <div class="scrubber-option-card active" id="scrubberOptBoth" onclick="setScrubberMode('both')">
+                  <div class="scrubber-option-title">
+                    <span>🎬 Both Photos &amp; Videos</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Enable interactive hover scrubber on both photo galleries and video releases.</div>
+                </div>
+
+                <div class="scrubber-option-card" id="scrubberOptVideos" onclick="setScrubberMode('videos')">
+                  <div class="scrubber-option-title">
+                    <span>🎥 Videos Only</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Only enable hover scrubber keyframes on 4K video and hybrid releases.</div>
+                </div>
+
+                <div class="scrubber-option-card" id="scrubberOptPhotos" onclick="setScrubberMode('photos')">
+                  <div class="scrubber-option-title">
+                    <span>📷 Photos Only</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Only enable hover scrubber contact sheets on photo set releases.</div>
+                </div>
+
+                <div class="scrubber-option-card" id="scrubberOptDisabled" onclick="setScrubberMode('disabled')">
+                  <div class="scrubber-option-title">
+                    <span>🚫 Scrubber Disabled</span>
+                    <span class="theme-check-icon">✓</span>
+                  </div>
+                  <div class="scrubber-option-desc">Disable interactive card hover scrubbers completely across all views.</div>
                 </div>
               </div>
             </div>

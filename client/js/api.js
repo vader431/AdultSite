@@ -408,6 +408,16 @@ const API = {
     return res.json();
   },
 
+  async updateMetadataConfig(updates) {
+    const res = await fetch('/api/config/metadata', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) throw new Error('Failed to update metadata configuration');
+    return res.json();
+  },
+
   async getMissingSets({ model, search, tag, lesbian, year, sortBy, limit, offset } = {}) {
     const params = new URLSearchParams();
     if (model) params.append('model', model);

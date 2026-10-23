@@ -37,7 +37,8 @@ const state = {
   heroBannerStyle: localStorage.getItem('vault_hero_banner_style') || 'showcase', // 'showcase' | 'classic'
   vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic', // 'mosaic' | 'fit' | 'focal' | 'classic'
   staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false',
-  gridDensity: localStorage.getItem('vault_grid_density') || 'comfortable' // 'comfortable' | 'compact' | 'dense'
+  gridDensity: localStorage.getItem('vault_grid_density') || 'comfortable', // 'comfortable' | 'compact' | 'dense'
+  scrubberMode: localStorage.getItem('vault_scrubber_mode') || 'both' // 'both' | 'photos' | 'videos' | 'disabled'
 };
 
 // Utilities
@@ -6329,8 +6330,19 @@ function createSetCardHtml(set, options = {}) {
     }
   }
 
-    const hasScrubber = isVideoOrHybrid || Boolean(set.set_number);
-    return `
+  const mode = state.scrubberMode || 'both';
+  let hasScrubber = false;
+  if (mode === 'both') {
+    hasScrubber = isVideoOrHybrid || Boolean(set.set_number);
+  } else if (mode === 'videos') {
+    hasScrubber = isVideoOrHybrid;
+  } else if (mode === 'photos') {
+    hasScrubber = set.type === 'photo' || Boolean(set.photo_count && !isVideoOrHybrid);
+  } else if (mode === 'disabled') {
+    hasScrubber = false;
+  }
+
+  return `
     <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}" data-id="${set.id}" data-slug="${set.slug}">
       <a href="#/sets/${set.slug}" class="card-media lazy-loading" ${hasScrubber ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-set-number="${set.set_number || ''}" data-cover="${set.cover_image}"` : ''}>
         <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${set.cover_image}" alt="${displayTitle}" class="card-thumb lazy-thumb" loading="lazy">
@@ -6566,6 +6578,7 @@ async function openSettingsModal() {
   if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();
@@ -6849,6 +6862,7 @@ window.switchSettingsTab = async function(tab) {
     updateDateFormatPreview();
     if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
     if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+    if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
     if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   }
 };
@@ -6917,9 +6931,39 @@ window.triggerFullStudioMetadataSync = async function() {
   showToast('✓ All 4 studio metadata pipelines synchronized!');
 };
 
+window.setScrubberMode = function(mode) {
+  state.scrubberMode = mode;
+  localStorage.setItem('vault_scrubber_mode', mode);
+  syncScrubberModeUI();
+  const labelMap = {
+    both: 'Both Photos & Videos',
+    videos: 'Video Releases Only',
+    photos: 'Photo Sets Only',
+    disabled: 'Scrubber Disabled'
+  };
+  showToast(`Card hover scrubber set to: ${labelMap[mode] || mode}! ✓`);
+  const main = document.getElementById('appMain');
+  if (main && typeof handleRoute === 'function') {
+    handleRoute();
+  }
+};
+
+window.syncScrubberModeUI = function() {
+  const current = state.scrubberMode || 'both';
+  const modes = ['both', 'videos', 'photos', 'disabled'];
+  modes.forEach(m => {
+    const capitalized = m.charAt(0).toUpperCase() + m.slice(1);
+    const el = document.getElementById(`scrubberOpt${capitalized}`);
+    if (el) {
+      el.classList.toggle('active', current === m);
+    }
+  });
+};
+
 window.resetUiPreferencesToDefault = function() {
   setGalleryTheme('theme-nexora');
   setGalleryDateFormat('MMM D, YYYY');
+  window.setScrubberMode('both');
   if (typeof window.toggleZeroCropOverhaul === 'function') window.toggleZeroCropOverhaul(true);
   if (typeof window.setHeroBannerStyle === 'function') window.setHeroBannerStyle('showcase');
   if (typeof window.setVipBackdropStyle === 'function') window.setVipBackdropStyle('mosaic');
@@ -6927,6 +6971,7 @@ window.resetUiPreferencesToDefault = function() {
   if (typeof window.toggleUpcomingEnabled === 'function') window.toggleUpcomingEnabled(true);
   if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   showToast('Display & motion preferences restored to defaults! ✓');
 };
@@ -6992,8 +7037,32 @@ window.renderMetadataSettings = async function() {
         stashBadge.style.background = 'rgba(251, 191, 36, 0.08)';
       }
     }
+
+    // Sync asset scraping toggles from backend config
+    try {
+      const config = await API.getConfig();
+      const csCheckbox = document.getElementById('scrapeContactSheetsCheckbox');
+      const ssCheckbox = document.getElementById('scrapeSampleStillsCheckbox');
+      if (csCheckbox) csCheckbox.checked = config.metadata?.scrapeContactSheets !== false;
+      if (ssCheckbox) ssCheckbox.checked = config.metadata?.scrapeSampleStills !== false;
+    } catch (_) {}
   } catch (err) {
     box.innerHTML = `<div style="color:var(--accent-ruby); font-size:13px;">Error loading metadata status: ${err.message}</div>`;
+  }
+};
+
+window.saveMetadataSettings = async function() {
+  const csCheckbox = document.getElementById('scrapeContactSheetsCheckbox');
+  const ssCheckbox = document.getElementById('scrapeSampleStillsCheckbox');
+  const updates = {
+    scrapeContactSheets: csCheckbox ? csCheckbox.checked : true,
+    scrapeSampleStills: ssCheckbox ? ssCheckbox.checked : true
+  };
+  try {
+    await API.updateMetadataConfig(updates);
+    showToast('Metadata scraping preferences saved! ✓');
+  } catch (err) {
+    showToast('Failed to save metadata preferences: ' + err.message);
   }
 };
 

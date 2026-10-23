@@ -42,6 +42,10 @@ const DEFAULT_CONFIG = {
     autoAdvance: true,
     autoAdvanceSpeed: 5,
     showOnlyVaultPerformers: false
+  },
+  metadata: {
+    scrapeContactSheets: true,
+    scrapeSampleStills: true
   }
 };
 
@@ -88,6 +92,7 @@ class ConfigManager {
         scanner: { ...DEFAULT_CONFIG.scanner, ...(parsed.scanner || {}) },
         ai: { ...DEFAULT_CONFIG.ai, ...(parsed.ai || {}) },
         upcoming: { ...DEFAULT_CONFIG.upcoming, ...(parsed.upcoming || {}) },
+        metadata: { ...DEFAULT_CONFIG.metadata, ...(parsed.metadata || {}) },
         mediaPaths
       };
     } catch (err) {
@@ -199,6 +204,15 @@ class ConfigManager {
     };
     this.save();
     return this.config.stashdb;
+  }
+
+  updateMetadataConfig(updates = {}) {
+    this.config.metadata = {
+      ...(this.config.metadata || DEFAULT_CONFIG.metadata),
+      ...updates
+    };
+    this.save();
+    return this.config.metadata;
   }
 }
 
