@@ -43,7 +43,7 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal` in `client/index.html` & `server/config.js`)**:
   - **📁 Tab 1 — Storage Paths & Database**: Multi-path media source manager (`Pictures` + `Videos` hybrid merging), live disk path verification, incremental/force rescan triggers with background `ffmpeg` worker queue status, and 1-click **Recreate Clean Database**.
   - **🌐 Tab 2 — Official Metadata & Dates**: Dedicated **Official Metadata & Dates** tab with InTheCrack catalog status (`2,083` releases cached, `209` library sets synced), 1-click **Sync Release Dates**, **Sync Official Covers**, **Sync Performer Biometrics & Studio Ratings**, **Sync Editorial Scene Synopses**, and **StashDB Integration Card** (API key input + live connection test).
-  - **🎨 Tab 4 — Display Preferences**: Curated 5-theme palette switcher (*Nexora Dark*, *Minimal Studio Light*, *Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*), Grid Card Density selector (*Comfortable*, *Compact*, *Dense*), unified 2-column Interactive Card Scrubber settings (*Target Type Scope* & *Step Granularity 10%/20%/5%/25%*), Motion Choreography & Zero-Crop Hero/VIP stage presentation, Upcoming Releases carousel scraper TTL/speed/limit, regional Date Format selector, and Catalog Gap Analysis.
+  - **🎨 Tab 4 — Display Preferences**: Curated 5-theme palette switcher (*Nexora Dark*, *Minimal Studio Light*, *Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*), Grid Card Density selector (*Comfortable*, *Compact*, *Dense*), unified 2-column Interactive Card Scrubber settings (*Target Type Scope* & *Step Granularity 10%/20%/5%/25%*), Motion Choreography & Zero-Crop Hero/VIP stage presentation, **Parametric Silhouette Spline Generator & Bust Size Visualizer** customization card (`#silhouetteSettingsCard` — master enable/disable toggle, 4 sub-module visibility checkboxes, measurement units, bust slope profile, laser accent theme, duo comparison mode, default studio state, and laser caliper toggle), Upcoming Releases carousel scraper TTL/speed/limit, regional Date Format selector, and Catalog Gap Analysis.
   - [ ] **Upcoming Settings Enhancements**: Multi-drive storage health/free-space meter, 1-click SQLite snapshot backup & restore download, and optional local vault PIN lock.
 
 ### Model & Performer Directory (`#/models`)
@@ -113,7 +113,7 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Batch synchronizer in Settings (*Editorial Scene Synopses & Multi-Scene Breakdown*) with live summary.
 - [x] **Unified Router & Cache Resilience**:
   - Robust regex router matching both singular (`/collection/:id`) and plural (`/collections/:id`), normalized trailing slashes, and query params.
-  - Cache-busting script queries (`?v=2.6`) and Express `Cache-Control: no-store` headers to eliminate stale browser caching issues.
+  - Cache-busting script queries (`?v=3.4`) and Express `Cache-Control: no-store` headers to eliminate stale browser caching issues.
 
 ### VIP Model Profile Pages (`#/models/:slug`)
 - [x] **Cinematic VIP Header**: Immersive full-width hero backdrop with gradient vignette and breadcrumb navigation.
@@ -331,8 +331,16 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Stripped redundant filler badges (`RESIDENT EXCLUSIVE`, `VERIFIED ARCHIVE`, and marketing quality strings) for an uncluttered editorial look.
   - Omitted boilerplate placeholder bio paragraphs when unedited, allowing the visual layout to breathe.
   - Implemented sleek 1-line **✨ Frequent Co-Stars** chip row dynamically aggregating shared releases from `set_models` with country flags and click-to-view navigation (hidden automatically for solo-only models).
+- [x] **Sequential Performer Breadcrumb Navigation & Interactive Portrait Lightbox**:
+  - Added `‹ Prev` and `Next ›` sequential performer navigation pills with `X/Y` directory position indicator in the VIP breadcrumb bar.
+  - Made the VIP portrait avatar clickable (`.clickable-avatar` with hover zoom indicator `🔍`) and added a `🖼️ Cover Gallery` action button opening the performer's portrait, backdrop, and all release cover artworks in the Fullscreen Lightbox.
+  - Made Floating Statistics Strip tiles (`Total Sets`, `Photo Sets`, `4K Videos`, `Run Time`) interactive 1-click portfolio tab filters with active indicators.
 - [x] **"Signature Release" Spotlight Banner**:
   - Single prominent showcase card featuring the performer's top-rated or latest flagship 4K release above the portfolio grid to establish an immediate visual focal point.
+  - Upgraded Spotlight media preview with full 10-column official Contact Sheet scrubbing (`data-set-number`) and user-configured scrubber target mode (`state.scrubberMode`) & step granularity (`state.scrubberSteps`).
+- [x] **Always-Available Discography Completion Bar & Portfolio Toolbar Polish**:
+  - Automatic background gap check for each performer displaying the **InTheCrack Archive Completion** progress bar (`✓ Owned in Vault`, `⚠️ Unarchived Official Releases`, `🌐 Full Discography`), deduplicated to delegate interactive scope switching cleanly to the single authoritative `.portfolio-tabs` bar directly below.
+  - Portfolio toolbar upgraded with search input focus/caret preservation, 1-click clear (`×`) button, `#set` / title / location matching, and an inline Grid Density switcher (`⊞ | ⊟ | ▦`).
 - [ ] **Cinematic Ambient Hero Reel & Ken Burns Slideshow**:
   - Dynamic slow-panning Ken Burns crossfade of model's master stills and optional 10-second muted looping 4K teaser reel.
 - [ ] **Compact Signature Stills Filmstrip (Single-Line Highlight Reel)**:
@@ -341,8 +349,8 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Visual timeline charting releases from debut shoot to present day, displaying age-at-shoot badges (`Age 19` → `Age 28`), career horizon metrics, chronological/reverse sorting, and direct jump anchors.
 - [x] **Interactive Physical Dossier & Career Milestone Badges**:
   - Structured dossier card (measurements, height, weight, ethnicity) + accolade badges (*Studio Debut*, *Century Club / Archival Titan*, *4K Cinema Master*, *Studio Resident*, *Hall of Fame / Premier Rating*, *Co-Star Chemistry*).
-- [ ] **Performer Versus / Co-Star Comparison**:
-  - Side-by-side performer comparison tool (release counts, stills volume, video footage, shared sets together).
+- [x] **Performer Versus / Co-Star Comparison**:
+  - Side-by-side and concentric performer comparison via the **Duo Chemistry Matcher** & **5-Axis Anthropometrics Radar** on Performer Profiles and Collection #7 Multi-Model Sets, with interactive Co-Star / Vault Performer selector, shared release counts, crown-to-crown height delta (`Δ cm / in`), WHR harmony, and pairing archetype badges.
 - [ ] **Custom Curated Collections & Playlists**:
   - User-created playlists and custom moodboards (e.g., "All-Time Best Stills", "Favorite 4K 60fps", "Latvia Studio Favorites") with custom drag-and-drop order.
 - [ ] **Interactive Avatar & Banner Cropper**:
@@ -423,31 +431,39 @@ Comprehensive tracking document for completed milestones, active features, and p
 
 ---
 
-## 💃 Models Measurements Silhouette Visualizer
+## 💃 Models Measurements Silhouette & Bust Size Visualizer
 
-- [ ] **Parametric Silhouette Spline Generator (`client/js/silhouette.js`)**:
-  - Pure SVG vector body curve engine mapping performer biometrics (100% of archive models have height/weight) into elegant cyber obsidian and cyan laser silhouettes.
-  - Frontal view with waist-to-hip ratio calipers and lateral profile with natural vs enhanced bust curvature.
-- [ ] **Lesbian Duo Proportions Comparison ("Chemistry Matcher")**:
-  - Calibrated baseline comparison for Collection #7 multi-model encounters, showing height delta and physical contrast side-by-side.
-- [ ] **Golden Ratio & Anthropometrics Radar Chart**:
-  - Spider chart for WHR (`0.67–0.72` target), BWR, and slenderness indices with metric/imperial toggle.
+- [x] **Parametric Silhouette Spline Generator (`client/js/silhouette.js`)**:
+  - Pure SVG cubic Bézier vector body curve engine mapping performer biometrics (`height`, `weight`, and explicit or derived `Bust-Waist-Hips` + cup volume) into calibrated laser silhouettes.
+  - Dual Frontal Contour (with stature crown line, bust/waist/hip laser calipers, and WHR badge) + Lateral Side Profile (showing posture S-curve and natural teardrop vs. full cup projection).
+- [x] **Bust Size & Cup Projection Visualizer (`renderBustSizeVisualizerSvg`)**:
+  - Multi-cup lateral projection spectrum (`A` → `B` → `C` → `D` → `DD` → `F`) with the performer's active cup contour highlighted and laser apex projection caliper (`+cm / +in`).
+  - Anatomical Cup Volume (`~cc / side`) & Studio Vault Cup Distribution bar chart comparing the performer's band/cup volume against the vault average.
+  - Interactive Cup & Slope Simulator toolbar (`A`, `B`, `C`, `D`, `DD`, `F` + `Auto / Teardrop / Enhanced` slope) allowing live preview on both the Bust Visualizer and Parametric Body Spline with 1-click reset to actual biometrics.
+- [x] **Lesbian Duo Proportions Comparison ("Chemistry Matcher")**:
+  - Calibrated baseline comparison on Performer Profiles and Collection #7 Multi-Model Set Detail pages, showing crown-to-crown Height Delta (`Δ cm / in`), WHR harmony, and Pairing Archetype.
+  - Supports instant switching between **Side-by-Side Calibrated** and **Concentric Contour Overlay** modes, plus an interactive Co-Star / Vault Performer comparison selector.
+- [x] **Golden Ratio & Anthropometrics Radar Chart**:
+  - 5-axis SVG spider chart (**Stature**, **Golden WHR**, **Bust/Waist BWR**, **Hourglass Symmetry**, and **Slenderness Ponderal Index**) comparing the performer against dynamic Studio Vault Averages and optional Duo Partner, with instant Metric (`cm / kg`) ⇄ Imperial (`in / lbs`) toggle.
+- [x] **Settings Panel Integration & Customization (`#silhouetteSettingsCard` in `#settingsModal`)**:
+  - Master Enable/Disable switch (`vault_silhouette_enabled`) plus individual sub-module toggles for Body Contour Spline, Bust Size Visualizer, 5-Axis Radar Chart, and Duo Chemistry Matcher.
+  - Customizable Measurement Units (`Metric` vs `Imperial`), Bust Slope Profile (`Auto`, `Natural Teardrop`, `Enhanced Full`), Laser Contour Accent Theme (`Cyber Cyan`, `Champagne Gold`, `Velvet Rose`, `Emerald Matrix`), Duo Render Mode, and Laser Caliper visibility.
 
 
 ---
 
 ## 🌐 Official InTheCrack Asset Scraping & Direct Integration Pipeline
 
-- [ ] **Instant Official 10-Column Hover Scrubber (Zero CPU/FFmpeg Overhead)**:
+- [x] **Instant Official 10-Column Hover Scrubber (Zero CPU/FFmpeg Overhead)**:
   - Pipe pre-rendered official high-DPI Contact Sheet sprite sheets (`https://api.inthecrack.com/FileStore/images/ContactSheets/{clipBaseName}.jpg`) with 10-column CSS background position mapping.
   - Eliminates local multi-minute `ffmpeg` frame extraction on 20GB+ 4K files while delivering instant, silky-smooth 60fps hover scrubbing on video cards.
-- [ ] **Gap Analysis with 15 Public High-Res Sample Stills**:
+- [x] **Gap Analysis with 15 Public High-Res Sample Stills**:
   - Integrate public gallery sample photos (`https://api.inthecrack.com/FileStore/images/gallerysamples/{id}/{filename}`) into Set Detail and Gap Analysis modals.
   - Allows previewing up to 15 authentic uncompressed photo stills in full lightbox mode for any missing release before downloading.
-- [ ] **1-Click "Upgrade to Official Master Covers" (`Settings > 🌐 Official Metadata`)**:
+- [x] **1-Click "Upgrade to Official Master Covers" (`Settings > 🌐 Official Metadata`)**:
   - In-app utility to batch download pristine 1400w official master posters (`https://api.inthecrack.com/image/resize/images/posters/collections/{id}.jpg?w=1400` or original raw masters) directly into local set directories.
   - Replaces blurry, generic, or legacy folder covers with studio master one-sheets.
-- [ ] **Scene Chapter Drawer & Timeline Markers on Local 4K Video Player**:
+- [x] **Scene Chapter Drawer & Timeline Markers on Local 4K Video Player**:
   - Map official collection scene breakdowns from `api.inthecrack.com/Collection/{id}` onto the local HTML5/VOD progressive cinema player.
   - Displays color-coded chapter segments on the timeline scrub bar, tooltip previews with scene titles, and an interactive slide-out **Scene Drawer** with 1-click seeking directly to scene start times.
 - [x] **"Upcoming Drops" Live Calendar Widget (`/Home/coming_soon`)**:

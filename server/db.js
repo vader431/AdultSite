@@ -557,7 +557,7 @@ module.exports = {
       const setIds = sets.map(s => s.id);
       const placeholders = setIds.map(() => '?').join(',');
       const setModelsRows = db.prepare(`
-        SELECT sm.set_id, sm.is_primary, sm.order_index, m.id, m.name, m.slug, m.avatar_url, m.country, m.birthdate, m.deathdate, m.itc_rating
+        SELECT sm.set_id, sm.is_primary, sm.order_index, m.id, m.name, m.slug, m.avatar_url, m.country, m.birthdate, m.deathdate, m.itc_rating, m.height, m.weight, m.measurements, m.ethnicity
         FROM set_models sm
         JOIN models m ON sm.model_id = m.id
         WHERE sm.set_id IN (${placeholders})
@@ -576,6 +576,10 @@ module.exports = {
           birthdate: row.birthdate,
           deathdate: row.deathdate,
           itc_rating: row.itc_rating,
+          height: row.height,
+          weight: row.weight,
+          measurements: row.measurements,
+          ethnicity: row.ethnicity,
           is_primary: Boolean(row.is_primary)
         });
       }
@@ -862,7 +866,7 @@ module.exports = {
       const setIds = sets.map(s => s.id);
       const placeholders = setIds.map(() => '?').join(',');
       const setModelsRows = db.prepare(`
-        SELECT sm.set_id, sm.is_primary, sm.order_index, m.id, m.name, m.slug, m.avatar_url, m.country, m.birthdate, m.deathdate, m.itc_rating
+        SELECT sm.set_id, sm.is_primary, sm.order_index, m.id, m.name, m.slug, m.avatar_url, m.country, m.birthdate, m.deathdate, m.itc_rating, m.height, m.weight, m.measurements, m.ethnicity
         FROM set_models sm
         JOIN models m ON sm.model_id = m.id
         WHERE sm.set_id IN (${placeholders})
@@ -881,6 +885,10 @@ module.exports = {
           birthdate: row.birthdate,
           deathdate: row.deathdate,
           itc_rating: row.itc_rating,
+          height: row.height,
+          weight: row.weight,
+          measurements: row.measurements,
+          ethnicity: row.ethnicity,
           is_primary: Boolean(row.is_primary)
         });
       }
@@ -924,7 +932,7 @@ module.exports = {
       : tags;
 
     const setModels = db.prepare(`
-      SELECT m.id, m.name, m.slug, m.avatar_url, m.country, m.birthdate, m.deathdate, m.itc_rating, sm.is_primary, sm.order_index
+      SELECT m.id, m.name, m.slug, m.avatar_url, m.country, m.birthdate, m.deathdate, m.itc_rating, m.height, m.weight, m.measurements, m.ethnicity, sm.is_primary, sm.order_index
       FROM set_models sm
       JOIN models m ON sm.model_id = m.id
       WHERE sm.set_id = ?

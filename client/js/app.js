@@ -2789,6 +2789,9 @@ async function renderSetDetail(container, slug, urlParams = null) {
       </div>
     </div>
 
+    <!-- Duo Proportions Comparison ("Chemistry Matcher") for Multi-Model Sets -->
+    ${(window.SilhouetteEngine && set.models && set.models.length > 1) ? window.SilhouetteEngine.renderSetDuoChemistryWidgetHtml(set) : ''}
+
     <!-- InTheCrack Collection Media Tab Bar (Photos / Video Clips / Direct Clip Tabs) -->
     ${(photos.length > 0 || enrichedClips.length > 0) ? `
       <div class="itc-collection-tabs-bar" id="itcCollectionTabsBar">
@@ -5225,32 +5228,44 @@ function renderCareerTimelineHtml(model, milestones, options = {}) {
 /**
  * 5. Model Detail View (VIP Performer Profile & Archive)
  */
-async function renderModelDetail(container, slug) {
-  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading performer profile...</p></div>';
+async function renderModelDetail(container, slug, options = {}) {
+  const preserveScroll = Boolean(options && options.preserveScroll);
+  const restoreSearchFocus = Boolean(options && options.restoreSearchFocus);
+  const cursorPos = (options && typeof options.cursorPos === 'number') ? options.cursorPos : null;
+  const savedScrollY = preserveScroll ? window.scrollY : 0;
 
-  const shouldShowGaps = Boolean(state.showMissingSets);
+  if (!preserveScroll) {
+    container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading performer profile...</p></div>';
+  }
+
   const promises = [
     API.getModelBySlug(slug),
-    API.getModels({ sortBy: 'sets' })
+    API.getModels({ sortBy: state.modelSortBy || 'sets' }),
+    API.getMissingSets({ model: slug, limit: 'all' }).catch(() => ({ sets: [], total: 0 }))
   ];
-
-  if (shouldShowGaps) {
-    promises.push(
-      API.getMissingSets({ model: slug, limit: 'all' }).catch(() => ({ sets: [], total: 0 }))
-    );
-  } else {
-    promises.push(Promise.resolve({ sets: [], total: 0 }));
-  }
 
   const [model, allModels, missingData] = await Promise.all(promises);
 
-  const missingSets = (shouldShowGaps && missingData && missingData.sets) ? missingData.sets : [];
+  const missingSets = (missingData && Array.isArray(missingData.sets)) ? missingData.sets : [];
+  const hasMissingGaps = missingSets.length > 0;
+  const showCompletionAndGaps = Boolean(state.showMissingSets || hasMissingGaps);
   const totalOfficialSets = model.sets.length + missingSets.length;
   const vaultCompletionPct = totalOfficialSets > 0 ? Math.round((model.sets.length / totalOfficialSets) * 100) : 100;
 
-  const modelRankIdx = (allModels || []).findIndex(m => m.id === model.id);
+  // Compute rank by release count as well as prev/next performer in directory
+  const modelsBySets = [...(allModels || [])].sort((a, b) => (b.set_count || 0) - (a.set_count || 0));
+  const modelRankIdx = modelsBySets.findIndex(m => m.id === model.id || m.slug === model.slug);
   const modelRank = modelRankIdx !== -1 ? modelRankIdx + 1 : null;
   const rankRingClass = (modelRank >= 1 && modelRank <= 3) ? `rank-${modelRank}` : '';
+
+  const navList = (allModels && allModels.length > 1) ? allModels : modelsBySets;
+  const currentNavIdx = navList.findIndex(m => m.id === model.id || m.slug === model.slug);
+  const prevPerformer = (navList.length > 1 && currentNavIdx !== -1)
+    ? navList[(currentNavIdx - 1 + navList.length) % navList.length]
+    : null;
+  const nextPerformer = (navList.length > 1 && currentNavIdx !== -1)
+    ? navList[(currentNavIdx + 1) % navList.length]
+    : null;
 
   window.currentModelData = model;
 
@@ -5334,7 +5349,11 @@ async function renderModelDetail(container, slug) {
 
   if (state.currentModelSetSearch) {
     const q = state.currentModelSetSearch.toLowerCase();
-    portfolioSets = portfolioSets.filter(s => (s.title || '').toLowerCase().includes(q));
+    portfolioSets = portfolioSets.filter(s =>
+      (s.title || '').toLowerCase().includes(q) ||
+      String(s.set_number || '').includes(q) ||
+      (s.shoot_location || '').toLowerCase().includes(q)
+    );
   }
 
   if (state.currentModelSetSort === 'newest') {
@@ -5386,13 +5405,24 @@ async function renderModelDetail(container, slug) {
   container.innerHTML = `
     <!-- VIP Header -->
     <div class="model-vip-header vip-mode-${effectiveVipStyle}">
-      <!-- Breadcrumb Bar -->
+      <!-- Breadcrumb Bar with Sequential Performer Navigation -->
       <div class="model-vip-breadcrumb-bar">
         <a href="#/models" class="btn-breadcrumb-back">
           &larr; All Performers
         </a>
         <span style="font-size:12px; color:var(--text-dim);">/</span>
         <span style="font-size:12px; color:#fff; font-weight:700;">${model.name}</span>
+        ${(prevPerformer && nextPerformer) ? `
+          <div class="vip-performer-seq-nav" title="Step through studio performers">
+            <a href="#/models/${prevPerformer.slug}" class="vip-seq-nav-btn" title="Previous Performer: ${escapeHtml(prevPerformer.name)} (${prevPerformer.set_count || 0} sets)">
+              &lsaquo; Prev
+            </a>
+            <span class="vip-seq-nav-pos">${currentNavIdx + 1}/${navList.length}</span>
+            <a href="#/models/${nextPerformer.slug}" class="vip-seq-nav-btn" title="Next Performer: ${escapeHtml(nextPerformer.name)} (${nextPerformer.set_count || 0} sets)">
+              Next &rsaquo;
+            </a>
+          </div>
+        ` : ''}
       </div>
 
       <!-- In-Place VIP Backdrop Style Switcher Pills (Top-Right) -->
@@ -5446,8 +5476,9 @@ async function renderModelDetail(container, slug) {
 
       <!-- Content Row: Avatar, Name, Actions -->
       <div class="model-vip-content-row">
-        <div class="model-vip-avatar-box ${model.deathdate ? 'deceased' : rankRingClass}">
+        <div class="model-vip-avatar-box clickable-avatar ${model.deathdate ? 'deceased' : rankRingClass}" onclick="openPerformerPortraitLightbox()" title="Click to view ${escapeHtml(model.name)} portrait &amp; release cover gallery in Fullscreen Lightbox">
           <img src="${model.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${model.name}" class="model-vip-avatar-img ${model.deathdate ? 'deceased-monochrome' : ''}">
+          <span class="vip-avatar-zoom-badge">🔍</span>
         </div>
 
         <div class="model-vip-info">
@@ -5455,6 +5486,7 @@ async function renderModelDetail(container, slug) {
             ${modelRank === 1 ? '<span class="model-badge-rank-vip rank-1">👑 #1 MOST FEATURED</span>' : ''}
             ${modelRank === 2 ? '<span class="model-badge-rank-vip rank-2">🥈 #2 MOST FEATURED</span>' : ''}
             ${modelRank === 3 ? '<span class="model-badge-rank-vip rank-3">🥉 #3 MOST FEATURED</span>' : ''}
+            ${modelRank && modelRank > 3 ? `<span class="model-badge-verified" title="Ranked #${modelRank} in studio archive by release count">🏆 Rank #${modelRank}</span>` : ''}
             ${model.country ? `
               <a href="#/models" onclick="filterByPerformerCountry('${model.country.replace(/'/g, "\\'")}', event)" class="model-meta-country-vip" title="Show all performers from ${model.country}">
                 ${getCountryFlagImg(model.country, '16x12')}
@@ -5535,6 +5567,10 @@ async function renderModelDetail(container, slug) {
               </a>
             ` : ''}
 
+            <button class="btn-secondary" onclick="openPerformerPortraitLightbox()" title="Open ${escapeHtml(model.name)} portrait and cover artwork gallery in Lightbox">
+              🖼️ Cover Gallery
+            </button>
+
             <button class="btn-secondary" onclick="triggerSyncSingleModelItc('${model.id}', '${model.slug}')" title="Sync physical stats, ethnicity & rating from InTheCrack">
               ⚡ Sync Studio Stats
             </button>
@@ -5550,26 +5586,26 @@ async function renderModelDetail(container, slug) {
         </div>
       </div>
 
-      <!-- Floating Statistics Strip -->
+      <!-- Floating Statistics Strip (Interactive Filter Tiles) -->
       <div class="model-stats-strip">
-        <div class="model-stat-tile">
+        <div class="model-stat-tile interactive ${state.currentModelTab === 'all' ? 'stat-tile-active' : ''}" onclick="switchModelTab('all', '${model.slug}', true)" title="Filter portfolio: All Vault Releases (${stats.totalSets})">
           <div class="model-stat-tile-val accent">${stats.totalSets}</div>
           <div class="model-stat-tile-lbl">Total Sets</div>
         </div>
-        <div class="model-stat-tile">
+        <div class="model-stat-tile interactive ${state.currentModelTab === 'photo' ? 'stat-tile-active' : ''}" onclick="switchModelTab('photo', '${model.slug}', true)" title="Filter portfolio: Photo Sets (${stats.photoSets})">
           <div class="model-stat-tile-val">${stats.photoSets}</div>
           <div class="model-stat-tile-lbl">Photo Sets</div>
         </div>
-        <div class="model-stat-tile">
+        <div class="model-stat-tile interactive ${state.currentModelTab === 'video' ? 'stat-tile-active' : ''}" onclick="switchModelTab('video', '${model.slug}', true)" title="Filter portfolio: 4K Video Releases (${stats.videoSets})">
           <div class="model-stat-tile-val">${stats.videoSets}</div>
           <div class="model-stat-tile-lbl">4K Videos</div>
         </div>
-        <div class="model-stat-tile">
+        <div class="model-stat-tile" title="Total high-resolution stills archived across all sets">
           <div class="model-stat-tile-val">${Number(stats.totalPhotos).toLocaleString()}</div>
           <div class="model-stat-tile-lbl">Total Stills</div>
         </div>
         ${stats.totalVideoDuration ? `
-          <div class="model-stat-tile">
+          <div class="model-stat-tile interactive ${state.currentModelTab === 'timeline' ? 'stat-tile-active' : ''}" onclick="switchModelTab('timeline', '${model.slug}', true)" title="View chronological career timeline (${formatDuration(stats.totalVideoDuration)} total runtime)">
             <div class="model-stat-tile-val">${formatDuration(stats.totalVideoDuration)}</div>
             <div class="model-stat-tile-lbl">Run Time</div>
           </div>
@@ -5593,28 +5629,31 @@ async function renderModelDetail(container, slug) {
       ` : ''}
     </div>
 
+    <!-- Parametric Silhouette Spline Generator, 5-Axis Radar & Duo Chemistry Matcher -->
+    ${window.SilhouetteEngine ? window.SilhouetteEngine.renderModelSilhouetteStudioHtml(model, allModels, coStars) : ''}
+
     <!-- Signature Release Spotlight Banner -->
     ${signatureSet ? renderModelSignatureSpotlightHtml(model, signatureSet, activeSpotlightMode, Boolean(pinnedSet)) : ''}
 
     <!-- Portfolio Releases Section -->
-    <section>
-      ${(shouldShowGaps && missingSets.length > 0) ? `
+    <section id="modelPortfolioSection">
+      ${showCompletionAndGaps ? `
         <div class="model-completion-card">
           <div class="model-completion-header">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:16px;">🏆</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:15px;">🏆</span>
               <span>InTheCrack Archive Completion</span>
+              <span style="font-size:11.5px; color:var(--text-dim); font-weight:500;">
+                • <strong style="color:#34d399;">${model.sets.length}</strong> in Vault
+                ${missingSets.length > 0 ? ` • <strong style="color:#fbbf24;">${missingSets.length}</strong> Missing Official ${missingSets.length === 1 ? 'Release' : 'Releases'}` : ' • <strong style="color:#34d399;">Complete Discography</strong>'}
+              </span>
             </div>
             <div style="color:var(--accent-cyan); font-family:var(--font-mono); font-weight:700;">
-              ${model.sets.length} / ${totalOfficialSets} Releases Archived (${vaultCompletionPct}%)
+              ${model.sets.length} / ${totalOfficialSets} Releases (${vaultCompletionPct}%)
             </div>
           </div>
-          <div class="model-completion-track">
+          <div class="model-completion-track" style="margin-bottom:0;">
             <div class="model-completion-fill" style="width: ${vaultCompletionPct}%;"></div>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-dim);">
-            <span>✓ ${model.sets.length} Owned in Vault</span>
-            <span>⚠️ ${missingSets.length} Unarchived Official Releases</span>
           </div>
         </div>
       ` : ''}
@@ -5633,7 +5672,7 @@ async function renderModelDetail(container, slug) {
           <button class="portfolio-tab-btn ${state.currentModelTab === 'video' ? 'active' : ''}" onclick="switchModelTab('video', '${model.slug}')">
             4K Videos (${stats.videoSets})
           </button>
-          ${(shouldShowGaps && missingSets.length > 0) ? `
+          ${missingSets.length > 0 ? `
             <button class="portfolio-tab-btn ${state.currentModelTab === 'missing' ? 'active' : ''}" onclick="switchModelTab('missing', '${model.slug}')" title="View missing releases in grayscale">
               🌫️ Missing Gaps (${missingSets.length})
             </button>
@@ -5645,7 +5684,26 @@ async function renderModelDetail(container, slug) {
 
         ${state.currentModelTab !== 'timeline' ? `
           <div class="portfolio-controls">
-            <input type="text" class="portfolio-search-input" id="modelSetSearchInput" placeholder="Filter releases..." value="${state.currentModelSetSearch || ''}">
+            <div class="portfolio-search-wrap">
+              <input type="text" class="portfolio-search-input" id="modelSetSearchInput" placeholder="Filter #set, title, location..." value="${escapeHtml(state.currentModelSetSearch || '')}">
+              ${state.currentModelSetSearch ? `
+                <button type="button" class="portfolio-search-clear" onclick="clearModelSetSearchOnly('${model.slug}')" title="Clear search filter">&times;</button>
+              ` : ''}
+            </div>
+
+            <div class="grid-density-switcher portfolio-density-switcher" title="Adjust Card Grid Density">
+              <div class="grid-density-btn-group">
+                <button type="button" class="btn-density ${state.gridDensity === 'comfortable' ? 'active' : ''}" data-density="comfortable" onclick="setGridDensity('comfortable')" title="Comfortable (3-4 columns)">
+                  <span class="density-icon">⊞</span>
+                </button>
+                <button type="button" class="btn-density ${state.gridDensity === 'compact' ? 'active' : ''}" data-density="compact" onclick="setGridDensity('compact')" title="Compact (4-5 columns)">
+                  <span class="density-icon">⊟</span>
+                </button>
+                <button type="button" class="btn-density ${state.gridDensity === 'dense' ? 'active' : ''}" data-density="dense" onclick="setGridDensity('dense')" title="Dense (6-8 columns)">
+                  <span class="density-icon">▦</span>
+                </button>
+              </div>
+            </div>
 
             <select class="models-sort-select" onchange="setModelSetSort(this.value, '${model.slug}')">
               <option value="newest" ${state.currentModelSetSort === 'newest' ? 'selected' : ''}>Newest First</option>
@@ -5703,30 +5761,100 @@ async function renderModelDetail(container, slug) {
     ` : ''}
   `;
 
-  // Attach search listener for model portfolio
+  if (preserveScroll) {
+    window.scrollTo(0, savedScrollY);
+  }
+
+  // Re-initialize lazy images & hover scrubbers on in-place updates
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
+  }
+  setTimeout(attachScrubberEvents, 60);
+
+  // Attach search listener for model portfolio with focus & cursor preservation
   const searchInput = document.getElementById('modelSetSearchInput');
   if (searchInput) {
+    if (restoreSearchFocus) {
+      searchInput.focus();
+      const pos = cursorPos !== null ? cursorPos : searchInput.value.length;
+      try {
+        searchInput.setSelectionRange(pos, pos);
+      } catch (_) {}
+    }
+
     let t;
     searchInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      const caret = e.target.selectionStart;
       clearTimeout(t);
       t = setTimeout(() => {
-        state.currentModelSetSearch = e.target.value.trim();
-        renderModelDetail(container, slug);
-      }, 300);
+        state.currentModelSetSearch = val.trim();
+        renderModelDetail(container, slug, {
+          preserveScroll: true,
+          restoreSearchFocus: true,
+          cursorPos: caret
+        });
+      }, 260);
     });
   }
 }
 
-window.switchModelTab = function(tab, slug) {
+window.openPerformerPortraitLightbox = function() {
+  const model = window.currentModelData;
+  if (!model || !window.lightbox) return;
+
+  const galleryItems = [];
+  const seenUrls = new Set();
+  const addPhotoItem = (url) => {
+    if (!url || seenUrls.has(url) || url.includes('default.webp')) return;
+    seenUrls.add(url);
+    galleryItems.push({
+      relative_path: url,
+      thumb_path: url,
+      url
+    });
+  };
+
+  addPhotoItem(model.avatar_url);
+  if (model.banner_url && model.banner_url !== model.avatar_url) {
+    addPhotoItem(model.banner_url);
+  }
+  (model.sets || []).forEach(s => {
+    if (s.cover_image) addPhotoItem(s.cover_image);
+  });
+
+  if (galleryItems.length === 0 && model.avatar_url) {
+    galleryItems.push({
+      relative_path: model.avatar_url,
+      thumb_path: model.avatar_url,
+      url: model.avatar_url
+    });
+  }
+
+  if (galleryItems.length > 0) {
+    window.lightbox.open(galleryItems, 0, `${model.name} — Portrait & Release Covers (${galleryItems.length})`);
+  }
+};
+
+window.switchModelTab = function(tab, slug, scrollToPortfolio = false) {
   state.currentModelTab = tab;
+  if (tab === 'missing' || tab === 'all-discography') {
+    state.showMissingSets = true;
+    localStorage.setItem('vault_show_missing_sets', 'true');
+  }
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true }).then(() => {
+    if (scrollToPortfolio) {
+      const sec = document.getElementById('modelPortfolioSection');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
 };
 
 window.setTimelineSortOrder = function(order, slug) {
   state.modelTimelineSort = order;
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true });
 };
 
 window.jumpToTimelineAnchor = function(anchorId) {
@@ -5746,13 +5874,19 @@ window.jumpToTimelineAnchor = function(anchorId) {
 window.setModelSetSort = function(sort, slug) {
   state.currentModelSetSort = sort;
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true });
 };
 
 window.setModelSetYear = function(year, slug) {
   state.currentModelSetYear = year;
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true });
+};
+
+window.clearModelSetSearchOnly = function(slug) {
+  state.currentModelSetSearch = '';
+  const main = document.getElementById('appMain');
+  renderModelDetail(main, slug, { preserveScroll: true, restoreSearchFocus: true, cursorPos: 0 });
 };
 
 window.clearModelSetSearch = function(slug) {
@@ -5760,7 +5894,7 @@ window.clearModelSetSearch = function(slug) {
   state.currentModelTab = 'all';
   state.currentModelSetYear = 'all';
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true });
 };
 
 window.copyModelProfileLink = function() {
@@ -5783,6 +5917,16 @@ function renderModelSignatureSpotlightHtml(model, sigSet, mode = 'flagship', has
   const hasPhotos = (sigSet.photo_count || 0) > 0 || sigSet.type === 'photo';
   const shootAge = calculateAgeAtShoot(model.birthdate, sigSet.release_date);
   const favActive = isFavorite(sigSet.id);
+
+  const scrubberTarget = state.scrubberMode || 'both';
+  let hasSpotlightScrubber = false;
+  if (scrubberTarget === 'both') {
+    hasSpotlightScrubber = isVideoOrHybrid || Boolean(sigSet.set_number);
+  } else if (scrubberTarget === 'videos') {
+    hasSpotlightScrubber = isVideoOrHybrid;
+  } else if (scrubberTarget === 'photos') {
+    hasSpotlightScrubber = sigSet.type === 'photo' || Boolean(sigSet.photo_count && !isVideoOrHybrid);
+  }
 
   const badgeTypeClass = isHybrid ? 'badge-hybrid' : (isVideoOrHybrid ? 'badge-video' : 'badge-photo');
   const badgeTypeLabel = isHybrid ? '⚡ Complete Collection (Photos + Video)' : (isVideoOrHybrid ? '🎬 4K Cinema Feature' : '📸 Ultra-HD Photo Set');
@@ -5834,9 +5978,9 @@ function renderModelSignatureSpotlightHtml(model, sigSet, mode = 'flagship', has
       <div class="sig-spotlight-card">
         <div class="sig-spotlight-ambient" style="background-image: url('${sigSet.cover_image}');"></div>
 
-        <!-- Left: 16:9 Interactive Preview with 5-Point Video Scrubber -->
+        <!-- Left: 16:9 Interactive Preview with Configurable Contact Sheet / Frame Scrubber -->
         <div class="sig-spotlight-media-col">
-          <a href="#/sets/${sigSet.slug}" class="card-media sig-spotlight-media" ${isVideoOrHybrid ? `data-has-scrubber="true" data-slug="${sigSet.slug}" data-id="${sigSet.id}" data-cover="${sigSet.cover_image}"` : ''}>
+          <a href="#/sets/${sigSet.slug}" class="card-media sig-spotlight-media" ${hasSpotlightScrubber ? `data-has-scrubber="true" data-slug="${sigSet.slug}" data-id="${sigSet.id}" data-set-number="${sigSet.set_number || ''}" data-cover="${sigSet.cover_image}"` : ''}>
             <img src="${sigSet.cover_image}" alt="${sigSet.title}" class="card-thumb sig-spotlight-thumb">
             <div class="sig-spotlight-gradient-overlay"></div>
 
@@ -5854,13 +5998,9 @@ function renderModelSignatureSpotlightHtml(model, sigSet, mode = 'flagship', has
               ${isVideoOrHybrid && sigSet.video_duration ? `<span class="sig-media-stat-pill">🎬 ${formatDuration(sigSet.video_duration)}</span>` : ''}
             </div>
 
-            ${isVideoOrHybrid ? `
+            ${hasSpotlightScrubber ? `
               <div class="si-indicator">
-                <div class="si-segment active"></div>
-                <div class="si-segment"></div>
-                <div class="si-segment"></div>
-                <div class="si-segment"></div>
-                <div class="si-segment"></div>
+                ${Array.from({ length: parseInt(state.scrubberSteps, 10) || 10 }).map((_, i) => `<div class="si-segment ${i === 0 ? 'active' : ''}"></div>`).join('')}
               </div>
             ` : ''}
           </a>
@@ -5940,7 +6080,7 @@ window.switchModelSpotlightMode = function(mode, slug, modelId) {
     localStorage.removeItem(`vault_sig_set_${modelId}`);
   }
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true });
 };
 
 window.pinModelSignatureRelease = function(modelId, setId, slug) {
@@ -5953,7 +6093,7 @@ window.pinModelSignatureRelease = function(modelId, setId, slug) {
     showToast('📌 Pinned as Signature Release Spotlight! ✓');
   }
   const main = document.getElementById('appMain');
-  renderModelDetail(main, slug);
+  renderModelDetail(main, slug, { preserveScroll: true });
 };
 
 window.openModelEditModal = function() {
@@ -6587,6 +6727,7 @@ async function openSettingsModal() {
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
   if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
+  if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();
@@ -6872,6 +7013,7 @@ window.switchSettingsTab = async function(tab) {
     if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
     if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
     if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
+    if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
     if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   }
 };
@@ -6999,6 +7141,7 @@ window.resetUiPreferencesToDefault = function() {
   setGalleryDateFormat('MMM D, YYYY');
   window.setScrubberMode('both');
   window.setScrubberSteps(10);
+  if (typeof window.resetSilhouetteSettingsToDefault === 'function') window.resetSilhouetteSettingsToDefault(true);
   if (typeof window.toggleZeroCropOverhaul === 'function') window.toggleZeroCropOverhaul(true);
   if (typeof window.setHeroBannerStyle === 'function') window.setHeroBannerStyle('showcase');
   if (typeof window.setVipBackdropStyle === 'function') window.setVipBackdropStyle('mosaic');
@@ -7008,6 +7151,7 @@ window.resetUiPreferencesToDefault = function() {
   if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
   if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
   if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
+  if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   showToast('Display & motion preferences restored to defaults! ✓');
 };

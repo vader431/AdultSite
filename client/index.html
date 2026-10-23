@@ -685,7 +685,7 @@
               </div>
             </div>
 
-            <!-- 3. Motion Choreography & Banner Presentation -->
+            <!-- 4. Motion Choreography & Banner Presentation -->
             <div class="settings-card" data-settings-keywords="motion staggered card fade in animation hero banner performer vip backdrop zero crop">
               <div class="settings-card-header">
                 <div>
@@ -740,7 +740,123 @@
               </div>
             </div>
 
-            <!-- 3. Upcoming Releases Carousel & Scraper -->
+            <!-- 5. Parametric Silhouette Spline Generator & Bust Size Visualizer -->
+            <div class="settings-card" id="silhouetteSettingsCard" data-settings-keywords="parametric silhouette spline generator bust size visualizer cup projection chart radar anthropometrics chemistry matcher biometrics whr metric imperial enable disable">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">💃 Parametric Silhouette Spline Generator &amp; Bust Size Visualizer</div>
+                  <div class="settings-card-desc">
+                    Customize or enable/disable the proportional SVG body contour spline, interactive bust cup projection visualizer (A–F spectrum &amp; cc volume), 5-axis anthropometrics radar chart, and co-star chemistry matcher.
+                  </div>
+                </div>
+                <label class="switch-toggle" title="Enable or disable the Parametric Silhouette &amp; Bust Visualizer across Performer Profiles and Multi-Model Sets">
+                  <input type="checkbox" id="silhouetteMasterEnableCheckbox" onchange="updateSilhouetteSettingFromUI('enabled', this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div id="silhouetteSubSettingsWrap" style="display:flex; flex-direction:column; gap:14px; transition:opacity 0.2s ease;">
+                <!-- Sub-Module Visibility Checkboxes (2x2 Grid) -->
+                <div class="silhouette-settings-modules-grid">
+                  <label class="silhouette-module-toggle-card" for="silShowSplineCheckbox">
+                    <input type="checkbox" id="silShowSplineCheckbox" onchange="updateSilhouetteSettingFromUI('showSpline', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">📐 Parametric Body Contour Spline</div>
+                      <div class="sil-mod-desc">Frontal &amp; lateral Bézier body contours scaled from Height &amp; B-W-H.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowBustVisualizerCheckbox">
+                    <input type="checkbox" id="silShowBustVisualizerCheckbox" onchange="updateSilhouetteSettingFromUI('showBustVisualizer', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">👙 Bust Size &amp; Cup Visualizer</div>
+                      <div class="sil-mod-desc">Lateral A–F cup projection overlay, interactive cup simulator &amp; cc volume chart.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowRadarCheckbox">
+                    <input type="checkbox" id="silShowRadarCheckbox" onchange="updateSilhouetteSettingFromUI('showRadar', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">🕸️ 5-Axis Anthropometrics Radar</div>
+                      <div class="sil-mod-desc">Stature, Golden WHR, BWR, Symmetry &amp; Ponderal comparison vs. Vault average.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowChemistryCheckbox">
+                    <input type="checkbox" id="silShowChemistryCheckbox" onchange="updateSilhouetteSettingFromUI('showChemistry', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">👭 Duo Chemistry Matcher</div>
+                      <div class="sil-mod-desc">Side-by-side &amp; concentric contour overlay for co-stars and multi-model sets.</div>
+                    </div>
+                  </label>
+                </div>
+
+                <!-- Customization Dropdowns Row -->
+                <div class="form-row" style="gap:12px; flex-wrap:wrap; padding-top:10px; border-top:1px solid var(--border-light);">
+                  <div class="form-group" style="flex:1; min-width:165px;">
+                    <label for="silDefaultUnitSelect">Measurement Units</label>
+                    <select id="silDefaultUnitSelect" class="models-sort-select settings-select" onchange="updateSilhouetteSettingFromUI('unit', this.value)">
+                      <option value="metric" selected>📏 Metric (cm / kg)</option>
+                      <option value="imperial">📐 Imperial (ft-in / lbs)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:185px;">
+                    <label for="silBustCurveModeSelect">Bust Slope &amp; Projection Profile</label>
+                    <select id="silBustCurveModeSelect" class="models-sort-select settings-select" onchange="updateSilhouetteSettingFromUI('bustCurveMode', this.value)">
+                      <option value="auto" selected>✨ Auto-Detect (Cup + BMI Ratio)</option>
+                      <option value="natural">💧 Natural Teardrop Slope</option>
+                      <option value="enhanced">💎 Enhanced Full Upper-Pole</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:165px;">
+                    <label for="silColorThemeSelect">Laser Contour Accent</label>
+                    <select id="silColorThemeSelect" class="models-sort-select settings-select" onchange="updateSilhouetteSettingFromUI('colorTheme', this.value)">
+                      <option value="cyan" selected>⚡ Cyber Cyan (Default)</option>
+                      <option value="gold">👑 Champagne Gold</option>
+                      <option value="rose">🍷 Velvet Rose</option>
+                      <option value="emerald">🟢 Emerald Matrix</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:165px;">
+                    <label for="silDuoRenderModeSelect">Duo Comparison Mode</label>
+                    <select id="silDuoRenderModeSelect" class="models-sort-select settings-select" onchange="updateSilhouetteSettingFromUI('duoMode', this.value)">
+                      <option value="side-by-side" selected>👯 Side-by-Side Baseline</option>
+                      <option value="overlay">🎯 Concentric Axis Overlay</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:155px;">
+                    <label for="silDefaultPanelStateSelect">Default Studio State</label>
+                    <select id="silDefaultPanelStateSelect" class="models-sort-select settings-select" onchange="updateSilhouetteSettingFromUI('panelState', this.value)">
+                      <option value="expanded" selected>▼ Expanded on Load</option>
+                      <option value="collapsed">▲ Minimized / Collapsed</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Footer Row: Laser Calipers Toggle + Status & Reset -->
+                <div class="settings-card-footer-row" style="margin-top:2px;">
+                  <label class="settings-checkbox-label" for="silShowCalipersCheckbox">
+                    <input type="checkbox" id="silShowCalipersCheckbox" onchange="updateSilhouetteSettingFromUI('showCalipers', this.checked)" checked style="accent-color:var(--accent-cyan);">
+                    <span>Render laser caliper measurement lines &amp; WHR annotations on body spline</span>
+                  </label>
+
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span id="silhouetteSettingsStatusPill" style="font-size:11.5px; font-weight:700; font-family:var(--font-mono); color:var(--accent-cyan);">
+                      ✓ Active (4/4 Modules • Cyber Cyan • Metric)
+                    </span>
+                    <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:11.5px;" onclick="resetSilhouetteSettingsToDefault()">
+                      ↺ Reset Silhouette
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. Upcoming Releases Carousel & Scraper -->
             <div class="settings-card" data-settings-keywords="upcoming releases carousel scraper scheduled drops slideshow speed limit">
               <div class="settings-card-header">
                 <div>
@@ -803,7 +919,7 @@
               </div>
             </div>
 
-            <!-- 4. Date Format & Catalog Gap Analysis (2-Column Row) -->
+            <!-- 7. Date Format & Catalog Gap Analysis (2-Column Row) -->
             <div class="settings-grid-2">
               <div class="settings-card" data-settings-keywords="date format release birthdate iso european us">
                 <div class="settings-card-header">
@@ -1027,9 +1143,10 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Client Scripts -->
-  <script src="/js/api.js?v=3.3"></script>
-  <script src="/js/lightbox.js?v=3.3"></script>
-  <script src="/js/countries.js?v=3.3"></script>
-  <script src="/js/app.js?v=3.3"></script>
+  <script src="/js/api.js?v=3.4"></script>
+  <script src="/js/lightbox.js?v=3.4"></script>
+  <script src="/js/countries.js?v=3.4"></script>
+  <script src="/js/silhouette.js?v=3.4"></script>
+  <script src="/js/app.js?v=3.4"></script>
 </body>
 </html>

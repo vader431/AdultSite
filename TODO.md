@@ -8,7 +8,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 
 | Studio Vault | Port & URL | Dedicated Roadmap File | Status | Primary Focus |
 | :--- | :--- | :--- | :---: | :--- |
-| **InTheCrack** | `3000`<br>`inthecrack.localhost` | [TODO_INTHETRACK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_INTHETRACK.md) | 🟢 Active | 4K Cinema, Collections #1–7 (incl. Lesbian Duo), High-Speed Async Scanner, Studio Ratings, Macro Loupe |
+| **InTheCrack** | `3000`<br>`inthecrack.localhost` | [TODO_INTHETRACK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_INTHETRACK.md) | 🟢 Active | 4K Cinema, Collections #1–7 (incl. Lesbian Duo), Parametric Silhouette & Bust Visualizer, Studio Ratings, Macro Loupe |
 | **DigitalDesire** | `3001`<br>`digitaldesire.localhost` | [TODO_DIGITALDESIRE.md](file:///c:/Users/User/Desktop/AdultSite/TODO_DIGITALDESIRE.md) | 🟢 Active | Digital Noir Editorial, Two-Page Magazine Reader, Era Timeline, 6-Col Grid |
 | **MetArt & MetArtX** | `3002`<br>`metart.localhost` | [TODO_METART.md](file:///c:/Users/User/Desktop/AdultSite/TODO_METART.md) | 🟡 In Progress | Dual-Brand Fine-Art Atelier, Museum UI, Photographer Directory, EXIF Specs |
 | **Twistys** | `3003`<br>`twistys.localhost` | [TODO_TWISTYS.md](file:///c:/Users/User/Desktop/AdultSite/TODO_TWISTYS.md) | 🟢 Active | Pop Glamour, Treat of the Month Calendar, Hall of Fame, Tier-List Builder |
@@ -36,7 +36,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - Standardize the comprehensive 4-tab Settings Modal (modeled after InTheCrack's full implementation):
     1. **📁 Storage Paths & Database**: Multi-path local/NAS directory mounting (`config.json`), live path existence verification, one-click incremental/deep scanner trigger with live worker queue progress (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     2. **🌐 Official Metadata & Dates**: Studio-specific zero-key official API sync controls (release dates, official covers, performer physical biometrics, studio ratings, editorial synopses), StashDB GraphQL API key & connection tester, and offline EXIF/container timestamp fallback toggle.
-    3. **🎨 Display Preferences**: Multi-theme palette switcher, configurable date format selector (`MM-DD-YYYY`, `YYYY-MM-DD`, `MMM D, YYYY`, etc.), **Show Missing Sets (Gap Analysis)** toggle, and **Zero-Crop Hero Banner & VIP Performer Backdrop** mode selectors (`Showcase`/`Classic`, `Mosaic`/`Full Fit`/`Focal Y%`).
+    3. **🎨 Display Preferences**: Multi-theme palette switcher, configurable date format selector (`MM-DD-YYYY`, `YYYY-MM-DD`, `MMM D, YYYY`, etc.), **Show Missing Sets (Gap Analysis)** toggle, **Zero-Crop Hero Banner & VIP Performer Backdrop** mode selectors (`Showcase`/`Classic`, `Mosaic`/`Full Fit`/`Focal Y%`), and **Parametric Silhouette Spline Generator & Bust Size Visualizer** settings card (`#silhouetteSettingsCard`).
     4. **🤖 AI & Performance Preferences**: Hardware execution provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), GPU vs CPU ONNX benchmark runner, WD14 vision confidence threshold slider, Ollama / Local OpenAI LLM model selector (with Tier 1-4 supported model presets), and 1-click batch Performer Face Enrollment.
 - [ ] **Official Zero-Key Studio API Providers (`server/providers/`)**:
   - **InTheCrack (`api.inthecrack.com`)**: ✅ Catalog Ingested & Verified (`200 OK` Open JSON — `/Collection`, `/Model`, `/Region`, `/Home/coming_soon`, plus 1400w master covers, 10-column contact sheets, 15 public sample photos, and scene chapter breakdowns).
@@ -58,12 +58,13 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Active Filter Chips & Instant Dismissal**: Floating horizontal chip bar with individual `[ Tag: Value × ]` removal and 1-click `Clear All` reset.
   - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
   - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.
-- [ ] **Interactive Models Measurements Silhouette Visualizer**:
+- [ ] **Interactive Models Measurements Silhouette & Bust Size Visualizer** (✅ Implemented in **InTheCrack `v3.4`** — `client/js/silhouette.js` & `#silhouetteSettingsCard`):
   - Full engineering and mathematical blueprint in [models_measurements_silhouette_visualizer_plan.md](file:///C:/Users/User/.gemini/antigravity/brain/d64f0d7d-99f2-414d-8cdd-e818f1f952d4/models_measurements_silhouette_visualizer_plan.md).
-  - **Parametric Anthropometric Spline Engine**: Dynamic SVG/Canvas cubic Bézier body curves calculated from normalized physical measurements (height, weight, bust band/cup, natural vs enhanced, waist, hips).
-  - **Dual-View & 360° Rotational Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
-  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline rendering for co-stars comparing absolute height differentials ($\Delta h$) and silhouette contrast.
-  - **Anatomical Golden Ratio & Proportions Radar**: Spider chart displaying Waist-to-Hip Ratio (WHR), Bust-to-Waist Ratio (BWR), and curvature indices with metric/imperial toggle.
+  - **Parametric Anthropometric Spline Engine**: Dynamic SVG cubic Bézier body curves calculated from normalized physical measurements (height, weight, bust band/cup, natural vs enhanced, waist, hips).
+  - **Bust Size & Cup Projection Visualizer**: Multi-cup lateral projection spectrum (`A`–`F`), laser apex caliper (`+cm / +in`), estimated anatomical volume (`~cc / side`) & vault cup distribution chart, and live interactive Cup & Slope Simulator pills.
+  - **Dual-View Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
+  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline & concentric contour overlay rendering for co-stars comparing absolute height differentials ($\Delta h$), WHR harmony, and silhouette contrast.
+  - **Anatomical Golden Ratio & Proportions Radar**: 5-axis spider chart displaying Stature, Waist-to-Hip Ratio (WHR), Bust-to-Waist Ratio (BWR), Hourglass Symmetry, and Slenderness Ponderal Index with metric/imperial toggle and full Settings Panel (`#silhouetteSettingsCard`) customization.
 - [ ] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
   - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
     - `llama3.2:3b` / `llama3.2:1b`: Default recommended lightweight models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
