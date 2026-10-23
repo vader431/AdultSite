@@ -33,7 +33,7 @@ const state = {
   dateFormat: localStorage.getItem('vault_date_format') || 'MMM D, YYYY',
   theme: localStorage.getItem('vault_theme') || 'theme-nexora',
   showMissingSets: localStorage.getItem('vault_show_missing_sets') === 'true',
-  catalogScope: 'vault', // 'vault' | 'missing' | 'unified'
+  catalogScope: localStorage.getItem('vault_catalog_scope') || (localStorage.getItem('vault_show_missing_sets') === 'true' ? 'missing' : 'vault'), // 'vault' | 'missing' | 'unified'
   heroBannerStyle: localStorage.getItem('vault_hero_banner_style') || 'showcase', // 'showcase' | 'classic'
   vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic', // 'mosaic' | 'fit' | 'focal' | 'classic'
   staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false',
@@ -88,7 +88,27 @@ window.toggleMissingSetsEnabled = function(customVal) {
 };
 
 window.switchCatalogScope = function(scope) {
-  state.catalogScope = scope;
+  const valid = ['vault', 'missing', 'unified'];
+  state.catalogScope = valid.includes(scope) ? scope : 'vault';
+  localStorage.setItem('vault_catalog_scope', state.catalogScope);
+
+  if (state.catalogScope === 'missing' || state.catalogScope === 'unified') {
+    state.showMissingSets = true;
+    localStorage.setItem('vault_show_missing_sets', 'true');
+  } else {
+    state.showMissingSets = false;
+    localStorage.setItem('vault_show_missing_sets', 'false');
+  }
+
+  const chk = document.getElementById('missingSetsToggleCheckbox');
+  if (chk) chk.checked = Boolean(state.showMissingSets);
+
+  const labels = {
+    vault: '🏛️ Scope Filter: Showing Available Sets Only (In Vault)',
+    missing: '⚠️ Scope Filter: Showing Missing Sets Only (Gaps to Acquire)',
+    unified: '🌐 Scope Filter: Showing All Catalog Releases (Unified Vault + Missing)'
+  };
+  showToast(labels[state.catalogScope] || `Catalog Scope: ${state.catalogScope}`);
   handleRoute();
 };
 
@@ -2044,38 +2064,29 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
   if (!shouldShowGaps) scope = 'vault';
 
   const promises = [
-    (scope === 'missing')
-      ? Promise.resolve({ sets: [], total: 0, hasMore: false })
-      : API.getSets({
-          type: typeFilter,
-          search,
-          tag: tagFilter,
-          year: yearFilter !== 'all' ? yearFilter : undefined,
-          country: countryFilter !== 'all' ? countryFilter : undefined,
-          sortBy,
-          limit: (scope === 'unified') ? 24 : 36,
-          offset: 0,
-          includeTotal: true
-        }),
+    API.getSets({
+      type: typeFilter,
+      search,
+      tag: tagFilter,
+      year: yearFilter !== 'all' ? yearFilter : undefined,
+      country: countryFilter !== 'all' ? countryFilter : undefined,
+      sortBy,
+      limit: (scope === 'missing') ? 1 : (scope === 'unified' ? 24 : 36),
+      offset: 0,
+      includeTotal: true
+    }),
     API.getTags(),
     API.getYears(typeFilter),
-    API.getCountries().catch(() => [])
+    API.getCountries().catch(() => []),
+    API.getMissingSets({
+      search,
+      tag: tagFilter,
+      year: yearFilter !== 'all' ? yearFilter : undefined,
+      sortBy,
+      limit: (scope === 'unified') ? 24 : (scope === 'missing' ? 36 : 1),
+      offset: 0
+    }).catch(() => ({ sets: [], total: 0, hasMore: false }))
   ];
-
-  if (shouldShowGaps) {
-    promises.push(
-      API.getMissingSets({
-        search,
-        tag: tagFilter,
-        year: yearFilter !== 'all' ? yearFilter : undefined,
-        sortBy,
-        limit: (scope === 'unified') ? 24 : (scope === 'missing' ? 36 : 1),
-        offset: 0
-      }).catch(() => ({ sets: [], total: 0, hasMore: false }))
-    );
-  } else {
-    promises.push(Promise.resolve({ sets: [], total: 0, hasMore: false }));
-  }
 
   const [setsData, allTags, yearStats, countriesData, missingData] = await Promise.all(promises);
 
@@ -2215,26 +2226,26 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
 
         <!-- Filter Pills & Sort Selector -->
         <div class="sets-toolbar-controls">
-          <!-- Missing Sets Quick Toggle -->
-          <button id="missingSetsToggleBtn" class="btn-missing-toggle ${shouldShowGaps ? 'active' : ''}" onclick="toggleMissingSetsEnabled()" title="Toggle display of unarchived sets from InTheCrack catalog">
-            <span class="missing-toggle-dot"></span>
-            <span>Missing Sets: <strong style="color:${shouldShowGaps ? 'var(--accent-cyan)' : 'var(--text-muted)'}">${shouldShowGaps ? 'ON' : 'OFF'}</strong></span>
-          </button>
-
-          <!-- Scope Switcher (Vault | Missing | Unified) -->
-          ${shouldShowGaps ? `
-            <div class="catalog-scope-switcher">
-              <button class="scope-btn ${scope === 'vault' ? 'active' : ''}" onclick="switchCatalogScope('vault')" title="View local sets only">
-                🏛️ Vault (${setsData.total || (scope === 'missing' ? '190' : sets.length)})
+          <!-- Acquisition Availability Filter (All Sets | Available Sets | Missing Sets) -->
+          <div class="acquisition-filter-group" role="group" aria-label="Acquisition Availability Scope Filter">
+            <div class="acquisition-pills-wrap">
+              <button type="button" class="acquisition-pill ${scope === 'unified' ? 'active' : ''}" onclick="switchCatalogScope('unified')" title="Show all catalog releases (vault archived + missing gaps)">
+                <span class="acquisition-pill-icon">🌐</span>
+                <span>All Sets</span>
+                <span class="acquisition-pill-count">${(setsData.total || 0) + (missingData.total || 0)}</span>
               </button>
-              <button class="scope-btn ${scope === 'missing' ? 'active' : ''}" onclick="switchCatalogScope('missing')" title="View missing InTheCrack releases in grayscale">
-                🌫️ Missing (${missingData.total || 0})
+              <button type="button" class="acquisition-pill ${scope === 'vault' ? 'active' : ''}" onclick="switchCatalogScope('vault')" title="Show only sets available in your local media vault">
+                <span class="acquisition-pill-icon">🏛️</span>
+                <span>Available Sets</span>
+                <span class="acquisition-pill-count">${setsData.total || 0}</span>
               </button>
-              <button class="scope-btn ${scope === 'unified' ? 'active' : ''}" onclick="switchCatalogScope('unified')" title="View complete catalog combining vault and missing">
-                🌐 Unified (${(setsData.total || 0) + (missingData.total || 0)})
+              <button type="button" class="acquisition-pill acquisition-pill-missing ${scope === 'missing' ? 'active' : ''}" onclick="switchCatalogScope('missing')" title="Show only unarchived sets missing from your library to prioritize acquisition">
+                <span class="acquisition-pill-icon">⚠️</span>
+                <span>Missing Sets</span>
+                <span class="acquisition-pill-count">${missingData.total || 0}</span>
               </button>
             </div>
-          ` : ''}
+          </div>
 
           <!-- Grid Density Switcher -->
           <div class="grid-density-switcher" title="Adjust Card Grid Density">

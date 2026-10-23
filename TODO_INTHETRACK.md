@@ -43,8 +43,7 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal` in `client/index.html` & `server/config.js`)**:
   - **📁 Tab 1 — Storage Paths & Database**: Multi-path media source manager (`Pictures` + `Videos` hybrid merging), live disk path verification, incremental/force rescan triggers with background `ffmpeg` worker queue status, and 1-click **Recreate Clean Database**.
   - **🌐 Tab 2 — Official Metadata & Dates**: Dedicated **Official Metadata & Dates** tab with InTheCrack catalog status (`2,083` releases cached, `209` library sets synced), 1-click **Sync Release Dates**, **Sync Official Covers**, **Sync Performer Biometrics & Studio Ratings**, **Sync Editorial Scene Synopses**, and **StashDB Integration Card** (API key input + live connection test).
-  - **🎨 Tab 3 — Display Preferences**: Curated 4-theme palette switcher (*Minimal Studio Light*, *Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*), live-preview Date Format selector, **Show Missing Sets** toggle, and **Zero-Crop Hero Banner & Performer VIP Backdrop** mode selectors (`Showcase` vs `Classic`, `Mosaic` / `Full Fit` / `Focal Y%` / `Classic`).
-  - **🤖 Tab 4 — AI & Hardware Preferences**: ONNX execution provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), live GPU vs CPU benchmark utility, WD14 tagger confidence slider, Ollama synopsis model config, and batch ArcFace Performer Face Enrollment.
+  - **🎨 Tab 4 — Display Preferences**: Curated 5-theme palette switcher (*Nexora Dark*, *Minimal Studio Light*, *Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*), Grid Card Density selector (*Comfortable*, *Compact*, *Dense*), unified 2-column Interactive Card Scrubber settings (*Target Type Scope* & *Step Granularity 10%/20%/5%/25%*), Motion Choreography & Zero-Crop Hero/VIP stage presentation, Upcoming Releases carousel scraper TTL/speed/limit, regional Date Format selector, and Catalog Gap Analysis.
   - [ ] **Upcoming Settings Enhancements**: Multi-drive storage health/free-space meter, 1-click SQLite snapshot backup & restore download, and optional local vault PIN lock.
 
 ### Model & Performer Directory (`#/models`)
@@ -212,7 +211,10 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Cross-references local SQLite archive (190 sets) against all 2,083 official releases from `api.inthecrack.com/Collection` to detect 1,874 unarchived release gaps.
   - **Enable / Disable Control & Auto-Scope Switch**: Dedicated toggle switch in Settings (*Display Preferences* tab) and an interactive 1-click pill button in the catalog toolbar (`Missing Sets: ON / OFF`) persisting state in `localStorage`. Automatically transitions `state.catalogScope` from `'vault'` to `'missing'` upon enabling.
   - **Grayscale Cover Presentation**: Missing releases display with authentic official cover art loaded via server-side cached image proxy (`/api/itc/cover/:setNumber`), styled with high-contrast grayscale (`filter: grayscale(100%) opacity(0.62)`), transitioning smoothly towards partial color on hover.
-  - **3-Way Catalog Scope Switcher**: Segmented toggle in catalog toolbar when enabled: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
+  - **3-Way Acquisition Availability Scope Filter**: Prominent segmented pill control directly in the sets-toolbar for instant 1-click filtering:
+    - `[ 🌐 All Sets ]` (Unified catalog combining local vault + missing gaps).
+    - `[ 🏛️ Available Sets ]` (Only sets currently archived in your local media library).
+    - `[ ⚠️ Missing Sets ]` (Only unarchived gap releases missing from your library to prioritize acquisition).
   - **Performer Discography Completion**: Profiles feature an archive completion progress bar (e.g. `2 / 13 Releases Archived — 15% Complete`) and sub-tabs (`In Vault`, `Photos`, `Videos`, `Missing Gaps`, `Discography`).
   - **Missing Release Details Modal**: Interactive modal showing official set number, shoot dates, filming locations, photo counts, video runtimes, a toggle between Grayscale and Full Color cover preview, a copy release name shortcut, and direct links to InTheCrack.com.
 - [x] **Official InTheCrack Studio Cover Scraping & Auto-Ingestion**:
