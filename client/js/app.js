@@ -4829,10 +4829,110 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
   `;
 }
 
+function getMilestonesSettings() {
+  try {
+    const raw = localStorage.getItem('vault_milestones_settings');
+    if (raw) {
+      return Object.assign({
+        enabled: true,
+        centuryThreshold: 100,
+        cinemaThreshold: 7200,
+        fameThreshold: 9.5,
+        showDebut: true,
+        showAge: true,
+        showStills: true,
+        showCinema: true,
+        showFame: true,
+        showResident: true,
+        showChemistry: true,
+        showGlobe: true
+      }, JSON.parse(raw));
+    }
+  } catch (e) {}
+  return {
+    enabled: true,
+    centuryThreshold: 100,
+    cinemaThreshold: 7200,
+    fameThreshold: 9.5,
+    showDebut: true,
+    showAge: true,
+    showStills: true,
+    showCinema: true,
+    showFame: true,
+    showResident: true,
+    showChemistry: true,
+    showGlobe: true
+  };
+}
+
+window.saveMilestonesSettings = function(settings) {
+  try {
+    localStorage.setItem('vault_milestones_settings', JSON.stringify(settings));
+  } catch (e) {}
+  syncMilestonesSettingsUI();
+  if (window.currentModelData && window.location.hash.startsWith('#/models/')) {
+    renderModelDetail(document.getElementById('mainContent'), window.currentModelData.slug, { preserveScroll: true });
+  }
+};
+
+window.updateMilestoneSettingFromUI = function(key, val) {
+  const settings = getMilestonesSettings();
+  settings[key] = val;
+  saveMilestonesSettings(settings);
+};
+
+window.syncMilestonesSettingsUI = function() {
+  const settings = getMilestonesSettings();
+  const toggle = document.getElementById('milestonesEnabledToggleCheckbox');
+  if (toggle) toggle.checked = settings.enabled;
+
+  const centurySelect = document.getElementById('milestoneCenturySelect');
+  if (centurySelect) centurySelect.value = String(settings.centuryThreshold);
+
+  const cinemaSelect = document.getElementById('milestoneCinemaSelect');
+  if (cinemaSelect) cinemaSelect.value = String(settings.cinemaThreshold);
+
+  const fameSelect = document.getElementById('milestoneFameSelect');
+  if (fameSelect) fameSelect.value = String(settings.fameThreshold);
+
+  const cbMap = {
+    showDebut: 'msOptDebut',
+    showAge: 'msOptAge',
+    showStills: 'msOptStills',
+    showCinema: 'msOptCinema',
+    showFame: 'msOptFame',
+    showResident: 'msOptResident',
+    showChemistry: 'msOptChemistry',
+    showGlobe: 'msOptGlobe'
+  };
+  Object.entries(cbMap).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = Boolean(settings[k]);
+  });
+
+  const statusPill = document.getElementById('milestonesSettingsStatusPill');
+  if (statusPill) {
+    const activeCount = Object.keys(cbMap).filter(k => settings[k]).length;
+    statusPill.textContent = settings.enabled ? `✓ Active (${activeCount}/8 Badges • Thresholds Active)` : '⚡ Disabled';
+  }
+};
+
+window.resetMilestonesSettingsToDefault = function(silent = false) {
+  localStorage.removeItem('vault_milestones_settings');
+  syncMilestonesSettingsUI();
+  if (!silent) {
+    showToast('Milestones & Accolades settings reset to defaults.');
+  }
+  if (window.currentModelData && window.location.hash.startsWith('#/models/')) {
+    renderModelDetail(document.getElementById('mainContent'), window.currentModelData.slug, { preserveScroll: true });
+  }
+};
+
 /**
  * Compute comprehensive career milestones and accolades for a performer
  */
 function computePerformerMilestones(model) {
+  const settings = getMilestonesSettings();
   const sets = [...(model.sets || [])];
   const chronologicalSets = [...sets].sort((a, b) => {
     const dateA = a.shoot_date || a.release_date || '';
@@ -4868,128 +4968,133 @@ function computePerformerMilestones(model) {
 
   const badges = [];
 
-  if (debutSet) {
-    badges.push({
-      id: 'debut',
-      icon: '🌟',
-      label: 'Studio Debut',
-      value: `Set #${debutSet.set_number || 1}${debutDate ? ` (${debutDate.slice(0, 4)})` : ''}`,
-      detail: debutAge ? `Debut release filmed at age ${debutAge}` : (debutDate ? `Released ${formatDate(debutDate)}` : 'First studio appearance'),
-      color: 'gold'
-    });
-  }
+  if (settings.enabled) {
+    if (settings.showDebut && debutSet) {
+      badges.push({
+        id: 'debut',
+        icon: '🌟',
+        label: 'Studio Debut',
+        value: `Set #${debutSet.set_number || 1}${debutDate ? ` (${debutDate.slice(0, 4)})` : ''}`,
+        detail: debutAge ? `Debut release filmed at age ${debutAge}` : (debutDate ? `Released ${formatDate(debutDate)}` : 'First studio appearance'),
+        color: 'gold'
+      });
+    }
 
-  if (debutAge !== null && latestAge !== null && latestAge > debutAge) {
-    badges.push({
-      id: 'age_progression',
-      icon: '📈',
-      label: 'Age Progression',
-      value: `Age ${debutAge} → ${latestAge}`,
-      detail: `Career shoots documented over ${careerSpanYears ? `${careerSpanYears}+ years` : 'vault catalog'}`,
-      color: 'cyan'
-    });
-  } else if (debutAge !== null) {
-    badges.push({
-      id: 'debut_age',
-      icon: '🎂',
-      label: 'Debut Shoot Age',
-      value: `Age ${debutAge}`,
-      detail: `Filmed first release at age ${debutAge}`,
-      color: 'cyan'
-    });
-  }
+    if (settings.showAge) {
+      if (debutAge !== null && latestAge !== null && latestAge > debutAge) {
+        badges.push({
+          id: 'age_progression',
+          icon: '📈',
+          label: 'Age Progression',
+          value: `Age ${debutAge} → ${latestAge}`,
+          detail: `Career shoots documented over ${careerSpanYears ? `${careerSpanYears}+ years` : 'vault catalog'}`,
+          color: 'cyan'
+        });
+      } else if (debutAge !== null) {
+        badges.push({
+          id: 'debut_age',
+          icon: '🎂',
+          label: 'Debut Shoot Age',
+          value: `Age ${debutAge}`,
+          detail: `Filmed first release at age ${debutAge}`,
+          color: 'cyan'
+        });
+      }
+    }
 
-  if (totalPhotos >= 500) {
-    badges.push({
-      id: 'stills_volume',
-      icon: '📸',
-      label: 'Archival Titan',
-      value: `${totalPhotos.toLocaleString()} Stills`,
-      detail: 'Extensive 500+ Ultra-HD photo collection',
-      color: 'ruby'
-    });
-  } else if (totalPhotos >= 100) {
-    badges.push({
-      id: 'stills_volume',
-      icon: '📸',
-      label: 'Century Club',
-      value: `${totalPhotos} Stills`,
-      detail: 'Over 100+ Ultra-HD master stills archived',
-      color: 'ruby'
-    });
-  }
+    if (settings.showStills) {
+      const cThreshold = settings.centuryThreshold || 100;
+      if (totalPhotos >= Math.max(500, cThreshold) && totalPhotos >= 500) {
+        badges.push({
+          id: 'stills_volume',
+          icon: '📸',
+          label: 'Archival Titan',
+          value: `${totalPhotos.toLocaleString()} Stills`,
+          detail: 'Extensive 500+ Ultra-HD photo collection',
+          color: 'ruby'
+        });
+      } else if (totalPhotos >= cThreshold) {
+        badges.push({
+          id: 'stills_volume',
+          icon: '📸',
+          label: cThreshold <= 50 ? 'Century Club Junior' : 'Century Club',
+          value: `${totalPhotos} Stills`,
+          detail: `Over ${cThreshold}+ Ultra-HD master stills archived`,
+          color: 'ruby'
+        });
+      }
+    }
 
-  if (totalVideoDuration >= 7200) {
-    badges.push({
-      id: 'cinema_master',
-      icon: '🎬',
-      label: '4K Cinema Master',
-      value: `${formatDuration(totalVideoDuration)}`,
-      detail: '2+ Hours of ultra-HD 4K 60fps video',
-      color: 'cyan'
-    });
-  } else if (totalVideoDuration >= 1800) {
-    badges.push({
-      id: 'cinema_feature',
-      icon: '🎬',
-      label: '4K Cinema Vault',
-      value: `${formatDuration(totalVideoDuration)}`,
-      detail: 'Featured in high-definition 4K video releases',
-      color: 'cyan'
-    });
-  }
+    if (settings.showCinema) {
+      const cinThreshold = settings.cinemaThreshold || 7200;
+      if (totalVideoDuration >= cinThreshold) {
+        const hours = (totalVideoDuration / 3600).toFixed(1);
+        badges.push({
+          id: 'cinema_master',
+          icon: '🎬',
+          label: cinThreshold <= 1800 ? '4K Video Vault' : '4K Cinema Master',
+          value: `${formatDuration(totalVideoDuration)}`,
+          detail: `${hours}+ Hours of ultra-HD 4K 60fps video`,
+          color: 'cyan'
+        });
+      }
+    }
 
-  if (rating >= 9.5) {
-    badges.push({
-      id: 'hall_of_fame',
-      icon: '👑',
-      label: 'Studio Hall of Fame',
-      value: `★ ${rating.toFixed(2)}`,
-      detail: 'Top-tier official studio rating (9.5+)',
-      color: 'gold'
-    });
-  } else if (rating >= 9.0) {
-    badges.push({
-      id: 'premier_rating',
-      icon: '⭐',
-      label: 'Premier Rating',
-      value: `★ ${rating.toFixed(2)}`,
-      detail: 'Official studio rating (9.0+)',
-      color: 'gold'
-    });
-  }
+    if (settings.showFame) {
+      const fThreshold = settings.fameThreshold || 9.5;
+      if (rating >= fThreshold) {
+        badges.push({
+          id: 'hall_of_fame',
+          icon: fThreshold >= 9.8 ? '🏆' : '👑',
+          label: fThreshold >= 9.8 ? 'Masterpiece Tier' : (fThreshold >= 9.5 ? 'Studio Hall of Fame' : 'Premier Rating'),
+          value: `★ ${rating.toFixed(2)}`,
+          detail: `Top-tier official studio rating (${fThreshold}+)`,
+          color: 'gold'
+        });
+      } else if (rating >= 9.0 && fThreshold > 9.0) {
+        badges.push({
+          id: 'premier_rating',
+          icon: '⭐',
+          label: 'Premier Rating',
+          value: `★ ${rating.toFixed(2)}`,
+          detail: 'Official studio rating (9.0+)',
+          color: 'gold'
+        });
+      }
+    }
 
-  if (careerSpanYears !== null && careerSpanYears >= 3) {
-    badges.push({
-      id: 'veteran',
-      icon: '🏛️',
-      label: 'Studio Resident',
-      value: `${careerSpanYears}+ Years Active`,
-      detail: `Releases spanning ${debutDate ? debutDate.slice(0, 4) : ''} to ${latestDate ? latestDate.slice(0, 4) : ''}`,
-      color: 'purple'
-    });
-  }
+    if (settings.showResident && careerSpanYears !== null && careerSpanYears >= 3) {
+      badges.push({
+        id: 'veteran',
+        icon: '🏛️',
+        label: 'Studio Resident',
+        value: `${careerSpanYears}+ Years Active`,
+        detail: `Releases spanning ${debutDate ? debutDate.slice(0, 4) : ''} to ${latestDate ? latestDate.slice(0, 4) : ''}`,
+        color: 'purple'
+      });
+    }
 
-  if (duoSets.length > 0) {
-    badges.push({
-      id: 'chemistry',
-      icon: '👯',
-      label: 'Co-Star Chemistry',
-      value: `${duoSets.length} ${duoSets.length === 1 ? 'Duo Set' : 'Duo Sets'}`,
-      detail: 'Featured in collaborative multi-performer releases',
-      color: 'pink'
-    });
-  }
+    if (settings.showChemistry && duoSets.length > 0) {
+      badges.push({
+        id: 'chemistry',
+        icon: '👯',
+        label: 'Co-Star Chemistry',
+        value: `${duoSets.length} ${duoSets.length === 1 ? 'Duo Set' : 'Duo Sets'}`,
+        detail: 'Featured in collaborative multi-performer releases',
+        color: 'pink'
+      });
+    }
 
-  if (distinctLocations.length > 1) {
-    badges.push({
-      id: 'globe_trotter',
-      icon: '✈️',
-      label: 'Global Filming',
-      value: `${distinctLocations.length} Cities`,
-      detail: `Filmed in ${distinctLocations.slice(0, 3).join(', ')}`,
-      color: 'green'
-    });
+    if (settings.showGlobe && distinctLocations.length > 1) {
+      badges.push({
+        id: 'globe_trotter',
+        icon: '✈️',
+        label: 'Global Filming',
+        value: `${distinctLocations.length} Cities`,
+        detail: `Filmed in ${distinctLocations.slice(0, 3).join(', ')}`,
+        color: 'green'
+      });
+    }
   }
 
   return {
@@ -7014,6 +7119,7 @@ window.switchSettingsTab = async function(tab) {
     if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
     if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
     if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
+    if (typeof window.syncMilestonesSettingsUI === 'function') window.syncMilestonesSettingsUI();
     if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   }
 };
@@ -7142,6 +7248,7 @@ window.resetUiPreferencesToDefault = function() {
   window.setScrubberMode('both');
   window.setScrubberSteps(10);
   if (typeof window.resetSilhouetteSettingsToDefault === 'function') window.resetSilhouetteSettingsToDefault(true);
+  if (typeof window.resetMilestonesSettingsToDefault === 'function') window.resetMilestonesSettingsToDefault(true);
   if (typeof window.toggleZeroCropOverhaul === 'function') window.toggleZeroCropOverhaul(true);
   if (typeof window.setHeroBannerStyle === 'function') window.setHeroBannerStyle('showcase');
   if (typeof window.setVipBackdropStyle === 'function') window.setVipBackdropStyle('mosaic');

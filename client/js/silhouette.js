@@ -33,6 +33,25 @@
   };
 
   const SILHOUETTE_COLOR_THEMES = {
+    violet: {
+      key: 'violet',
+      label: 'Neon Violet (Top Girl)',
+      primary: '#c084fc',
+      secondary: '#a855f7',
+      lateral: '#e879f9',
+      apex: '#f3e8ff',
+      fillTop: '#3b0764',
+      fillMid: '#2e1065',
+      fillBot: '#1e1b4b',
+      bodyFill: '#2f084a',
+      bodyFillGradStart: '#3d0b5e',
+      bodyFillGradEnd: '#200433',
+      neonCore: '#ffffff',
+      neonGlow: '#c084fc',
+      neonHalo: '#9333ea',
+      cleavageStroke: '#ffffff',
+      cleavageGlow: '#c084fc'
+    },
     cyan: {
       key: 'cyan',
       label: 'Cyber Cyan',
@@ -42,7 +61,15 @@
       apex: '#e879f9',
       fillTop: '#00e5ff',
       fillMid: '#00b8d4',
-      fillBot: '#3b82f6'
+      fillBot: '#3b82f6',
+      bodyFill: '#0c2238',
+      bodyFillGradStart: '#0e3a58',
+      bodyFillGradEnd: '#081726',
+      neonCore: '#ffffff',
+      neonGlow: '#00e5ff',
+      neonHalo: '#0284c7',
+      cleavageStroke: '#ffffff',
+      cleavageGlow: '#38bdf8'
     },
     gold: {
       key: 'gold',
@@ -53,7 +80,15 @@
       apex: '#fde047',
       fillTop: '#fbbf24',
       fillMid: '#d97706',
-      fillBot: '#78350f'
+      fillBot: '#78350f',
+      bodyFill: '#352108',
+      bodyFillGradStart: '#4a300a',
+      bodyFillGradEnd: '#241403',
+      neonCore: '#ffffff',
+      neonGlow: '#fbbf24',
+      neonHalo: '#d97706',
+      cleavageStroke: '#ffffff',
+      cleavageGlow: '#fde047'
     },
     rose: {
       key: 'rose',
@@ -64,7 +99,15 @@
       apex: '#fda4af',
       fillTop: '#fb7185',
       fillMid: '#e11d48',
-      fillBot: '#881337'
+      fillBot: '#881337',
+      bodyFill: '#380a1c',
+      bodyFillGradStart: '#520d28',
+      bodyFillGradEnd: '#260411',
+      neonCore: '#ffffff',
+      neonGlow: '#fb7185',
+      neonHalo: '#e11d48',
+      cleavageStroke: '#ffffff',
+      cleavageGlow: '#fda4af'
     },
     emerald: {
       key: 'emerald',
@@ -75,7 +118,15 @@
       apex: '#6ee7b7',
       fillTop: '#34d399',
       fillMid: '#059669',
-      fillBot: '#064e3b'
+      fillBot: '#064e3b',
+      bodyFill: '#06291e',
+      bodyFillGradStart: '#083d2c',
+      bodyFillGradEnd: '#041c14',
+      neonCore: '#ffffff',
+      neonGlow: '#34d399',
+      neonHalo: '#059669',
+      cleavageStroke: '#ffffff',
+      cleavageGlow: '#6ee7b7'
     }
   };
 
@@ -88,11 +139,12 @@
     const showBustVisualizer = localStorage.getItem('vault_sil_show_bust') !== 'false';
     const showRadar = localStorage.getItem('vault_sil_show_radar') !== 'false';
     const showChemistry = localStorage.getItem('vault_sil_show_chemistry') !== 'false';
-    const showCalipers = localStorage.getItem('vault_sil_show_calipers') !== 'false';
+    const showCalipers = localStorage.getItem('vault_sil_show_calipers') === 'true';
     const unit = localStorage.getItem('vault_biometric_units') === 'imperial' ? 'imperial' : 'metric';
     const bustCurveMode = localStorage.getItem('vault_sil_bust_curve_mode') || 'auto'; // 'auto' | 'natural' | 'enhanced'
-    const colorThemeKey = localStorage.getItem('vault_sil_color_theme') || 'cyan';
-    const colorTheme = SILHOUETTE_COLOR_THEMES[colorThemeKey] || SILHOUETTE_COLOR_THEMES.cyan;
+    const colorThemeKey = localStorage.getItem('vault_sil_color_theme') || 'violet';
+    const colorTheme = SILHOUETTE_COLOR_THEMES[colorThemeKey] || SILHOUETTE_COLOR_THEMES.violet;
+    const displayStyle = localStorage.getItem('vault_sil_display_style') || 'blueprint'; // 'blueprint'
     const isCollapsed = localStorage.getItem('vault_silhouette_collapsed') === 'true';
     const duoMode = localStorage.getItem('vault_duo_render_mode') === 'overlay' ? 'overlay' : 'side-by-side';
 
@@ -107,6 +159,7 @@
       bustCurveMode,
       colorThemeKey: colorTheme.key,
       colorTheme,
+      displayStyle,
       isCollapsed,
       duoMode
     };
@@ -627,6 +680,8 @@
       }
     };
   }
+
+
 
   /**
    * 1. Render Single Performer Parametric Silhouette SVG (Frontal + Lateral Profile + Laser Calipers)
@@ -1164,8 +1219,10 @@
       showBustVisualizer,
       showRadar,
       showChemistry,
+      showCalipers,
       bustCurveMode,
-      colorTheme
+      colorTheme,
+      displayStyle
     } = settings;
 
     const bio = parseModelBiometrics(model);
@@ -1205,7 +1262,7 @@
           <div class="silhouette-studio-title-group">
             <span class="silhouette-studio-kicker">BIOMETRIC ANTHROPOMETRICS, BUST VISUALIZER &amp; SPLINE ENGINE</span>
             <h2 class="silhouette-studio-title">
-              <span>💃 Parametric Silhouette &amp; Bust Proportions Studio</span>
+              <span>📐 Parametric Silhouette &amp; Proportions Studio</span>
               <span class="silhouette-whr-badge ${whrInGoldenBand ? 'golden' : ''}" title="Waist-to-Hip Ratio (0.67–0.72 Golden Anthropometric Band)">
                 WHR ${bio.whr.toFixed(2)} ${whrInGoldenBand ? '★ Golden Ratio' : ''}
               </span>
@@ -1245,20 +1302,22 @@
           ` : `
             <div class="silhouette-studio-grid ${gridColsClass}">
               ${showSpline ? `
-                <!-- PANEL 1: Parametric Silhouette Spline Generator -->
-                <div class="silhouette-panel">
-                  <div class="silhouette-panel-head">
-                    <div>
-                      <h3 class="silhouette-panel-title">Parametric Body Contour</h3>
-                      <p class="silhouette-panel-sub">Calibrated Frontal &amp; Lateral Bézier Splines</p>
+                <!-- PANEL 1: Parametric Body Contour Spline Visualizer -->
+                <div class="silhouette-panel body-shape-card-panel">
+                  <div class="body-shape-banner-row">
+                    <div class="body-shape-banner-header">
+                      <h3 class="body-shape-banner-title">Parametric Body Silhouette</h3>
                     </div>
-                    <span class="silhouette-source-tag" title="${bio.isEstimatedBwh ? 'Derived proportionally from synced studio height & weight' : 'Verified performer measurements'}">
-                      ${formatHeight(bio.heightCm, unit)} • ${formatWeight(bio.weightKg, unit)}
-                    </span>
+
+                    <div class="body-shape-banner-actions">
+                      <button type="button" class="body-shape-mini-btn ${showCalipers ? 'active' : ''}" onclick="toggleSilhouetteCalipers()" title="Toggle measurement caliper lines">
+                        📏 Calipers
+                      </button>
+                    </div>
                   </div>
 
-                  <div class="silhouette-canvas-wrap">
-                    ${renderParametricSilhouetteSvg(bio, { unit, colorTheme })}
+                  <div class="silhouette-canvas-wrap body-shape-stage-wrap">
+                    ${renderParametricSilhouetteSvg(bio, { unit, colorTheme, showCalipers })}
                   </div>
 
                   <div class="silhouette-caliper-strip">
@@ -1275,8 +1334,8 @@
                       <strong class="sil-caliper-val rose">${formatCircumference(bio.hipsCm, unit)}</strong>
                     </div>
                     <div class="sil-caliper-item">
-                      <span class="sil-caliper-lbl">BWR / BMI</span>
-                      <strong class="sil-caliper-val">${bio.bwr.toFixed(2)}x • ${bio.bmi}</strong>
+                      <span class="sil-caliper-lbl">WHR / Height</span>
+                      <strong class="sil-caliper-val">${bio.whr.toFixed(2)} • ${formatHeight(bio.heightCm, unit)}</strong>
                     </div>
                   </div>
                 </div>
@@ -1583,6 +1642,19 @@
     refreshActiveSilhouetteSections();
   };
 
+  window.setSilhouetteDisplayStyle = function (style) {
+    localStorage.setItem('vault_sil_display_style', style === 'blueprint' ? 'blueprint' : 'neon-mannequin');
+    if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
+    refreshActiveSilhouetteSections();
+  };
+
+  window.toggleSilhouetteCalipers = function () {
+    const current = localStorage.getItem('vault_sil_show_calipers') === 'true';
+    localStorage.setItem('vault_sil_show_calipers', !current ? 'true' : 'false');
+    if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
+    refreshActiveSilhouetteSections();
+  };
+
   window.setSilhouetteBiometricUnit = function (unit) {
     localStorage.setItem('vault_biometric_units', unit === 'imperial' ? 'imperial' : 'metric');
     if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
@@ -1652,6 +1724,9 @@
     const curveSel = document.getElementById('silBustCurveModeSelect');
     if (curveSel) curveSel.value = s.bustCurveMode;
 
+    const styleSel = document.getElementById('silDisplayStyleSelect');
+    if (styleSel) styleSel.value = s.displayStyle;
+
     const themeSel = document.getElementById('silColorThemeSelect');
     if (themeSel) themeSel.value = s.colorThemeKey;
 
@@ -1664,7 +1739,7 @@
     const statusBadge = document.getElementById('silhouetteSettingsStatusPill');
     if (statusBadge) {
       const activeModules = [
-        s.showSpline && 'Body Spline',
+        s.showSpline && 'Body Shape',
         s.showBustVisualizer && 'Bust Visualizer',
         s.showRadar && '5-Axis Radar',
         s.showChemistry && 'Chemistry Matcher'
@@ -1693,6 +1768,7 @@
       showCalipers: 'vault_sil_show_calipers',
       unit: 'vault_biometric_units',
       bustCurveMode: 'vault_sil_bust_curve_mode',
+      displayStyle: 'vault_sil_display_style',
       colorTheme: 'vault_sil_color_theme',
       duoMode: 'vault_duo_render_mode',
       panelState: 'vault_silhouette_collapsed'
@@ -1712,9 +1788,9 @@
 
     if (typeof window.showToast === 'function') {
       if (key === 'enabled') {
-        window.showToast(value ? '✓ Parametric Silhouette & Bust Visualizer enabled!' : 'Parametric Silhouette Studio disabled.');
+        window.showToast(value ? '✓ Body Shape & Bust Visualizer enabled!' : 'Body Shape Studio disabled.');
       } else {
-        window.showToast('✓ Parametric Silhouette & Bust Visualizer preferences updated!');
+        window.showToast('✓ Body Shape & Bust Visualizer preferences updated!');
       }
     }
   };
@@ -1728,9 +1804,10 @@
     localStorage.setItem('vault_sil_show_bust', 'true');
     localStorage.setItem('vault_sil_show_radar', 'true');
     localStorage.setItem('vault_sil_show_chemistry', 'true');
-    localStorage.setItem('vault_sil_show_calipers', 'true');
+    localStorage.setItem('vault_sil_show_calipers', 'false');
     localStorage.setItem('vault_biometric_units', 'metric');
     localStorage.setItem('vault_sil_bust_curve_mode', 'auto');
+    localStorage.setItem('vault_sil_display_style', 'blueprint');
     localStorage.setItem('vault_sil_color_theme', 'cyan');
     localStorage.setItem('vault_duo_render_mode', 'side-by-side');
     localStorage.setItem('vault_silhouette_collapsed', 'false');
@@ -1740,7 +1817,7 @@
     refreshActiveSilhouetteSections();
 
     if (!silent && typeof window.showToast === 'function') {
-      window.showToast('✓ Silhouette & Bust Visualizer restored to default settings!');
+      window.showToast('✓ Parametric Silhouette & Bust Visualizer restored to default settings!');
     }
   };
 

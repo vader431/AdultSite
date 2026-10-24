@@ -52,19 +52,9 @@
             <span class="header-btn-label">Scan</span>
           </button>
 
-          <button id="staggerAnimToggleBtn" class="btn-scan header-icon-btn stagger-header-btn active" onclick="toggleStaggerAnimations()" title="Toggle Staggered Card Fade-In Animation (ON / OFF)">
-            <span id="staggerAnimToggleIcon" class="header-btn-emoji">✨</span>
-            <span id="staggerAnimToggleText" class="sr-only">Motion: ON</span>
-          </button>
-
           <button id="themeToggleBtn" class="btn-scan header-icon-btn" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber)">
             <span id="themeToggleIcon" class="header-btn-emoji">🔮</span>
             <span id="themeToggleText" class="header-btn-label">Nexora</span>
-          </button>
-
-          <button id="densityToggleBtn" class="btn-scan header-icon-btn density-header-btn" onclick="cycleGridDensity()" title="Adjust Grid Density (Comfortable / Compact / Dense)">
-            <span id="densityToggleIcon" class="header-btn-emoji">⊞</span>
-            <span id="densityToggleText" class="header-btn-label">Comfortable</span>
           </button>
 
           <button id="settingsBtn" class="btn-scan header-settings-btn" title="Open Studio Settings & Control Center">
@@ -856,7 +846,134 @@
               </div>
             </div>
 
-            <!-- 6. Upcoming Releases Carousel & Scraper -->
+            <!-- 6. Milestones & Accolades Customization -->
+            <div class="settings-card" id="milestonesSettingsCard" data-settings-keywords="milestones accolades badges studio debut century club archivist titan 4k cinema master hall of fame resident co-star chemistry enable disable">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">🏅 Milestones &amp; Accolades Customization</div>
+                  <div class="settings-card-desc">
+                    Configure career milestone badges, volume thresholds for Archival Titan &amp; 4K Cinema Master, rating thresholds for Hall of Fame, and individual badge visibility on Performer Profiles.
+                  </div>
+                </div>
+                <label class="switch-toggle" title="Enable or disable the Milestones &amp; Accolades badge row on Performer Profiles">
+                  <input type="checkbox" id="milestonesEnabledToggleCheckbox" onchange="updateMilestoneSettingFromUI('enabled', this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div id="milestonesSubSettingsWrap" style="display:flex; flex-direction:column; gap:14px; transition:opacity 0.2s ease;">
+                <!-- Threshold Selectors Row -->
+                <div class="form-row" style="gap:12px; flex-wrap:wrap; padding-top:4px;">
+                  <div class="form-group" style="flex:1; min-width:180px;">
+                    <label for="milestoneCenturySelect">Stills Century Club Threshold</label>
+                    <select id="milestoneCenturySelect" class="models-sort-select settings-select" onchange="updateMilestoneSettingFromUI('centuryThreshold', Number(this.value))">
+                      <option value="50">50+ Stills (Century Club Junior)</option>
+                      <option value="100" selected>100+ Stills (Century Club Standard)</option>
+                      <option value="250">250+ Stills (Advanced)</option>
+                      <option value="500">500+ Stills (Archival Titan)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:180px;">
+                    <label for="milestoneCinemaSelect">4K Cinema Master Threshold</label>
+                    <select id="milestoneCinemaSelect" class="models-sort-select settings-select" onchange="updateMilestoneSettingFromUI('cinemaThreshold', Number(this.value))">
+                      <option value="1800">30+ Minutes Runtime</option>
+                      <option value="3600">1+ Hour Runtime</option>
+                      <option value="7200" selected>2+ Hours 4K Cinema Master</option>
+                      <option value="14400">4+ Hours Epic Runtime</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:180px;">
+                    <label for="milestoneFameSelect">Hall of Fame Rating Threshold</label>
+                    <select id="milestoneFameSelect" class="models-sort-select settings-select" onchange="updateMilestoneSettingFromUI('fameThreshold', Number(this.value))">
+                      <option value="9.0">★ 9.0+ Premier Rating</option>
+                      <option value="9.5" selected>★ 9.5+ Studio Hall of Fame</option>
+                      <option value="9.8">★ 9.8+ Masterpiece Tier</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Individual Badge Visibility Checkboxes (2x4 Grid) -->
+                <div class="silhouette-settings-modules-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                  <label class="silhouette-module-toggle-card" for="msOptDebut">
+                    <input type="checkbox" id="msOptDebut" onchange="updateMilestoneSettingFromUI('showDebut', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">🌟 Studio Debut</div>
+                      <div class="sil-mod-desc">First archived set release &amp; debut date.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptAge">
+                    <input type="checkbox" id="msOptAge" onchange="updateMilestoneSettingFromUI('showAge', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">📈 Age Progression</div>
+                      <div class="sil-mod-desc">Debut to latest age-at-shoot progression.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptStills">
+                    <input type="checkbox" id="msOptStills" onchange="updateMilestoneSettingFromUI('showStills', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">📸 Century Club / Titan</div>
+                      <div class="sil-mod-desc">Total photo stills count milestone.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptCinema">
+                    <input type="checkbox" id="msOptCinema" onchange="updateMilestoneSettingFromUI('showCinema', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">🎬 4K Cinema Master</div>
+                      <div class="sil-mod-desc">Total video runtime &amp; 4K footage.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptFame">
+                    <input type="checkbox" id="msOptFame" onchange="updateMilestoneSettingFromUI('showFame', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">👑 Hall of Fame / Rating</div>
+                      <div class="sil-mod-desc">Official studio rating achievement badge.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptResident">
+                    <input type="checkbox" id="msOptResident" onchange="updateMilestoneSettingFromUI('showResident', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">🏛️ Studio Resident</div>
+                      <div class="sil-mod-desc">Multi-year career span duration badge.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptChemistry">
+                    <input type="checkbox" id="msOptChemistry" onchange="updateMilestoneSettingFromUI('showChemistry', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">👯 Co-Star Chemistry</div>
+                      <div class="sil-mod-desc">Duo &amp; multi-performer collaboration count.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="msOptGlobe">
+                    <input type="checkbox" id="msOptGlobe" onchange="updateMilestoneSettingFromUI('showGlobe', this.checked)" checked>
+                    <div>
+                      <div class="sil-mod-title">✈️ Global Filming Hubs</div>
+                      <div class="sil-mod-desc">Filming location diversity badge.</div>
+                    </div>
+                  </label>
+                </div>
+
+                <!-- Footer Row: Status & Reset -->
+                <div class="settings-card-footer-row" style="margin-top:2px; border-top:1px solid var(--border-light); padding-top:10px;">
+                  <span id="milestonesSettingsStatusPill" style="font-size:11.5px; font-weight:700; font-family:var(--font-mono); color:var(--accent-gold);">
+                    ✓ Active (8/8 Badges • Thresholds Active)
+                  </span>
+                  <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:11.5px;" onclick="resetMilestonesSettingsToDefault()">
+                    ↺ Reset Milestones
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. Upcoming Releases Carousel & Scraper -->
             <div class="settings-card" data-settings-keywords="upcoming releases carousel scraper scheduled drops slideshow speed limit">
               <div class="settings-card-header">
                 <div>

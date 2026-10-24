@@ -2217,8 +2217,21 @@ body.theme-light .model-meta-birth-line .birth-date {
   display: flex;
   align-items: flex-end;
   gap: 32px;
-  margin-top: -110px;
+  margin-top: -90px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .model-vip-content-row {
+    margin-top: -40px;
+    padding: 0 20px 24px;
+  }
+  .model-vip-breadcrumb-bar {
+    position: relative;
+    top: auto;
+    left: auto;
+    padding: 16px 20px 0;
+  }
 }
 
 .model-vip-avatar-box {
@@ -11335,3 +11348,114 @@ input:focus-visible {
   background: rgba(244, 63, 94, 0.28);
   color: #fff;
 }
+
+/* ==========================================================================
+   "✦ Body Shape" Neon Torso Mannequin Card & Slanted Banner Header
+   ========================================================================== */
+
+.body-shape-card-panel {
+  position: relative;
+  background: linear-gradient(180deg, #393943 0%, #31313a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 5px solid #755bb4;
+  border-radius: 6px;
+  padding: 12px 16px 14px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.body-shape-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.body-shape-banner-header {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 235px;
+  flex: 1;
+  padding: 7px 28px 7px 11px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 2px,
+      transparent 2px,
+      transparent 5px
+    ),
+    linear-gradient(90deg, rgba(132, 54, 62, 0.92) 0%, rgba(92, 58, 70, 0.78) 46%, rgba(76, 76, 86, 0.72) 100%);
+  border-top: 1px solid rgba(255, 190, 200, 0.18);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.28);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+}
+
+.body-shape-star-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(233, 213, 255, 0.85));
+}
+
+.body-shape-banner-title {
+  margin: 0;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  line-height: 1.1;
+  color: #f2f0f9;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.body-shape-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.body-shape-mini-btn {
+  background: rgba(24, 23, 32, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #d8b4fe;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.body-shape-mini-btn:hover {
+  background: rgba(192, 132, 252, 0.2);
+  border-color: rgba(192, 132, 252, 0.5);
+  color: #ffffff;
+}
+
+.body-shape-mini-btn.active {
+  background: rgba(192, 132, 252, 0.25);
+  border-color: #c084fc;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.3);
+}
+
+.body-shape-stage-wrap {
+  background: transparent;
+  padding: 2px 0;
+  border-radius: 4px;
+}
+
+.body-shape-neon-svg {
+  width: 100%;
+  max-width: 336px;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.42));
+}
+
