@@ -36,16 +36,38 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 - [x] **Universal 5-Point Hover Video Scrubber**: Standardized 5-frame WebP keyframe caching pipeline (`/cache/thumbs/sets/<slug>/scrub_%d.webp`) and interactive card scrubber UI across all video-capable sister studios.
 - [x] **Universal Multi-Studio Metadata & Authentic Date Engine**: Unified provider cascade (Direct API → StashDB GraphQL → Local EXIF/Container creation date) eliminating scan-day fallback dates across all vaults.
 - [x] **Multi-Container Docker Orchestration (`docker-compose.master.yml`)**: Unified reverse proxy gateway with RFC 6761 `*.localhost` virtual host routing for all 9 studios.
-- [x] **Clean Database Recreation Pipeline**: One-click purge & deep re-index utility across active SQLite instances.
-
-### Active Cross-Studio Initiatives
+- [x] **Clean Database Recreation Pipeline**: One-click purge & deep re-index utility across active SQLite instances (`POST /api/database/recreate`).
 - [x] **Unified 4-Tab Settings Modal & Configuration Architecture Across All 9 Vaults (`#settingsModal` / `GET|POST /api/config`)**:
   - **Status**: Complete across all 9 Studio Vaults (✅ InTheCrack, ✅ DigitalDesire, ✅ Twistys, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive, ✅ MetArt, ✅ GiveMePink).
-  - Standardize the comprehensive 4-tab Settings Modal (modeled after InTheCrack's full implementation):
+  - Standardized the comprehensive 4-tab Settings Modal:
     1. **📁 Storage Paths & Database**: Multi-path local/NAS directory mounting (`config.json`), live path existence verification, one-click incremental/deep scanner trigger with live worker queue progress (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     2. **🌐 Official Metadata & Dates**: Studio-specific zero-key official API sync controls (release dates, official covers, performer physical biometrics, studio ratings, editorial synopses), StashDB GraphQL API key & connection tester, and offline EXIF/container timestamp fallback toggle.
     3. **🎨 Display Preferences**: Multi-theme palette switcher, configurable date format selector (`MM-DD-YYYY`, `YYYY-MM-DD`, `MMM D, YYYY`, etc.), **Show Missing Sets (Gap Analysis)** toggle, **Zero-Crop Hero Banner & VIP Performer Backdrop** mode selectors (`Showcase`/`Classic`, `Mosaic`/`Full Fit`/`Focal Y%`), and **Parametric Silhouette Spline Generator & Bust Size Visualizer** settings card (`#silhouetteSettingsCard`).
     4. **🤖 AI & Performance Preferences**: Hardware execution provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), GPU vs CPU ONNX benchmark runner, WD14 vision confidence threshold slider, Ollama / Local OpenAI LLM model selector (with Tier 1-4 supported model presets), and 1-click batch Performer Face Enrollment.
+- [x] **Interactive Models Measurements Silhouette & Bust Size Visualizer** (✅ Implemented across all 9 studio sites — `client/js/silhouette.js` & `client/css/silhouette.css`):
+  - Full engineering and mathematical blueprint in [models_measurements_silhouette_visualizer_plan.md](file:///C:/Users/User/.gemini/antigravity/brain/d64f0d7d-99f2-414d-8cdd-e818f1f952d4/models_measurements_silhouette_visualizer_plan.md).
+  - **Parametric Anthropometric Spline Engine**: Dynamic SVG cubic Bézier body curves calculated from normalized physical measurements (height, weight, bust band/cup, natural vs enhanced, waist, hips).
+  - **Bust Size & Cup Projection Visualizer**: Multi-cup lateral projection spectrum (`A`–`F`), laser apex caliper (`+cm / +in`), estimated anatomical volume (`~cc / side`) & vault cup distribution chart, and live interactive Cup & Slope Simulator pills.
+  - **Dual-View Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
+  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline & concentric contour overlay rendering for co-stars comparing absolute height differentials ($\Delta h$), WHR harmony, and silhouette contrast.
+- [x] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Status**: Standardized & Deployed Across All 9 Studio Vaults & StudioGateway Hub (✅ InTheCrack, ✅ DigitalDesire, ✅ MetArt, ✅ Twistys, ✅ GiveMePink, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive, ✅ StudioGateway).
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact, dark luxury modal backdrop (`backdrop-filter: blur(32px)`, `rgba(12, 13, 18, 0.94)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ARCHIVE ]` immediately redirecting window location to a safe neutral search destination (`https://www.google.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "InTheCrack" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+
+### Active Cross-Studio Initiatives
 - [ ] **Official Zero-Key Studio API Providers (`server/providers/`)**:
   - **InTheCrack (`api.inthecrack.com`)**: ✅ Catalog Ingested & Verified (`200 OK` Open JSON — `/Collection`, `/Model`, `/Region`, `/Home/coming_soon`, plus 1400w master covers, 10-column contact sheets, 15 public sample photos, and scene chapter breakdowns).
   - **MetArt & MetArtX (`api.metart.com` & `api.metartx.com`)**: ✅ Verified Live (`200 OK` Open JSON `/api/galleries` & `/api/movies` — 4,584+ models, photographer credits, UUIDs, release dates, tags, and cover assets).
@@ -66,12 +88,6 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Active Filter Chips & Instant Dismissal**: Floating horizontal chip bar with individual `[ Tag: Value × ]` removal and 1-click `Clear All` reset.
   - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
   - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.
-- [x] **Interactive Models Measurements Silhouette & Bust Size Visualizer** (✅ Implemented across all studio sites — `client/js/silhouette.js` & `client/css/silhouette.css`):
-  - Full engineering and mathematical blueprint in [models_measurements_silhouette_visualizer_plan.md](file:///C:/Users/User/.gemini/antigravity/brain/d64f0d7d-99f2-414d-8cdd-e818f1f952d4/models_measurements_silhouette_visualizer_plan.md).
-  - **Parametric Anthropometric Spline Engine**: Dynamic SVG cubic Bézier body curves calculated from normalized physical measurements (height, weight, bust band/cup, natural vs enhanced, waist, hips).
-  - **Bust Size & Cup Projection Visualizer**: Multi-cup lateral projection spectrum (`A`–`F`), laser apex caliper (`+cm / +in`), estimated anatomical volume (`~cc / side`) & vault cup distribution chart, and live interactive Cup & Slope Simulator pills.
-  - **Dual-View Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
-  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline & concentric contour overlay rendering for co-stars comparing absolute height differentials ($\Delta h$), WHR harmony, and silhouette contrast.
 - [ ] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
   - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
     - `llama3.2:3b` / `llama3.2:1b`: Default recommended lightweight models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
@@ -94,20 +110,3 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - **Dynamic Model Auto-Discovery**: Settings modal Tab 4 automatically queries `GET /api/tags` on `http://localhost:11434` to populate the dropdown with locally installed models, grouped by capability.
     - **OpenAI-Compatible Endpoint Fallback**: Configurable custom endpoint URL (`http://localhost:1234/v1`, `http://localhost:8000/v1`) for LM Studio, vLLM, LocalAI, Jan, or text-generation-webui.
     - **Studio-Specific System Prompting**: Custom temperature and aesthetic guidelines per studio (e.g. fine-art atelier for MetArt, romantic cinema for Girlsway, glamorous pop-editorial for Twistys, high-fashion for DigitalDesire).
-- [x] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
-  - **Status**: Standardized & Deployed Across All 9 Studio Vaults & StudioGateway Hub (✅ InTheCrack, ✅ DigitalDesire, ✅ MetArt, ✅ Twistys, ✅ GiveMePink, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive, ✅ StudioGateway).
-  - **Aesthetic Glassmorphism Gating Overlay**: High-impact, dark luxury modal backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
-  - **Dual-Action Compliance Controls**:
-    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
-    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
-    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
-  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
-    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "InTheCrack" }`.
-    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
-    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
-  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
-  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
-    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
-    - Expiration duration selector dropdown to adjust consent TTL.
-    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
-  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
