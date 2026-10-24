@@ -6837,6 +6837,7 @@ async function openSettingsModal() {
   if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
   if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  if (typeof window.syncAgeGateSettingsUI === 'function') window.syncAgeGateSettingsUI();
   if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();
 }
@@ -7252,6 +7253,7 @@ window.resetUiPreferencesToDefault = function() {
   window.setScrubberSteps(10);
   if (typeof window.resetSilhouetteSettingsToDefault === 'function') window.resetSilhouetteSettingsToDefault(true);
   if (typeof window.resetMilestonesSettingsToDefault === 'function') window.resetMilestonesSettingsToDefault(true);
+  if (typeof window.resetAgeGateSettingsToDefault === 'function') window.resetAgeGateSettingsToDefault();
   if (typeof window.toggleZeroCropOverhaul === 'function') window.toggleZeroCropOverhaul(true);
   if (typeof window.setHeroBannerStyle === 'function') window.setHeroBannerStyle('showcase');
   if (typeof window.setVipBackdropStyle === 'function') window.setVipBackdropStyle('mosaic');

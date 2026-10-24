@@ -12,6 +12,35 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css?v=3.4">
   <link rel="stylesheet" href="/css/silhouette.css?v=3.4">
+  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <script>
+    (function() {
+      try {
+        var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
+        if (gateEnabled !== "false") {
+          var raw = localStorage.getItem("studio_age_verified");
+          var verified = false;
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.verified === true) {
+              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
+                verified = true;
+              }
+            }
+          }
+          if (!verified) {
+            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
+            if (match && match[1] === "true") {
+              verified = true;
+            }
+          }
+          if (!verified) {
+            document.documentElement.classList.add("age-gate-locked");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="dark-theme theme-nexora">
   <!-- Top Navigation Header -->
@@ -1075,7 +1104,58 @@
               </div>
             </div>
           </div>
-        </div>
+        
+
+            <!-- 8. Age-Verification Gate & Compliance -->
+            <div class="settings-card" id="ageGateSettingsCard" data-settings-keywords="age gate verification adult 18+ compliance legal expiration ttl reset test">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">🔞 18+ Adult Age-Verification Gate &amp; Compliance</div>
+                  <div class="settings-card-desc">
+                    Configure the luxury glassmorphism age gate modal, consent expiration TTL, and zero-flicker blocking pipeline.
+                  </div>
+                </div>
+                <label class="switch-toggle" title="Enable or disable the 18+ adult age-verification gate">
+                  <input type="checkbox" id="ageGateEnableToggle" onchange="toggleAgeGateEnabled(this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div class="form-row" style="gap:16px; flex-wrap:wrap; margin-top:4px;">
+                <div class="form-group" style="flex:1; min-width:180px;">
+                  <label for="ageGateSettingsDurationSelect">Consent Expiration TTL</label>
+                  <select id="ageGateSettingsDurationSelect" class="models-sort-select settings-select" onchange="setAgeGateDefaultDuration(this.value)">
+                    <option value="session">Session Only (Clears on Tab Close)</option>
+                    <option value="1">24 Hours (Daily Consent)</option>
+                    <option value="7">7 Days (Weekly)</option>
+                    <option value="30" selected>30 Days (Standard Industry TTL)</option>
+                    <option value="90">90 Days (Quarterly)</option>
+                    <option value="permanent">Permanent (Remembered on Device)</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="flex:1; min-width:180px;">
+                  <label for="ageGateStrictDobToggle">Strict Age Validation Mode</label>
+                  <div style="display:flex; align-items:center; height:38px; gap:10px;">
+                    <label class="switch-toggle" title="Require explicit birth year selection in addition to affirmative consent">
+                      <input type="checkbox" id="ageGateStrictDobToggle" onchange="toggleAgeGateStrictDob(this.checked)">
+                      <span class="slider-toggle-round"></span>
+                    </label>
+                    <span style="font-size:12px; color:var(--text-muted);">Require Birth Year Selection</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card-footer-row" style="margin-top:14px; border-top:1px solid var(--border-light); padding-top:12px;">
+                <span id="ageGateStatusPill" class="age-gate-status-pill verified">
+                  ✓ Verified (30 days remaining)
+                </span>
+                <button type="button" class="btn-secondary" style="padding:6px 14px; font-size:12px;" onclick="revokeAgeVerification()">
+                  ↺ Revoke &amp; Test Age Gate
+                </button>
+              </div>
+            </div>
+          </div>
 
         <!-- Sticky Footer -->
         <div class="settings-pane-footer">
@@ -1257,6 +1337,7 @@
   <script src="/js/lightbox.js?v=3.4"></script>
   <script src="/js/countries.js?v=3.4"></script>
   <script src="/js/silhouette.js?v=3.4"></script>
+  <script src="/js/age_gate.js?v=3.4"></script>
   <script src="/js/app.js?v=3.4"></script>
 </body>
 </html>

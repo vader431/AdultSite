@@ -1,0 +1,446 @@
+/**
+ * STUDIO ARCHIVE — Universal 18+ Adult Age-Verification Gate Modal
+ * High-impact luxury dark glassmorphism overlay with zero-flicker blocking pipeline.
+ */
+
+/* ==========================================================================
+   1. Zero-Flicker Instant Blocking Pipeline
+   ========================================================================== */
+html.age-gate-locked,
+html.age-gate-locked body {
+  overflow: hidden !important;
+  height: 100vh !important;
+  width: 100vw !important;
+  touch-action: none !important;
+}
+
+html.age-gate-locked body > *:not(#ageGateModal):not(#toastNotification) {
+  filter: blur(36px) brightness(0.18) saturate(0.25) !important;
+  -webkit-filter: blur(36px) brightness(0.18) saturate(0.25) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  opacity: 0.08 !important;
+  transition: none !important;
+}
+
+/* ==========================================================================
+   2. Age Gate Modal Overlay Backdrop
+   ========================================================================== */
+.age-gate-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 28%, rgba(225, 29, 72, 0.16) 0%, rgba(12, 13, 18, 0.94) 60%, rgba(5, 6, 9, 0.98) 100%);
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s;
+}
+
+.age-gate-modal.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Ambient glow accents */
+.age-gate-modal::before {
+  content: '';
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 500px;
+  height: 250px;
+  background: radial-gradient(ellipse at center, rgba(225, 29, 72, 0.22) 0%, rgba(225, 29, 72, 0) 70%);
+  filter: blur(50px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   3. Luxury Glassmorphic Dialog Card
+   ========================================================================== */
+.age-gate-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 580px;
+  background: rgba(17, 19, 27, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-top: 2px solid #e11d48;
+  border-radius: 22px;
+  padding: 40px 36px 32px;
+  box-shadow: 
+    0 30px 80px -15px rgba(0, 0, 0, 0.88),
+    0 0 60px -10px rgba(225, 29, 72, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+  box-sizing: border-box;
+  animation: ageGateCardPop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ageGateCardPop {
+  0% {
+    transform: scale(0.92) translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Shield Badge Header */
+.age-gate-badge-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.age-gate-icon-halo {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.3), rgba(190, 18, 60, 0.1));
+  border: 1px solid rgba(225, 29, 72, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 35px rgba(225, 29, 72, 0.45);
+  animation: ageGatePulse 3s infinite ease-in-out;
+}
+
+@keyframes ageGatePulse {
+  0%, 100% {
+    box-shadow: 0 0 25px rgba(225, 29, 72, 0.35);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 45px rgba(225, 29, 72, 0.6);
+    transform: scale(1.04);
+  }
+}
+
+.age-gate-icon-text {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.age-gate-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  background: rgba(225, 29, 72, 0.14);
+  border: 1px solid rgba(225, 29, 72, 0.3);
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #fda4af;
+  margin-bottom: 14px;
+}
+
+.age-gate-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff1a40;
+  box-shadow: 0 0 8px #ff1a40;
+}
+
+/* Titles */
+.age-gate-title {
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.5px;
+  margin: 0 0 6px;
+}
+
+.age-gate-subtitle {
+  font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--accent-gold, #f59e0b);
+  letter-spacing: 0.2px;
+  margin: 0 0 16px;
+  text-transform: uppercase;
+}
+
+/* Warning Advisory Statement */
+.age-gate-statement {
+  background: rgba(10, 11, 16, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13px;
+  line-height: 1.62;
+  color: rgba(226, 232, 240, 0.88);
+  text-align: left;
+}
+
+.age-gate-statement p {
+  margin: 0 0 8px;
+}
+
+.age-gate-statement p:last-child {
+  margin-bottom: 0;
+}
+
+.age-gate-statement strong {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Optional Interactive Verification Options */
+.age-gate-options-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+}
+
+.age-gate-duration-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.age-gate-duration-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.age-gate-duration-label input[type="checkbox"] {
+  accent-color: #e11d48;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.age-gate-duration-select {
+  background: rgba(10, 11, 16, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 4px 8px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.age-gate-duration-select:hover,
+.age-gate-duration-select:focus {
+  border-color: #e11d48;
+}
+
+/* Optional Birth Year Verification Row */
+.age-gate-dob-row {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.age-gate-dob-row.active {
+  display: flex;
+}
+
+.age-gate-dob-select {
+  background: rgba(10, 11, 16, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 4px 10px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   4. Action Buttons (Primary Affirmative vs Safe Exit)
+   ========================================================================== */
+.age-gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.age-gate-btn-enter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 24px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
+  color: #ffffff;
+  font-family: var(--font-heading, 'Outfit', sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 10px 25px -4px rgba(225, 29, 72, 0.5);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  outline: none;
+}
+
+.age-gate-btn-enter:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px -4px rgba(225, 29, 72, 0.7);
+  filter: brightness(1.08);
+}
+
+.age-gate-btn-enter:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 16px -2px rgba(225, 29, 72, 0.5);
+}
+
+.age-gate-btn-enter:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 2px;
+}
+
+.age-gate-btn-exit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.75);
+  font-family: var(--font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  outline: none;
+}
+
+.age-gate-btn-exit:hover {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #fca5a5;
+}
+
+.age-gate-btn-exit:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline-offset: 2px;
+}
+
+/* Compliance Notice Footer */
+.age-gate-footer-note {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.38);
+  letter-spacing: 0.3px;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   5. Settings Modal Integration Card (#ageGateSettingsCard)
+   ========================================================================== */
+#ageGateSettingsCard .settings-card-header {
+  margin-bottom: 12px;
+}
+
+.age-gate-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.age-gate-status-pill.verified {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+
+.age-gate-status-pill.locked {
+  background: rgba(225, 29, 72, 0.12);
+  border: 1px solid rgba(225, 29, 72, 0.3);
+  color: #fb7185;
+}
+
+.age-gate-status-pill.disabled {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #94a3b8;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  .age-gate-dialog {
+    padding: 28px 20px 24px;
+    border-radius: 16px;
+  }
+  .age-gate-title {
+    font-size: 22px;
+  }
+  .age-gate-icon-halo {
+    width: 64px;
+    height: 64px;
+  }
+  .age-gate-icon-text {
+    font-size: 22px;
+  }
+  .age-gate-duration-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .age-gate-duration-select {
+    width: 100%;
+  }
+}
