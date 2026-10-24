@@ -94,8 +94,8 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - **Dynamic Model Auto-Discovery**: Settings modal Tab 4 automatically queries `GET /api/tags` on `http://localhost:11434` to populate the dropdown with locally installed models, grouped by capability.
     - **OpenAI-Compatible Endpoint Fallback**: Configurable custom endpoint URL (`http://localhost:1234/v1`, `http://localhost:8000/v1`) for LM Studio, vLLM, LocalAI, Jan, or text-generation-webui.
     - **Studio-Specific System Prompting**: Custom temperature and aesthetic guidelines per studio (e.g. fine-art atelier for MetArt, romantic cinema for Girlsway, glamorous pop-editorial for Twistys, high-fashion for DigitalDesire).
-- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
-  - **Status**: 1 of 9 Complete (✅ InTheCrack | ⏳ DigitalDesire, ⏳ MetArt, ⏳ Twistys, ⏳ GiveMePink, ⏳ Girlsway, ⏳ CinemaVault, ⏳ WeLiveTogether, ⏳ Penthouse, ⏳ StudioGateway).
+- [x] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Status**: Standardized & Deployed Across All 9 Studio Vaults & StudioGateway Hub (✅ InTheCrack, ✅ DigitalDesire, ✅ MetArt, ✅ Twistys, ✅ GiveMePink, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive, ✅ StudioGateway).
   - **Aesthetic Glassmorphism Gating Overlay**: High-impact, dark luxury modal backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
   - **Dual-Action Compliance Controls**:
     - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
