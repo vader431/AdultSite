@@ -42,27 +42,51 @@ Dedicated tracking document for completed milestones, active features, and plann
     - **Classic Era (2010–2013)**: 72 Encounters
     - **Golden Loft Era (2013–2016)**: 22 Encounters
     - **Modern 1080p Era (2016–2020)**: 15 Encounters
-- [x] **Universal 5-Point Hover Video Scrubber**:
+- [x] **Universal Configurable Hover Scrubber Engine**:
   - 5-frame WebP hover scrubber pipeline (`/cache/thumbs/scenes/<slug>/scrub_%d.webp`).
-- [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
-  - Storage paths management, clean database recreation, theme customization, and pairing telemetry.
-- [ ] **Official WeLiveTogether Project1Service API Provider (`server/providers/welivetogether.js`)**:
+  - Configurable application scope: `both` (photos & videos), `videos` only, `photos` only, or `disabled`.
+  - Configurable scrubbing density (3 to 10 frame points), active scrubber progress bar track toggle, and leave auto-reset.
+- [x] **Comprehensive 5-Tab Settings Modal (`#settingsModal`)**:
+  - Tab 1: Storage paths management (`config.json`) & clean database recreation.
+  - Tab 2: Official WeLiveTogether Project1Service metadata sync & date formatting.
+  - Tab 3: Display preferences & Miami accent themes.
+  - Tab 4: Hover Scrubber Controls (scope, points, progress bar, auto-reset).
+  - Tab 5: Roommate chemistry matrix & analytics.
+- [x] **Official WeLiveTogether Project1Service API Provider (`server/providers/welivetogether.js`)**:
   - Auto-negotiated guest `instance_token` JWT cookie from `https://www.welivetogether.com/` (brand `realitykings`) passed via `Instance:` header to `https://site-api.project1service.com/v2/releases` (verified live `200 OK`).
   - Automatically syncs official release dates, full scene descriptions, roommate cast pairings, and official poster artwork (`card_main_rect`, `poster`).
-
-
+  - Integrated `/api/provider/welivetogether` route for fetching releases and synchronizing missing metadata.
 
 ---
 
 ## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
 
-- [ ] **Loft Floorplan & Room Filtering Engine (`server/db.js` & `client/js/app.js`)**:
+- [x] **Loft Floorplan & Room Filtering Engine (`server/db.js` & `client/js/app.js`)**:
+  - Dedicated 'Filter by Room' dropdown menu on the Encounters page (`#/scenes`) next to sorting controls.
   - Filter encounters by specific penthouse location:
     - 🛏️ *Master Suite & Bed*
     - 🏊 *Pool Deck & Sun Loungers*
     - 🛋️ *Living Room Couch*
     - 🍳 *Kitchen Counter & Breakfast Bar*
     - 🛁 *Spa Bathroom & Jacuzzi*
+  - Seamless URL query synchronization (`#/scenes?room=...`) preserving location selection.
+  - Active filter tags with one-click "Clear filters" action.
+- [x] **Multi-Criteria Sorting Engine (Newest, Oldest, Most Viewed)**:
+  - Dropdown sorting selector on the Encounters page supporting:
+    - *Newest* (release date descending)
+    - *Oldest* (release date ascending)
+    - *Most Viewed* (all-time view count descending)
+- [x] **Roommate Name Search Filter (`client/js/app.js` & `client/css/styles.css`)**:
+  - Dedicated interactive search bar on the 'Roommates' page (`#/roommates`) to quickly locate specific residents by typing their name.
+  - Real-time instant filtering with matching character highlights (`<mark class="roommate-highlight">`).
+  - Integrated clear button (`✕`), dynamic match count (`#roommatesCount`), and empty state reset button.
+  - Bidirectional synchronization with the top header global search bar and URL query parameter (`#/roommates?search=...`).
+- [x] **Alphabetical Filtering Bar (A–Z & #) (`client/js/app.js` & `client/css/styles.css`)**:
+  - Full alphabetical navigation bar on the 'Roommates' page (`ALL`, `A` through `Z`, `#`).
+  - Dynamically calculates available roommate counts per letter; dims non-matching letters (`aria-disabled="true"`).
+  - Miami cyan/coral active state glow, instant client filtering, and click-to-toggle letter behavior.
+  - Active filter chips strip with individual removal buttons (`Letter: K ✕`, `Search: "..." ✕`) and "Reset All" action.
+  - Full URL synchronization (`#/roommates?letter=K` and combined `#/roommates?letter=K&search=...`).
 - [ ] **Roommate Chemistry & Pairing Filter Matrix**:
   - Filter encounters featuring specific roommate duos or multi-roommate scenes.
   - Minimum co-star chemistry score slider (e.g. *Mutual Shoots ≥ 3*).
@@ -76,12 +100,16 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ---
 
-## 💃 Models Measurements Silhouette Visualizer
+## 💃 Performer Profile Dossier & Measurements Silhouette Visualizer
 
-- [ ] **Roommate Chemistry & Proportions Comparison ("Duo Visualizer")**:
-  - Calibrated side-by-side silhouette visualizer comparing roommate co-stars on a shared height baseline.
-  - Miami cyan and coral rose dual-silhouette rendering with height delta ($\Delta h$) and waist/hip contrast.
-  - Integrated directly into the Chemistry Matrix (`#/pairings`) and scene detail views.
+- [x] **Comprehensive Performer Profile Dossier (`#/roommates/:slug`, `server/db.js`, `client/js/app.js`)**:
+  - Split-column editorial hero dossier featuring featured encounter backdrop, monogram crest, extended biographical summary, and 6-cell physical vitals grid (`Height`, `Measurements`, `Hair & Eyes`, `Hometown`, `Signature Room`, `Primary Era`).
+  - Full-width 4-column quantitative KPI strip (`Loft Encounters`, `Archive Views`, `Total Screen Time`, `Composite Rating`).
+  - Previous/Next performer cycle navigation bar and persistent `★ Favorite` performer toggle.
+  - Interactive Penthouse Room Footprint breakdown bars and multi-criteria filmography filtering (by Loft Room, Co-Star Partner, and Sort order: *Newest*, *Oldest*, *Most Viewed*, *Highest Rated*).
+- [x] **Roommate Chemistry & Proportions Comparison ("Duo Visualizer")**:
+  - Calibrated side-by-side silhouette visualizer comparing roommate co-stars on a shared 185 cm height baseline.
+  - Miami cyan (`#06b6d4`) and coral rose (`#f43f5e`) dual-silhouette SVG rendering with height delta ($\Delta h$), waist/hip calibration, mutual shoot links, and one-click filmography filtering.
 
 ---
 
@@ -102,3 +130,24 @@ Dedicated tracking document for completed milestones, active features, and plann
     - `nomic-embed-text` & `bge-m3`: Natural language search across apartment situations (e.g., *"morning coffee kitchen counter lingerie surprise"*).
   - **WeLiveTogether Loft Reality Persona Preset**:
     - Casual, intimate, voyeuristic girl-next-door narrative voice emphasizing authentic roommate camaraderie and spontaneous passion (`temperature: 0.70`, `num_predict: 200`).
+
+---
+
+## 🛡️ Age-Verification & Compliance Architecture
+
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact luxury dark backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "WeLiveTogether" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.

@@ -40,7 +40,7 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Indexes 1,087+ high-resolution plates across 19 pictorial collections.
 - [x] **Comprehensive 4-Tab Settings Modal (`#settingsModal`)**:
   - General atelier options, media storage directory manager, library maintenance/re-index controls, and diagnostic system stats.
-- [ ] **Official Penthouse WordPress REST API Provider (`server/providers/penthouse.js`)**:
+- [x] **Official Penthouse WordPress REST API Provider (`server/providers/penthouse.js`)**:
   - Direct integration with Penthouse's open REST API (`https://penthouse.com/wp-json/wp/v2/pets` & `/posts` — verified live `200 OK`, 348KB payload).
   - Synchronizes authentic Pet of the Month and Pet of the Year awards, full model biographies, high-resolution pictorial cover spreads, and publication dates without requiring API keys.
 
@@ -63,7 +63,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 💃 Models Measurements Silhouette Visualizer
 
-- [ ] **Penthouse Pet Golden Silhouette Visualizer**:
+- [x] **Penthouse Pet Golden Silhouette Visualizer**:
   - Metallic gold and velvet noir silhouette model for Pet of the Month and Pet of the Year portfolio profiles.
   - Centerspread dimension overlay and Pet of the Year medallion laurels.
 
@@ -86,3 +86,24 @@ Dedicated tracking document for completed milestones, active features, and plann
     - `nomic-embed-text` & `bge-m3`: Natural language search across vintage magazine archives (e.g., *"1980s pet of the year satin penthouse letters"*).
   - **Penthouse Editorial Journalism Persona Preset**:
     - Prestigious, sophisticated men's magazine feature prose, blending classic journalistic charisma with glamorous pictorial tributes (`temperature: 0.70`, `num_predict: 220`).
+
+---
+
+## 🛡️ Age-Verification & Compliance Architecture
+
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact luxury dark backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "Penthouse" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.

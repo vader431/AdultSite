@@ -99,3 +99,13 @@ Dedicated tracking document for completed milestones, active features, and plann
     - `nomic-embed-text` & `bge-m3`: Universal cross-studio embedding index powering unified natural language search across all 9 studio vaults from a single search bar.
   - **StudioGateway Universal Orchestrator Preset**:
     - Objective, federated, cross-referencing knowledge synthesis mapping performer career crossovers and studio production eras (`temperature: 0.30`, `num_predict: 200`).
+
+---
+
+## 🛡️ Age-Verification & Compliance Gateway Architecture
+
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`html/js/age_gate.js` & `#ageGateModal`)**:
+  - **Unified Reverse Proxy Gating Overlay**: Gateway-wide luxury dark glassmorphism modal intercepting visitors across `localhost` and RFC 6761 `*.localhost` virtual hosts.
+  - **Dual-Action Controls**: Affirmative `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` vs neutral search engine redirect `[ EXIT / LEAVE ]`.
+  - **Persistent Expiration Storage Architecture**: Shared root-domain cookie and `localStorage` caching consent timestamp across all 9 reverse-proxied studio vaults with configurable TTL (default 30 days).
+  - **Settings & Master Portal Deck Integration**: Master toggle and consent revocation controls on the Studio Gateway launchpad dashboard.

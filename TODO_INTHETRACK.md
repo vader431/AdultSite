@@ -44,7 +44,7 @@ Comprehensive tracking document for completed milestones, active features, and p
   - **📁 Tab 1 — Storage Paths & Database**: Multi-path media source manager (`Pictures` + `Videos` hybrid merging), live disk path verification, incremental/force rescan triggers with background `ffmpeg` worker queue status, and 1-click **Recreate Clean Database**.
   - **🌐 Tab 2 — Official Metadata & Dates**: Dedicated **Official Metadata & Dates** tab with InTheCrack catalog status (`2,083` releases cached, `209` library sets synced), 1-click **Sync Release Dates**, **Sync Official Covers**, **Sync Performer Biometrics & Studio Ratings**, **Sync Editorial Scene Synopses**, and **StashDB Integration Card** (API key input + live connection test).
   - **🎨 Tab 4 — Display Preferences**: Curated 5-theme palette switcher (*Nexora Dark*, *Minimal Studio Light*, *Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*), Grid Card Density selector (*Comfortable*, *Compact*, *Dense*), unified 2-column Interactive Card Scrubber settings (*Target Type Scope* & *Step Granularity 10%/20%/5%/25%*), Motion Choreography & Zero-Crop Hero/VIP stage presentation, **Parametric Silhouette Spline Generator & Bust Size Visualizer** customization card (`#silhouetteSettingsCard`), **Milestones & Accolades Customization** card (`#milestonesSettingsCard` — master enable/disable toggle, threshold selectors for stills century club, 4K cinema master, and hall of fame rating, plus 8 individual badge visibility toggles), Upcoming Releases carousel scraper TTL/speed/limit, regional Date Format selector, and Catalog Gap Analysis.
-  - [ ] **Upcoming Settings Enhancements**: Multi-drive storage health/free-space meter, 1-click SQLite snapshot backup & restore download, and optional local vault PIN lock.
+  - [ ] **Upcoming Settings Enhancements**: Multi-drive storage health/free-space meter, 1-click SQLite snapshot backup & restore download, optional local vault PIN lock, and **18+ Adult Age-Verification Gate Modal** with persistent expiration storage.
 
 ### Model & Performer Directory (`#/models`)
 - [x] **Luxe Performers Directory**: Responsive auto-fill grid displaying resident models with studio counts and statistics banner.
@@ -490,3 +490,24 @@ Comprehensive tracking document for completed milestones, active features, and p
     - `nomic-embed-text` & `bge-m3`: Dense vector indexing for natural language catalog queries (e.g., *"brunette outdoor balcony oil 4k"*).
   - **InTheCrack Persona & Tone Preset**:
     - High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns (`temperature: 0.70`, `num_predict: 220`).
+
+---
+
+## 🛡️ Age-Verification & Compliance Architecture
+
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact luxury dark backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "InTheCrack" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.

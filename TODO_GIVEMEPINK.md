@@ -131,3 +131,24 @@ Dedicated tracking document for completed milestones, active features, and plann
     - `nomic-embed-text` & `bge-m3`: Semantic retrieval for sapphic themes (e.g., *"soft pastel bedroom tender romantic kiss 1080p"*).
   - **GiveMePink Romantic Sapphic Persona Preset**:
     - Warm, delicate, and deeply sensual narrative voice emphasizing emotional intimacy, mutual pleasure, and aesthetic warmth (`temperature: 0.70`, `num_predict: 200`).
+
+---
+
+## 🛡️ Age-Verification & Compliance Architecture
+
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact luxury dark backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "GiveMePink" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.

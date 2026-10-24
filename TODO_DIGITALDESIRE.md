@@ -67,17 +67,21 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [x] **Two-Page Spread Zoom & Pan Controls**:
   - High-magnification circular loupe lens (2.5x zoom) with realistic curved glass border, deep drop shadow, specular reflection highlight, and smooth cursor tracking across both left and right pages.
   - Dedicated `🔍 Loupe` toggle button in two-page reader header with automatic boundary detection.
+- [x] **Configurable 5-Point Hover Scrubber Target Scope**:
+  - Added full 4-position scrubber target selector in Display Preferences (*Both Photos & Videos*, *Videos Only*, *Photo Sets Only*, *Disabled*).
+  - Expanded on-demand keyframe scrubber engine (`/cache/thumbs/sets/:slug/:filename`) to generate 5-point photo stills scrubbing for photo sets in addition to video keyframe scrubbing for cinema sets.
+  - Live persistence across `localStorage` (`dd_scrubber_mode`) and server configuration (`config.json`).
+- [x] **Full 4-Tab Settings Modal Expansion & Restructured Control Deck (`#settingsModal`)**:
+  - Upgraded the Settings modal into the full 4-tab Settings architecture with section-based dividers:
+    - **📁 Storage Paths & Database**: Live background `ffmpeg` thumbnail queue telemetry (`GET /api/scan/status`), per-source disk space indicators (`fs.statfsSync`), and 1-click batch thumbnail pre-generation (`POST /api/thumbnails/pregenerate`) alongside multi-path mounting and **Recreate Clean Database**.
+    - **🌐 Official Metadata & Dates**: 1-click **Sync DigitalDesire Tour Catalog** (`/updates.php`, `/glamourgirls.php` via `POST /api/metadata/sync-tour`), **Batch Enrich Performers (Wikidata + StashDB)** (`POST /api/metadata/enrich-performers`), StashDB connection tester (`POST /api/metadata/stashdb/test`), and offline EXIF/MP4 timestamp fallback toggle.
+    - **🎨 Display Preferences**: Digital Noir theme accent switcher (*Electric Magenta*, *Obsidian Gold*, *Velvet Noir*, *Editorial Light*), zero-crop hero framing & backdrop focal point controls, configurable date format selector, **5-point hover scrubber target scope**, **Show Missing Sets (Gap Analysis)** toggle, and Two-Page Magazine Reader magnification & auto-activate loupe controls.
+    - **🤖 AI & Hardware Preferences**: DirectML/CUDA/CPU ONNX provider selector, GPU vs CPU benchmark tool (`POST /api/ai/benchmark`), WD14 auto-tagger threshold controls, and 1-click batch Performer Face Enrollment.
 
 ---
 
 ## 📌 Active & Upcoming Enhancements
 
-- [ ] **Full 4-Tab Settings Modal Expansion (`#settingsModal` Parity with InTheCrack)**:
-  - Upgrade the current Storage & Clean Database modal into the standardized 4-tab Settings architecture:
-    - **📁 Storage Paths & Database**: Add live background `ffmpeg` thumbnail queue telemetry (`GET /api/scan/status`), per-source disk space indicators, and 1-click batch thumbnail pre-generation alongside existing multi-path mounting and **Recreate Clean Database**.
-    - **🌐 Official Metadata & Dates**: Add 1-click **Sync DigitalDesire Tour Catalog** (`/updates.php`, `/glamourgirls.php`), **Batch Enrich Performers (Wikidata + StashDB)**, StashDB API key & connection tester, and offline EXIF/MP4 timestamp fallback toggle.
-    - **🎨 Display Preferences**: Add Digital Noir theme accent switcher (*Electric Magenta*, *Obsidian Gold*, *Velvet Noir*, *Editorial Light*), configurable Date Format selector, **Show Missing Sets (Gap Analysis)** toggle, Two-Page Magazine Reader default zoom/loupe preferences, and **Zero-Crop Hero & VIP Backdrop** style selectors.
-    - **🤖 AI & Hardware Preferences**: Add DirectML/CUDA/CPU ONNX provider selector, GPU benchmark tool, WD14 auto-tagger threshold controls, and 1-click batch Performer Face Enrollment.
 - [ ] **Model Career Milestone Badges**:
   - Dynamic awards on model profiles (e.g. *Century Club (100+ Stills)*, *Cover Star*, *Legacy Performer*, *Decade Legend*).
 - [ ] **"Cover Star" Editorial Magazine Profile View**:
@@ -86,7 +90,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Background Batch Thumbnail Pre-Generator**:
   - One-click "Pre-Generate All Thumbnails" utility in Settings with background progress indicator and auto-resume.
 - [ ] **Official DigitalDesire Tour Catalog Scraper (`server/providers/digitaldesire.js`)**:
-  - Direct parser for public SSR catalog endpoints `https://digitaldesire.com/updates.php` (verified live `200 OK`, 110KB payload) and `https://digitaldesire.com/glamourgirls.php` (`200 OK`, 139KB payload with dedicated `/{model}.php` profile pages) to extract authentic release titles, cover thumbnails, and model roster entries without requiring an API key, cascading into Wikidata + StashDB.
+  - Direct parser for public SSR catalog endpoints `https://www.digitaldesire.com/updates.php` (`200 OK`) and `https://www.digitaldesire.com/glamourgirls.php` (`200 OK`) to extract official release titles, cover thumbnails, and model roster entries without requiring an API key, cascading into Wikidata + StashDB.
 - [ ] **DigitalDesire Missing Sets & StashDB Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official Digital Desire tour catalog (`/updates.php`, `/glamourgirls.php`) and StashDB GraphQL API (`studio: "Digital Desire"`).
   - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
@@ -138,3 +142,24 @@ Dedicated tracking document for completed milestones, active features, and plann
     - `nomic-embed-text` & `bge-m3`: Semantic retrieval for fashion concepts (e.g., *"black silk stiletto dramatic shadow monochrome fashion"*).
   - **DigitalDesire Haute Couture Persona Preset**:
     - Ultra-chic, minimalist, fashion-forward editorial prose celebrating couture styling, provocative elegance, and high-fashion aesthetics (`temperature: 0.68`, `num_predict: 200`).
+
+---
+
+## 🛡️ Age-Verification & Compliance Architecture
+
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact luxury dark backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "DigitalDesire" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.

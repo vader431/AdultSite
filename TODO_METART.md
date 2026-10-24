@@ -41,7 +41,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [ ] **Comprehensive 4-Tab Atelier Settings Modal (`#settingsModal` & `server/config.js`)**:
   - Implement the complete in-app Settings Modal (replacing static `config.json`-only editing) with 4 dedicated tabs:
     - **📁 Storage Paths & Database**: Multi-path volume manager for `MetArt` and `MetArtX` directories (`GET/POST /api/config`), brand assignment per source path, non-blocking multi-core `ffmpeg` scan & thumbnail queue status (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
-    - **🌐 Official Metadata & Dates**: 1-click **Sync Official MetArt & MetArtX Open REST API** (`https://www.metart.com/api/galleries` & `https://www.metartx.com/api/movies` — verified live `200 OK` open JSON for 4,584+ models, photographer credits with UUIDs, exact release dates, tags, and high-res cover art without API keys), StashDB GraphQL fallback configuration, and EXIF camera/lens extraction toggle.
+    - **🌐 Official Metadata & Dates**: 1-click **Sync Official MetArt & MetArtX API** (`www.metart.com/api/*` & `www.metartx.com/api/*` for release dates, high-res headshots, photographer credits, and studio ratings), StashDB GraphQL fallback configuration, and EXIF camera/lens extraction toggle.
     - **🎨 Display Preferences**: Default brand startup mode (*Combined Atelier*, *MetArt Classical*, *MetArtX Explicit*), colorway selector (*Antique Bronze*, *Electric Violet*, *Museum Ivory Light*), Date Format preferences, **Show Missing Exhibitions (Gap Analysis)** toggle, Master Loupe default magnification (`2x–5x`), and **Zero-Crop Hero & Muse VIP Backdrop** mode selectors.
     - **🤖 AI & Hardware Preferences**: Hardware-accelerated ONNX provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), WD14 fine-art aesthetic tagger controls, and batch Muse Face Recognition enrollment.
 
@@ -93,47 +93,23 @@ Dedicated tracking document for completed milestones, active features, and plann
   - **Performer & Artist Discography Completion**: Profiles feature an archive completion progress bar (e.g. *Elena — 3 / 11 MetArt Galleries Archived*) and photographer shoot completion tracking.
   - **Missing Release Details Modal**: Shows release date, credited muse, photographer, shoot location, copy title shortcut, and official MetArt / StashDB link.
 
-
 ---
 
-## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
+## 🛡️ Age-Verification & Compliance Architecture
 
-- [ ] **Dual-Brand & Fine-Art Museum Filter Matrix (`server/db.js` & `client/js/app.js`)**:
-  - Filter across brand imprints (*MetArt Classical*, *MetArtX Explicit*, or *Combined Atelier*).
-  - Filter by Artist (Photographer / Director) directory.
-- [ ] **Environment, Setting & Technical EXIF Filtering**:
-  - Setting filter: *Natural Outdoor Studies* vs *Indoor Architectural / Studio*.
-  - EXIF technical specs filter: Camera body (e.g. *Canon EOS, Nikon, Sony Alpha*) and prime lens focal length.
-- [ ] **MetArt Museum Filter Drawer UI & Active Filter Chips Bar**:
-  - Antique bronze and electric violet luxury drawer with live exhibit counts.
-  - Active filter chips bar and URL hash synchronization (`#/gallery?brand=metart&artist=leonardo&setting=outdoor`).
-
-
----
-
-## 💃 Models Measurements Silhouette Visualizer
-
-- [ ] **Classical Vitruvian Sculpture Silhouette**:
-  - Antique bronze and marble patina outline overlay displaying Greek canonical proportions (golden ratio $\phi \approx 1.618$).
-  - Resident muse physical specifications card with measurement calipers.
-
----
-
-## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
-
-- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
-    - `llama3.2:3b` / `llama3.2:1b`: Instant gallery synopsis generation and card summary chips (<2.2 GB VRAM, 80+ tok/s).
-    - `gemma2:2b`: Ultra-fast CPU-compatible model for museum catalog indexing and structured JSON muse tags.
-    - `qwen2.5:3b`: Lightweight multilingual model for foreign artist notes.
-  - **Tier 2 (High-Art Editorial & Muse Biographies — 7B to 14B Parameters)**:
-    - `gemma2:9b-instruct`: Primary recommended model for MetArt — poetic, elevated fine-art prose, aesthetic critique, and museum exhibition tone.
-    - `llama3.1:8b-instruct`: Detailed muse biography synthesizer, photographer portfolio retrospectives, and classic art homage commentary.
-    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Multilingual powerhouse for authentic translation of Czech, Russian, French, and Italian muse profiles and photographer notes.
-    - `mistral:7b-instruct`: High-coherence reasoning for artistic narrative summaries and studio setting descriptions.
-  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
-    - `llama3.2-vision:11b` & `llava:7b`: Visual appreciation of high-resolution pictorial stills (lighting direction, chiaroscuro contrast, natural outdoor settings, classical poses).
-  - **Tier 4 (Vector Embeddings & Semantic Search)**:
-    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for artistic concepts (e.g., *"golden hour tuscan villa nude portraiture"*).
-  - **MetArt Fine-Art Atelier Preset**:
-    - Sophisticated, poetic, non-vulgar fine-art critique celebrating feminine aesthetics, natural lighting, and master photographer craftsmanship (`temperature: 0.65`, `num_predict: 200`).
+- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**:
+  - **Aesthetic Glassmorphism Gating Overlay**: High-impact luxury dark backdrop (`backdrop-filter: blur(20px)`, `rgba(0,0,0,0.88)`) preventing background page interaction, disabling document scrolling, trapping keyboard focus (<kbd>Tab</kbd>, <kbd>Enter</kbd>), and shielding explicit media thumbnails/posters prior to positive consent.
+  - **Dual-Action Compliance Controls**:
+    - **Affirmative Entry**: Primary action `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` confirming majority age and consent to view adult content.
+    - **Safe Exit Redirect**: Secondary action `[ EXIT / LEAVE ]` immediately redirecting window location to a safe neutral search destination (e.g., `https://www.google.com` or `https://duckduckgo.com`).
+    - **Optional Age Verification Picker**: Configurable Date-of-Birth / Year-of-Birth picker mode for jurisdictions or preferences requiring explicit age verification.
+  - **Persistent Expiration Storage Architecture (`localStorage` + Fallback Cookie)**:
+    - Serialized verification payload stored under key `studio_age_verified`: `{ verified: true, verifiedAt: 1714000000000, expiresAt: 1716592000000, durationDays: 30, studio: "MetArt" }`.
+    - Configurable Expiration TTL (Default 30 Days; selectable options for *Session-Only*, *24 Hours*, *7 Days*, *30 Days*, *90 Days*, or *Permanent / Device Remembered*).
+    - Proactive expiration check on application boot: compares `Date.now() > record.expiresAt`; automatically wipes expired consent and re-activates the modal gate.
+  - **Zero-Flicker Instant Blocking Pipeline**: Synchronous inline head-script check executed prior to first DOM paint to prevent momentary flash of adult thumbnails or video clips during initial page load.
+  - **Settings Modal Integration (Display & Vault Preferences Tab)**:
+    - Master toggle to enable/disable the Age-Verification Gate (for private offline single-user vaults vs shared LAN environments).
+    - Expiration duration selector dropdown to adjust consent TTL.
+    - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
+  - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
