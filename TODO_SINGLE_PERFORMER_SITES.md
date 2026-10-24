@@ -6,11 +6,27 @@ Comprehensive technical blueprint, roadmap, and milestone tracker for building d
 
 ## 🏛️ Candidate Roster & System Overview
 
-| Performer Portal | Port / Host | Primary Archetype | Total Releases | Studio Sources | Primary Focus |
+The Single-Performer Portal network transforms multi-studio catalog holdings into bespoke, performer-centric retrospective vaults. Performers are prioritized based on their cross-studio release volume, archival longevity, and distinct production archetypes across the 9 primary studio archives (`InTheCrack`, `Twistys`, `WeLiveTogether`, `DigitalDesire`, `Girlsway`, `CinemaVault`, `GiveMePink`, `MetArt`, and `Penthouse`).
+
+### 🏆 Tier 1: Flagship Core Candidates (Immediate Implementation — Ports 3020–3024)
+
+| Performer Portal | Port / Host | Primary Archetype | Total Releases | Studio Sources Breakdown | Primary Focus & Signature Features |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| **1. Jenna Sativa** | `:3020`<br>`jennasativa.localhost` | **Cross-Studio Career Portal** | **17** releases | `InTheCrack` (8), `WeLiveTogether` (5), `Girlsway` (2), `DigitalDesire` (2) | 4K Cinema, Macro Stills, Multi-Studio Aggregation, Co-Star Chemistry |
-| **2. Anita Pearl** | `:3021`<br>`anitapearl.localhost` | **Deep Chronological Archive** | **43** releases | `Twistys` (42), `GiveMePink` (1) | 40+ Set Career Timeline, Treat of the Year / TOTM Trophy Room, Contact Sheets |
-| **3. Eva Lovia** | `:3022`<br>`evalovia.localhost` | **Glamour & Cinema Showcase** | **21** releases | `Twistys` (12), `WeLiveTogether` (7), `DigitalDesire` (2) | Two-Page Editorial Spreads, Reality Loft Cinema, Pop Glamour Calendars |
+| **1. Jenna Sativa** | `:3020`<br>`jennasativa.localhost` | **Cross-Studio Flagship** | **17** releases | `InTheCrack` (8)<br>`WeLiveTogether` (5)<br>`Girlsway` (2)<br>`DigitalDesire` (2) | 4K Cinema & Macro Stills, Cross-Studio Aggregation, Sapphic Romance, Roommate Chemistry Matcher |
+| **2. Anita Pearl** | `:3021`<br>`anitapearl.localhost` | **Deep Chronological Archive** | **43** releases | `Twistys` (42)<br>`GiveMePink` (1) | 40+ Set Career Timeline (2008–2020), Treat of the Year (TOTY) & TOTM Trophy Room, 10-Col Contact Sheets |
+| **3. Eva Lovia** | `:3022`<br>`evalovia.localhost` | **Glamour & Cinema Showcase** | **21** releases | `Twistys` (12)<br>`WeLiveTogether` (7)<br>`DigitalDesire` (2) | Two-Page Editorial Spreads, Reality Loft Cinema, Pop Glamour Calendars, Co-Star Network Graph |
+| **4. Abigail Mac** | `:3023`<br>`abigailmac.localhost` | **Cross-Studio Hall of Fame** | **18** releases | `Twistys` (11)<br>`WeLiveTogether` (3)<br>`DigitalDesire` (2)<br>`Girlsway` (1)<br>`Penthouse` (1) | 5-Studio Career Retrospective, Hall of Fame Showcase, Penthouse Pet Pictorials, Multi-Era Timeline |
+| **5. Mia Malkova** | `:3024`<br>`miamalkova.localhost` | **Pop Glamour & Cinema Star** | **14** releases | `WeLiveTogether` (5)<br>`DigitalDesire` (4)<br>`Twistys` (3)<br>`InTheCrack` (2) | Dual-Layer Showcase Headers, 4K Progressive Streaming, High-Fashion Spreads, 5-Point Hover Scrubbers |
+
+### 🌟 Tier 2: Expansion Candidates (Phase 2 Pipeline — Ports 3025–3029)
+
+| Performer Portal | Port / Host | Primary Archetype | Total Releases | Studio Sources Breakdown | Primary Focus & Signature Features |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **6. Alina Lopez** | `:3025`<br>`alinalopez.localhost` | **Sapphic Romance & Cinema** | **10** releases | `Girlsway` (6)<br>`WeLiveTogether` (3)<br>`InTheCrack` (1) | Narrative Mini-Series, Episodic Romantic Cinema, Concentric Chemistry Matcher, 4K Cinema Player |
+| **7. Shyla Jennings** | `:3026`<br>`shylajennings.localhost` | **Reality Loft & Romance Icon** | **12** releases | `WeLiveTogether` (8)<br>`Girlsway` (2)<br>`DigitalDesire` (2) | Miami Reality Loft Scenes, Loft Floorplan Navigation, Romantic Duos, Haute Couture Spreads |
+| **8. Kayden Kross** | `:3027`<br>`kaydenkross.localhost` | **Editorial Noir & Glamour** | **12** releases | `Twistys` (7)<br>`DigitalDesire` (4)<br>`InTheCrack` (1) | High-Fashion Noir Spreads, Two-Page Reader, Editorial Pictorial Plates, 4K Cinema Solo Features |
+| **9. Natalia Starr** | `:3028`<br>`nataliastarr.localhost` | **Pop Glamour & Reality Loft** | **12** releases | `Twistys` (7)<br>`WeLiveTogether` (3)<br>`InTheCrack` (2) | Treat of the Month Calendar Archive, Reality Loft Chemistry, Macro Stills Inspection |
+| **10. Jada Stevens** | `:3029`<br>`jadastevens.localhost` | **InTheCrack Archival Titan** | **12** releases | `InTheCrack` (11)<br>`WeLiveTogether` (1) | 11-Set 4K Cinema & Macro Stills Archive, Century Club Titan Badges, High-Precision Caliper Analysis |
 
 ---
 
@@ -18,32 +34,79 @@ Comprehensive technical blueprint, roadmap, and milestone tracker for building d
 
 ```mermaid
 flowchart TD
-    subgraph Harvester ["1. Cross-Studio Harvester & Ingestion"]
-        DBs["Existing Studio SQLite DBs\n(InTheCrack, Twistys, WeLiveTogether, DigitalDesire, Girlsway)"]
-        MediaFiles["Local Media Directories\n(4K Videos, Ultra-HD Photo Sets, Scrubber Frames)"]
-        Collector["scripts/harvest_performer.js\n(Extracts metadata, media paths, ratings, co-stars)"]
-        DBs & MediaFiles --> Collector
+    subgraph MultiStudioEcosystem ["1. Multi-Studio Archival Ecosystem"]
+        ITC["InTheCrack Vault (:3000)\n(4K Cinema & Macro Stills)"]
+        DD["DigitalDesire Vault (:3001)\n(Editorial Spreads & Noir)"]
+        TW["Twistys Vault (:3003)\n(Pop Glamour & TOTM/TOTY)"]
+        GMP["GiveMePink Vault (:3004)\n(Neon Solo Cinema)"]
+        GW["Girlsway Vault (:3005)\n(Mauve Romance & Mini-Series)"]
+        WLT["WeLiveTogether Vault (:3007)\n(Reality Loft Cinema)"]
+        PH["Penthouse Gold (:3010)\n(Editorial Pictorials)"]
     end
 
-    subgraph PortalCore ["2. Dedicated Single-Performer Vault"]
-        PerformerDB["data/library.sqlite\n(Targeted Single-Performer Schema)"]
-        FastServer["server/app.js\n(Node.js node:sqlite, port 302X)"]
-        Collector --> PerformerDB --> FastServer
+    subgraph HarvesterPipeline ["2. Automated Harvester & ETL Engine"]
+        HarvesterScript["scripts/harvest_performer.js\n(Targeted ETL Ingestion Pipeline)"]
+        ITC & DD & TW & GMP & GW & WLT & PH --> HarvesterScript
+        HarvesterScript -->|Extracts Releases & Co-Stars| Normalizer["Metadata Normalizer & Biometrics Resolver"]
+        HarvesterScript -->|Symlinks/Caches Keyframes| ThumbCache["5-Point Scrubbers & Contact Sheets Cache"]
     end
 
-    subgraph FrontendExperience ["3. Bespoke Luxury UI & Presentation"]
-        Hero["Zero-Crop Panoramic Spotlight Header\n(Era Timeline & Bio Badges)"]
-        Silhouette["Parametric Silhouette Spline Generator\n& Bust Size Visualizer"]
-        Chemistry["Duo Co-Star Proportions Matcher"]
-        Players["4K Cinema Player + Two-Page Spread Reader\n+ Universal 5-Point Scrubber"]
-        FastServer --> Hero & Silhouette & Chemistry & Players
+    subgraph PerformerVaultCore ["3. Dedicated Single-Performer Vault (:302X)"]
+        TargetDB["data/library.sqlite\n(Targeted Single-Performer SQLite WAL)"]
+        FastNodeServer["server/app.js\n(Node.js native node:sqlite, Port 302X)"]
+        Normalizer --> TargetDB
+        TargetDB & ThumbCache --> FastNodeServer
     end
 
-    subgraph Gateway ["4. Reverse Proxy Routing"]
-        Nginx["StudioGateway (:80)\n*.localhost RFC 6761 Virtual Hosts"]
-        FastServer --> Nginx
+    subgraph BespokeUI ["4. Bespoke Luxury Frontend Presentation"]
+        HeroBanner["Zero-Crop Panoramic Spotlight Header\n(Era Timeline, Biometric Badges, Career Horizons)"]
+        StudioAesthetic["Multi-Studio Aesthetic Mode Switcher\n(InTheCrack / Twistys / WLT / Girlsway / DD Styles)"]
+        SilhouetteEngine["Parametric Anthropometric Spline Engine\n& Interactive Bust Size Cup Visualizer"]
+        ChemistryMatcher["Side-by-Side & Concentric Duo Chemistry Matcher"]
+        MediaPlayerSuite["4K 60fps Cinema Player + 10-Col Contact Sheets\n+ Two-Page Magazine Reader + 8x Macro Loupe"]
+        AgeGateModal["Universal 18+ Age Gate & Compliance Modal"]
+        FastNodeServer --> HeroBanner & StudioAesthetic & SilhouetteEngine & ChemistryMatcher & MediaPlayerSuite & AgeGateModal
+    end
+
+    subgraph ReverseProxy ["5. StudioGateway Gateway Routing"]
+        NginxGateway["StudioGateway (:80 / :443)\nRFC 6761 *.localhost Virtual Hosts"]
+        FastNodeServer --> NginxGateway
+        NginxGateway --> ClientBrowser["User Browser / Desktop Client\n(e.g., http://jennasativa.localhost)"]
     end
 ```
+
+### 🏛️ Core Architectural Pillars
+
+1. **Cross-Studio ETL Data Harvester (`scripts/harvest_performer.js`)**:
+   - Queries source studio SQLite databases (`AdultSite`, `TwistysArchive`, `WeLiveTogether`, `DigitalDesire`, `Girlsway`, `GiveMePink`, `MetArtArchive`, `PenthouseArchive`) to extract matching performer releases, co-star links, studio ratings, and authentic release dates.
+   - Automatically symlinks or copies cached 5-point WebP hover scrubbers (`/cache/thumbs/sets/<slug>/scrub_%d.webp`) and 10-column contact sheets with zero re-encoding overhead.
+   - Normalizes heterogeneous database schemas (InTheCrack sets, Twistys sets/awards, WeLiveTogether scenes/roommates, Girlsway series, DigitalDesire pictorials, Penthouse pets/photosets) into a unified relational model.
+
+2. **Targeted Single-Performer SQLite WAL Database (`data/library.sqlite`)**:
+   - Lean, high-performance database schema powered by Node.js native `node:sqlite` (`DatabaseSync`) with WAL journal mode.
+   - Schema tables: `releases`, `studios`, `co_stars`, `release_co_stars`, `milestones`, `awards`, `media_items`, and `user_favorites`.
+   - Pre-computed timeline horizons (debut shoot date, career span, total runtime, multi-studio release distribution) enabling instantaneous sub-millisecond query responses.
+
+3. **Dynamic Studio Aesthetic & Theme Switching**:
+   - 1-click filter bar to view releases grouped by studio aesthetic or chronologically across all studios.
+   - Contextual visual styling: cards and headers dynamically inherit the signature branding accents of the originating studio:
+     - 🏛️ **InTheCrack**: Ruby cinema glow, 1400w posters, 10-column contact sheet scrubbing, and macro loupe zoom.
+     - 🌴 **We Live Together**: Sunlit cyan & coral reality loft framing, roommate badges, and floorplan navigation.
+     - 🔮 **Girlsway**: Twilight mauve romance, episodic mini-series badges, and chemistry tags.
+     - 🖤 **DigitalDesire**: Platinum noir editorial layouts and double-page magazine spread reader.
+     - 🎀 **Twistys**: Pop glamour raspberry styling, TOTM/TOTY award badges, and calendar cover overlays.
+     - 👑 **Penthouse**: Gold luxury borders, Pet of the Year medallions, and high-fashion pictorial spreads.
+
+4. **Integrated Visual Presentation Suite**:
+   - **Zero-Crop Panoramic Spotlight Header**: Responsive dual-layer stage with uncropped performer portrait, biographical dossier, and career horizon progress badges.
+   - **Parametric Silhouette & Bust Size Visualizer**: Dynamic SVG cubic Bézier contour curves calculated from authentic physical measurements, multi-cup lateral projection spectrum (`A`–`G`), anatomical cc volume displacement, and interactive cup simulator.
+   - **Duo Co-Star Proportions & Chemistry Matcher**: Side-by-side floor baseline and concentric contour overlays comparing height differentials ($\Delta h$), waist-to-hip ratio (WHR) harmony, and pairing archetype badges.
+   - **Universal Media Player Suite**: HTML5 4K 60fps cinema player with progressive streaming (206 Partial Content), two-page magazine spread flip reader, 10-column contact sheet scrubbing, and 8x macro loupe lens.
+   - **Universal 18+ Age-Verification Gate**: Standardized glassmorphism modal overlay with persistent expiration storage (default 30 days) and zero-flicker blocking pipeline.
+
+5. **Collision-Free Lifecycle & Reverse Proxy Routing**:
+   - Dedicated port allocations (`:3020` through `:3029`) with zero-collision server lifecycle management (`start.bat`, `stop.bat`, `restart.bat`).
+   - Standardized StudioGateway reverse proxy upstream configurations routing RFC 6761 `*.localhost` virtual host domains seamlessly.
 
 ---
 
@@ -110,6 +173,37 @@ flowchart TD
 
 ---
 
+## 👑 Phase 4: Abigail Mac Dedicated Career Portal (`:3023` — `abigailmac.localhost`)
+
+- [ ] **5-Studio Cross-Catalog Career Harvester**:
+  - Extracts and unifies 18 releases spanning 5 major studios:
+    - `Twistys` (11 glamour releases & Treat of the Month awards)
+    - `WeLiveTogether` (3 Miami reality loft scenes)
+    - `DigitalDesire` (2 high-fashion editorial pictorials)
+    - `Girlsway` (1 romantic cinema feature)
+    - `Penthouse` (1 iconic Penthouse Pet of the Month pictorial)
+- [ ] **Hall of Fame & Multi-Studio Accolades Room**:
+  - Dedicated medallion showcase highlighting Treat of the Month, Penthouse Pet, and industry lifetime achievement honours.
+- [ ] **Multi-Era Career Progression Navigator**:
+  - Chronological career horizon charting evolution from early glamour debut through flagship cinema productions.
+
+---
+
+## 🎀 Phase 5: Mia Malkova Dedicated Portal (`:3024` — `miamalkova.localhost`)
+
+- [ ] **4-Studio Glamour & Cinema Harvester**:
+  - Extracts 14 releases across 4 studios:
+    - `WeLiveTogether` (5 Miami loft scenes)
+    - `DigitalDesire` (4 high-fashion spreads)
+    - `Twistys` (3 pop glamour sets)
+    - `InTheCrack` (2 4K cinema & macro stills sets)
+- [ ] **Dual-Layer Panoramic Spotlight Header**:
+  - Hero presentation showcasing 4K cinema trailers and high-definition photography stills.
+- [ ] **Parametric Silhouette & Bust Size Visualizer**:
+  - Precision calibrated spline modeling her proportions with imperial/metric biometrics toggling.
+
+---
+
 ## 🛠️ Cross-Portal Standard Architecture Checklist
 
 Every single-performer portal implements the standardized studio ecosystem architecture:
@@ -130,4 +224,5 @@ Every single-performer portal implements the standardized studio ecosystem archi
     - `jennasativa.conf` (`jennasativa.localhost` $\to$ `:3020`)
     - `anitapearl.conf` (`anitapearl.localhost` $\to$ `:3021`)
     - `evalovia.conf` (`evalovia.localhost` $\to$ `:3022`)
-
+    - `abigailmac.conf` (`abigailmac.localhost` $\to$ `:3023`)
+    - `miamalkova.conf` (`miamalkova.localhost` $\to$ `:3024`)
