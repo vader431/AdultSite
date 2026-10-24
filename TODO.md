@@ -10,9 +10,9 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 | :--- | :--- | :--- | :---: | :--- |
 | **InTheCrack** | `3000`<br>`inthecrack.localhost` | [TODO_INTHETRACK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_INTHETRACK.md) | 🟢 Active | 4K Cinema, Collections #1–7 (incl. Lesbian Duo), Parametric Silhouette & Bust Visualizer, Studio Ratings, Macro Loupe |
 | **DigitalDesire** | `3001`<br>`digitaldesire.localhost` | [TODO_DIGITALDESIRE.md](file:///c:/Users/User/Desktop/AdultSite/TODO_DIGITALDESIRE.md) | 🟢 Active | Digital Noir Editorial, Two-Page Magazine Reader, Era Timeline, 6-Col Grid |
-| **MetArt & MetArtX** | `3002`<br>`metart.localhost` | [TODO_METART.md](file:///c:/Users/User/Desktop/AdultSite/TODO_METART.md) | 🟡 In Progress | Dual-Brand Fine-Art Atelier, Museum UI, Photographer Directory, EXIF Specs |
+| **MetArt & MetArtX** | `3002`<br>`metart.localhost` | [TODO_METART.md](file:///c:/Users/User/Desktop/AdultSite/TODO_METART.md) | 🟢 Active | Dual-Brand Fine-Art Atelier, Museum UI, Photographer Directory, EXIF Specs |
 | **Twistys** | `3003`<br>`twistys.localhost` | [TODO_TWISTYS.md](file:///c:/Users/User/Desktop/AdultSite/TODO_TWISTYS.md) | 🟢 Active | Pop Glamour, Treat of the Month Calendar, Hall of Fame, Tier-List Builder |
-| **GiveMePink** | `3004`<br>`givemepink.localhost` | [TODO_GIVEMEPINK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIVEMEPINK.md) | 🟡 In Progress | Neon Noir Solo Cinema, 5-Point Hover Scrubber, Granular Anatomical Taxonomy |
+| **GiveMePink** | `3004`<br>`givemepink.localhost` | [TODO_GIVEMEPINK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIVEMEPINK.md) | 🟢 Active | Neon Noir Solo Cinema, 5-Point Hover Scrubber, Granular Anatomical Taxonomy |
 | **Girlsway** | `3005`<br>`girlsway.localhost` | [TODO_GIRLSWAY.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIRLSWAY.md) | 🟢 Active | Twilight Mauve Romance, Chemistry Matrix, Episodic Mini-Series Explorer |
 | **CinemaVault** | `3006`<br>`cinemavault.localhost` | [TODO_CINEMAVAULT.md](file:///c:/Users/User/Desktop/AdultSite/TODO_CINEMAVAULT.md) | 🟢 Active | Feature Films, 3D Box-Art Flip, Relational Chapter Engine, Storyboard Sprites |
 | **WeLiveTogether** | `3007`<br>`welivetogether.localhost` | [TODO_WELIVETOGETHER.md](file:///c:/Users/User/Desktop/AdultSite/TODO_WELIVETOGETHER.md) | 🟢 Active | Miami Reality Loft, 1080p Cinema, Floorplan Navigation, Chemistry Matrix |
@@ -39,8 +39,8 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 - [x] **Clean Database Recreation Pipeline**: One-click purge & deep re-index utility across active SQLite instances.
 
 ### Active Cross-Studio Initiatives
-- [ ] **Unified 4-Tab Settings Modal & Configuration Architecture Across All 9 Vaults (`#settingsModal` / `GET|POST /api/config`)**:
-  - **Status**: 7 of 9 Studio Vaults Complete (✅ InTheCrack, ✅ DigitalDesire, ✅ Twistys, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive | ⏳ MetArt, ⏳ GiveMePink).
+- [x] **Unified 4-Tab Settings Modal & Configuration Architecture Across All 9 Vaults (`#settingsModal` / `GET|POST /api/config`)**:
+  - **Status**: Complete across all 9 Studio Vaults (✅ InTheCrack, ✅ DigitalDesire, ✅ Twistys, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive, ✅ MetArt, ✅ GiveMePink).
   - Standardize the comprehensive 4-tab Settings Modal (modeled after InTheCrack's full implementation):
     1. **📁 Storage Paths & Database**: Multi-path local/NAS directory mounting (`config.json`), live path existence verification, one-click incremental/deep scanner trigger with live worker queue progress (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     2. **🌐 Official Metadata & Dates**: Studio-specific zero-key official API sync controls (release dates, official covers, performer physical biometrics, studio ratings, editorial synopses), StashDB GraphQL API key & connection tester, and offline EXIF/container timestamp fallback toggle.

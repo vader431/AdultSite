@@ -38,7 +38,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 ## 📌 Active & Upcoming Enhancements
 
 ### Settings Modal & Configuration System
-- [ ] **Comprehensive 4-Tab Atelier Settings Modal (`#settingsModal` & `server/config.js`)**:
+- [x] **Comprehensive 4-Tab Atelier Settings Modal (`#settingsModal` & `server/config.js`)**:
   - Implement the complete in-app Settings Modal (replacing static `config.json`-only editing) with 4 dedicated tabs:
     - **📁 Storage Paths & Database**: Multi-path volume manager for `MetArt` and `MetArtX` directories (`GET/POST /api/config`), brand assignment per source path, non-blocking multi-core `ffmpeg` scan & thumbnail queue status (`GET /api/scan/status`), and 1-click **Recreate Clean Database** (`POST /api/database/recreate`).
     - **🌐 Official Metadata & Dates**: 1-click **Sync Official MetArt & MetArtX API** (`www.metart.com/api/*` & `www.metartx.com/api/*` for release dates, high-res headshots, photographer credits, and studio ratings), StashDB GraphQL fallback configuration, and EXIF camera/lens extraction toggle.
