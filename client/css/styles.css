@@ -2179,14 +2179,34 @@ body.theme-light .model-meta-birth-line .birth-date {
   background: linear-gradient(180deg, rgba(9, 10, 13, 0.2) 0%, rgba(9, 10, 13, 0.8) 70%, var(--bg-secondary) 100%);
 }
 
-.model-vip-breadcrumb-bar {
+/* Top Unified Bar: Breadcrumbs (Left) & Toolbar (Right) — Flex-constrained to prevent overlapping */
+.model-vip-top-nav-bar {
   position: absolute;
-  top: 20px;
-  left: 28px;
-  z-index: 5;
+  top: 16px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.model-vip-breadcrumb-bar {
   display: flex;
   align-items: center;
   gap: 12px;
+  pointer-events: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.model-vip-crumb-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
 }
 
 .btn-breadcrumb-back {
@@ -2203,6 +2223,7 @@ body.theme-light .model-meta-birth-line .birth-date {
   font-weight: 700;
   text-decoration: none;
   transition: var(--transition-fast);
+  flex-shrink: 0;
 }
 
 .btn-breadcrumb-back:hover {
@@ -2215,22 +2236,31 @@ body.theme-light .model-meta-birth-line .birth-date {
   z-index: 4;
   padding: 0 40px 32px;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 32px;
-  margin-top: -90px;
+  margin-top: 0;
+  padding-top: 24px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .model-vip-top-nav-bar {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    padding: 14px 20px 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
 }
 
 @media (max-width: 768px) {
   .model-vip-content-row {
-    margin-top: -40px;
+    margin-top: 0;
     padding: 0 20px 24px;
-  }
-  .model-vip-breadcrumb-bar {
-    position: relative;
-    top: auto;
-    left: auto;
-    padding: 16px 20px 0;
+    gap: 20px;
   }
 }
 
@@ -2244,6 +2274,16 @@ body.theme-light .model-meta-birth-line .birth-date {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
   flex-shrink: 0;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
+  margin-top: -72px;
+  z-index: 6;
+}
+
+@media (max-width: 768px) {
+  .model-vip-avatar-box {
+    margin-top: -46px;
+    width: 110px;
+    height: 110px;
+  }
 }
 
 .model-vip-avatar-box.rank-1 {
@@ -7604,9 +7644,9 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
 }
 
 .hero-banner.hero-mode-showcase {
-  min-height: 390px;
+  min-height: 410px;
   align-items: center;
-  padding: 36px 40px;
+  padding: 58px 40px 36px;
 }
 
 .hero-backdrop-ambient {
@@ -7673,6 +7713,9 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
 }
 
 @media (max-width: 980px) {
+  .hero-banner.hero-mode-showcase {
+    padding: 58px 20px 28px;
+  }
   .hero-showcase-grid {
     grid-template-columns: 1fr;
     gap: 24px;
@@ -7684,19 +7727,21 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
 
 /* 2. Performer VIP Backdrop Mode Switcher Toolbar & Uncropped Modes */
 .vip-backdrop-mode-toolbar {
-  position: absolute;
-  top: 18px;
-  right: 24px;
+  position: static;
+  top: auto;
+  right: auto;
   z-index: 8;
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  pointer-events: auto;
   background: rgba(8, 9, 14, 0.76);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 4px 6px;
   border-radius: 22px;
+  flex-shrink: 0;
 }
 
 .vip-mode-pill {
@@ -7880,8 +7925,8 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
 .model-vip-header.vip-mode-mosaic .model-vip-content-row,
 .model-vip-header.vip-mode-fit .model-vip-content-row,
 .model-vip-header.vip-mode-focal .model-vip-content-row {
-  margin-top: -54px;
-  padding-top: 8px;
+  margin-top: 0;
+  padding-top: 24px;
 }
 
 /* ==========================================================================
@@ -10756,7 +10801,7 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   PARAMETRIC SILHOUETTE SPLINE GENERATOR, DUO CHEMISTRY MATCHER & RADAR CHART
+   PARAMETRIC SILHOUETTE SPLINE GENERATOR & DUO CHEMISTRY MATCHER
    ========================================================================== */
 
 .silhouette-studio-section,
@@ -10988,8 +11033,7 @@ input:focus-visible {
 
 .silhouette-svg-canvas,
 .bust-visualizer-svg,
-.chemistry-matcher-svg,
-.anthropometrics-radar-svg {
+.chemistry-matcher-svg {
   width: 100%;
   max-width: 360px;
   height: auto;
@@ -11210,87 +11254,6 @@ input:focus-visible {
   color: #fb7185;
 }
 
-/* Radar Legend & Breakdown Table */
-.radar-legend-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-}
-
-.radar-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.radar-legend-dot.cyan {
-  background: #00e5ff;
-  box-shadow: 0 0 6px #00e5ff;
-}
-
-.radar-legend-dot.gold {
-  background: #fbbf24;
-}
-
-.radar-legend-dot.rose {
-  background: #f43f5e;
-}
-
-.radar-metrics-table {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: auto;
-}
-
-.radar-metric-row {
-  display: grid;
-  grid-template-columns: 1.4fr 0.9fr 0.9fr 0.75fr;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.025);
-  font-size: 11.5px;
-}
-
-.rm-axis {
-  color: var(--text-main);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rm-model {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  color: var(--accent-cyan);
-}
-
-.rm-vault {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--text-dim);
-}
-
-.rm-delta {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  text-align: right;
-  color: var(--text-muted);
-}
-
-.rm-delta.pos {
-  color: #34d399;
-}
-
-/* Chemistry Matcher Partner Selector Bar */
 .chemistry-partner-bar {
   display: flex;
   align-items: center;

@@ -443,10 +443,8 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [x] **Lesbian Duo Proportions Comparison ("Chemistry Matcher")**:
   - Calibrated baseline comparison on Performer Profiles and Collection #7 Multi-Model Set Detail pages, showing crown-to-crown Height Delta (`Δ cm / in`), WHR harmony, and Pairing Archetype.
   - Supports instant switching between **Side-by-Side Calibrated** and **Concentric Contour Overlay** modes, plus an interactive Co-Star / Vault Performer comparison selector.
-- [x] **Golden Ratio & Anthropometrics Radar Chart**:
-  - 5-axis SVG spider chart (**Stature**, **Golden WHR**, **Bust/Waist BWR**, **Hourglass Symmetry**, and **Slenderness Ponderal Index**) comparing the performer against dynamic Studio Vault Averages and optional Duo Partner, with instant Metric (`cm / kg`) ⇄ Imperial (`in / lbs`) toggle.
 - [x] **Settings Panel Integration & Customization (`#silhouetteSettingsCard` in `#settingsModal`)**:
-  - Master Enable/Disable switch (`vault_silhouette_enabled`) plus individual sub-module toggles for Body Contour Spline, Bust Size Visualizer, 5-Axis Radar Chart, and Duo Chemistry Matcher.
+  - Master Enable/Disable switch (`vault_silhouette_enabled`) plus individual sub-module toggles for Body Contour Spline, Bust Size Visualizer, and Duo Chemistry Matcher.
   - Customizable Measurement Units (`Metric` vs `Imperial`), Bust Slope Profile (`Auto`, `Natural Teardrop`, `Enhanced Full`), Laser Contour Accent Theme (`Cyber Cyan`, `Champagne Gold`, `Velvet Rose`, `Emerald Matrix`), Duo Render Mode, and Laser Caliper visibility.
 
 

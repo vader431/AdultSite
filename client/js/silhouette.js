@@ -1,8 +1,7 @@
 /**
  * STUDIO ARCHIVE — Parametric Silhouette Spline Generator,
  * Bust Size & Cup Projection Visualizer,
- * Duo Proportions Comparison ("Chemistry Matcher"), and
- * 5-Axis Anthropometrics Radar Chart Engine.
+ * and Duo Proportions Comparison ("Chemistry Matcher") Engine.
  */
 
 (function () {
@@ -137,7 +136,6 @@
     const enabled = localStorage.getItem('vault_silhouette_enabled') !== 'false';
     const showSpline = localStorage.getItem('vault_sil_show_spline') !== 'false';
     const showBustVisualizer = localStorage.getItem('vault_sil_show_bust') !== 'false';
-    const showRadar = localStorage.getItem('vault_sil_show_radar') !== 'false';
     const showChemistry = localStorage.getItem('vault_sil_show_chemistry') !== 'false';
     const showCalipers = localStorage.getItem('vault_sil_show_calipers') === 'true';
     const unit = localStorage.getItem('vault_biometric_units') === 'imperial' ? 'imperial' : 'metric';
@@ -152,7 +150,6 @@
       enabled,
       showSpline,
       showBustVisualizer,
-      showRadar,
       showChemistry,
       showCalipers,
       unit,
@@ -355,15 +352,6 @@
     const bmi = Number((weightKg / ((heightCm / 100) ** 2)).toFixed(1));
     const ponderalIndex = Number((heightCm / Math.cbrt(weightKg)).toFixed(2)); // ~43 - 46
 
-    // 4. Normalized 5-Axis Radar Scores (0 - 100 scale)
-    const statureScore = Math.round(clamp(35 + ((heightCm - 152) / 30) * 63, 25, 99));
-    const whrDeviation = Math.abs(whr - 0.685);
-    const whrScore = Math.round(clamp(99 - whrDeviation * 260, 45, 99));
-    const bwrScore = Math.round(clamp(48 + ((bwr - 1.22) / 0.30) * 50, 40, 99));
-    const symmetryDev = Math.abs(1.0 - bhr);
-    const hourglassScore = Math.round(clamp(98 - symmetryDev * 170 - Math.max(0, whr - 0.73) * 140, 45, 99));
-    const slendernessScore = Math.round(clamp(52 + ((ponderalIndex - 41.0) / 4.8) * 45, 42, 99));
-
     const cupScale = CUP_VOLUME_MAP[cupLetter] || 1.15;
     let isEnhancedCurve = Boolean(cupScale >= 1.42 && bmi < 20.2);
     if (curveMode === 'enhanced') isEnhancedCurve = true;
@@ -402,14 +390,7 @@
       bwr,
       bhr,
       bmi,
-      ponderalIndex,
-      radar: {
-        stature: statureScore,
-        whr: whrScore,
-        bwr: bwrScore,
-        hourglass: hourglassScore,
-        slenderness: slendernessScore
-      }
+      ponderalIndex
     };
   }
 
@@ -438,14 +419,7 @@
         ponderalIndex: 44.8,
         avgCupLetter: 'C',
         avgCupVolumeCc: 420,
-        cupDistributionPct: defaultDistribution,
-        radar: {
-          stature: 75,
-          whr: 92,
-          bwr: 84,
-          hourglass: 90,
-          slenderness: 88
-        }
+        cupDistributionPct: defaultDistribution
       };
     }
 
@@ -493,14 +467,7 @@
       ponderalIndex: Number(avg(m => m.ponderalIndex).toFixed(2)),
       avgCupLetter,
       avgCupVolumeCc: avgCc,
-      cupDistributionPct,
-      radar: {
-        stature: Math.round(avg(m => m.radar.stature)),
-        whr: Math.round(avg(m => m.radar.whr)),
-        bwr: Math.round(avg(m => m.radar.bwr)),
-        hourglass: Math.round(avg(m => m.radar.hourglass)),
-        slenderness: Math.round(avg(m => m.radar.slenderness))
-      }
+      cupDistributionPct
     };
   }
 
@@ -964,91 +931,7 @@
     `;
   }
 
-  /**
-   * 3. Render 5-Axis Anthropometrics Radar Chart SVG (Performer vs Studio Vault Average + Optional Duo Partner)
-   */
-  function renderAnthropometricsRadarSvg(bio, vaultAvg, partnerBio = null) {
-    const settings = getSilhouetteSettings();
-    const theme = settings.colorTheme || SILHOUETTE_COLOR_THEMES.cyan;
 
-    const w = 360;
-    const h = 310;
-    const cx = 180;
-    const cy = 156;
-    const maxR = 104;
-
-    const axes = [
-      { key: 'stature', label: 'STATURE', sub: `${bio.heightCm} cm` },
-      { key: 'whr', label: 'GOLDEN WHR', sub: `${bio.whr.toFixed(2)}` },
-      { key: 'bwr', label: 'BUST/WAIST', sub: `${bio.bwr.toFixed(2)}x` },
-      { key: 'hourglass', label: 'SYMMETRY', sub: `${bio.bhr.toFixed(2)}` },
-      { key: 'slenderness', label: 'SLENDERNESS', sub: `BMI ${bio.bmi}` }
-    ];
-
-    const angleForIndex = (idx) => -Math.PI / 2 + (idx * 2 * Math.PI) / axes.length;
-    const pointAt = (idx, pct) => {
-      const ang = angleForIndex(idx);
-      const r = (clamp(pct, 10, 100) / 100) * maxR;
-      return {
-        x: Number((cx + r * Math.cos(ang)).toFixed(1)),
-        y: Number((cy + r * Math.sin(ang)).toFixed(1))
-      };
-    };
-
-    const ringsHtml = [25, 50, 75, 100].map(level => {
-      const pts = axes.map((_, i) => {
-        const pt = pointAt(i, level);
-        return `${pt.x},${pt.y}`;
-      }).join(' ');
-      return `<polygon points="${pts}" fill="${level === 100 ? 'rgba(6, 12, 24, 0.55)' : 'none'}" stroke="${level === 75 ? 'rgba(0, 229, 255, 0.18)' : 'rgba(255, 255, 255, 0.08)'}" stroke-width="1"/>`;
-    }).join('');
-
-    const spokesHtml = axes.map((ax, i) => {
-      const outer = pointAt(i, 100);
-      const labelPt = pointAt(i, 126);
-      const score = bio.radar[ax.key] || 75;
-      return `
-        <line x1="${cx}" y1="${cy}" x2="${outer.x}" y2="${outer.y}" stroke="rgba(255, 255, 255, 0.1)" stroke-width="1"/>
-        <text x="${labelPt.x}" y="${labelPt.y - 4}" text-anchor="middle" fill="#e2e8f0" font-size="8.5" font-weight="700" font-family="var(--font-mono)">${ax.label}</text>
-        <text x="${labelPt.x}" y="${labelPt.y + 8}" text-anchor="middle" fill="${theme.primary}" font-size="8.5" font-weight="600" font-family="var(--font-mono)">${ax.sub} (${score}%)</text>
-      `;
-    }).join('');
-
-    const vaultPts = axes.map((ax, i) => {
-      const pt = pointAt(i, (vaultAvg && vaultAvg.radar && vaultAvg.radar[ax.key]) || 78);
-      return `${pt.x},${pt.y}`;
-    }).join(' ');
-
-    let partnerPolyHtml = '';
-    if (partnerBio && partnerBio.radar) {
-      const partnerPts = axes.map((ax, i) => {
-        const pt = pointAt(i, partnerBio.radar[ax.key] || 78);
-        return `${pt.x},${pt.y}`;
-      }).join(' ');
-      partnerPolyHtml = `
-        <polygon points="${partnerPts}" fill="rgba(244, 63, 94, 0.14)" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="4,2"/>
-      `;
-    }
-
-    const modelCoords = axes.map((ax, i) => pointAt(i, bio.radar[ax.key] || 80));
-    const modelPts = modelCoords.map(pt => `${pt.x},${pt.y}`).join(' ');
-    const modelDots = modelCoords.map((pt, i) => `
-      <circle cx="${pt.x}" cy="${pt.y}" r="3.4" fill="${theme.primary}" stroke="#060a13" stroke-width="1.2">
-        <title>${axes[i].label}: ${bio.radar[axes[i].key]}% (Vault Avg: ${vaultAvg.radar[axes[i].key]}%)</title>
-      </circle>
-    `).join('');
-
-    return `
-      <svg viewBox="0 0 ${w} ${h}" class="anthropometrics-radar-svg" role="img" aria-label="5-Axis Anthropometrics Radar Chart">
-        ${ringsHtml}
-        ${spokesHtml}
-        <polygon points="${vaultPts}" fill="rgba(251, 191, 36, 0.08)" stroke="rgba(251, 191, 36, 0.75)" stroke-width="1.4" stroke-dasharray="3,3"/>
-        ${partnerPolyHtml}
-        <polygon points="${modelPts}" fill="${theme.primary}" fill-opacity="0.20" stroke="${theme.primary}" stroke-width="2"/>
-        ${modelDots}
-      </svg>
-    `;
-  }
 
   /**
    * 4. Render Duo Proportions Comparison ("Chemistry Matcher") SVG
@@ -1217,7 +1100,6 @@
       duoMode,
       showSpline,
       showBustVisualizer,
-      showRadar,
       showChemistry,
       showCalipers,
       bustCurveMode,
@@ -1248,13 +1130,13 @@
     const sharedSetsWithPartner = activePartnerModel ? (coStarCountMap.get(String(activePartnerModel.id)) || 0) : 0;
     const duoMetrics = partnerBio ? computeDuoChemistryMetrics(bio, partnerBio, sharedSetsWithPartner) : null;
 
-    const whrInGoldenBand = bio.whr >= 0.665 && bio.whr <= 0.725;
+    const whrInClassicBand = bio.whr >= 0.665 && bio.whr <= 0.725;
 
     // Count enabled panels for responsive grid layout
-    const activePanelsCount = [showSpline, showBustVisualizer, showRadar, showChemistry].filter(Boolean).length;
+    const activePanelsCount = [showSpline, showBustVisualizer, showChemistry].filter(Boolean).length;
     const gridColsClass = activePanelsCount === 1
       ? 'cols-1'
-      : (activePanelsCount === 2 ? 'cols-2' : (activePanelsCount === 4 ? 'cols-2x2' : 'cols-3'));
+      : (activePanelsCount === 2 ? 'cols-2' : 'cols-3');
 
     return `
       <section class="silhouette-studio-section theme-sil-${escapeAttr(colorTheme.key)}" id="modelSilhouetteStudioSection">
@@ -1263,8 +1145,8 @@
             <span class="silhouette-studio-kicker">BIOMETRIC ANTHROPOMETRICS, BUST VISUALIZER &amp; SPLINE ENGINE</span>
             <h2 class="silhouette-studio-title">
               <span>📐 Parametric Silhouette &amp; Proportions Studio</span>
-              <span class="silhouette-whr-badge ${whrInGoldenBand ? 'golden' : ''}" title="Waist-to-Hip Ratio (0.67–0.72 Golden Anthropometric Band)">
-                WHR ${bio.whr.toFixed(2)} ${whrInGoldenBand ? '★ Golden Ratio' : ''}
+              <span class="silhouette-whr-badge ${whrInClassicBand ? 'accent' : ''}" title="Waist-to-Hip Ratio">
+                WHR ${bio.whr.toFixed(2)}
               </span>
               <span class="silhouette-whr-badge" title="Estimated Bra Band &amp; Cup Volume">
                 👙 ${bio.bandIn}${bio.cupLetter} (~${bio.cupVolumeCc}cc)
@@ -1407,60 +1289,6 @@
                 </div>
               ` : ''}
 
-              ${showRadar ? `
-                <!-- PANEL 3: 5-Axis Anthropometrics Radar Chart -->
-                <div class="silhouette-panel">
-                  <div class="silhouette-panel-head">
-                    <div>
-                      <h3 class="silhouette-panel-title">5-Axis Anthropometrics Radar</h3>
-                      <p class="silhouette-panel-sub">Performer vs. Studio Vault Average (${vaultAvg.count} Models)</p>
-                    </div>
-                    <div class="radar-legend-inline">
-                      <span class="radar-legend-dot cyan"></span><span>${escapeAttr(model.name.split(' ')[0])}</span>
-                      <span class="radar-legend-dot gold"></span><span>Vault Avg</span>
-                      ${partnerBio ? `<span class="radar-legend-dot rose"></span><span>${escapeAttr(partnerBio.name.split(' ')[0])}</span>` : ''}
-                    </div>
-                  </div>
-
-                  <div class="silhouette-canvas-wrap radar-canvas-wrap">
-                    ${renderAnthropometricsRadarSvg(bio, vaultAvg, partnerBio)}
-                  </div>
-
-                  <div class="radar-metrics-table">
-                    <div class="radar-metric-row">
-                      <span class="rm-axis">1. Stature Index</span>
-                      <span class="rm-model">${formatHeight(bio.heightCm, unit)}</span>
-                      <span class="rm-vault">Avg: ${formatHeight(vaultAvg.heightCm, unit)}</span>
-                      <span class="rm-delta ${bio.heightCm >= vaultAvg.heightCm ? 'pos' : 'neutral'}">${bio.heightCm >= vaultAvg.heightCm ? '+' : ''}${bio.heightCm - vaultAvg.heightCm} cm</span>
-                    </div>
-                    <div class="radar-metric-row">
-                      <span class="rm-axis">2. Waist-to-Hip (WHR)</span>
-                      <span class="rm-model">${bio.whr.toFixed(3)}</span>
-                      <span class="rm-vault">Avg: ${vaultAvg.whr.toFixed(3)}</span>
-                      <span class="rm-delta ${whrInGoldenBand ? 'pos' : 'neutral'}">${whrInGoldenBand ? 'Golden 0.70' : 'Classic'}</span>
-                    </div>
-                    <div class="radar-metric-row">
-                      <span class="rm-axis">3. Bust-to-Waist (BWR)</span>
-                      <span class="rm-model">${bio.bwr.toFixed(2)}x</span>
-                      <span class="rm-vault">Avg: ${vaultAvg.bwr.toFixed(2)}x</span>
-                      <span class="rm-delta ${bio.bwr >= vaultAvg.bwr ? 'pos' : 'neutral'}">${bio.radar.bwr}% idx</span>
-                    </div>
-                    <div class="radar-metric-row">
-                      <span class="rm-axis">4. Hourglass Symmetry</span>
-                      <span class="rm-model">${bio.bhr.toFixed(2)} B/H</span>
-                      <span class="rm-vault">Avg: ${vaultAvg.bhr.toFixed(2)}</span>
-                      <span class="rm-delta pos">${bio.radar.hourglass}% sym</span>
-                    </div>
-                    <div class="radar-metric-row">
-                      <span class="rm-axis">5. Slenderness (Ponderal)</span>
-                      <span class="rm-model">${bio.ponderalIndex} (${formatWeight(bio.weightKg, unit)})</span>
-                      <span class="rm-vault">Avg: ${vaultAvg.ponderalIndex}</span>
-                      <span class="rm-delta pos">BMI ${bio.bmi}</span>
-                    </div>
-                  </div>
-                </div>
-              ` : ''}
-
               ${showChemistry ? `
                 <!-- PANEL 4: Duo Proportions Comparison ("Chemistry Matcher") -->
                 <div class="silhouette-panel">
@@ -1566,7 +1394,7 @@
             <span class="silhouette-studio-kicker">COLLECTION #7 DUO BIOMETRIC OVERLAY</span>
             <h3 class="silhouette-studio-title" style="font-size:16px;">
               <span>👭 Duo Proportions Comparison — ${escapeAttr(modelA.name)} &amp; ${escapeAttr(modelB.name)}</span>
-              <span class="silhouette-whr-badge golden">${duoMetrics.chemistryScore}% Harmony • ${escapeAttr(duoMetrics.pairingArchetype)}</span>
+              <span class="silhouette-whr-badge accent">${duoMetrics.chemistryScore}% Harmony • ${escapeAttr(duoMetrics.pairingArchetype)}</span>
             </h3>
           </div>
 
@@ -1593,21 +1421,6 @@
             <div class="silhouette-panel">
               <div class="silhouette-canvas-wrap">
                 ${renderChemistryMatcherSvg(bioA, bioB, { unit, mode: duoMode })}
-              </div>
-            </div>
-            <div class="silhouette-panel">
-              <div class="silhouette-panel-head">
-                <div>
-                  <h4 class="silhouette-panel-title">5-Axis Duo Anthropometrics Overlay</h4>
-                  <p class="silhouette-panel-sub">Direct 5-axis biometric comparison of both co-stars</p>
-                </div>
-                <div class="radar-legend-inline">
-                  <span class="radar-legend-dot cyan"></span><span>${escapeAttr(modelA.name)}</span>
-                  <span class="radar-legend-dot rose"></span><span>${escapeAttr(modelB.name)}</span>
-                </div>
-              </div>
-              <div class="silhouette-canvas-wrap radar-canvas-wrap">
-                ${renderAnthropometricsRadarSvg(bioA, vaultAvg, bioB)}
               </div>
             </div>
           </div>
@@ -1709,9 +1522,6 @@
     const chkBust = document.getElementById('silShowBustVisualizerCheckbox');
     if (chkBust) chkBust.checked = s.showBustVisualizer;
 
-    const chkRadar = document.getElementById('silShowRadarCheckbox');
-    if (chkRadar) chkRadar.checked = s.showRadar;
-
     const chkChem = document.getElementById('silShowChemistryCheckbox');
     if (chkChem) chkChem.checked = s.showChemistry;
 
@@ -1741,7 +1551,6 @@
       const activeModules = [
         s.showSpline && 'Body Shape',
         s.showBustVisualizer && 'Bust Visualizer',
-        s.showRadar && '5-Axis Radar',
         s.showChemistry && 'Chemistry Matcher'
       ].filter(Boolean);
 
@@ -1749,7 +1558,7 @@
         statusBadge.textContent = '⏸ Disabled Globally';
         statusBadge.style.color = 'var(--text-muted)';
       } else {
-        statusBadge.textContent = `✓ Active (${activeModules.length}/4 Modules • ${s.colorTheme.label} • ${s.unit === 'imperial' ? 'Imperial' : 'Metric'})`;
+        statusBadge.textContent = `✓ Active (${activeModules.length}/3 Modules • ${s.colorTheme.label} • ${s.unit === 'imperial' ? 'Imperial' : 'Metric'})`;
         statusBadge.style.color = s.colorTheme.primary;
       }
     }
@@ -1763,7 +1572,6 @@
       enabled: 'vault_silhouette_enabled',
       showSpline: 'vault_sil_show_spline',
       showBustVisualizer: 'vault_sil_show_bust',
-      showRadar: 'vault_sil_show_radar',
       showChemistry: 'vault_sil_show_chemistry',
       showCalipers: 'vault_sil_show_calipers',
       unit: 'vault_biometric_units',
@@ -1802,7 +1610,6 @@
     localStorage.setItem('vault_silhouette_enabled', 'true');
     localStorage.setItem('vault_sil_show_spline', 'true');
     localStorage.setItem('vault_sil_show_bust', 'true');
-    localStorage.setItem('vault_sil_show_radar', 'true');
     localStorage.setItem('vault_sil_show_chemistry', 'true');
     localStorage.setItem('vault_sil_show_calipers', 'false');
     localStorage.setItem('vault_biometric_units', 'metric');
@@ -1851,7 +1658,6 @@
     computeVaultAverages,
     renderParametricSilhouetteSvg,
     renderBustSizeVisualizerSvg,
-    renderAnthropometricsRadarSvg,
     renderChemistryMatcherSvg,
     renderModelSilhouetteStudioHtml,
     renderSetDuoChemistryWidgetHtml,

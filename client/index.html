@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css?v=3.3">
+  <link rel="stylesheet" href="/css/styles.css?v=3.4">
+  <link rel="stylesheet" href="/css/silhouette.css?v=3.4">
 </head>
 <body class="dark-theme theme-nexora">
   <!-- Top Navigation Header -->
@@ -710,15 +711,15 @@
                 </label>
               </div>
 
-              <div class="form-row" style="gap:14px; padding-top:12px; border-top:1px solid var(--border-light); flex-wrap:wrap;">
-                <div class="form-group" style="flex:1; min-width:220px;">
+              <div class="form-row settings-banner-modes-row" style="gap:16px; padding-top:14px; margin-top:8px; border-top:1px solid var(--border-light); flex-wrap:wrap;">
+                <div class="form-group" style="flex:1 1 260px; min-width:240px;">
                   <label for="heroBannerStyleSelect">Home Hero Banner Layout</label>
                   <select id="heroBannerStyleSelect" class="models-sort-select settings-select" onchange="setHeroBannerStyle(this.value)">
                     <option value="showcase">✨ Uncropped Dual-Layer Showcase (Default)</option>
                     <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
                   </select>
                 </div>
-                <div class="form-group" style="flex:1; min-width:220px;">
+                <div class="form-group" style="flex:1 1 260px; min-width:240px;">
                   <label for="vipBackdropStyleSelect">Performer VIP Backdrop Layout</label>
                   <select id="vipBackdropStyleSelect" class="models-sort-select settings-select" onchange="setVipBackdropStyle(this.value)">
                     <option value="mosaic">🎞️ Panoramic Multi-Set Mosaic (Zero Crop)</option>
@@ -731,12 +732,12 @@
             </div>
 
             <!-- 5. Parametric Silhouette Spline Generator & Bust Size Visualizer -->
-            <div class="settings-card" id="silhouetteSettingsCard" data-settings-keywords="parametric silhouette spline generator bust size visualizer cup projection chart radar anthropometrics chemistry matcher biometrics whr metric imperial enable disable">
+            <div class="settings-card" id="silhouetteSettingsCard" data-settings-keywords="parametric silhouette spline generator bust size visualizer cup projection chart chemistry matcher biometrics whr metric imperial enable disable">
               <div class="settings-card-header">
                 <div>
                   <div class="settings-card-title">💃 Parametric Silhouette Spline Generator &amp; Bust Size Visualizer</div>
                   <div class="settings-card-desc">
-                    Customize or enable/disable the proportional SVG body contour spline, interactive bust cup projection visualizer (A–F spectrum &amp; cc volume), 5-axis anthropometrics radar chart, and co-star chemistry matcher.
+                    Customize or enable/disable the proportional SVG body contour spline, interactive bust cup projection visualizer (A–G spectrum &amp; cc volume), and co-star chemistry matcher.
                   </div>
                 </div>
                 <label class="switch-toggle" title="Enable or disable the Parametric Silhouette &amp; Bust Visualizer across Performer Profiles and Multi-Model Sets">
@@ -761,14 +762,6 @@
                     <div>
                       <div class="sil-mod-title">👙 Bust Size &amp; Cup Visualizer</div>
                       <div class="sil-mod-desc">Lateral A–F cup projection overlay, interactive cup simulator &amp; cc volume chart.</div>
-                    </div>
-                  </label>
-
-                  <label class="silhouette-module-toggle-card" for="silShowRadarCheckbox">
-                    <input type="checkbox" id="silShowRadarCheckbox" onchange="updateSilhouetteSettingFromUI('showRadar', this.checked)" checked>
-                    <div>
-                      <div class="sil-mod-title">🕸️ 5-Axis Anthropometrics Radar</div>
-                      <div class="sil-mod-desc">Stature, Golden WHR, BWR, Symmetry &amp; Ponderal comparison vs. Vault average.</div>
                     </div>
                   </label>
 

@@ -5510,8 +5510,10 @@ async function renderModelDetail(container, slug, options = {}) {
   container.innerHTML = `
     <!-- VIP Header -->
     <div class="model-vip-header vip-mode-${effectiveVipStyle}">
-      <!-- Breadcrumb Bar with Sequential Performer Navigation -->
-      <div class="model-vip-breadcrumb-bar">
+      <!-- Top Navigation & Controls Bar (Flex-constrained to prevent overlapping) -->
+      <div class="model-vip-top-nav-bar">
+        <!-- Breadcrumb Bar with Sequential Performer Navigation -->
+        <div class="model-vip-breadcrumb-bar">
         <a href="#/models" class="btn-breadcrumb-back">
           &larr; All Performers
         </a>
@@ -5550,6 +5552,7 @@ async function renderModelDetail(container, slug, options = {}) {
             <input type="range" min="0" max="100" value="${savedFocalY}" oninput="updateModelBannerFocalY('${model.id}', this.value)">
           </div>
         ` : ''}
+        </div>
       </div>
 
       <!-- Backdrop Banner -->
@@ -5734,7 +5737,7 @@ async function renderModelDetail(container, slug, options = {}) {
       ` : ''}
     </div>
 
-    <!-- Parametric Silhouette Spline Generator, 5-Axis Radar & Duo Chemistry Matcher -->
+    <!-- Parametric Silhouette Spline Generator & Bust Size Visualizer -->
     ${window.SilhouetteEngine ? window.SilhouetteEngine.renderModelSilhouetteStudioHtml(model, allModels, coStars) : ''}
 
     <!-- Signature Release Spotlight Banner -->

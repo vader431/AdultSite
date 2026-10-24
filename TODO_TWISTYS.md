@@ -114,14 +114,11 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 💃 Models Measurements Silhouette Visualizer
 
-- [ ] **Twistys Glamour Silhouette Visualizer (`client/js/silhouette.js`)**:
+- [x] **Twistys Glamour Silhouette Visualizer (`client/js/silhouette.js`)**:
   - Direct integration with Twistys 56-model measurement database (bust size, natural vs enhanced, height, hair, eyes).
   - Candy pop raspberry and sunshine gold silhouette rendering with TOTM award laurel badges.
-- [ ] **When Girls Play Duo Proportions Matcher**:
+- [x] **When Girls Play Duo Proportions Matcher**:
   - Side-by-side co-star comparison for all-girl duo releases with calibrated height ruler and measurement calipers.
-- [ ] **Bust Cup & Curve Proportions Spider Radar**:
-  - Real-time radar chart calculating WHR, cup projection delta, and hourglass symmetry.
-
 ---
 
 ## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)

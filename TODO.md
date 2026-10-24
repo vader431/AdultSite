@@ -19,6 +19,14 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 | **Penthouse Gold** | `3010`<br>`penthouse.localhost` | [TODO_PENTHOUSE.md](file:///c:/Users/User/Desktop/AdultSite/TODO_PENTHOUSE.md) | 🟢 Active | Editorial Pictorials, Double-Page Spreads, Pet of the Year/Month Archive |
 | **Studio Portal Hub** | `80 / 443`<br>`localhost` | [TODO_STUDIOPORTAL.md](file:///c:/Users/User/Desktop/AdultSite/TODO_STUDIOPORTAL.md) | 🟢 Active | Multi-Container Docker Stack, Launchpad Dashboard, Universal Scrubber |
 
+### 🌟 Dedicated Single-Performer Portals (Planned)
+
+| Performer Portal | Port & URL | Dedicated Roadmap File | Status | Primary Focus |
+| :--- | :--- | :--- | :---: | :--- |
+| **Jenna Sativa** | `3020`<br>`jennasativa.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Cross-Studio Flagship (17 releases across 4 vaults: InTheCrack, WLT, Girlsway, DD) |
+| **Anita Pearl** | `3021`<br>`anitapearl.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Deep 43-Set Chronological Archive, Treat of the Year/Month Showcase, High-Speed Contact Sheets |
+| **Eva Lovia** | `3022`<br>`evalovia.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Glamour & Cinema Showcase (21 releases across Twistys, WLT, DD), Two-Page Magazine Reader |
+
 ---
 
 ## 🧭 Cross-Studio Shared Milestones
@@ -58,13 +66,12 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Active Filter Chips & Instant Dismissal**: Floating horizontal chip bar with individual `[ Tag: Value × ]` removal and 1-click `Clear All` reset.
   - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
   - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.
-- [ ] **Interactive Models Measurements Silhouette & Bust Size Visualizer** (✅ Implemented in **InTheCrack `v3.4`** — `client/js/silhouette.js` & `#silhouetteSettingsCard`):
+- [x] **Interactive Models Measurements Silhouette & Bust Size Visualizer** (✅ Implemented across all studio sites — `client/js/silhouette.js` & `client/css/silhouette.css`):
   - Full engineering and mathematical blueprint in [models_measurements_silhouette_visualizer_plan.md](file:///C:/Users/User/.gemini/antigravity/brain/d64f0d7d-99f2-414d-8cdd-e818f1f952d4/models_measurements_silhouette_visualizer_plan.md).
   - **Parametric Anthropometric Spline Engine**: Dynamic SVG cubic Bézier body curves calculated from normalized physical measurements (height, weight, bust band/cup, natural vs enhanced, waist, hips).
   - **Bust Size & Cup Projection Visualizer**: Multi-cup lateral projection spectrum (`A`–`F`), laser apex caliper (`+cm / +in`), estimated anatomical volume (`~cc / side`) & vault cup distribution chart, and live interactive Cup & Slope Simulator pills.
   - **Dual-View Projections**: Frontal hourglass silhouette and lateral profile projection modeling natural teardrop slope vs enhanced upper-pole fullness.
-  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline & concentric contour overlay rendering for co-stars comparing absolute height differentials ($\Delta h$), WHR harmony, and silhouette contrast.
-  - **Anatomical Golden Ratio & Proportions Radar**: 5-axis spider chart displaying Stature, Waist-to-Hip Ratio (WHR), Bust-to-Waist Ratio (BWR), Hourglass Symmetry, and Slenderness Ponderal Index with metric/imperial toggle and full Settings Panel (`#silhouetteSettingsCard`) customization.
+  - **Side-by-Side Duo Co-Star Proportions ("Chemistry Matcher")**: Calibrated floor baseline & concentric contour overlay rendering for co-stars comparing absolute height differentials ($\Delta h$), WHR harmony, and silhouette contrast.
 - [ ] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
   - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
     - `llama3.2:3b` / `llama3.2:1b`: Default recommended lightweight models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
