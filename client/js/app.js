@@ -2605,10 +2605,21 @@ async function renderSetDetail(container, slug, urlParams = null) {
   // Enrich each video clip with NFO / API scenes metadata
   const parsedScenes = Array.isArray(set.scenes) ? set.scenes : [];
   const enrichedClips = rawVideos.map((v, idx) => {
-    const matchedScene = parsedScenes[idx] || parsedScenes.find(s => Number(s.scene) === (v.clip_number || idx + 1)) || null;
     const clipNum = v.clip_number || (idx + 1);
+    const matchedScene = parsedScenes[idx] || 
+      parsedScenes.find(s => Number(s.clipIndex) === clipNum || Number(s.clip) === clipNum) || 
+      parsedScenes.find(s => Number(s.scene) === clipNum) || null;
     const clipCode = String(clipNum).padStart(2, '0');
-    const title = v.title || matchedScene?.title || humanizeClipFilename(v.filename, clipNum);
+
+    // Distinct scene & clip label: "Scene 1 Clip 1", "Scene 1 Clip 2", etc.
+    const sceneLabel = matchedScene?.sceneLabel || 
+      (rawVideos.length > 1 ? `Scene 1 Clip ${clipNum}` : (matchedScene?.scene ? `Scene ${matchedScene.scene}` : `Clip #${clipCode}`));
+
+    const rawTitle = v.title || matchedScene?.rawTitle || matchedScene?.title || humanizeClipFilename(v.filename, clipNum);
+    const title = (rawTitle && !rawTitle.toLowerCase().startsWith('scene ') && rawVideos.length > 1)
+      ? `${sceneLabel}: ${rawTitle}`
+      : (rawTitle || sceneLabel);
+
     const description = v.description || matchedScene?.description || '';
     const duration = v.duration || matchedScene?.length || 0;
     const releaseDate = v.release_date || matchedScene?.releaseDate || set.release_date || null;
@@ -2620,6 +2631,8 @@ async function renderSetDetail(container, slug, urlParams = null) {
       idx,
       clipNum,
       clipCode,
+      sceneLabel,
+      rawTitle,
       title,
       description,
       duration,
@@ -2634,7 +2647,8 @@ async function renderSetDetail(container, slug, urlParams = null) {
   const scenesWithTimestamps = parsedScenes.map((sc, idx) => {
     const startSec = accumSeconds;
     accumSeconds += (sc.length || 0);
-    return { ...sc, idx, clipNum: idx + 1, startSec };
+    const sceneLabel = sc.sceneLabel || (sc.clip ? `Scene ${sc.scene || 1} Clip ${sc.clip}` : (parsedScenes.length > 1 ? `Scene ${sc.scene || 1} Clip ${idx + 1}` : `Scene ${sc.scene || 1}`));
+    return { ...sc, idx, clipNum: idx + 1, sceneLabel, startSec };
   });
 
   // Determine initial active collection tab ('photos', 'videos', or 'both') and active clip index
@@ -2967,7 +2981,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
                   <div class="itc-clip-card ${cIdx === initialClipIdx ? 'active' : ''}" id="itcClipCard_${cIdx}" onclick="selectCollectionClip(${cIdx}, true)">
                     <div class="itc-clip-card-thumb-wrap lazy-loading">
                       <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${clip.thumbUrl}" alt="${clip.title.replace(/"/g, '&quot;')}" class="itc-clip-card-thumb lazy-thumb" loading="lazy" onerror="this.onerror=null; this.src='${set.cover_image}';">
-                      <span class="itc-clip-card-num">CLIP #${clip.clipCode}</span>
+                      <span class="itc-clip-card-num">${clip.sceneLabel || `CLIP #${clip.clipCode}`}</span>
                       ${clip.duration ? `<span class="itc-clip-card-dur">${formatDuration(clip.duration)}</span>` : ''}
                       <span class="itc-clip-card-play-indicator" id="itcClipIndicator_${cIdx}">
                         ${cIdx === initialClipIdx ? '▶ NOW PLAYING' : '▶ PLAY CLIP'}
@@ -3008,7 +3022,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
               ${activeClip && activeClip.description ? `
                 <div class="itc-active-clip-synopsis-box" id="activeClipSynopsisBox">
                   <div class="itc-active-clip-synopsis-label" id="activeClipSynopsisLabel">
-                    🎬 Active Clip #${activeClip.clipCode}: <strong>${activeClip.title}</strong>
+                    🎬 ${activeClip.sceneLabel || `Active Clip #${activeClip.clipCode}`}: <strong>${activeClip.rawTitle || activeClip.title}</strong>
                   </div>
                   <p class="itc-active-clip-synopsis-text" id="activeClipSynopsisText">${activeClip.description}</p>
                 </div>
@@ -3040,19 +3054,23 @@ async function renderSetDetail(container, slug, urlParams = null) {
                     <span style="font-size:12px; color:var(--text-dim);">Click any chapter card to jump to timestamp</span>
                   </div>
                   <div class="set-scenes-grid">
-                    ${scenesWithTimestamps.map((sc, scIdx) => `
-                      <div class="scene-timeline-item" onclick="jumpToSceneTimestamp(${sc.startSec})" title="Jump to Chapter #${String(scIdx + 1).padStart(2, '0')}: ${(sc.title || '').replace(/"/g, '&quot;')}">
-                        <div class="scene-header-row">
-                          <span class="scene-number-badge">🎬 CHAPTER #${String(scIdx + 1).padStart(2, '0')}</span>
-                          ${sc.length ? `<span class="scene-duration-pill">${formatDuration(sc.length)}</span>` : ''}
+                    ${scenesWithTimestamps.map((sc, scIdx) => {
+                      const sLabel = sc.sceneLabel || `Scene ${sc.scene || 1} Clip ${scIdx + 1}`;
+                      const dTitle = sc.rawTitle || sc.title || sLabel;
+                      return `
+                        <div class="scene-timeline-item" onclick="jumpToSceneTimestamp(${sc.startSec})" title="Jump to ${sLabel}: ${dTitle.replace(/"/g, '&quot;')}">
+                          <div class="scene-header-row">
+                            <span class="scene-number-badge">🎬 ${sLabel}</span>
+                            ${sc.length ? `<span class="scene-duration-pill">${formatDuration(sc.length)}</span>` : ''}
+                          </div>
+                          <div class="scene-title-text">${dTitle}</div>
+                          ${sc.description ? `<p class="scene-desc-text">${sc.description}</p>` : ''}
+                          <div class="scene-play-cue" style="font-size:11px; color:var(--accent-cyan); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
+                            <span>▶ Start at ${formatDuration(sc.startSec)}</span>
+                          </div>
                         </div>
-                        <div class="scene-title-text">${sc.title || `Chapter #${scIdx + 1}`}</div>
-                        ${sc.description ? `<p class="scene-desc-text">${sc.description}</p>` : ''}
-                        <div class="scene-play-cue" style="font-size:11px; color:var(--accent-cyan); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
-                          <span>▶ Start at ${formatDuration(sc.startSec)}</span>
-                        </div>
-                      </div>
-                    `).join('')}
+                      `;
+                    }).join('')}
                   </div>
                 </div>
               ` : ''}
@@ -8879,9 +8897,12 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
     if (barContainer && dur > 0) {
       barContainer.innerHTML = `
         <div class="itc-chapters-timeline-bar" title="Video Timeline Chapters (click to jump)">
-          ${clips.map(c => {
+          ${clips.map((c, idx) => {
             const pct = Math.min(100, (c.startSeconds / dur) * 100);
-            return `<div class="itc-chapter-timeline-notch" style="left:${pct}%;" data-title="Scene #${c.scene}: ${c.title} (${formatDuration(c.startSeconds)})" onclick="jumpToSceneTimestamp(${c.startSeconds})"></div>`;
+            const displayLabel = c.sceneLabel || (c.clip ? `Scene ${c.scene} Clip ${c.clip}` : (clips.length > 1 ? `Scene ${c.scene || 1} Clip ${idx + 1}` : `Scene #${c.scene || 1}`));
+            const displayTitle = c.title || displayLabel;
+            const tooltip = displayTitle !== displayLabel ? `${displayLabel}: ${displayTitle}` : displayLabel;
+            return `<div class="itc-chapter-timeline-notch" style="left:${pct}%;" data-title="${tooltip.replace(/"/g, '&quot;')} (${formatDuration(c.startSeconds)})" onclick="jumpToSceneTimestamp(${c.startSeconds})"></div>`;
           }).join('')}
         </div>
       `;
@@ -8893,25 +8914,32 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
         <div class="itc-player-chapters-drawer">
           <div class="itc-chapters-drawer-header">
             <span style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
-              <span>📑 Official Scene Chapters (${clips.length} Scenes • Total ${formatDuration(dur)})</span>
+              <span>📑 Official Scene Chapters (${clips.length} ${clips.length === 1 ? 'Part' : 'Parts'} • Total ${formatDuration(dur)})</span>
             </span>
-            <span style="font-size:12px; color:var(--text-dim);">1-Click jump to scene</span>
+            <span style="font-size:12px; color:var(--text-dim);">1-Click jump to scene clip</span>
           </div>
           <div class="itc-chapters-drawer-list">
-            ${clips.map(c => `
-              <div class="itc-chapter-drawer-item" onclick="jumpToSceneTimestamp(${c.startSeconds})">
-                <div class="itc-chapter-cs-thumb-wrap">
-                  <img src="${c.contactSheetUrl}" alt="Scene ${c.scene}" loading="lazy" onerror="this.style.display='none';">
+            ${clips.map((c, idx) => {
+              const displayLabel = c.sceneLabel || (c.clip ? `Scene ${c.scene} Clip ${c.clip}` : (clips.length > 1 ? `Scene ${c.scene || 1} Clip ${idx + 1}` : `Scene #${c.scene || 1}`));
+              const displayTitle = c.title || displayLabel;
+              return `
+                <div class="itc-chapter-drawer-item" onclick="jumpToSceneTimestamp(${c.startSeconds})">
+                  <div class="itc-chapter-cs-thumb-wrap">
+                    <img src="${c.contactSheetUrl}" alt="${displayLabel}" loading="lazy" onerror="this.style.display='none';">
+                  </div>
+                  <div class="itc-chapter-info">
+                    <div class="itc-chapter-info-title">
+                      <span class="itc-chapter-badge">${displayLabel}</span>
+                      <span class="itc-chapter-title-text">${displayTitle}</span>
+                    </div>
+                    ${c.description ? `<div class="itc-chapter-info-desc">${c.description}</div>` : ''}
+                  </div>
+                  <div class="itc-chapter-jump-btn">
+                    ▶ ${formatDuration(c.startSeconds)}
+                  </div>
                 </div>
-                <div class="itc-chapter-info">
-                  <div class="itc-chapter-info-title">Scene #${c.scene}: ${c.title}</div>
-                  ${c.description ? `<div class="itc-chapter-info-desc">${c.description}</div>` : ''}
-                </div>
-                <div class="itc-chapter-jump-btn">
-                  ▶ ${formatDuration(c.startSeconds)}
-                </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
       `;

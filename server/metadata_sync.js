@@ -435,10 +435,13 @@ async function getItcContactSheet(setNumber, clipNumber = 1) {
   }
 
   const cNum = parseInt(clipNumber, 10) || 1;
-  // Try scene match first, then 0-based index
-  let targetClip = detail.clips.find(c => c.scene === cNum || c.id === cNum);
-  if (!targetClip && cNum <= detail.clips.length) {
+  // Match 1-based clip index first (1, 2, 3...) or clip id, then fallback to scene
+  let targetClip = null;
+  if (cNum >= 1 && cNum <= detail.clips.length) {
     targetClip = detail.clips[cNum - 1];
+  }
+  if (!targetClip) {
+    targetClip = detail.clips.find(c => c.id === cNum || c.scene === cNum);
   }
   if (!targetClip) {
     targetClip = detail.clips[0];
@@ -558,12 +561,34 @@ async function getItcChapters(setNumber) {
   }
 
   let totalDuration = 0;
+  // Count total clips per scene
+  const sceneClipCounts = {};
+  detail.clips.forEach(c => {
+    const s = c.scene || 1;
+    sceneClipCounts[s] = (sceneClipCounts[s] || 0) + 1;
+  });
+
+  const sceneClipIndices = {};
   const clips = detail.clips.map((clip, idx) => {
     const duration = clip.length || 0;
     const startSeconds = totalDuration;
     totalDuration += duration;
     const endSeconds = totalDuration;
-    const sceneNum = clip.scene || (idx + 1);
+    const sceneNum = clip.scene || 1;
+    sceneClipIndices[sceneNum] = (sceneClipIndices[sceneNum] || 0) + 1;
+    const clipInScene = sceneClipIndices[sceneNum];
+    const totalInScene = sceneClipCounts[sceneNum] || 1;
+
+    // Distinguish multi-clip releases: "Scene 1 Clip 1", "Scene 1 Clip 2", etc.
+    let sceneLabel = `Scene ${sceneNum}`;
+    if (totalInScene > 1 || detail.clips.length > 1) {
+      sceneLabel = `Scene ${sceneNum} Clip ${clipInScene}`;
+    }
+
+    const rawTitle = (clip.title || '').trim();
+    const fullTitle = rawTitle && !rawTitle.toLowerCase().startsWith('scene')
+      ? `${sceneLabel}: ${rawTitle}`
+      : (rawTitle || sceneLabel);
 
     let baseName = null;
     if (clip.videos && clip.videos.length > 0 && clip.videos[0].filename) {
@@ -573,13 +598,21 @@ async function getItcChapters(setNumber) {
     return {
       id: clip.id,
       scene: sceneNum,
-      title: clip.title || `Scene ${sceneNum}`,
+      clip: clipInScene,
+      clipNumber: clipInScene,
+      clipIndex: idx + 1,
+      totalInScene,
+      sceneLabel,
+      label: sceneLabel,
+      title: rawTitle || sceneLabel,
+      fullTitle,
       description: clip.description || '',
       duration,
+      length: duration,
       startSeconds,
       endSeconds,
       releaseDate: clip.releaseDate || null,
-      contactSheetUrl: `/api/itc/contactsheet/${num}/${sceneNum}`,
+      contactSheetUrl: `/api/itc/contactsheet/${num}/${idx + 1}`,
       baseName
     };
   });
@@ -1311,13 +1344,45 @@ async function syncSetEditorialSynopses(options = {}) {
       }
 
       const clips = Array.isArray(detail.clips) ? detail.clips : [];
-      const scenes = clips.map(clip => ({
-        scene: clip.scene || 1,
-        title: clip.title || `Scene ${clip.scene || 1}`,
-        length: clip.length || 0,
-        description: clip.description || '',
-        releaseDate: clip.releaseDate || null
-      }));
+
+      // Compute total clips per scene and 1-based index within scene
+      const sceneClipCounts = {};
+      clips.forEach(c => {
+        const s = c.scene || 1;
+        sceneClipCounts[s] = (sceneClipCounts[s] || 0) + 1;
+      });
+
+      const sceneClipIndices = {};
+      const scenes = clips.map((clip, idx) => {
+        const sceneNum = clip.scene || 1;
+        sceneClipIndices[sceneNum] = (sceneClipIndices[sceneNum] || 0) + 1;
+        const clipInScene = sceneClipIndices[sceneNum];
+        const totalInScene = sceneClipCounts[sceneNum] || 1;
+
+        let sceneLabel = `Scene ${sceneNum}`;
+        if (totalInScene > 1 || clips.length > 1) {
+          sceneLabel = `Scene ${sceneNum} Clip ${clipInScene}`;
+        }
+
+        const rawTitle = (clip.title || '').trim();
+        const fullTitle = rawTitle && !rawTitle.toLowerCase().startsWith('scene')
+          ? `${sceneLabel}: ${rawTitle}`
+          : (rawTitle || sceneLabel);
+
+        return {
+          scene: sceneNum,
+          clip: clipInScene,
+          clipNumber: clipInScene,
+          clipIndex: idx + 1,
+          totalInScene,
+          sceneLabel,
+          title: fullTitle,
+          rawTitle: rawTitle || sceneLabel,
+          length: clip.length || 0,
+          description: clip.description || '',
+          releaseDate: clip.releaseDate || null
+        };
+      });
 
       // Combine editorial narrative
       const clipDescs = clips.map(c => (c.description || '').trim()).filter(Boolean);

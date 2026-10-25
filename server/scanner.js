@@ -1209,9 +1209,16 @@ function scanLocalMediaDirectory(options = {}) {
                   let fileSize = 0;
                   try { fileSize = fs.statSync(vSrc).size; } catch (_) {}
 
+                  const clipNum = j + 1;
+                  const sceneLabel = videoFiles.length > 1 ? `Scene 1 Clip ${clipNum}` : 'Scene 1';
                   parsedClips.push({
-                    scene: nfoMeta.clipNumber || (j + 1),
-                    title: nfoMeta.title || `Clip #${j + 1}`,
+                    scene: 1,
+                    clip: clipNum,
+                    clipNumber: nfoMeta.clipNumber || clipNum,
+                    clipIndex: clipNum,
+                    sceneLabel,
+                    title: nfoMeta.title ? (videoFiles.length > 1 && !nfoMeta.title.toLowerCase().startsWith('scene') ? `${sceneLabel}: ${nfoMeta.title}` : nfoMeta.title) : (videoFiles.length > 1 ? sceneLabel : `Clip #${clipNum}`),
+                    rawTitle: nfoMeta.title || `Clip #${clipNum}`,
                     length: clipDuration,
                     description: nfoMeta.description || '',
                     releaseDate: nfoMeta.releaseDate || existingSet.release_date || null
@@ -1349,9 +1356,16 @@ function scanLocalMediaDirectory(options = {}) {
                 fileSize = fs.statSync(vSrc).size;
               } catch (e) {}
 
+              const clipNum = j + 1;
+              const sceneLabel = videoFiles.length > 1 ? `Scene 1 Clip ${clipNum}` : 'Scene 1';
               parsedClips.push({
-                scene: nfoMeta.clipNumber || (j + 1),
-                title: nfoMeta.title || `Clip #${j + 1}`,
+                scene: 1,
+                clip: clipNum,
+                clipNumber: nfoMeta.clipNumber || clipNum,
+                clipIndex: clipNum,
+                sceneLabel,
+                title: nfoMeta.title ? (videoFiles.length > 1 && !nfoMeta.title.toLowerCase().startsWith('scene') ? `${sceneLabel}: ${nfoMeta.title}` : nfoMeta.title) : (videoFiles.length > 1 ? sceneLabel : `Clip #${clipNum}`),
+                rawTitle: nfoMeta.title || `Clip #${clipNum}`,
                 length: clipDuration,
                 description: nfoMeta.description || '',
                 releaseDate: nfoMeta.releaseDate || null
@@ -1660,9 +1674,16 @@ function rescanSingleSet(setId) {
       let fileSize = 0;
       try { fileSize = fs.statSync(vSrc).size; } catch (_) {}
 
+      const clipNum = vIdx;
+      const sceneLabel = (videoFiles && videoFiles.length > 1) ? `Scene 1 Clip ${clipNum}` : 'Scene 1';
       parsedClips.push({
-        scene: nfoMeta.clipNumber || vIdx,
-        title: nfoMeta.title || `Clip #${vIdx}`,
+        scene: 1,
+        clip: clipNum,
+        clipNumber: nfoMeta.clipNumber || clipNum,
+        clipIndex: clipNum,
+        sceneLabel,
+        title: nfoMeta.title ? ((videoFiles && videoFiles.length > 1) && !nfoMeta.title.toLowerCase().startsWith('scene') ? `${sceneLabel}: ${nfoMeta.title}` : nfoMeta.title) : ((videoFiles && videoFiles.length > 1) ? sceneLabel : `Clip #${clipNum}`),
+        rawTitle: nfoMeta.title || `Clip #${clipNum}`,
         length: clipDuration,
         description: nfoMeta.description || '',
         releaseDate: nfoMeta.releaseDate || set.release_date || null
