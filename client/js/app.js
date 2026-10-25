@@ -7964,6 +7964,7 @@ const OLLAMA_TIER1_FAST_MODELS = [
 
 const OLLAMA_TIER2_EDITORIAL_MODELS = [
   { id: 'llama3.1:8b-instruct', label: 'Tier 2: Llama 3.1 Instruct (8B • Flagship Performer Retrospectives & Bios)' },
+  { id: 'qwen3.5:9b', label: 'Tier 2: Qwen 3.5 (9B • Native Multimodal & Multilingual Reasoning Workhorse)' },
   { id: 'mistral:7b-instruct', label: 'Tier 2: Mistral Instruct (7B • Sensual & Articulate Scene Progression)' },
   { id: 'mistral-nemo:12b', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Explicit-Aware Chapter Breakdowns)' },
   { id: 'qwen2.5:7b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (7B • Foreign Performer Aliases, Trivia & Fan Notes)' },
@@ -7974,6 +7975,8 @@ const OLLAMA_TIER2_EDITORIAL_MODELS = [
 
 const OLLAMA_TIER3_VISION_MODELS = [
   { id: 'llama3.2-vision:11b', label: 'Tier 3: Llama 3.2 Vision (11B • Direct Cover & Contact Sheet Analysis)' },
+  { id: 'qwen3-vl:8b', label: 'Tier 3: Qwen 3-VL (8B • High-Precision Contact Sheet Inspection & Spatial Reasoning)' },
+  { id: 'qwen3-vl:4b', label: 'Tier 3: Qwen 3-VL (4B • Lightweight Edge Vision & Keyframe Detection)' },
   { id: 'llava:7b', label: 'Tier 3: LLaVA (7B • Keyframe, Attire, Camera Angle & Setting Analysis)' },
   { id: 'minicpm-v:8b', label: 'Tier 3: MiniCPM-V (8B • Direct Contact Sheet Visual Comprehension)' }
 ];
@@ -8333,11 +8336,11 @@ window.renderAiSettings = async function() {
                 </div>
                 <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
                   <div style="font-size:11px; font-weight:700; color:#c084fc;">✍️ Tier 2: In-Depth Editorial (7B–14B)</div>
-                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.1:8b-instruct, phi4:14b, mistral:7b/nemo:12b, qwen2.5:7b/14b, deepseek-r1:8b</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.1:8b-instruct, qwen3.5:9b, phi4:14b, deepseek-r1:8b, mistral:7b</div>
                 </div>
                 <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
                   <div style="font-size:11px; font-weight:700; color:#4ade80;">👁️ Tier 3: Multimodal Vision (8B–13B)</div>
-                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.2-vision:11b, llava:7b, minicpm-v:8b (Direct cover &amp; contact sheets)</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.2-vision:11b, qwen3-vl:8b/4b, minicpm-v:8b, llava:7b</div>
                 </div>
                 <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
                   <div style="font-size:11px; font-weight:700; color:#f59e0b;">🔍 Tier 4: Vector Embeddings</div>

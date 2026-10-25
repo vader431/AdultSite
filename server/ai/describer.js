@@ -53,6 +53,13 @@ const MODEL_TIERS = {
       desc: 'Flagship all-rounder for comprehensive performer career retrospectives, milestone release retrospectives, and co-star pairing notes.'
     },
     {
+      id: 'qwen3.5:9b',
+      name: 'Qwen 3.5 (9B)',
+      tier: 'Tier 2',
+      vram: '~6.8 GB VRAM',
+      desc: 'Next-generation native multimodal & multilingual reasoning workhorse with 262k context for deep career filmography analysis.'
+    },
+    {
       id: 'mistral:7b-instruct',
       name: 'Mistral Instruct (7B)',
       tier: 'Tier 2',
@@ -101,7 +108,21 @@ const MODEL_TIERS = {
       name: 'Llama 3.2 Vision (11B)',
       tier: 'Tier 3',
       vram: '~8.0 GB VRAM',
-      desc: 'Direct visual analysis of 1400w cover stills and 10-column contact sheets to automatically detect outfits, camera angles, physical attributes, and production settings without external taggers.'
+      desc: 'Flagship vision-language model for analyzing 1400w cover stills, contact sheets, and promotional artwork.'
+    },
+    {
+      id: 'qwen3-vl:8b',
+      name: 'Qwen 3-VL (8B)',
+      tier: 'Tier 3',
+      vram: '~6.5 GB VRAM',
+      desc: 'High-precision multimodal model for detailed contact sheet inspection, attire classification, and spatial scene layout.'
+    },
+    {
+      id: 'qwen3-vl:4b',
+      name: 'Qwen 3-VL (4B)',
+      tier: 'Tier 3',
+      vram: '~3.5 GB VRAM',
+      desc: 'Lightweight edge vision-language model for fast video keyframe and thumbnail pose analysis.'
     },
     {
       id: 'llava:7b',
