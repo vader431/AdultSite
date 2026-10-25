@@ -32,6 +32,15 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Ingestion pipeline extracting 5 keyframe stills (`0%`, `20%`, `40%`, `60%`, `80%`) into `/cache/thumbs/sets/<slug>/scrub_%d.webp` for all fine-art sensual films and MetArtX 4K cinema scenes.
   - On-demand server route in `server/app.js` generating missing scrub frames dynamically on-the-fly.
   - Interactive 5-zone card hover scrubber with luxury bronze/violet position indicator bar (`si-indicator`), frame preloading on hover, and smooth fallback on video release cards.
+- [x] **Deep Official Catalog Harvesting & Complete Performer Discography Synchronization**:
+  - **Overcoming 240-Set Cap**: Resolved the single-page limitation (which previously fetched only page 1 with limit 60 across 4 feeds = 240 sets) by implementing multi-page feed crawling and targeted per-model harvesting.
+  - **Deep Resident Model Filmography & Photo Discography Harvest**:
+    - Integrated native MetArt & MetArtX model endpoint architecture (`/api/model?name=<name>&order=DATE&direction=DESC` and `/api/galleries?modelUUID=<UUID>&page=<p>&galleryType=GALLERY|MOVIE`).
+    - Harvests 100% of catalog releases for resident muses across both platforms: **Mila Azul** expanded from 16 to **155 releases** (80 MetArt galleries, 26 MetArtX galleries, 14 MetArt films, 35 MetArtX films); **Sybil A** expanded to **134 releases**; **Claire Roos** to **11 releases**.
+    - Expanded the active official catalog cache from 240 to **642+ releases** with deduplicated incremental caching by unique UUID and slug.
+  - **On-Demand Model Sync API & Profile Integration**:
+    - Added `POST /api/metadata/sync-model/:name` endpoint to fetch complete discographies on-demand.
+    - Integrated with `POST /api/models/:id/sync` so syncing a resident muse automatically pulls their full catalog, accurately powering the **Discography & Vault Completion** bar.
 
 ---
 
