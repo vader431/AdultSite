@@ -82,11 +82,11 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 📌 Active & Upcoming Enhancements
 
-- [ ] **Model Career Milestone Badges**:
-  - Dynamic awards on model profiles (e.g. *Century Club (100+ Stills)*, *Cover Star*, *Legacy Performer*, *Decade Legend*).
-- [ ] **"Cover Star" Editorial Magazine Profile View**:
-  - Full-bleed vertical portrait cover framing with luxury serif masthead typography (*Cinzel* / *Playfair Display*).
-  - Active Era badges (*Classic 2000s, Golden HD, Modern 4K*) and 1-click `📖 Open in Magazine Reader` shortcut button.
+- [x] **Model Career Milestone Badges**:
+  - Dynamic awards on model profiles: *Century Club (100+ Stills)* 📸, *Cover Star* 🌟, *Legacy Performer* 👑, *Decade Legend* 🏛️, and *Ultra-HD Icon* 💎 with dedicated glowing badge chips, tooltips, and live career telemetry.
+- [x] **"Cover Star" Editorial Magazine Profile View**:
+  - Full-bleed vertical portrait cover framing with luxury serif masthead typography (*Cinzel* & *Playfair Display* italic), volume issue branding, career span and measurement metrics.
+  - Active Era badges (*Classic 2000s, Golden HD, Modern 4K*) and 1-click `📖 Open in Magazine Reader` shortcut button linking to two-page spread reader mode (`#/reader/:slug`).
 - [ ] **Background Batch Thumbnail Pre-Generator**:
   - One-click "Pre-Generate All Thumbnails" utility in Settings with background progress indicator and auto-resume.
 - [x] **Official DigitalDesire Tour Catalog Scraper (`server/providers/digitaldesire.js`)**:
@@ -104,15 +104,17 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
 
-- [ ] **Chronological Era & Editorial Format Filtering (`server/db.js` & `client/js/app.js`)**:
-  - Filter by historical era (*2000–2009 Classic*, *2010–2018 Golden HD*, *2019–Present 4K*).
-  - Format toggle: Two-Page Magazine Pictorials vs 4K Companion Cinema.
-- [ ] **Cover Star, Hall of Fame & Country Filter**:
-  - Filter for crowned *Cover Star* / Vault Headliner releases.
-  - Multi-select country / nationality filter with live model count badges.
-- [ ] **Digital Noir Filter Drawer UI & Active Filter Chips Bar**:
-  - Electric magenta and matte carbon slide-out drawer with dynamic facet counts.
-  - Active filter chips bar and URL hash synchronization (`#/sets?era=classic&format=magazine&country=US`).
+- [x] **Chronological Era & Editorial Format Filtering (`server/db.js` & `client/js/app.js`)**:
+  - Filter by historical era (*2000–2009 Classic*, *2010–2018 Golden HD*, *2019–Present 4K*) with SQLite substring date range clauses across vault and missing sets.
+  - Format toggle: Two-Page Magazine Pictorials (`type = 'photo'`) vs 4K Companion Cinema (`type = 'video' / 'hybrid'`).
+- [x] **Cover Star, Hall of Fame & Country Filter**:
+  - Filter for crowned *Cover Star* / Vault Headliner releases (performers with $\ge 3$ releases, $\ge 100$ stills, or rating $\ge 4.8$).
+  - Performer nationality / country selector with live set count badges.
+  - `GET /api/facets` endpoint providing live dynamic facet distribution for eras, formats, countries, and cover stars.
+- [x] **Digital Noir Filter Drawer UI & Active Filter Chips Bar**:
+  - Electric magenta and matte carbon slide-out drawer (`#filterDrawer`) with dynamic live facet badges.
+  - Active filter chips bar (`#activeFilterChipsBar`) with single-click dismiss chips (`[ Label × ]`) and 1-click `Clear All ✕`.
+  - Seamless bidirectional URL hash synchronization (`#/sets?era=classic&format=magazine&country=US&coverStar=1`).
 
 
 ---
