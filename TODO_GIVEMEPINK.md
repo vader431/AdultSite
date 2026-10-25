@@ -115,22 +115,29 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Cosine similarity matching against performer roster for automated performer identification in unlabeled 4K solo and Sapphix duo sets.
   - Performer enrollment pipeline in Settings tab allowing reference image indexing from local stills.
 
-### Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
+
 - [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
-    - `llama3.2:3b` / `llama3.2:1b`: Instant heart rating summary chips, quick video blurb generation, and mobile card summaries (<2.2 GB VRAM).
-    - `gemma2:2b`: Fast low-memory model for Sapphix video tag classification.
-  - **Tier 2 (Sensual Sapphic Romance & Performer Retrospectives — 7B to 14B Parameters)**:
-    - `llama3.1:8b-instruct`: In-depth muse spotlights, filmographies, and romantic pairing analyses across GiveMePink's European sapphic catalog.
-    - `mistral:7b-instruct` / `mistral-nemo:12b`: Warm, sensual, emotionally tender narrative synopses honoring intimate female connection.
-    - `qwen2.5:7b-instruct`: Multilingual parsing of Hungarian, Czech, and European performer filmography credits.
-    - `gemma2:9b-instruct`: Delicate, artistic romance prose highlighting soft lighting, pastel color palettes, and intimate passion.
-  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
-    - `llama3.2-vision:11b` & `llava:7b`: Visual verification of video preview keyframes (pastel bedroom sets, floral styling, soft focus, and sensual close-ups).
-  - **Tier 4 (Vector Embeddings & Semantic Search)**:
-    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for sapphic themes (e.g., *"soft pastel bedroom tender romantic kiss 1080p"*).
-  - **GiveMePink Romantic Sapphic Persona Preset**:
-    - Warm, delicate, and deeply sensual narrative voice emphasizing emotional intimacy, mutual pleasure, and aesthetic warmth (`temperature: 0.70`, `num_predict: 200`).
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.
+    - `phi3.5:3.8b`: Compact high-reasoning instruction model with strict JSON formatting compliance for metadata synthesis in memory-constrained environments.
+  - **Tier 2 (Flagship Editorial Prose, Deep Biographies & Reasoning — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Flagship workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+    - `phi4:14b`: Advanced synthetic-data reasoning model (14B) delivering elevated editorial prose, classical atelier critiques, and deep narrative retrospectives.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: High-coherence reasoning for long-form narrative arcs, cinema scene progression breakdowns, and sensual tone-tagged editorial copy.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating European, Czech, Hungarian, and Japanese muse profiles and production notes.
+    - `deepseek-r1:8b` / `deepseek-r1:14b`: Chain-of-thought reasoning model for complex co-star relationship graphs, multi-model chemistry analysis, and catalog anomaly audits.
+  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Inspection)**:
+    - `llama3.2-vision:11b`: Flagship multimodal model for direct inspection of release covers and video keyframes (detecting lingerie fabrics, architectural interior settings, lighting styles, and pose geometry without external taggers).
+    - `llava:7b` / `llava:13b`: Classical open vision-language model for zero-shot pose and scene description.
+    - `minicpm-v:8b`: High-efficiency multimodal model with superior OCR, watermark detection, and spatial detail recognition.
+  - **Tier 4 (Vector Embedding Models for Semantic Catalog Search)**:
+    - `nomic-embed-text`: Matryoshka 768/512/256-dim embeddings for natural language semantic search across set descriptions, performer bios, and tags.
+    - `bge-m3`: Dense multilingual embeddings for cross-studio federated semantic retrieval.
+    - `all-minilm-l6-v2`: Ultra-compact 384-dim embeddings for instant CPU-only vector similarity search.
+  - **GiveMePink Sensual Fetish Persona Preset**:
+    - High-gloss fetish, latex/nylon aesthetic critique with sensory tactile descriptions and artistic pacing (`temperature: 0.70`, `num_predict: 200`).
 
 ---
 

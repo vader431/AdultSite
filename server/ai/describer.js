@@ -23,11 +23,11 @@ const MODEL_TIERS = {
       desc: 'Ultra-light edge inference model for instant search query expansion and lightweight metadata chips.'
     },
     {
-      id: 'gemma2:2b',
-      name: 'Gemma 2 (2B)',
+      id: 'phi3.5:3.8b',
+      name: 'Phi 3.5 (3.8B)',
       tier: 'Tier 1',
-      vram: '<2.0 GB VRAM',
-      desc: 'Compact Google instruction model for low-spec CPU environments and structured JSON metadata extraction.'
+      vram: '<2.6 GB VRAM',
+      desc: 'Compact high-reasoning instruction model with strict JSON formatting compliance for metadata synthesis.'
     },
     {
       id: 'qwen2.5:3b',
@@ -81,11 +81,18 @@ const MODEL_TIERS = {
       desc: 'Leading multilingual flagship model for deep foreign performer aliases, background trivia, and international community retrospectives.'
     },
     {
-      id: 'gemma2:9b-instruct',
-      name: 'Gemma 2 Instruct (9B)',
+      id: 'phi4:14b',
+      name: 'Phi 4 (14B)',
       tier: 'Tier 2',
-      vram: '~6.5 GB VRAM',
-      desc: 'Polished stylistic prose for featured model spotlight profiles.'
+      vram: '~9.5 GB VRAM',
+      desc: 'Advanced synthetic-data reasoning model delivering elevated editorial prose, classical atelier critiques, and deep narrative retrospectives.'
+    },
+    {
+      id: 'deepseek-r1:8b',
+      name: 'DeepSeek R1 (8B)',
+      tier: 'Tier 2',
+      vram: '~5.5 GB VRAM',
+      desc: 'Chain-of-thought reasoning model for complex co-star relationship graphs, multi-model chemistry analysis, and catalog anomaly audits.'
     }
   ],
   tier3: [
@@ -141,10 +148,11 @@ const STANDARDIZED_MODELS_PREFERENCE = [
   'mistral:7b-instruct',
   'qwen2.5:14b-instruct',
   'qwen2.5:7b-instruct',
-  'gemma2:9b-instruct',
+  'phi4:14b',
+  'deepseek-r1:8b',
   'llama3.2:3b',
   'llama3.2:1b',
-  'gemma2:2b',
+  'phi3.5:3.8b',
   'qwen2.5:3b',
   'qwen2.5:1.5b'
 ];

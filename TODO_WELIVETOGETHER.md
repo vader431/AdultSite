@@ -123,18 +123,24 @@ Dedicated tracking document for completed milestones, active features, and plann
 ## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
 
 - [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
-    - `llama3.2:3b` / `llama3.2:1b`: Instant loft scene recap chips, roommate dynamic badges, and card summaries (<2.2 GB VRAM).
-    - `gemma2:2b`: Compact model for rapid apartment zone activity tagging.
-  - **Tier 2 (Roommate Chemistry & Loft Narrative Synopses — 7B to 14B Parameters)**:
-    - `llama3.1:8b-instruct`: Primary model for roommate timeline recaps, recurring girl-next-door character arcs, and multi-girl loft chemistry analysis.
-    - `mistral:7b-instruct` / `mistral-nemo:12b`: Casual, playful, voyeuristic narrative synopses capturing the candid reality of shared loft living.
-    - `qwen2.5:7b-instruct`: Multilingual bios and international cast translation for European visiting roommates.
-    - `gemma2:9b-instruct`: Nuanced slice-of-life storytelling for apartment morning and sunlit balcony scenes.
-  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
-    - `llama3.2-vision:11b` & `llava:7b`: Visual verification of loft zones (kitchen counter, shared living room sofa, master loft bed, sunlit balcony) and casual loungewear/lingerie.
-  - **Tier 4 (Vector Embeddings & Semantic Search)**:
-    - `nomic-embed-text` & `bge-m3`: Natural language search across apartment situations (e.g., *"morning coffee kitchen counter lingerie surprise"*).
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.
+    - `phi3.5:3.8b`: Compact high-reasoning instruction model with strict JSON formatting compliance for metadata synthesis in memory-constrained environments.
+  - **Tier 2 (Flagship Editorial Prose, Deep Biographies & Reasoning — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Flagship workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+    - `phi4:14b`: Advanced synthetic-data reasoning model (14B) delivering elevated editorial prose, classical atelier critiques, and deep narrative retrospectives.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: High-coherence reasoning for long-form narrative arcs, cinema scene progression breakdowns, and sensual tone-tagged editorial copy.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating European, Czech, Hungarian, and Japanese muse profiles and production notes.
+    - `deepseek-r1:8b` / `deepseek-r1:14b`: Chain-of-thought reasoning model for complex co-star relationship graphs, multi-model chemistry analysis, and catalog anomaly audits.
+  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Inspection)**:
+    - `llama3.2-vision:11b`: Flagship multimodal model for direct inspection of release covers and video keyframes (detecting lingerie fabrics, architectural interior settings, lighting styles, and pose geometry without external taggers).
+    - `llava:7b` / `llava:13b`: Classical open vision-language model for zero-shot pose and scene description.
+    - `minicpm-v:8b`: High-efficiency multimodal model with superior OCR, watermark detection, and spatial detail recognition.
+  - **Tier 4 (Vector Embedding Models for Semantic Catalog Search)**:
+    - `nomic-embed-text`: Matryoshka 768/512/256-dim embeddings for natural language semantic search across set descriptions, performer bios, and tags.
+    - `bge-m3`: Dense multilingual embeddings for cross-studio federated semantic retrieval.
+    - `all-minilm-l6-v2`: Ultra-compact 384-dim embeddings for instant CPU-only vector similarity search.
   - **WeLiveTogether Loft Reality Persona Preset**:
     - Casual, intimate, voyeuristic girl-next-door narrative voice emphasizing authentic roommate camaraderie and spontaneous passion (`temperature: 0.70`, `num_predict: 200`).
 

@@ -128,20 +128,26 @@ Dedicated tracking document for completed milestones, active features, and plann
 ## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
 
 - [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
-    - `llama3.2:3b` / `llama3.2:1b`: Quick fashion collection blurbs and portfolio card summary chips (<2.2 GB VRAM).
-    - `gemma2:2b`: Fast model for designer attire and studio lighting tag extraction.
-  - **Tier 2 (Haute Couture Editorial & Fashion Retrospectives — 7B to 14B Parameters)**:
-    - `gemma2:9b-instruct`: Top recommendation for DigitalDesire — elegant, high-fashion editorial prose reminiscent of Vogue, Harper's Bazaar, and Parisian atelier spreads.
-    - `llama3.1:8b-instruct`: Comprehensive high-fashion model portfolios, photographer spotlight articles, and seasonal fashion collection critiques.
-    - `mistral:7b-instruct` / `mistral-nemo:12b`: Sleek, chic narrative copy focusing on styling, fabric textures, and studio lighting contrasts.
-    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Multilingual translations of French, Italian, and European fashion model profiles.
-  - **Tier 3 (Vision-Language Multimodal Analysis — 8B to 13B Parameters)**:
-    - `llama3.2-vision:11b` & `llava:7b`: Visual runway and studio analysis (identifying silk slipdresses, corsetry, high-key studio lighting, monochrome contrast, and editorial poses).
-  - **Tier 4 (Vector Embeddings & Semantic Search)**:
-    - `nomic-embed-text` & `bge-m3`: Semantic retrieval for fashion concepts (e.g., *"black silk stiletto dramatic shadow monochrome fashion"*).
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.
+    - `phi3.5:3.8b`: Compact high-reasoning instruction model with strict JSON formatting compliance for metadata synthesis in memory-constrained environments.
+  - **Tier 2 (Flagship Editorial Prose, Deep Biographies & Reasoning — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Flagship workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+    - `phi4:14b`: Advanced synthetic-data reasoning model (14B) delivering elevated editorial prose, classical atelier critiques, and deep narrative retrospectives.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: High-coherence reasoning for long-form narrative arcs, cinema scene progression breakdowns, and sensual tone-tagged editorial copy.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating European, Czech, Hungarian, and Japanese muse profiles and production notes.
+    - `deepseek-r1:8b` / `deepseek-r1:14b`: Chain-of-thought reasoning model for complex co-star relationship graphs, multi-model chemistry analysis, and catalog anomaly audits.
+  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Inspection)**:
+    - `llama3.2-vision:11b`: Flagship multimodal model for direct inspection of release covers and video keyframes (detecting lingerie fabrics, architectural interior settings, lighting styles, and pose geometry without external taggers).
+    - `llava:7b` / `llava:13b`: Classical open vision-language model for zero-shot pose and scene description.
+    - `minicpm-v:8b`: High-efficiency multimodal model with superior OCR, watermark detection, and spatial detail recognition.
+  - **Tier 4 (Vector Embedding Models for Semantic Catalog Search)**:
+    - `nomic-embed-text`: Matryoshka 768/512/256-dim embeddings for natural language semantic search across set descriptions, performer bios, and tags.
+    - `bge-m3`: Dense multilingual embeddings for cross-studio federated semantic retrieval.
+    - `all-minilm-l6-v2`: Ultra-compact 384-dim embeddings for instant CPU-only vector similarity search.
   - **DigitalDesire Haute Couture Persona Preset**:
-    - Ultra-chic, minimalist, fashion-forward editorial prose celebrating couture styling, provocative elegance, and high-fashion aesthetics (`temperature: 0.68`, `num_predict: 200`).
+    - High-fashion, luxury editorial tone celebrating art-house nude aesthetics, runway lighting, and designer styling (`temperature: 0.70`, `num_predict: 200`).
 
 ---
 

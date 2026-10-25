@@ -90,16 +90,17 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
   - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.
 - [ ] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
-    - `llama3.2:3b` / `llama3.2:1b`: Default recommended lightweight models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
-    - `gemma2:2b`: Compact Google instruction model with strict JSON formatting compliance for metadata synthesis in low-resource environments.
-    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual model for quick foreign-language alias and title translation.
-  - **Tier 2 (Flagship Editorial Prose & Deep Performer Retrospectives — 7B to 14B Parameters)**:
-    - `llama3.1:8b-instruct`: Primary all-round workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.
+    - `phi3.5:3.8b`: Compact high-reasoning instruction model with strict JSON formatting compliance for metadata synthesis in memory-constrained environments.
+  - **Tier 2 (Flagship Editorial Prose, Deep Biographies & Reasoning — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Flagship workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+    - `phi4:14b`: Advanced synthetic-data reasoning model (14B) delivering elevated editorial prose, classical atelier critiques, and deep narrative retrospectives.
     - `mistral:7b-instruct` / `mistral-nemo:12b`: High-coherence reasoning for long-form narrative arcs, cinema scene progression breakdowns, and sensual tone-tagged editorial copy.
-    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating Eastern European, French, Czech, and Japanese muse profiles and production notes.
-    - `gemma2:9b-instruct`: Elevated, poetic prose tailored for MetArt classical atelier critiques and DigitalDesire haute couture fashion spreads.
-  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Analysis)**:
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating European, Czech, Hungarian, and Japanese muse profiles and production notes.
+    - `deepseek-r1:8b` / `deepseek-r1:14b`: Chain-of-thought reasoning model for complex co-star relationship graphs, multi-model chemistry analysis, and catalog anomaly audits.
+  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Inspection)**:
     - `llama3.2-vision:11b`: Flagship multimodal model for direct inspection of release covers and video keyframes (detecting lingerie fabrics, architectural interior settings, lighting styles, and pose geometry without external taggers).
     - `llava:7b` / `llava:13b`: Classical open vision-language model for zero-shot pose and scene description.
     - `minicpm-v:8b`: High-efficiency multimodal model with superior OCR, watermark detection, and spatial detail recognition.
@@ -108,6 +109,16 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - `bge-m3`: Dense multilingual embeddings for cross-studio federated semantic retrieval.
     - `all-minilm-l6-v2`: Ultra-compact 384-dim embeddings for instant CPU-only vector similarity search.
   - **Ecosystem Integration Specifications**:
-    - **Dynamic Model Auto-Discovery**: Settings modal Tab 4 automatically queries `GET /api/tags` on `http://localhost:11434` to populate the dropdown with locally installed models, grouped by capability.
+    - **Dynamic Model Auto-Discovery**: Settings modal queries `GET /api/tags` on `http://localhost:11434` (Ollama) to populate the model picker with locally installed weights, grouped by Tier.
     - **OpenAI-Compatible Endpoint Fallback**: Configurable custom endpoint URL (`http://localhost:1234/v1`, `http://localhost:8000/v1`) for LM Studio, vLLM, LocalAI, Jan, or text-generation-webui.
-    - **Studio-Specific System Prompting**: Custom temperature and aesthetic guidelines per studio (e.g. fine-art atelier for MetArt, romantic cinema for Girlsway, glamorous pop-editorial for Twistys, high-fashion for DigitalDesire).
+    - **Studio-Specific Aesthetic Persona Presets**:
+      - *MetArt*: Classical European atelier, fine-art figure studies, and muse critiques (`temp: 0.65`).
+      - *DigitalDesire*: Haute couture, high-fashion glamour, runway styling editorial (`temp: 0.70`).
+      - *Twistys*: Pop glamour, energetic, playful, Treat of the Month awards accolades (`temp: 0.72`).
+      - *InTheCrack*: Sensual, highly articulate, anatomically detailed chapter breakdowns (`temp: 0.70`).
+      - *WeLiveTogether*: Candid reality loft, roommate chemistry, girl-next-door voyeurism (`temp: 0.70`).
+      - *Girlsway*: All-girl romance cinema, narrative drama, emotional intimacy (`temp: 0.68`).
+      - *GiveMePink*: Sensual fetish, high-gloss latex/nylon aesthetics, explicit cinema (`temp: 0.70`).
+      - *Penthouse*: Heritage gold editorial, Pet of the Month pictorial reviews (`temp: 0.65`).
+      - *CinemaVault*: Prestige feature cinema, director filmography retrospectives (`temp: 0.60`).
+

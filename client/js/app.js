@@ -7957,7 +7957,7 @@ try {
 const OLLAMA_TIER1_FAST_MODELS = [
   { id: 'llama3.2:3b', label: 'Tier 1: Llama 3.2 (3B • Ultra-Fast Real-Time Summaries & Chapter Chips — Recommended)' },
   { id: 'llama3.2:1b', label: 'Tier 1: Llama 3.2 (1B • Ultra-Light Edge Inference & Instant Search Expansion)' },
-  { id: 'gemma2:2b', label: 'Tier 1: Gemma 2 (2B • Compact JSON Metadata & Low-Spec CPU Inference)' },
+  { id: 'phi3.5:3.8b', label: 'Tier 1: Phi 3.5 (3.8B • Compact JSON Metadata & High-Reasoning Edge Inference)' },
   { id: 'qwen2.5:3b', label: 'Tier 1: Qwen 2.5 (3B • High-Density Edge Multilingual Model)' },
   { id: 'qwen2.5:1.5b', label: 'Tier 1: Qwen 2.5 (1.5B • Ultra-Compact Alias & Title Translation)' }
 ];
@@ -7968,7 +7968,8 @@ const OLLAMA_TIER2_EDITORIAL_MODELS = [
   { id: 'mistral-nemo:12b', label: 'Tier 2: Mistral NeMo (12B • Rich Nuanced Tone & Explicit-Aware Chapter Breakdowns)' },
   { id: 'qwen2.5:7b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (7B • Foreign Performer Aliases, Trivia & Fan Notes)' },
   { id: 'qwen2.5:14b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (14B • In-Depth Multilingual Studio Writing)' },
-  { id: 'gemma2:9b-instruct', label: 'Tier 2: Gemma 2 Instruct (9B • Polished Spotlight Profile Prose)' }
+  { id: 'phi4:14b', label: 'Tier 2: Phi 4 (14B • Flagship Reasoning & Elevated Editorial Prose)' },
+  { id: 'deepseek-r1:8b', label: 'Tier 2: DeepSeek R1 (8B • Reasoning & Chemistry Graphs)' }
 ];
 
 const OLLAMA_TIER3_VISION_MODELS = [
@@ -8328,11 +8329,11 @@ window.renderAiSettings = async function() {
               <div style="margin-top:10px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
                 <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
                   <div style="font-size:11px; font-weight:700; color:#38bdf8;">⚡ Tier 1: Ultra-Fast (1B–3B)</div>
-                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.2:3b/1b, gemma2:2b, qwen2.5:3b/1.5b (&lt;2.2 GB VRAM, 80+ tok/s)</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.2:3b/1b, qwen2.5:3b/1.5b, phi3.5:3.8b (&lt;2.2 GB VRAM, 80+ tok/s)</div>
                 </div>
                 <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
                   <div style="font-size:11px; font-weight:700; color:#c084fc;">✍️ Tier 2: In-Depth Editorial (7B–14B)</div>
-                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.1:8b-instruct, mistral:7b/nemo:12b, qwen2.5:7b/14b, gemma2:9b</div>
+                  <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">llama3.1:8b-instruct, phi4:14b, mistral:7b/nemo:12b, qwen2.5:7b/14b, deepseek-r1:8b</div>
                 </div>
                 <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid var(--border-color, rgba(255,255,255,0.08)); border-radius:6px; padding:8px 10px;">
                   <div style="font-size:11px; font-weight:700; color:#4ade80;">👁️ Tier 3: Multimodal Vision (8B–13B)</div>

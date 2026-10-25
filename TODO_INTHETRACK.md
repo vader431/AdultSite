@@ -320,8 +320,8 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [ ] **Natural Language & Mood Search**:
   - Semantic text search querying tags, descriptions, and visual metadata (e.g. "outdoor sunlight", "black lace", "studio solo").
 - [x] **Standardized Local Model Support & Studio Integration (`server/ai/describer.js` & `#settingsModal`)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**: `llama3.2:3b` / `llama3.2:1b` (default recommended <2.2 GB VRAM, 80+ tok/s model for real-time chapter synopses and chips), `gemma2:2b`, and `qwen2.5:3b` / `qwen2.5:1.5b`.
-  - **Tier 2 (In-Depth Editorial & Performer Biographies — 7B to 14B Parameters)**: `llama3.1:8b-instruct`, `mistral:7b-instruct` / `mistral-nemo:12b`, `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`, and `gemma2:9b-instruct`.
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**: `llama3.2:3b` / `llama3.2:1b` (default recommended <2.2 GB VRAM, 80+ tok/s real-time model for chapter synopses and chips), `qwen2.5:3b` / `qwen2.5:1.5b`, and `phi3.5:3.8b`.
+  - **Tier 2 (In-Depth Editorial & Performer Biographies — 7B to 14B Parameters)**: `llama3.1:8b-instruct`, `phi4:14b`, `mistral:7b-instruct` / `mistral-nemo:12b`, `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`, and `deepseek-r1:8b` / `deepseek-r1:14b`.
   - **Tier 3 (Vision-Language Multimodal Keyframe Analysis — 8B to 13B Parameters)**: `llama3.2-vision:11b`, `llava:7b`, and `minicpm-v:8b` for direct visual analysis of cover stills and contact sheets.
   - **Tier 4 (Vector Embeddings & Semantic Catalog Search)**: `nomic-embed-text` & `bge-m3` for dense vector indexing and natural language queries via `/api/embeddings`.
   - **InTheCrack Persona & Tone Preset**: High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns (`temperature: 0.70`, `num_predict: 220`).
@@ -475,19 +475,24 @@ Comprehensive tracking document for completed milestones, active features, and p
 ## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
 
 - [x] **Standardized Local Model Support & Studio Integration (`server/ai/describer.js` & `#settingsModal`)**:
-  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 3B Parameters)**:
-    - `llama3.2:3b` / `llama3.2:1b`: Default recommended ultra-fast model (<2.2 GB VRAM, 80+ tok/s) for real-time chapter synopsis generation, video breakdown chips, and instant search query expansion.
-    - `gemma2:2b`: Compact Google instruction model for low-spec CPU environments and structured JSON metadata extraction.
-    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual model for quick foreign-language alias and title translation.
-  - **Tier 2 (In-Depth Editorial & Performer Biographies — 7B to 14B Parameters)**:
-    - `llama3.1:8b-instruct`: Flagship all-rounder for comprehensive performer career retrospectives, milestone release retrospectives, and co-star pairing notes.
-    - `mistral:7b-instruct` / `mistral-nemo:12b`: Sensual, highly articulate scene progression writer with explicit-aware chapter breakdowns.
-    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: Leading multilingual model for translating foreign performer aliases, background trivia, and international fan community notes.
-    - `gemma2:9b-instruct`: Polished stylistic prose for featured model spotlight profiles.
-  - **Tier 3 (Vision-Language Multimodal Keyframe Analysis — 8B to 13B Parameters)**:
-    - `llama3.2-vision:11b` & `llava:7b` / `minicpm-v:8b`: Direct visual analysis of 1400w cover stills and 10-column contact sheets to automatically detect outfits, camera angles, physical attributes, and production settings without external taggers.
-  - **Tier 4 (Vector Embeddings & Semantic Catalog Search)**:
-    - `nomic-embed-text` & `bge-m3`: Dense vector indexing for natural language catalog queries (e.g., *"brunette outdoor balcony oil 4k"*).
+  - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
+    - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
+    - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.
+    - `phi3.5:3.8b`: Compact high-reasoning instruction model with strict JSON formatting compliance for metadata synthesis in memory-constrained environments.
+  - **Tier 2 (Flagship Editorial Prose, Deep Biographies & Reasoning — 7B to 14B Parameters)**:
+    - `llama3.1:8b-instruct`: Flagship workhorse for deep performer biographies, career retrospectives, co-star chemistry commentary, and awards contextualization.
+    - `phi4:14b`: Advanced synthetic-data reasoning model (14B) delivering elevated editorial prose, classical atelier critiques, and deep narrative retrospectives.
+    - `mistral:7b-instruct` / `mistral-nemo:12b`: High-coherence reasoning for long-form narrative arcs, cinema scene progression breakdowns, and sensual tone-tagged editorial copy.
+    - `qwen2.5:7b-instruct` / `qwen2.5:14b-instruct`: State-of-the-art multilingual engine for translating European, Czech, Hungarian, and Japanese muse profiles and production notes.
+    - `deepseek-r1:8b` / `deepseek-r1:14b`: Chain-of-thought reasoning model for complex co-star relationship graphs, multi-model chemistry analysis, and catalog anomaly audits.
+  - **Tier 3 (Multimodal Vision-Language Models — Direct Keyframe & Cover Inspection)**:
+    - `llama3.2-vision:11b`: Flagship multimodal model for direct inspection of release covers and video keyframes (detecting lingerie fabrics, architectural interior settings, lighting styles, and pose geometry without external taggers).
+    - `llava:7b` / `llava:13b`: Classical open vision-language model for zero-shot pose and scene description.
+    - `minicpm-v:8b`: High-efficiency multimodal model with superior OCR, watermark detection, and spatial detail recognition.
+  - **Tier 4 (Vector Embedding Models for Semantic Catalog Search)**:
+    - `nomic-embed-text`: Matryoshka 768/512/256-dim embeddings for natural language semantic search across set descriptions, performer bios, and tags.
+    - `bge-m3`: Dense multilingual embeddings for cross-studio federated semantic retrieval.
+    - `all-minilm-l6-v2`: Ultra-compact 384-dim embeddings for instant CPU-only vector similarity search.
   - **InTheCrack Persona & Tone Preset**:
     - High-detail, sensual, anatomically articulate editorial tone with chapter-by-chapter pacing and camera shot breakdowns (`temperature: 0.70`, `num_predict: 220`).
 
