@@ -23,7 +23,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 
 | Performer Portal | Port & URL | Dedicated Roadmap File | Status | Primary Focus |
 | :--- | :--- | :--- | :---: | :--- |
-| **Jenna Sativa** | `3020`<br>`jennasativa.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Cross-Studio Flagship (17 releases across 4 vaults: InTheCrack, WLT, Girlsway, DD) |
+| **Jenna Sativa** | `3020`<br>`jennasativa.localhost`<br>`/performers/jennasativa/` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 🟢 Active | Cross-Studio Flagship (17 releases across 4 vaults: InTheCrack, WLT, Girlsway, DD) |
 | **Anita Pearl** | `3021`<br>`anitapearl.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Deep 43-Set Chronological Archive, Treat of the Year/Month Showcase, High-Speed Contact Sheets |
 | **Eva Lovia** | `3022`<br>`evalovia.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Glamour & Cinema Showcase (21 releases across Twistys, WLT, DD), Two-Page Magazine Reader |
 

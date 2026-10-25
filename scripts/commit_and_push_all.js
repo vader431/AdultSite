@@ -13,7 +13,8 @@ const repos = [
   'TwistysArchive',
   'WeLiveTogether',
   'StudioGateway',
-  'StudioPortalDesktop'
+  'StudioPortalDesktop',
+  'SinglePerformers'
 ];
 
 const basePath = 'C:\\Users\\User\\Desktop';

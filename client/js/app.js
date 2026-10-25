@@ -2067,32 +2067,126 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
   let scope = state.catalogScope || 'vault';
   if (!shouldShowGaps) scope = 'vault';
 
-  const promises = [
-    API.getSets({
-      type: typeFilter,
-      search,
-      tag: tagFilter,
-      year: yearFilter !== 'all' ? yearFilter : undefined,
-      country: countryFilter !== 'all' ? countryFilter : undefined,
-      sortBy,
-      limit: (scope === 'missing') ? 1 : (scope === 'unified' ? 24 : 36),
-      offset: 0,
-      includeTotal: true
-    }),
-    API.getTags(),
-    API.getYears(typeFilter),
-    API.getCountries().catch(() => []),
-    API.getMissingSets({
-      search,
-      tag: tagFilter,
-      year: yearFilter !== 'all' ? yearFilter : undefined,
-      sortBy,
-      limit: (scope === 'unified') ? 24 : (scope === 'missing' ? 36 : 1),
-      offset: 0
-    }).catch(() => ({ sets: [], total: 0, hasMore: false }))
-  ];
+  let sets = [];
+  let totalSetsCount = 0;
+  let hasMore = false;
+  let countVault = 0;
+  let countMissing = 0;
+  let countAll = 0;
+  let setsData = null;
+  let missingData = null;
+  let allTags = [];
+  let yearStats = [];
+  let countriesData = [];
 
-  const [setsData, allTags, yearStats, countriesData, missingData] = await Promise.all(promises);
+  if (scope === 'unified') {
+    const promises = [
+      API.getUnifiedSets({
+        type: typeFilter,
+        search,
+        tag: tagFilter,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        country: countryFilter !== 'all' ? countryFilter : undefined,
+        sortBy,
+        limit: 36,
+        offset: 0
+      }),
+      API.getTags(),
+      API.getYears(typeFilter),
+      API.getCountries().catch(() => [])
+    ];
+
+    const [unifiedData, tags, years, countries] = await Promise.all(promises);
+    allTags = tags;
+    yearStats = years;
+    countriesData = countries;
+    sets = unifiedData.sets || [];
+    totalSetsCount = unifiedData.total || 0;
+    hasMore = Boolean(unifiedData.hasMore);
+    countVault = unifiedData.localCount || 0;
+    countMissing = unifiedData.missingCount || 0;
+    countAll = unifiedData.total || 0;
+    setsData = { total: countVault, sets };
+    missingData = { total: countMissing };
+  } else if (scope === 'missing') {
+    const promises = [
+      API.getMissingSets({
+        type: typeFilter,
+        search,
+        tag: tagFilter,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        sortBy,
+        limit: 36,
+        offset: 0
+      }),
+      API.getSets({
+        type: typeFilter,
+        search,
+        tag: tagFilter,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        country: countryFilter !== 'all' ? countryFilter : undefined,
+        sortBy,
+        limit: 1,
+        offset: 0,
+        includeTotal: true
+      }),
+      API.getTags(),
+      API.getYears(typeFilter),
+      API.getCountries().catch(() => [])
+    ];
+
+    const [mResult, sResult, tags, years, countries] = await Promise.all(promises);
+    missingData = mResult;
+    setsData = sResult;
+    allTags = tags;
+    yearStats = years;
+    countriesData = countries;
+    sets = missingData.sets || [];
+    totalSetsCount = missingData.total || 0;
+    hasMore = Boolean(missingData.hasMore);
+    countVault = setsData.total || 0;
+    countMissing = missingData.total || 0;
+    countAll = countVault + countMissing;
+  } else {
+    const promises = [
+      API.getSets({
+        type: typeFilter,
+        search,
+        tag: tagFilter,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        country: countryFilter !== 'all' ? countryFilter : undefined,
+        sortBy,
+        limit: 36,
+        offset: 0,
+        includeTotal: true
+      }),
+      API.getMissingSets({
+        type: typeFilter,
+        search,
+        tag: tagFilter,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        sortBy,
+        limit: 1,
+        offset: 0
+      }).catch(() => ({ sets: [], total: 0 })),
+      API.getTags(),
+      API.getYears(typeFilter),
+      API.getCountries().catch(() => [])
+    ];
+
+    const [sResult, mResult, tags, years, countries] = await Promise.all(promises);
+    setsData = sResult;
+    missingData = mResult;
+    allTags = tags;
+    yearStats = years;
+    countriesData = countries;
+    sets = Array.isArray(setsData) ? setsData : (setsData.sets || []);
+    totalSetsCount = (setsData && typeof setsData.total === 'number') ? setsData.total : sets.length;
+    hasMore = Boolean(setsData && setsData.hasMore);
+    countVault = setsData.total || 0;
+    countMissing = missingData.total || 0;
+    countAll = countVault + countMissing;
+  }
 
   const setsCountryCounts = {};
   if (Array.isArray(countriesData)) {
@@ -2101,40 +2195,6 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         setsCountryCounts[item.country] = item.set_count || item.count || 0;
       }
     });
-  }
-
-  let sets = [];
-  let totalSetsCount = 0;
-  let hasMore = false;
-
-  if (scope === 'missing') {
-    sets = missingData.sets || [];
-    totalSetsCount = missingData.total || 0;
-    hasMore = Boolean(missingData.hasMore);
-  } else if (scope === 'unified') {
-    const localSets = setsData.sets || [];
-    const missingSets = missingData.sets || [];
-    sets = [...localSets, ...missingSets];
-    if (sortBy === 'oldest') {
-      sets.sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '') || (a.set_number || 0) - (b.set_number || 0));
-    } else if (sortBy === 'title') {
-      sets.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-    } else if (sortBy === 'user_rating' || sortBy === 'userRating') {
-      sets.sort((a, b) => {
-        const rA = (a.user_rating != null && a.user_rating > 0) ? a.user_rating : -1;
-        const rB = (b.user_rating != null && b.user_rating > 0) ? b.user_rating : -1;
-        if (rB !== rA) return rB - rA;
-        return (b.rating || 0) - (a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || '');
-      });
-    } else {
-      sets.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
-    }
-    totalSetsCount = (setsData.total || 0) + (missingData.total || 0);
-    hasMore = Boolean(setsData.hasMore || missingData.hasMore);
-  } else {
-    sets = Array.isArray(setsData) ? setsData : (setsData.sets || []);
-    totalSetsCount = (setsData && typeof setsData.total === 'number') ? setsData.total : sets.length;
-    hasMore = Boolean(setsData && setsData.hasMore);
   }
 
   window.currentSetsList = sets;
@@ -2236,17 +2296,17 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
               <button type="button" class="acquisition-pill ${scope === 'unified' ? 'active' : ''}" onclick="switchCatalogScope('unified')" title="Show all catalog releases (vault archived + missing gaps)">
                 <span class="acquisition-pill-icon">🌐</span>
                 <span>All Sets</span>
-                <span class="acquisition-pill-count">${(setsData.total || 0) + (missingData.total || 0)}</span>
+                <span class="acquisition-pill-count">${countAll}</span>
               </button>
               <button type="button" class="acquisition-pill ${scope === 'vault' ? 'active' : ''}" onclick="switchCatalogScope('vault')" title="Show only sets available in your local media vault">
                 <span class="acquisition-pill-icon">🏛️</span>
                 <span>Available Sets</span>
-                <span class="acquisition-pill-count">${setsData.total || 0}</span>
+                <span class="acquisition-pill-count">${countVault}</span>
               </button>
               <button type="button" class="acquisition-pill acquisition-pill-missing ${scope === 'missing' ? 'active' : ''}" onclick="switchCatalogScope('missing')" title="Show only unarchived sets missing from your library to prioritize acquisition">
                 <span class="acquisition-pill-icon">⚠️</span>
                 <span>Missing Sets</span>
-                <span class="acquisition-pill-count">${missingData.total || 0}</span>
+                <span class="acquisition-pill-count">${countMissing}</span>
               </button>
             </div>
           </div>
@@ -2419,8 +2479,20 @@ window.loadMoreSets = async function() {
 
   try {
     let nextBatch;
-    if (state.showMissingSets && state.catalogScope === 'missing') {
+    if (state.catalogScope === 'unified') {
+      nextBatch = await API.getUnifiedSets({
+        type: state.setTypeFilter,
+        search: state.setSearchQuery,
+        tag: state.setTagFilter,
+        year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
+        country: state.setFilterCountry !== 'all' ? state.setFilterCountry : undefined,
+        sortBy: state.setSortBy,
+        limit: 36,
+        offset: window.currentSetsOffset
+      });
+    } else if (state.showMissingSets && state.catalogScope === 'missing') {
       nextBatch = await API.getMissingSets({
+        type: state.setTypeFilter,
         search: state.setSearchQuery,
         tag: state.setTagFilter,
         year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
@@ -2434,6 +2506,7 @@ window.loadMoreSets = async function() {
         search: state.setSearchQuery,
         tag: state.setTagFilter,
         year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
+        country: state.setFilterCountry !== 'all' ? state.setFilterCountry : undefined,
         sortBy: state.setSortBy,
         limit: 36,
         offset: window.currentSetsOffset,
@@ -2442,6 +2515,9 @@ window.loadMoreSets = async function() {
     }
 
     const newSets = Array.isArray(nextBatch) ? nextBatch : (nextBatch.sets || []);
+    if (Array.isArray(window.currentSetsList)) {
+      window.currentSetsList.push(...newSets);
+    }
     window.currentSetsTotal = (nextBatch && typeof nextBatch.total === 'number') ? nextBatch.total : window.currentSetsTotal;
     window.currentSetsOffset += newSets.length;
     window.currentSetsHasMore = Boolean(nextBatch && nextBatch.hasMore);

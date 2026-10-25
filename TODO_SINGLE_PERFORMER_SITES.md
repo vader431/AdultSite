@@ -110,31 +110,31 @@ flowchart TD
 
 ---
 
-## 💎 Phase 1: Jenna Sativa Dedicated Portal (`:3020` — `jennasativa.localhost`)
+## 💎 Phase 1: Jenna Sativa Dedicated Portal (`:3020` — `jennasativa.localhost` & `localhost/performers/jennasativa/`)
 
-- [ ] **Cross-Studio Data Harvester (`scripts/harvest_jenna_sativa.js`)**:
-  - Automatically queries and extracts Jenna Sativa releases from:
-    - `AdultSite` (8 InTheCrack 4K Cinema & Ultra-HD photo sets: `#1019`, `#1221`, `#1504`, etc.)
+- [x] **Subdirectory Architecture Scaffolding (`SinglePerformers/jennasativa/`)**:
+  - Initialized dedicated directory inside `C:\Users\User\Desktop\SinglePerformers\` preventing desktop clutter.
+  - Linked shared root `node_modules` junction for zero disk redundancy.
+- [x] **Cross-Studio Data Harvester (`SinglePerformers/scripts/harvest_performer.js`)**:
+  - Automatically queried and extracted 17 Jenna Sativa releases across 4 studio archives:
+    - `AdultSite` (8 InTheCrack 4K Cinema & Ultra-HD photo sets: `#1138`, `#1176`, `#1221`, `#1244`, `#1309`, `#1327`, `#1356`, `#1425`)
     - `WeLiveTogether` (5 Miami penthouse reality scenes with co-star pairings)
     - `Girlsway` (2 romantic cinema narrative features)
     - `DigitalDesire` (2 haute-couture editorial fashion sets)
-  - Copies or symlinks cached 5-point hover scrubbers (`/cache/thumbs/sets/<slug>/scrub_%d.webp`).
-- [ ] **Studio Aesthetic Selector / Multi-Studio Era Navigation**:
+  - Normalized biometrics: `34B-25-34`, 160 cm (5'3"), 48 kg (106 lbs), Latina, Natural physique.
+- [x] **Studio Aesthetic Selector / Multi-Studio Era Navigation**:
   - 1-click filter bar to browse by studio production aesthetic:
     - `All Studios` (17 Releases)
     - `🏛️ InTheCrack Cinema & Macro Stills` (8 Sets)
     - `🌴 We Live Together Reality Loft` (5 Scenes)
     - `🔮 Girlsway Sapphic Romance` (2 Films)
     - `🖤 DigitalDesire High Fashion` (2 Spreads)
-- [ ] **Co-Star Chemistry Matrix & Duo Proportions Matcher**:
-  - Interactive partner comparison across co-stars (AJ Applegate, Alina Lopez, Shyla Jennings, etc.).
-  - Side-by-side and concentric contour overlay comparing height deltas, WHR harmony, and pairing archetype badges.
-- [ ] **Unified Media Player Suite**:
-  - 4K 60fps HTML5 cinema player with progressive streaming (206 Partial Content).
-  - High-res photo gallery with keyboard navigation (`←`/`→`) and 8x macro loupe zoom.
-- [ ] **Parametric Silhouette & Bust Size Visualizer**:
-  - Integrated frontal hourglass and lateral profile spline modeling her natural proportions.
-  - Interactive A–G cup spectrum and cc volumetric displacement.
+- [x] **Co-Star Chemistry Matrix & Duo Proportions Matcher**:
+  - Interactive partner comparison across 7 co-stars (Leah Gotti, Lexi Belle, Shyla Jennings, Karla Kush, Lela Star, Ariana Grand, Kristen Scott).
+- [x] **Universal 18+ Adult Age-Verification Gate**:
+  - Glassmorphism consent modal with persistent expiration storage (`client/js/age_gate.js`).
+- [x] **StudioGateway Reverse Proxy Dual-Routing**:
+  - Configured `StudioGateway/nginx/conf.d/performers.conf` and `default.conf` for both `http://jennasativa.localhost/` and `http://localhost/performers/jennasativa/`.
 
 ---
 

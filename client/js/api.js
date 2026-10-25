@@ -442,8 +442,9 @@ const API = {
     return res.json();
   },
 
-  async getMissingSets({ model, search, tag, lesbian, year, sortBy, limit, offset } = {}) {
+  async getMissingSets({ type, model, search, tag, lesbian, year, sortBy, limit, offset } = {}) {
     const params = new URLSearchParams();
+    if (type) params.append('type', type);
     if (model) params.append('model', model);
     if (search) params.append('search', search);
     if (tag) params.append('tag', tag);
@@ -455,6 +456,26 @@ const API = {
     const qs = params.toString();
     const res = await fetch(`/api/catalog/missing${qs ? '?' + qs : ''}`);
     if (!res.ok) throw new Error('Failed to fetch missing sets');
+    return res.json();
+  },
+
+  async getUnifiedSets({ type, modelId, model, search, tag, lesbian, year, country, studio, sortBy, limit, offset } = {}) {
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (modelId) params.append('modelId', modelId);
+    if (model) params.append('model', model);
+    if (search) params.append('search', search);
+    if (tag) params.append('tag', tag);
+    if (lesbian) params.append('lesbian', '1');
+    if (year && year !== 'all') params.append('year', year);
+    if (country && country !== 'all') params.append('country', country);
+    if (studio && studio !== 'all') params.append('studio', studio);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (limit !== undefined) params.append('limit', limit);
+    if (offset !== undefined) params.append('offset', offset);
+    const qs = params.toString();
+    const res = await fetch(`/api/catalog/unified${qs ? '?' + qs : ''}`);
+    if (!res.ok) throw new Error('Failed to fetch unified sets');
     return res.json();
   },
 

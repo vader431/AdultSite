@@ -98,6 +98,17 @@ app.get('/api/catalog/missing', async (req, res) => {
   }
 });
 
+// InTheCrack Unified Releases Catalog (Vault + Missing) API
+app.get('/api/catalog/unified', async (req, res) => {
+  try {
+    const data = await metadataSync.getUnifiedSets(req.query);
+    res.json(data);
+  } catch (err) {
+    console.error('[API] /api/catalog/unified error:', err);
+    res.status(500).json({ error: 'Failed to retrieve unified sets: ' + err.message });
+  }
+});
+
 // Official InTheCrack Poster Cover Proxy & Local Disk Cache
 app.get('/api/itc/cover/:setNumber', async (req, res) => {
   try {

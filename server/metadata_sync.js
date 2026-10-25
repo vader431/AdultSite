@@ -785,6 +785,7 @@ async function syncOfficialCovers(options = {}) {
  */
 async function getMissingSets(options = {}) {
   const {
+    type = null,
     model = null,
     search = '',
     tag = null,
@@ -806,6 +807,13 @@ async function getMissingSets(options = {}) {
 
   // Find all official releases not in local vault
   let missing = catalog.filter(c => !localSetNumbers.has(c.id));
+
+  // Filter by media type (photo / video) if specified
+  if (type === 'photo') {
+    missing = missing.filter(c => (c.picTotal || 0) > 0);
+  } else if (type === 'video') {
+    missing = missing.filter(c => (c.clipTotal || 0) > 0);
+  }
 
   // Filter by Lesbian / Multi-Performer collection (#7) if requested
   const filterLesbian = Boolean(
@@ -926,6 +934,125 @@ async function getMissingSets(options = {}) {
     localSetsCount: localSets.length,
     catalogTotalReleases: catalog.length,
     missingTotalReleases: catalog.length - localSetNumbers.size
+  };
+}
+
+/**
+ * Retrieve unified official archive catalog (local vault archived sets + missing catalog releases)
+ * merged and sorted seamlessly with full pagination support.
+ */
+async function getUnifiedSets(options = {}) {
+  const {
+    type = null,
+    modelId = null,
+    model = null,
+    search = '',
+    tag = null,
+    lesbian = false,
+    year = null,
+    country = 'all',
+    studio = 'all',
+    sortBy = 'newest',
+    limit = 36,
+    offset = 0
+  } = options;
+
+  // 1. Fetch all local sets matching filters
+  const localSets = db.getSets({
+    type,
+    modelId,
+    tag,
+    search,
+    year,
+    country,
+    studio,
+    limit: -1,
+    offset: 0
+  });
+
+  localSets.forEach(s => {
+    s.in_vault = true;
+    s.is_missing = false;
+  });
+
+  // 2. Fetch all missing sets matching filters
+  let resolvedModel = model;
+  if (!resolvedModel && modelId) {
+    const mRow = db.db.prepare('SELECT name FROM models WHERE id = ?').get(modelId);
+    if (mRow) resolvedModel = mRow.name;
+  }
+
+  const missingResult = await getMissingSets({
+    type,
+    model: resolvedModel,
+    search,
+    tag,
+    lesbian,
+    year,
+    sortBy,
+    limit: 'all',
+    offset: 0
+  });
+
+  let missingSets = missingResult.sets || [];
+  if (studio && studio !== 'all' && studio.toLowerCase() !== 'inthecrack') {
+    missingSets = [];
+  }
+
+  // 3. Merge
+  const merged = [...localSets, ...missingSets];
+
+  // 4. Sort unified array
+  merged.sort((a, b) => {
+    if (sortBy === 'oldest') {
+      const dateA = a.release_date || '';
+      const dateB = b.release_date || '';
+      if (dateA !== dateB) return dateA.localeCompare(dateB);
+      return (a.set_number || 0) - (b.set_number || 0);
+    } else if (sortBy === 'setNumberAsc' || sortBy === 'set-asc') {
+      return (a.set_number || 0) - (b.set_number || 0);
+    } else if (sortBy === 'setNumberDesc' || sortBy === 'set-desc') {
+      return (b.set_number || 0) - (a.set_number || 0);
+    } else if (sortBy === 'title') {
+      return (a.title || '').localeCompare(b.title || '');
+    } else if (sortBy === 'user_rating' || sortBy === 'userRating') {
+      const rA = (a.user_rating != null && a.user_rating > 0) ? a.user_rating : -1;
+      const rB = (b.user_rating != null && b.user_rating > 0) ? b.user_rating : -1;
+      if (rB !== rA) return rB - rA;
+      return (b.rating || 0) - (a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || '');
+    } else if (sortBy === 'rating') {
+      return (b.rating || 0) - (a.rating || 0) || (b.release_date || '').localeCompare(a.release_date || '');
+    } else if (sortBy === 'views') {
+      return (b.views || 0) - (a.views || 0) || (b.release_date || '').localeCompare(a.release_date || '');
+    } else if (sortBy === 'photos') {
+      return (b.photo_count || 0) - (a.photo_count || 0) || (b.release_date || '').localeCompare(a.release_date || '');
+    } else if (sortBy === 'country' || sortBy === 'nationality') {
+      const cA = (a.models && a.models[0] && a.models[0].country) || a.shoot_location || '';
+      const cB = (b.models && b.models[0] && b.models[0].country) || b.shoot_location || '';
+      if (cA !== cB) return cA.localeCompare(cB);
+      return (b.release_date || '').localeCompare(a.release_date || '');
+    } else {
+      // Default: newest
+      const dateA = a.release_date || '';
+      const dateB = b.release_date || '';
+      if (dateA !== dateB) return dateB.localeCompare(dateA);
+      return (b.set_number || 0) - (a.set_number || 0);
+    }
+  });
+
+  const total = merged.length;
+  const parsedLimit = limit === 'all' || limit === -1 ? total : (parseInt(limit, 10) || 36);
+  const parsedOffset = parseInt(offset, 10) || 0;
+  const paged = parsedLimit > 0 ? merged.slice(parsedOffset, parsedOffset + parsedLimit) : merged;
+
+  return {
+    sets: paged,
+    total,
+    hasMore: parsedLimit > 0 ? (parsedOffset + paged.length) < total : false,
+    limit: parsedLimit,
+    offset: parsedOffset,
+    localCount: localSets.length,
+    missingCount: missingSets.length
   };
 }
 
@@ -1356,6 +1483,7 @@ module.exports = {
   getStatus,
   extractSetNumber,
   getMissingSets,
+  getUnifiedSets,
   getItcCover,
   getItcContactSheet,
   getItcSampleStill,
