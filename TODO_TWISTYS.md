@@ -52,6 +52,25 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Successfully ingested **52 full video releases** across 27 top performers (*Eva Lovia, Lana Rhoades, Abigail Mac, Ariana Marie, Mia Malkova, Kimmy Granger, etc.*), expanding the active vault from 102 to **179 sets** and **63 models**.
   - Dynamic card hover scrubber wired with live keyframe image swapping (`/cache/thumbs/sets/${slug}/scrub_${zone}.webp`) across 5 equidistant zones with smooth hover fallback.
 
+- [x] **Separate Content Types Architecture (Videos vs Pictures) & Glossy Pop Lightbox Engine**:
+  - **Content Type Differentiation**: Completely separates photo sets (`type = 'photo'`) from video scenes (`type = 'video'` or `'hybrid'`).
+  - **Visual & Card Distinctions**:
+    - Video cards display `🎬 VIDEO` badge, video duration tag (e.g. `14:28`), and interactive 5-point hover scrubber.
+    - Picture set cards display `📸 PICTURES` badge, photo count tag (e.g. `108 Photos`), and clean high-res photo zoom without misleading video scrubber dots.
+  - **Navigation & Filtering**:
+    - Top navigation links for `🎬 Videos` (`#/sets?type=video`) and `📸 Pictures` (`#/sets?type=photo`).
+    - Dedicated Content Type Filter Bar (`[ All Content ] [ 🎬 Videos ] [ 📸 Pictures ]`) in catalog view with live set counts.
+    - Performer Profile monograph filters (`[ All ] [ 🎬 Videos ] [ 📸 Pictures ]`) to easily browse a model's filmography vs photo shoots.
+  - **Set Detail Page Dynamic Presentation**:
+    - **Video Features**: Embedded HTML5 4K UHD video player with custom video stream endpoint (`/api/video/stream/:id`), status overlays, and seekable 5-point keyframe scrubber strip.
+    - **Picture Sets**: Pop glamour hero showcase with model avatar, release specs, and high-density responsive photo gallery grid (`photo-gallery-grid`).
+  - **Full-Featured Glossy Pop Lightbox Engine (`#lightboxModal`)**:
+    - High-res fullscreen photo viewer with click-to-zoom (1.8x pan & zoom).
+    - Previous/Next navigation with smooth slide animations and keyboard shortcuts (<kbd>←</kbd> / <kbd>→</kbd> / <kbd>Esc</kbd> / <kbd>Space</kbd> / <kbd>F</kbd>).
+    - Auto-playing slideshow mode with configurable intervals.
+    - Bottom thumbnail filmstrip tray with active photo tracking and instant jump.
+    - Native Fullscreen API integration.
+
 ### Taxonomy, Measurements & Personal Rankings
 - [x] **Performer Physical Specification & Measurements Matrix**:
   - Detailed physical attributes database: Bust size (cup & band), natural vs enhanced, hair color, eye color, tattoos, piercings, debut year, and height.
