@@ -1155,6 +1155,48 @@
                 </button>
               </div>
             </div>
+
+            <!-- 8. Video Clips & Scene Chapters Display Format -->
+            <div class="settings-card" data-settings-keywords="video clip scene chapter part label format numbering display style preview">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">🎬 Video Clip &amp; Scene Chapter Display Format</div>
+                  <div class="settings-card-desc">Configure how video clips and scene chapters are labeled across player notches, chapter drawers, and collection cards.</div>
+                </div>
+              </div>
+
+              <div class="form-row" style="gap:14px; flex-wrap:wrap; margin-bottom:12px;">
+                <div class="form-group" style="flex:1; min-width:240px;">
+                  <label for="clipLabelFormatSelect">Numbering &amp; Labeling Style</label>
+                  <select id="clipLabelFormatSelect" class="models-sort-select settings-select" onchange="setClipLabelFormat(this.value)">
+                    <option value="scene_clip" selected>Scene 1 Clip 1 (Hierarchical Scene &amp; Clip — Default)</option>
+                    <option value="scene_part">Scene 1 • Part 1 (Hierarchical Scene &amp; Part)</option>
+                    <option value="clip_num">Clip 1, Clip 2 (Clean Clip Only)</option>
+                    <option value="clip_pad">Clip #01, Clip #02 (Padded Clip Only)</option>
+                    <option value="part_num">Part 1, Part 2 (Progressive Part Only)</option>
+                    <option value="part_pad">Part #01, Part #02 (Padded Part Only)</option>
+                    <option value="chapter_num">Chapter 1, Chapter 2 (Cinema Chapter Style)</option>
+                    <option value="decimal">Scene 1.1, Scene 1.2 (Decimal Sub-Index)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="clipFormatPreviewBox" class="settings-preview-pill-box" style="display:flex; flex-direction:column; gap:6px; align-items:flex-start;">
+                <div style="font-size:11px; text-transform:uppercase; color:var(--text-dim); font-weight:700; letter-spacing:0.5px;">Live Preview:</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <span class="itc-chapter-badge" id="previewClipBadge1">Scene 1 Clip 1</span>
+                  <span style="font-size:12px; color:#fff;">An Abstraction of Just Ass.</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <span class="itc-chapter-badge" id="previewClipBadge2">Scene 1 Clip 2</span>
+                  <span style="font-size:12px; color:#fff;">Just Below Me.</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <span class="itc-chapter-badge" id="previewClipBadge3">Scene 1 Clip 3</span>
+                  <span style="font-size:12px; color:#fff;">This is a Dick Up.</span>
+                </div>
+              </div>
+            </div>
           </div>
 
         <!-- Sticky Footer -->

@@ -39,8 +39,46 @@ const state = {
   staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false',
   gridDensity: localStorage.getItem('vault_grid_density') || 'comfortable', // 'comfortable' | 'compact' | 'dense'
   scrubberMode: localStorage.getItem('vault_scrubber_mode') || 'both', // 'both' | 'photos' | 'videos' | 'disabled'
-  scrubberSteps: parseInt(localStorage.getItem('vault_scrubber_steps'), 10) || 10
+  scrubberSteps: parseInt(localStorage.getItem('vault_scrubber_steps'), 10) || 10,
+  clipLabelFormat: localStorage.getItem('vault_clip_label_format') || 'scene_clip' // 'scene_clip' | 'scene_part' | 'clip_num' | 'clip_pad' | 'part_num' | 'part_pad' | 'chapter_num' | 'decimal'
 };
+
+function formatClipLabel(sceneNum = 1, clipNum = 1, totalClips = 1, formatKey = null) {
+  const format = formatKey || state?.clipLabelFormat || localStorage.getItem('vault_clip_label_format') || 'scene_clip';
+  const s = Number(sceneNum) || 1;
+  const c = Number(clipNum) || 1;
+  const padC = String(c).padStart(2, '0');
+
+  if (totalClips <= 1) {
+    if (format === 'clip_pad') return `Clip #01`;
+    if (format === 'clip_num') return `Clip 1`;
+    if (format === 'part_pad') return `Part #01`;
+    if (format === 'part_num') return `Part 1`;
+    if (format === 'chapter_num') return `Chapter 1`;
+    return `Scene ${s}`;
+  }
+
+  switch (format) {
+    case 'scene_part':
+      return `Scene ${s} • Part ${c}`;
+    case 'clip_num':
+      return `Clip ${c}`;
+    case 'clip_pad':
+      return `Clip #${padC}`;
+    case 'part_num':
+      return `Part ${c}`;
+    case 'part_pad':
+      return `Part #${padC}`;
+    case 'chapter_num':
+      return `Chapter ${c}`;
+    case 'decimal':
+      return `Scene ${s}.${c}`;
+    case 'scene_clip':
+    default:
+      return `Scene ${s} Clip ${c}`;
+  }
+}
+window.formatClipLabel = formatClipLabel;
 
 // Utilities
 function escapeHtml(value) {
@@ -2611,14 +2649,14 @@ async function renderSetDetail(container, slug, urlParams = null) {
       parsedScenes.find(s => Number(s.scene) === clipNum) || null;
     const clipCode = String(clipNum).padStart(2, '0');
 
-    // Distinct scene & clip label: "Scene 1 Clip 1", "Scene 1 Clip 2", etc.
-    const sceneLabel = matchedScene?.sceneLabel || 
-      (rawVideos.length > 1 ? `Scene 1 Clip ${clipNum}` : (matchedScene?.scene ? `Scene ${matchedScene.scene}` : `Clip #${clipCode}`));
+    // Configurable scene & clip labeling (e.g. "Scene 1 Clip 1", "Clip 1", "Part #01")
+    const sceneLabel = formatClipLabel(matchedScene?.scene || 1, matchedScene?.clip || clipNum, rawVideos.length);
 
     const rawTitle = v.title || matchedScene?.rawTitle || matchedScene?.title || humanizeClipFilename(v.filename, clipNum);
-    const title = (rawTitle && !rawTitle.toLowerCase().startsWith('scene ') && rawVideos.length > 1)
-      ? `${sceneLabel}: ${rawTitle}`
-      : (rawTitle || sceneLabel);
+    const cleanRawTitle = rawTitle.replace(/^Scene\s+\d+(\s+Clip\s+\d+)?\s*:\s*/i, '').trim();
+    const title = (cleanRawTitle && !cleanRawTitle.toLowerCase().startsWith('scene ') && !cleanRawTitle.toLowerCase().startsWith('clip ') && !cleanRawTitle.toLowerCase().startsWith('part ') && rawVideos.length > 1)
+      ? `${sceneLabel}: ${cleanRawTitle}`
+      : (cleanRawTitle || sceneLabel);
 
     const description = v.description || matchedScene?.description || '';
     const duration = v.duration || matchedScene?.length || 0;
@@ -2632,7 +2670,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
       clipNum,
       clipCode,
       sceneLabel,
-      rawTitle,
+      rawTitle: cleanRawTitle || rawTitle,
       title,
       description,
       duration,
@@ -2647,7 +2685,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
   const scenesWithTimestamps = parsedScenes.map((sc, idx) => {
     const startSec = accumSeconds;
     accumSeconds += (sc.length || 0);
-    const sceneLabel = sc.sceneLabel || (sc.clip ? `Scene ${sc.scene || 1} Clip ${sc.clip}` : (parsedScenes.length > 1 ? `Scene ${sc.scene || 1} Clip ${idx + 1}` : `Scene ${sc.scene || 1}`));
+    const sceneLabel = formatClipLabel(sc.scene || 1, sc.clip || (idx + 1), parsedScenes.length);
     return { ...sc, idx, clipNum: idx + 1, sceneLabel, startSec };
   });
 
@@ -7216,6 +7254,7 @@ window.switchSettingsTab = async function(tab) {
     if (tabPrefs) tabPrefs.style.display = 'block';
     if (btnPrefs) btnPrefs.classList.add('active');
     updateDateFormatPreview();
+    updateClipFormatPreview();
     if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
     if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
     if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
@@ -7798,6 +7837,45 @@ function updateDateFormatPreview() {
   if (prevBirth) prevBirth.textContent = formatDate('1997-08-30');
   updateThemePickerState();
 }
+
+window.setClipLabelFormat = function(newFormat) {
+  state.clipLabelFormat = newFormat;
+  localStorage.setItem('vault_clip_label_format', newFormat);
+  updateClipFormatPreview();
+  const labelMap = {
+    'scene_clip': 'Scene 1 Clip 1 (Hierarchical Scene & Clip)',
+    'scene_part': 'Scene 1 • Part 1 (Hierarchical Scene & Part)',
+    'clip_num': 'Clip 1, Clip 2 (Clean Clip Only)',
+    'clip_pad': 'Clip #01, Clip #02 (Padded Clip Only)',
+    'part_num': 'Part 1, Part 2 (Progressive Part Only)',
+    'part_pad': 'Part #01, Part #02 (Padded Part Only)',
+    'chapter_num': 'Chapter 1, Chapter 2 (Cinema Chapter Style)',
+    'decimal': 'Scene 1.1, Scene 1.2 (Decimal Sub-Index)'
+  };
+  showToast(`✓ Video Clip format set to: ${labelMap[newFormat] || newFormat}`);
+
+  // Dynamically re-render set detail or player if currently viewed
+  if (window.location.hash.startsWith('#/sets/')) {
+    const slug = window.location.hash.replace('#/sets/', '').split('?')[0];
+    const setContent = document.getElementById('setContent');
+    if (setContent && slug) {
+      renderSetDetail(setContent, slug);
+    }
+  }
+};
+
+function updateClipFormatPreview() {
+  const fmt = state.clipLabelFormat || localStorage.getItem('vault_clip_label_format') || 'scene_clip';
+  const sel = document.getElementById('clipLabelFormatSelect');
+  if (sel) sel.value = fmt;
+  const b1 = document.getElementById('previewClipBadge1');
+  const b2 = document.getElementById('previewClipBadge2');
+  const b3 = document.getElementById('previewClipBadge3');
+  if (b1) b1.textContent = formatClipLabel(1, 1, 3, fmt);
+  if (b2) b2.textContent = formatClipLabel(1, 2, 3, fmt);
+  if (b3) b3.textContent = formatClipLabel(1, 3, 3, fmt);
+}
+window.updateClipFormatPreview = updateClipFormatPreview;
 
 // Multi-Theme Controller
 const THEMES = [
@@ -8899,7 +8977,7 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
         <div class="itc-chapters-timeline-bar" title="Video Timeline Chapters (click to jump)">
           ${clips.map((c, idx) => {
             const pct = Math.min(100, (c.startSeconds / dur) * 100);
-            const displayLabel = c.sceneLabel || (c.clip ? `Scene ${c.scene} Clip ${c.clip}` : (clips.length > 1 ? `Scene ${c.scene || 1} Clip ${idx + 1}` : `Scene #${c.scene || 1}`));
+            const displayLabel = formatClipLabel(c.scene || 1, c.clip || (idx + 1), clips.length);
             const displayTitle = c.title || displayLabel;
             const tooltip = displayTitle !== displayLabel ? `${displayLabel}: ${displayTitle}` : displayLabel;
             return `<div class="itc-chapter-timeline-notch" style="left:${pct}%;" data-title="${tooltip.replace(/"/g, '&quot;')} (${formatDuration(c.startSeconds)})" onclick="jumpToSceneTimestamp(${c.startSeconds})"></div>`;
@@ -8920,7 +8998,7 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
           </div>
           <div class="itc-chapters-drawer-list">
             ${clips.map((c, idx) => {
-              const displayLabel = c.sceneLabel || (c.clip ? `Scene ${c.scene} Clip ${c.clip}` : (clips.length > 1 ? `Scene ${c.scene || 1} Clip ${idx + 1}` : `Scene #${c.scene || 1}`));
+              const displayLabel = formatClipLabel(c.scene || 1, c.clip || (idx + 1), clips.length);
               const displayTitle = c.title || displayLabel;
               return `
                 <div class="itc-chapter-drawer-item" onclick="jumpToSceneTimestamp(${c.startSeconds})">
