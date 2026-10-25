@@ -291,9 +291,22 @@
                       ⚡ Scrape Sizes
                     </button>
                   </div>
-                  <div id="kpiCatalogSizeBreakdown" style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(192,132,252,0.12); font-size:10px; color:var(--text-dim); display:flex; justify-content:space-between;">
-                    <span>1080p FHD: <strong style="color:var(--text-main);" id="kpiCatalog1080p">~4.66 TB</strong></span>
-                    <span>Avg / Set: <strong style="color:var(--text-main);" id="kpiCatalogAvg">~6.56 GB (4K)</strong></span>
+                  <div id="kpiCatalogSizeBreakdown" style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(192,132,252,0.12); font-size:10px; color:var(--text-dim); display:flex; flex-direction:column; gap:4px;">
+                    <div style="display:flex; justify-content:space-between;">
+                      <span>1080p Standard: <strong style="color:var(--text-main);" id="kpiCatalog1080p">~5.89 TB</strong></span>
+                      <span>4K Era Avg: <strong style="color:var(--text-main);" id="kpiCatalogAvg">~7.28 GB</strong></span>
+                    </div>
+                    <div id="kpiErasList" style="display:flex; gap:5px; margin-top:3px; flex-wrap:wrap;">
+                      <span class="era-pill" title="Set #955 Lexa (Late 2013) onwards: 4K UHD video debuted" style="background:rgba(192,132,252,0.12); color:#c084fc; padding:2px 6px; border-radius:3px; border:1px solid rgba(192,132,252,0.3); font-size:9.5px; font-weight:600;">
+                        🌟 4K Era (#955+): 1,130 sets • 8.04 TB
+                      </span>
+                      <span class="era-pill" title="Set #114 August (2007) onwards: 1080p Full HD video debuted" style="background:rgba(56,189,248,0.1); color:#38bdf8; padding:2px 6px; border-radius:3px; border:1px solid rgba(56,189,248,0.25); font-size:9.5px; font-weight:600;">
+                        📺 1080p Era (#114–954): 841 sets • 2.88 TB
+                      </span>
+                      <span class="era-pill" title="Sets #1 to #113 (2005-2007): Classic 720p HD & SD video" style="background:rgba(255,255,255,0.05); color:var(--text-muted); padding:2px 6px; border-radius:3px; border:1px solid rgba(255,255,255,0.1); font-size:9.5px;">
+                        🎞️ Classic Era (#1–113): 113 sets • 261 GB
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

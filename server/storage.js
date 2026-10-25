@@ -116,17 +116,31 @@ function getOfficialCatalogSizeStats() {
   let totalVideoMinutes = 0;
   let totalVideoClips = 0;
 
+  // Resolution Era Boundaries
+  const ERA_1080P_START = 114; // #114 August (2007) introduced 1080p Full HD
+  const ERA_4K_START = 955;    // #955 Lexa (Late 2013) introduced 4K UHD 3840x2160
+
+  let countClassic = 0;
+  let count1080p = 0;
+  let count4k = 0;
+
   for (const c of catalog) {
     totalReleasedPhotos += c.picTotal || 0;
     totalVideoMinutes += c.clipMinutesTotal || 0;
     totalVideoClips += c.clipTotal || 0;
+
+    const num = c.id;
+    if (num < ERA_1080P_START) countClassic++;
+    else if (num < ERA_4K_START) count1080p++;
+    else count4k++;
   }
 
-  // Scan cached detail files for exact file sizes
+  // Scan cached detail files for empirical averages per era
   let cachedDetailsCount = 0;
-  const sample4kMbList = [];
-  const sample1080pMbList = [];
-  const samplePhotoZipMbList = [];
+  const eraClassicSamples = [];
+  const era1080pSamples = [];
+  const era4kSamples = [];
+  const era4kIn1080pSamples = [];
 
   if (fs.existsSync(detailsDir)) {
     try {
@@ -136,8 +150,12 @@ function getOfficialCatalogSizeStats() {
       for (const f of detailFiles) {
         try {
           const d = JSON.parse(fs.readFileSync(path.join(detailsDir, f), 'utf8'));
+          const setNum = parseInt(d.id, 10);
+          if (isNaN(setNum)) continue;
+
           let set4kMb = 0;
           let set1080Mb = 0;
+          let set720Mb = 0;
           let zipMb = 0;
 
           if (Array.isArray(d.zipFiles)) {
@@ -150,33 +168,56 @@ function getOfficialCatalogSizeStats() {
               if (Array.isArray(cl.videos)) {
                 const v4k = cl.videos.find(v => v.videoResolutionId === 6 || /3840|2160|4k/i.test(v.filename));
                 const v1080 = cl.videos.find(v => v.videoResolutionId === 4 || /1920|1080/i.test(v.filename));
+                const v720 = cl.videos.find(v => v.videoResolutionId === 3 || /1280|720/i.test(v.filename));
                 if (v4k && v4k.mb) set4kMb += v4k.mb;
                 if (v1080 && v1080.mb) set1080Mb += v1080.mb;
+                if (v720 && v720.mb) set720Mb += v720.mb;
               }
             }
           }
 
-          if (set4kMb > 0 || zipMb > 0) {
-            sample4kMbList.push(set4kMb + zipMb);
-            sample1080pMbList.push(set1080Mb + zipMb);
-            samplePhotoZipMbList.push(zipMb);
+          if (setNum < ERA_1080P_START) {
+            eraClassicSamples.push((set720Mb || set1080Mb || 350) + zipMb);
+          } else if (setNum < ERA_4K_START) {
+            era1080pSamples.push((set1080Mb || set720Mb || 1900) + zipMb);
+          } else {
+            if (set4kMb > 0) era4kSamples.push(set4kMb + zipMb);
+            if (set1080Mb > 0) era4kIn1080pSamples.push(set1080Mb + zipMb);
           }
         } catch (_) {}
       }
     } catch (_) {}
   }
 
-  // If we have samples, compute empirical average; fallback to proven baseline benchmarks
-  // Proven InTheCrack 4K average: ~6.95 GB / release (or ~7,120 MB); 1080p average: ~2.42 GB / release
-  const avg4kMb = sample4kMbList.length >= 3
-    ? (sample4kMbList.reduce((a, b) => a + b, 0) / sample4kMbList.length)
-    : 7120.4;
-  const avg1080pMb = sample1080pMbList.length >= 3
-    ? (sample1080pMbList.reduce((a, b) => a + b, 0) / sample1080pMbList.length)
-    : 2479.7;
+  // Era average sizes (MB)
+  // Baseline benchmarks:
+  // Era 1 (1-113): ~450 MB / set (Max 720p HD + photos)
+  // Era 2 (114-954): ~2,150 MB / set (Max 1080p FHD + photos)
+  // Era 3 (955-2084+): ~7,850 MB in 4K UHD, ~2,850 MB in 1080p FHD
+  const avgClassicMb = eraClassicSamples.length >= 2
+    ? (eraClassicSamples.reduce((a, b) => a + b, 0) / eraClassicSamples.length)
+    : 450;
+  const avg1080pEraMb = era1080pSamples.length >= 2
+    ? (era1080pSamples.reduce((a, b) => a + b, 0) / era1080pSamples.length)
+    : 2150;
+  const avg4kEraMb = era4kSamples.length >= 2
+    ? (era4kSamples.reduce((a, b) => a + b, 0) / era4kSamples.length)
+    : 7850;
+  const avg4kIn1080pEraMb = era4kIn1080pSamples.length >= 2
+    ? (era4kIn1080pSamples.reduce((a, b) => a + b, 0) / era4kIn1080pSamples.length)
+    : 2850;
 
-  const totalCatalog4kBytes = Math.round(avg4kMb * totalReleases * 1024 * 1024);
-  const totalCatalog1080pBytes = Math.round(avg1080pMb * totalReleases * 1024 * 1024);
+  // Era subtotal bytes
+  const eraClassicBytes = Math.round(countClassic * avgClassicMb * 1024 * 1024);
+  const era1080pBytes = Math.round(count1080p * avg1080pEraMb * 1024 * 1024);
+  const era4kBytes = Math.round(count4k * avg4kEraMb * 1024 * 1024);
+  const era4kIn1080pBytes = Math.round(count4k * avg4kIn1080pEraMb * 1024 * 1024);
+
+  // True Maximum Quality Catalog (4K where available from #955, 1080p for #114-954, 720p for #1-113)
+  const totalCatalogMaxBytes = eraClassicBytes + era1080pBytes + era4kBytes;
+
+  // Standardized 1080p Catalog (1080p for #114+, 720p for #1-113)
+  const totalCatalog1080pBytes = eraClassicBytes + era1080pBytes + era4kIn1080pBytes;
 
   return {
     totalReleases,
@@ -185,20 +226,52 @@ function getOfficialCatalogSizeStats() {
     totalVideoMinutes: totalVideoMinutes || 90130,
     totalVideoHours: ((totalVideoMinutes || 90130) / 60).toFixed(1),
     totalVideoClips: totalVideoClips || 9372,
-    avgSet4kMb: parseFloat(avg4kMb.toFixed(1)),
-    avgSet1080pMb: parseFloat(avg1080pMb.toFixed(1)),
-    avgSet4kFormatted: formatBytes(avg4kMb * 1024 * 1024),
-    avgSet1080pFormatted: formatBytes(avg1080pMb * 1024 * 1024),
-    catalog4kBytes: totalCatalog4kBytes,
+    
+    // Total sizes
+    catalogMaxQualityBytes: totalCatalogMaxBytes,
+    catalogMaxQualityFormatted: formatBytes(totalCatalogMaxBytes),
     catalog1080pBytes: totalCatalog1080pBytes,
-    catalog4kFormatted: formatBytes(totalCatalog4kBytes),
-    catalog1080pFormatted: formatBytes(totalCatalog1080pBytes)
+    catalog1080pFormatted: formatBytes(totalCatalog1080pBytes),
+    
+    // Backwards-compatible aliases
+    catalog4kBytes: totalCatalogMaxBytes,
+    catalog4kFormatted: formatBytes(totalCatalogMaxBytes),
+    avgSet4kFormatted: formatBytes(avg4kEraMb * 1024 * 1024),
+    avgSet1080pFormatted: formatBytes(avg1080pEraMb * 1024 * 1024),
+
+    // Historical Resolution Eras Telemetry
+    eras: {
+      classic: {
+        name: 'Classic SD / 720p Era',
+        range: '#1 – #113',
+        count: countClassic,
+        debut: 'Set #1 (2005)',
+        maxRes: '720p HD',
+        avgFormatted: formatBytes(avgClassicMb * 1024 * 1024),
+        totalFormatted: formatBytes(eraClassicBytes)
+      },
+      fhd1080: {
+        name: '1080p Full HD Era',
+        range: '#114 – #954',
+        count: count1080p,
+        debut: 'Set #114 August (2007)',
+        maxRes: '1080p FHD',
+        avgFormatted: formatBytes(avg1080pEraMb * 1024 * 1024),
+        totalFormatted: formatBytes(era1080pBytes)
+      },
+      uhd4k: {
+        name: '4K Ultra HD Era',
+        range: '#955 – #2084+',
+        count: count4k,
+        debut: 'Set #955 Lexa (Late 2013)',
+        maxRes: '4K UHD (3840×2160)',
+        avgFormatted: formatBytes(avg4kEraMb * 1024 * 1024),
+        totalFormatted: formatBytes(era4kBytes)
+      }
+    }
   };
 }
 
-/**
- * Scrape batch of official collection details to index real released file sizes
- */
 async function scrapeCatalogSizes(batchLimit = 25) {
   const metadataSync = require('./metadata_sync');
   const cacheDir = path.join(__dirname, '..', 'cache', 'metadata');

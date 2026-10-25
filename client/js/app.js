@@ -7023,7 +7023,7 @@ async function renderStorageHealth() {
       const scrapeBtn = document.getElementById('btnScrapeCatalogSizes');
 
       if (cat4kVal) {
-        cat4kVal.innerHTML = `${data.releasedCatalogSize.catalog4kFormatted} <span style="font-size:12px; font-weight:600; color:#c084fc;">(4K UHD)</span>`;
+        cat4kVal.innerHTML = `${data.releasedCatalogSize.catalogMaxQualityFormatted || data.releasedCatalogSize.catalog4kFormatted} <span style="font-size:12px; font-weight:600; color:#c084fc;">(Master Quality)</span>`;
       }
       if (catSub) {
         catSub.textContent = `${(data.releasedCatalogSize.totalReleases || 2084).toLocaleString()} releases • ${(data.releasedCatalogSize.totalReleasedPhotos || 0).toLocaleString()} stills • ${data.releasedCatalogSize.totalVideoHours} hrs video`;
