@@ -98,12 +98,16 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Queries `/v2/releases` (scenes & photo sets) and `/v1/actors` (performers) to sync official release dates, scene descriptions, HD poster covers, sub-network tags (*Twistys*, *Twistys Hardcore*, *When Girls Play*), and performer bios.
 - [x] **Twistys Missing Sets & Treat of the Month (TOTM) Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official Twistys catalog via `site-api.project1service.com/v2/releases` (with StashDB fallback).
-  - **Award Winner Gap Audit**: Special highlight for missing *Treat of the Month* (TOTM) and *Treat of the Year* (TOTY) award winners, displaying them with gold laurels on grayscale covers.
+  - **Overcoming 28-Set Truncation via Multi-Batch Crawling**:
+    - Previously, catalog syncing requested only a single page of 100 releases (`offset=0`), which after matching local sets yielded only 28 missing sets and stopped there.
+    - Upgraded ingestion pipeline to execute multi-batch offset pagination in parallel chunks (`offset=0, 100, 200, ...`), expanding the official catalog from 28 to **2,921 verified releases** (2,344 *Twistys Solo*, 577 *When Girls Play*, 196 crowned *TOTM* winners, 60 *TOTY* winners).
+    - Removed arbitrary `limit: 100` and `limit: 24` truncation defaults in `getMissingSets` and `getUnifiedSets` in `server/db.js`, allowing users to browse the full unified catalogue of 3,036 releases.
+  - **Award Winner Gap Audit**: Special highlight for missing *Treat of the Month* (TOTM) and *Treat of the Year* (TOTY) award winners, discovering 194 historical crowned winner gaps with gold laurels on grayscale covers.
   - **Sub-Brand Network Support**: Analyzes missing releases across sub-networks: *Twistys Solo*, *Twistys Hardcore*, and *When Girls Play*.
   - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
   - **Grayscale Cover Presentation**: Missing releases displayed with authentic cover art cached via local proxy (`/api/gap/cover/:id`), styled with glossy raspberry grayscale filter (`filter: grayscale(100%) opacity(0.62)`).
   - **3-Way Scope Switcher**: `[ 🏛️ Vault Sets ]`, `[ 🌫️ Missing Gaps ]`, and `[ 🌐 Unified Catalog ]`.
-  - **Performer Discography Completion**: Profiles feature an archive completion progress bar (e.g. *Tori Black — 5 / 24 Twistys Sets Collected*) and Hall of Fame gap tracking.
+  - **Performer Discography Completion**: Profiles feature an accurate archive completion progress bar measuring against their full Twistys career releases (e.g. *Tori Black — 1 Vault / 14 Missing*, *Riley Reid — 25 releases*) and Hall of Fame gap tracking.
   - **Missing Release Details Modal**: Shows release date, credited model, sub-brand, award status, copy title shortcut, and official Twistys / StashDB link.
 
 
