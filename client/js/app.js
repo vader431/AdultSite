@@ -6998,6 +6998,43 @@ async function renderStorageHealth() {
     const data = await API.getStorageHealth();
     if (!data || !data.success) throw new Error(data?.error || 'Invalid storage telemetry');
 
+    // 0. Update Dual KPI (Local Library Size & Official Released Catalog Size)
+    if (data.librarySize) {
+      const localVal = document.getElementById('kpiLocalSizeVal');
+      const localSub = document.getElementById('kpiLocalSizeSub');
+      const localPhotos = document.getElementById('kpiLocalPhotos');
+      const localVideos = document.getElementById('kpiLocalVideos');
+      const coverageBadge = document.getElementById('kpiCoverageBadge');
+
+      if (localVal) localVal.textContent = data.librarySize.localFormatted;
+      if (localSub) localSub.textContent = `${(data.librarySize.localSetsCount || 0).toLocaleString()} sets in vault • ${(data.librarySize.localFilesCount || 0).toLocaleString()} media files`;
+      if (localPhotos) localPhotos.textContent = data.librarySize.localPhotosFormatted;
+      if (localVideos) localVideos.textContent = data.librarySize.localVideosFormatted;
+      if (coverageBadge && data.releasedCatalogSize) {
+        coverageBadge.textContent = `${data.releasedCatalogSize.coveragePercent}% VAULT COVERAGE`;
+      }
+    }
+
+    if (data.releasedCatalogSize) {
+      const cat4kVal = document.getElementById('kpiCatalog4kVal');
+      const catSub = document.getElementById('kpiCatalogSizeSub');
+      const cat1080p = document.getElementById('kpiCatalog1080p');
+      const catAvg = document.getElementById('kpiCatalogAvg');
+      const scrapeBtn = document.getElementById('btnScrapeCatalogSizes');
+
+      if (cat4kVal) {
+        cat4kVal.innerHTML = `${data.releasedCatalogSize.catalog4kFormatted} <span style="font-size:12px; font-weight:600; color:#c084fc;">(4K UHD)</span>`;
+      }
+      if (catSub) {
+        catSub.textContent = `${(data.releasedCatalogSize.totalReleases || 2084).toLocaleString()} releases • ${(data.releasedCatalogSize.totalReleasedPhotos || 0).toLocaleString()} stills • ${data.releasedCatalogSize.totalVideoHours} hrs video`;
+      }
+      if (cat1080p) cat1080p.textContent = data.releasedCatalogSize.catalog1080pFormatted;
+      if (catAvg) catAvg.textContent = `${data.releasedCatalogSize.avgSet4kFormatted} (4K)`;
+      if (scrapeBtn) {
+        scrapeBtn.textContent = `⚡ Scrape Sizes (${data.releasedCatalogSize.cachedDetailsCount}/${data.releasedCatalogSize.totalReleases})`;
+      }
+    }
+
     // 1. Overall Status Badge
     if (badge) {
       badge.textContent = data.summary.overallStatus === 'critical' ? 'CRITICAL DISK SPACE'
@@ -9187,5 +9224,23 @@ window.triggerUpgradeCovers1400w = async function() {
       btn.disabled = false;
       btn.innerHTML = '<span>✨ Upgrade 1400w Master Posters</span>';
     }
+  }
+};
+window.triggerScrapeCatalogSizes = async function() {
+  const btn = document.getElementById('btnScrapeCatalogSizes');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Scraping...';
+  }
+  showToast('Connecting to api.inthecrack.com to index official release file sizes...');
+
+  try {
+    const res = await API.scrapeCatalogSizes(30);
+    showToast(`Indexed official file sizes for ${res.newlyScraped || 0} releases! (${res.totalCached}/${res.totalReleases} cached) ✓`);
+    await renderStorageHealth();
+  } catch (err) {
+    showToast('Failed to scrape official sizes: ' + err.message);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 };

@@ -47,6 +47,18 @@ app.get('/api/system/storage', (req, res) => {
   }
 });
 
+// Scrape and Index Official InTheCrack Release File Sizes
+app.post('/api/catalog/scrape-sizes', async (req, res) => {
+  try {
+    const limit = req.body?.limit ? parseInt(req.body.limit, 10) : 30;
+    const result = await storage.scrapeCatalogSizes(limit);
+    res.json(result);
+  } catch (err) {
+    console.error('[API] /api/catalog/scrape-sizes error:', err);
+    res.status(500).json({ success: false, error: 'Failed to scrape catalog sizes: ' + err.message });
+  }
+});
+
 // InTheCrack Upcoming Drops & Scheduled Sets
 app.get('/api/upcoming', async (req, res) => {
   try {

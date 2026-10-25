@@ -295,6 +295,16 @@ const API = {
     return res.json();
   },
 
+  async scrapeCatalogSizes(limit = 30) {
+    const res = await fetch('/api/catalog/scrape-sizes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ limit })
+    });
+    if (!res.ok) throw new Error('Failed to scrape catalog sizes');
+    return res.json();
+  },
+
   async addMediaPath(name, customPath, watch = true) {
     const res = await fetch('/api/config/paths', {
       method: 'POST',
