@@ -231,6 +231,50 @@
         <div class="settings-dialog-body" id="settingsDialogBody">
           <!-- Tab 1: Storage & Media Paths -->
           <div id="settingsTabStorage" class="settings-tab-panel">
+
+            <!-- Multi-Drive Storage Health & Capacity Meter Card -->
+            <div class="settings-card" id="storageHealthCard" data-settings-keywords="storage health free space capacity disk drive meter volumes pool gigabytes terabytes allocation warning">
+              <div class="settings-card-header">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="settings-card-title">Multi-Drive Storage Health &amp; Capacity Meter</div>
+                    <span id="storageHealthBadge" class="settings-status-badge badge-healthy">SCANNING...</span>
+                  </div>
+                  <div class="settings-card-desc">Real-time disk allocation, volume health, and free space telemetry across connected library drives.</div>
+                </div>
+                <button type="button" class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="renderStorageHealth()">
+                  ↻ Refresh Meter
+                </button>
+              </div>
+
+              <!-- Aggregate Capacity Bar -->
+              <div id="storageAggregateSummary" style="padding:12px 14px; background:rgba(0,0,0,0.22); border-radius:8px; border:1px solid rgba(255,255,255,0.06); margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px;">
+                  <span style="font-weight:600; color:var(--text-main);">Vault Aggregate Capacity</span>
+                  <span id="storageAggregateText" style="color:var(--text-muted); font-family:var(--font-mono, monospace); font-size:11px;">Calculating...</span>
+                </div>
+                <div style="width:100%; height:8px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
+                  <div id="storageAggregateBar" style="height:100%; width:0%; background:linear-gradient(90deg, #38bdf8, #818cf8); transition:width 0.4s ease;"></div>
+                </div>
+              </div>
+
+              <!-- High-Water Alert Banner (hidden by default) -->
+              <div id="storageAlertBanner" style="display:none; padding:10px 14px; border-radius:6px; margin-bottom:12px; font-size:12px; line-height:1.4;"></div>
+
+              <!-- Volume Cards Grid -->
+              <div id="storageVolumesGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:10px;">
+                <div class="loader-container" style="padding:20px;"><div class="spinner"></div></div>
+              </div>
+
+              <!-- Detected Available Volumes Strip -->
+              <div id="detectedSystemDrivesWrap" style="margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06);">
+                <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-dim); margin-bottom:6px;">
+                  Detected Windows Volumes &amp; Fast-Mount Shortcuts:
+                </div>
+                <div id="detectedSystemDrivesList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+              </div>
+            </div>
+
             <!-- Connected Paths Card -->
             <div class="settings-card" data-settings-keywords="active media directories folders storage paths mount enable disable">
               <div class="settings-card-header">

@@ -289,6 +289,12 @@ const API = {
     return res.json();
   },
 
+  async getStorageHealth() {
+    const res = await fetch('/api/system/storage');
+    if (!res.ok) throw new Error('Failed to fetch storage health telemetry');
+    return res.json();
+  },
+
   async addMediaPath(name, customPath, watch = true) {
     const res = await fetch('/api/config/paths', {
       method: 'POST',

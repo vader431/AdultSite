@@ -15,6 +15,7 @@ const upcomingManager = require('./upcoming');
 const metadataSync = require('./metadata_sync');
 const providers = require('./providers');
 const metadataStore = require('./metadata_store');
+const storage = require('./storage');
 
 const app = express();
 
@@ -33,6 +34,17 @@ startMediaWatcher();
 // 1. API Routes
 app.get('/api/stats', (req, res) => {
   res.json(db.getStats());
+});
+
+// Multi-Drive Storage Health & Volume Allocation API
+app.get('/api/system/storage', (req, res) => {
+  try {
+    const data = storage.getStorageHealth();
+    res.json(data);
+  } catch (err) {
+    console.error('[API] /api/system/storage error:', err);
+    res.status(500).json({ success: false, error: 'Failed to retrieve storage telemetry: ' + err.message });
+  }
 });
 
 // InTheCrack Upcoming Drops & Scheduled Sets
