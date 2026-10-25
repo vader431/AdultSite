@@ -96,10 +96,19 @@ function getLocalLibrarySizeStats() {
   }
 }
 
+let _cachedCatalogStats = null;
+let _cachedCatalogStatsTime = 0;
+
 /**
  * Aggregate official released studio catalog sizes (InTheCrack 2,084 releases)
+ * Cached for 60 seconds to prevent repetitive disk I/O on rapid requests
  */
-function getOfficialCatalogSizeStats() {
+function getOfficialCatalogSizeStats(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && _cachedCatalogStats && (now - _cachedCatalogStatsTime < 60000)) {
+    return _cachedCatalogStats;
+  }
+
   const cacheDir = path.join(__dirname, '..', 'cache', 'metadata');
   const catalogFile = path.join(cacheDir, 'collections.json');
   const detailsDir = path.join(cacheDir, 'collection_details');
@@ -304,6 +313,10 @@ function getOfficialCatalogSizeStats() {
       }
     }
   };
+
+  _cachedCatalogStats = result;
+  _cachedCatalogStatsTime = now;
+  return result;
 }
 
 async function scrapeCatalogSizes(batchLimit = 25) {
@@ -338,7 +351,7 @@ async function scrapeCatalogSizes(batchLimit = 25) {
     await new Promise(r => setTimeout(r, 60));
   }
 
-  const updatedStats = getOfficialCatalogSizeStats();
+  const updatedStats = getOfficialCatalogSizeStats(true);
   return {
     success: true,
     newlyScraped,
@@ -350,8 +363,9 @@ async function scrapeCatalogSizes(batchLimit = 25) {
 }
 
 function getStorageHealth() {
-  const rootDir = process.env.APP_ROOT || path.resolve(__dirname, '..');
-  const cfg = configManager.getConfig();
+  try {
+    const rootDir = process.env.APP_ROOT || path.resolve(__dirname, '..');
+    const cfg = configManager.getConfig();
 
   // 1. Gather connected storage volumes (Active library paths & App root)
   const connectedRoots = new Map();
@@ -508,6 +522,27 @@ function getStorageHealth() {
       overallMessage
     }
   };
+  } catch (err) {
+    console.error('[Storage] Error in getStorageHealth:', err);
+    return {
+      success: false,
+      error: err.message,
+      connectedVolumes: [],
+      allSystemDrives: [],
+      librarySize: { localSetsCount: 0, localFilesCount: 0, localBytes: 0, localFormatted: '0 B' },
+      releasedCatalogSize: { totalReleases: 2084, catalog4kFormatted: '11.18 TB', coveragePercent: 0 },
+      summary: {
+        totalConnectedVolumes: 0,
+        totalSystemDrives: 0,
+        aggregateTotalFormatted: '0 B',
+        aggregateFreeFormatted: '0 B',
+        aggregateUsedFormatted: '0 B',
+        aggregateUsedPercent: 0,
+        overallStatus: 'offline',
+        overallMessage: 'Failed to retrieve storage telemetry: ' + err.message
+      }
+    };
+  }
 }
 
 module.exports = {

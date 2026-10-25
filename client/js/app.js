@@ -6984,156 +6984,7 @@ function closeSettingsModal() {
 }
 
 
-async function renderStorageHealth() {
-  const badge = document.getElementById('storageHealthBadge');
-  const aggregateText = document.getElementById('storageAggregateText');
-  const aggregateBar = document.getElementById('storageAggregateBar');
-  const alertBanner = document.getElementById('storageAlertBanner');
-  const volumesGrid = document.getElementById('storageVolumesGrid');
-  const systemDrivesList = document.getElementById('detectedSystemDrivesList');
-
-  if (!volumesGrid) return;
-
-  try {
-    const data = await API.getStorageHealth();
-    if (!data || !data.success) throw new Error(data?.error || 'Invalid storage telemetry');
-
-    window._lastStorageHealthData = data;
-
-    // 0. Update Dual KPI (Local Library Size & Official Released Catalog Size)
-    if (data.librarySize) {
-      const localVal = document.getElementById('kpiLocalSizeVal');
-      const localSub = document.getElementById('kpiLocalSizeSub');
-      const localPhotos = document.getElementById('kpiLocalPhotos');
-      const localVideos = document.getElementById('kpiLocalVideos');
-
-      if (localVal) localVal.textContent = data.librarySize.localFormatted;
-      if (localSub) localSub.textContent = `${(data.librarySize.localSetsCount || 0).toLocaleString()} sets in vault • ${(data.librarySize.localFilesCount || 0).toLocaleString()} media files`;
-      if (localPhotos) localPhotos.textContent = data.librarySize.localPhotosFormatted;
-      if (localVideos) localVideos.textContent = data.librarySize.localVideosFormatted;
-    }
-
-    if (data.releasedCatalogSize) {
-      const catSub = document.getElementById('kpiCatalogSizeSub');
-      const scrapeBtn = document.getElementById('btnScrapeCatalogSizes');
-
-      if (catSub) {
-        catSub.textContent = `${(data.releasedCatalogSize.totalReleases || 2084).toLocaleString()} releases • ${(data.releasedCatalogSize.totalReleasedPhotos || 0).toLocaleString()} stills • ${data.releasedCatalogSize.totalVideoHours} hrs video`;
-      }
-      if (scrapeBtn) {
-        scrapeBtn.textContent = `⚡ Scrape Sizes (${data.releasedCatalogSize.cachedDetailsCount}/${data.releasedCatalogSize.totalReleases})`;
-      }
-
-      const activeMode = localStorage.getItem('itc_target_quality_mode') || 'master4k';
-      renderCatalogQualityMode(activeMode);
-    }
-
-    // 1. Overall Status Badge
-    if (badge) {
-      badge.textContent = data.summary.overallStatus === 'critical' ? 'CRITICAL DISK SPACE'
-        : (data.summary.overallStatus === 'warning' ? 'HIGH ALLOCATION' : 'ALL VOLUMES HEALTHY');
-      badge.className = 'settings-status-badge ' + (
-        data.summary.overallStatus === 'critical' ? 'badge-critical'
-        : (data.summary.overallStatus === 'warning' ? 'badge-warning' : 'badge-healthy')
-      );
-    }
-
-    // 2. Aggregate Bar
-    if (aggregateText && aggregateBar) {
-      aggregateText.textContent = `${data.summary.aggregateUsedFormatted} Used / ${data.summary.aggregateTotalFormatted} Total • ${data.summary.aggregateFreeFormatted} Free (${data.summary.aggregateUsedPercent}%)`;
-      aggregateBar.style.width = `${Math.min(100, Math.max(0, data.summary.aggregateUsedPercent))}%`;
-      aggregateBar.style.background = data.summary.overallStatus === 'critical'
-        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
-        : (data.summary.overallStatus === 'warning'
-          ? 'linear-gradient(90deg, #f59e0b, #d97706)'
-          : 'linear-gradient(90deg, #10b981, #06b6d4)');
-    }
-
-    // 3. Alert Banner
-    if (alertBanner) {
-      if (data.summary.overallStatus === 'critical' || data.summary.overallStatus === 'warning') {
-        alertBanner.style.display = 'block';
-        alertBanner.style.background = data.summary.overallStatus === 'critical' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)';
-        alertBanner.style.border = data.summary.overallStatus === 'critical' ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)';
-        alertBanner.style.color = data.summary.overallStatus === 'critical' ? '#fca5a5' : '#fcd34d';
-        alertBanner.innerHTML = `<strong>${data.summary.overallStatus === 'critical' ? '🚨 Warning:' : '⚠️ Notice:'}</strong> ${escapeHtml(data.summary.overallMessage)}`;
-      } else {
-        alertBanner.style.display = 'none';
-      }
-    }
-
-    // 4. Connected Volumes Grid
-    volumesGrid.innerHTML = data.connectedVolumes.map(vol => {
-      const isWarn = vol.status === 'warning';
-      const isCrit = vol.status === 'critical';
-      const barColor = isCrit ? '#ef4444' : (isWarn ? '#f59e0b' : '#38bdf8');
-      const borderColor = isCrit ? 'rgba(239, 68, 68, 0.3)' : (isWarn ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255, 255, 255, 0.08)');
-
-      return `
-        <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid ${borderColor}; border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-            <div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span style="font-size:16px;">${vol.isAppRoot ? '💻' : '💾'}</span>
-                <span style="font-size:13px; font-weight:700; color:var(--text-main); font-family:var(--font-mono, monospace);">${escapeHtml(vol.drive)}</span>
-                ${vol.isAppRoot ? '<span style="font-size:10px; padding:1px 6px; border-radius:3px; background:rgba(56,189,248,0.15); color:#38bdf8; font-weight:600;">APP ROOT</span>' : ''}
-              </div>
-              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${escapeHtml(vol.label)}</div>
-            </div>
-            <span style="font-size:11px; font-weight:700; padding:2px 7px; border-radius:4px; ${isCrit ? 'background:rgba(239,68,68,0.2); color:#ef4444;' : (isWarn ? 'background:rgba(245,158,11,0.2); color:#f59e0b;' : 'background:rgba(16,185,129,0.18); color:#10b981;')}">
-              ${vol.usedPercent}% USED
-            </span>
-          </div>
-
-          <!-- Progress Bar -->
-          <div style="width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;">
-            <div style="height:100%; width:${Math.min(100, Math.max(0, vol.usedPercent))}%; background:${barColor}; transition:width 0.4s ease;"></div>
-          </div>
-
-          <!-- Space Info -->
-          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
-            <span>Free: <strong style="color:var(--text-main);">${vol.freeFormatted}</strong></span>
-            <span>Used: <strong style="color:var(--text-main);">${vol.usedFormatted}</strong> of ${vol.totalFormatted}</span>
-          </div>
-
-          <!-- Mounted Paths in this volume -->
-          <div style="margin-top:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.04); font-size:10px; color:var(--text-dim); display:flex; flex-direction:column; gap:3px;">
-            ${vol.paths.map(p => `
-              <div style="display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(p.path)}">
-                <span style="color:${p.enabled ? '#38bdf8' : 'var(--text-dim)'};">📁</span>
-                <span style="color:var(--text-main); font-weight:500;">${escapeHtml(p.name)}</span>
-                <span style="color:var(--text-dim); font-family:monospace; font-size:9px;">(${escapeHtml(p.path)})</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    // 5. Detected Available System Drives Strip
-    if (systemDrivesList && data.allSystemDrives) {
-      systemDrivesList.innerHTML = data.allSystemDrives.map(d => {
-        return `
-          <div style="display:flex; align-items:center; gap:6px; padding:4px 8px; border-radius:4px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07); font-size:11px;">
-            <span style="font-family:monospace; font-weight:700; color:var(--text-main);">${escapeHtml(d.drive)}</span>
-            <span style="color:var(--text-dim); font-size:10px;">${d.freeFormatted} free</span>
-            ${d.isConnected
-              ? '<span style="font-size:9px; color:#10b981; font-weight:600;">✓ IN VAULT</span>'
-              : `<button type="button" class="btn-xs" style="padding:1px 6px; font-size:10px; border-radius:3px; background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); cursor:pointer;" onclick="prefillMountPath('${escapeHtml(d.drive)}')">+ Mount</button>`
-            }
-          </div>
-        `;
-      }).join('');
-    }
-
-  } catch (err) {
-    volumesGrid.innerHTML = `<p style="color:#ef4444; font-size:12px; padding:10px;">Failed to load storage telemetry: ${escapeHtml(err.message)}</p>`;
-  }
-}
-
-window.renderStorageHealth = renderStorageHealth;
-
-window.renderCatalogQualityMode = function(mode) {
+function renderCatalogQualityMode(mode) {
   const data = window._lastStorageHealthData;
   if (!data || !data.releasedCatalogSize) return;
 
@@ -7172,7 +7023,7 @@ window.renderCatalogQualityMode = function(mode) {
   const tagLabel = is1080 ? '(1080p Collection)' : '(Master Quality)';
 
   if (catVal) {
-    catVal.innerHTML = `${totalFormatted} <span style="font-size:12px; font-weight:600; color:${tagColor};">${tagLabel}</span>`;
+    catVal.innerHTML = `${totalFormatted || '11.18 TB'} <span style="font-size:12px; font-weight:600; color:${tagColor};">${tagLabel}</span>`;
   }
 
   if (summaryText) {
@@ -7180,7 +7031,7 @@ window.renderCatalogQualityMode = function(mode) {
   }
 
   if (avgVal) {
-    avgVal.textContent = is1080 ? `~${data.releasedCatalogSize.avgSet1080pFormatted} (1080p)` : `~${data.releasedCatalogSize.avgSet4kFormatted} (4K)`;
+    avgVal.textContent = is1080 ? `~${data.releasedCatalogSize.avgSet1080pFormatted || '3.51 GB'} (1080p)` : `~${data.releasedCatalogSize.avgSet4kFormatted || '7.28 GB'} (4K)`;
   }
 
   if (coverageBadge && data.librarySize && data.releasedCatalogSize) {
@@ -7209,14 +7060,178 @@ window.renderCatalogQualityMode = function(mode) {
       }).join('');
     }
   }
-};
+}
 
-window.setCatalogQualityMode = function(mode) {
+function setCatalogQualityMode(mode) {
   try {
     localStorage.setItem('itc_target_quality_mode', mode);
   } catch (_) {}
-  window.renderCatalogQualityMode(mode);
-};
+  renderCatalogQualityMode(mode);
+}
+
+window.renderCatalogQualityMode = renderCatalogQualityMode;
+window.setCatalogQualityMode = setCatalogQualityMode;
+
+async function renderStorageHealth() {
+  const badge = document.getElementById('storageHealthBadge');
+  const aggregateText = document.getElementById('storageAggregateText');
+  const aggregateBar = document.getElementById('storageAggregateBar');
+  const alertBanner = document.getElementById('storageAlertBanner');
+  const volumesGrid = document.getElementById('storageVolumesGrid');
+  const systemDrivesList = document.getElementById('detectedSystemDrivesList');
+
+  if (!volumesGrid) return;
+
+  try {
+    const data = await API.getStorageHealth();
+    if (!data || !data.success) throw new Error(data?.error || 'Invalid storage telemetry');
+
+    window._lastStorageHealthData = data;
+
+    // 0. Update Dual KPI (Local Library Size & Official Released Catalog Size)
+    if (data.librarySize) {
+      const localVal = document.getElementById('kpiLocalSizeVal');
+      const localSub = document.getElementById('kpiLocalSizeSub');
+      const localPhotos = document.getElementById('kpiLocalPhotos');
+      const localVideos = document.getElementById('kpiLocalVideos');
+
+      if (localVal) localVal.textContent = data.librarySize.localFormatted || '0 B';
+      if (localSub) localSub.textContent = `${(data.librarySize.localSetsCount || 0).toLocaleString()} sets in vault • ${(data.librarySize.localFilesCount || 0).toLocaleString()} media files`;
+      if (localPhotos) localPhotos.textContent = data.librarySize.localPhotosFormatted || '0 B';
+      if (localVideos) localVideos.textContent = data.librarySize.localVideosFormatted || '0 B';
+    }
+
+    if (data.releasedCatalogSize) {
+      const catSub = document.getElementById('kpiCatalogSizeSub');
+      const scrapeBtn = document.getElementById('btnScrapeCatalogSizes');
+
+      if (catSub) {
+        catSub.textContent = `${(data.releasedCatalogSize.totalReleases || 2084).toLocaleString()} releases • ${(data.releasedCatalogSize.totalReleasedPhotos || 0).toLocaleString()} stills • ${data.releasedCatalogSize.totalVideoHours || '0'} hrs video`;
+      }
+      if (scrapeBtn) {
+        scrapeBtn.textContent = `⚡ Scrape Sizes (${data.releasedCatalogSize.cachedDetailsCount || 0}/${data.releasedCatalogSize.totalReleases || 2084})`;
+      }
+
+      const activeMode = localStorage.getItem('itc_target_quality_mode') || 'master4k';
+      renderCatalogQualityMode(activeMode);
+    }
+
+    // 1. Overall Status Badge
+    if (badge && data.summary) {
+      badge.textContent = data.summary.overallStatus === 'critical' ? 'CRITICAL DISK SPACE'
+        : (data.summary.overallStatus === 'warning' ? 'HIGH ALLOCATION' : 'ALL VOLUMES HEALTHY');
+      badge.className = 'settings-status-badge ' + (
+        data.summary.overallStatus === 'critical' ? 'badge-critical'
+        : (data.summary.overallStatus === 'warning' ? 'badge-warning' : 'badge-healthy')
+      );
+    }
+
+    // 2. Aggregate Bar
+    if (data.summary && aggregateText && aggregateBar) {
+      const pct = typeof data.summary.aggregateUsedPercent === 'number' ? data.summary.aggregateUsedPercent : 0;
+      aggregateText.textContent = `${data.summary.aggregateUsedFormatted || '0 B'} Used / ${data.summary.aggregateTotalFormatted || '0 B'} Total • ${data.summary.aggregateFreeFormatted || '0 B'} Free (${pct}%)`;
+      aggregateBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      aggregateBar.style.background = data.summary.overallStatus === 'critical'
+        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+        : (data.summary.overallStatus === 'warning'
+          ? 'linear-gradient(90deg, #f59e0b, #d97706)'
+          : 'linear-gradient(90deg, #10b981, #06b6d4)');
+    }
+
+    // 3. Alert Banner
+    if (alertBanner && data.summary) {
+      if (data.summary.overallStatus === 'critical' || data.summary.overallStatus === 'warning') {
+        alertBanner.style.display = 'block';
+        alertBanner.style.background = data.summary.overallStatus === 'critical' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)';
+        alertBanner.style.border = data.summary.overallStatus === 'critical' ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)';
+        alertBanner.style.color = data.summary.overallStatus === 'critical' ? '#fca5a5' : '#fcd34d';
+        alertBanner.innerHTML = `<strong>${data.summary.overallStatus === 'critical' ? '🚨 Warning:' : '⚠️ Notice:'}</strong> ${escapeHtml(data.summary.overallMessage || '')}`;
+      } else {
+        alertBanner.style.display = 'none';
+      }
+    }
+
+    // 4. Connected Volumes Grid
+    if (Array.isArray(data.connectedVolumes)) {
+      volumesGrid.innerHTML = data.connectedVolumes.map(vol => {
+        const isWarn = vol.status === 'warning';
+        const isCrit = vol.status === 'critical';
+        const barColor = isCrit ? '#ef4444' : (isWarn ? '#f59e0b' : '#38bdf8');
+        const borderColor = isCrit ? 'rgba(239, 68, 68, 0.3)' : (isWarn ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255, 255, 255, 0.08)');
+        const usedPct = typeof vol.usedPercent === 'number' ? vol.usedPercent : 0;
+
+        return `
+          <div style="background:var(--bg-tertiary, rgba(255,255,255,0.03)); border:1px solid ${borderColor}; border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-size:16px;">${vol.isAppRoot ? '💻' : '💾'}</span>
+                  <span style="font-size:13px; font-weight:700; color:var(--text-main); font-family:var(--font-mono, monospace);">${escapeHtml(vol.drive || '')}</span>
+                  ${vol.isAppRoot ? '<span style="font-size:10px; padding:1px 6px; border-radius:3px; background:rgba(56,189,248,0.15); color:#38bdf8; font-weight:600;">APP ROOT</span>' : ''}
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${escapeHtml(vol.label || '')}</div>
+              </div>
+              <span style="font-size:11px; font-weight:700; padding:2px 7px; border-radius:4px; ${isCrit ? 'background:rgba(239,68,68,0.2); color:#ef4444;' : (isWarn ? 'background:rgba(245,158,11,0.2); color:#f59e0b;' : 'background:rgba(16,185,129,0.18); color:#10b981;')}">
+                ${usedPct}% USED
+              </span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="width:100%; height:6px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;">
+              <div style="height:100%; width:${Math.min(100, Math.max(0, usedPct))}%; background:${barColor}; transition:width 0.4s ease;"></div>
+            </div>
+
+            <!-- Space Info -->
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
+              <span>Free: <strong style="color:var(--text-main);">${vol.freeFormatted || '0 B'}</strong></span>
+              <span>Used: <strong style="color:var(--text-main);">${vol.usedFormatted || '0 B'}</strong> of ${vol.totalFormatted || '0 B'}</span>
+            </div>
+
+            <!-- Mounted Paths in this volume -->
+            <div style="margin-top:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.04); font-size:10px; color:var(--text-dim); display:flex; flex-direction:column; gap:3px;">
+              ${Array.isArray(vol.paths) ? vol.paths.map(p => `
+                <div style="display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(p.path || '')}">
+                  <span style="color:${p.enabled ? '#38bdf8' : 'var(--text-dim)'};">📁</span>
+                  <span style="color:var(--text-main); font-weight:500;">${escapeHtml(p.name || '')}</span>
+                  <span style="color:var(--text-dim); font-family:monospace; font-size:9px;">(${escapeHtml(p.path || '')})</span>
+                </div>
+              `).join('') : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 5. Detected Available System Drives Strip
+    if (systemDrivesList && Array.isArray(data.allSystemDrives)) {
+      systemDrivesList.innerHTML = data.allSystemDrives.map(d => {
+        return `
+          <div style="display:flex; align-items:center; gap:6px; padding:4px 8px; border-radius:4px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.07); font-size:11px;">
+            <span style="font-family:monospace; font-weight:700; color:var(--text-main);">${escapeHtml(d.drive)}</span>
+            <span style="color:var(--text-dim); font-size:10px;">${d.freeFormatted || '0 B'} free</span>
+            ${d.isConnected
+              ? '<span style="font-size:9px; color:#10b981; font-weight:600;">✓ IN VAULT</span>'
+              : `<button type="button" class="btn-xs" style="padding:1px 6px; font-size:10px; border-radius:3px; background:rgba(56,189,248,0.12); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); cursor:pointer;" onclick="prefillMountPath('${escapeHtml(d.drive)}')">+ Mount</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+  } catch (err) {
+    console.warn('[Storage] Telemetry render error:', err);
+    if (badge) {
+      badge.textContent = 'TELEMETRY OFFLINE';
+      badge.className = 'settings-status-badge badge-warning';
+    }
+    if (aggregateText) aggregateText.textContent = 'Telemetry Unavailable';
+    if (volumesGrid) {
+      volumesGrid.innerHTML = `<p style="color:#ef4444; font-size:12px; padding:10px;">Failed to load storage telemetry: ${escapeHtml(err.message)}</p>`;
+    }
+  }
+}
+
+window.renderStorageHealth = renderStorageHealth;
 
 window.prefillMountPath = function(driveRoot) {
   const locInput = document.getElementById('newPathLocation');
