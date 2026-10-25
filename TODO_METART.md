@@ -151,3 +151,19 @@ Dedicated tracking document for completed milestones, active features, and plann
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
   - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
+
+---
+
+## 💾 Multi-Drive Storage Health & Fine-Art Cinema Quality Engine
+
+- [ ] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+  - **Multi-Volume Telemetry**: Live volume progress allocation bars across local/NAS drives, free space stats, high-water alerts (>82%), and 1-click Windows volume fast-mount shortcuts.
+  - **Local Vault vs Studio Catalog Dual KPI**: Query local fine-art items (`media_items.size_bytes`) vs official 642+ movies & galleries catalog (`cache/metadata/metart_catalog.json`).
+  - **Resolution Era Modeling**:
+    - *Classic Era (2000–2008)*: Master stills & SD cinema (~500 MB / set).
+    - *1080p Full HD Era (2009–2015)*: 1080p Full HD films (~2.5 GB / movie).
+    - *4K Cinema Era (2015–present)*: 4K 60fps cinema masters (~7.5 GB / movie) + 50MP photo zips.
+  - **Interactive Quality Mode Switcher**:
+    - **🌟 Master 4K Cinema**: ~9.8 TB total catalog.
+    - **📺 1080p Collection**: ~4.2 TB total catalog (saves ~5.6 TB / 57.1% disk space).
+    - Dynamic era breakdown pills and vault coverage calculation.

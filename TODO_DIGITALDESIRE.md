@@ -172,3 +172,17 @@ Dedicated tracking document for completed milestones, active features, and plann
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
   - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
+
+---
+
+## 💾 Multi-Drive Storage Health & Glamour Quality Engine
+
+- [ ] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+  - **Multi-Volume Telemetry**: Live volume progress allocation bars across local/NAS drives, free space stats, and high-water alerts (>82%).
+  - **Local Vault vs Studio Catalog Dual KPI**: Query local 3,846 media items (2.80 GB) vs official full fashion catalog.
+  - **Resolution Era Modeling**:
+    - *Classic Era*: High-res editorial photo archives + 720p/1080p video clips.
+    - *4K Master Era*: 4K UHD video features + Raw Stills Master Zips.
+  - **Interactive Quality Mode Switcher**:
+    - **🌟 Master 4K / Raw Zips**: ~3.5 TB total catalog.
+    - **📺 1080p / High-Res Zips**: ~1.4 TB total catalog (saves ~2.1 TB / 60% disk space).

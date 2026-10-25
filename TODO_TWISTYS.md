@@ -194,3 +194,19 @@ Dedicated tracking document for completed milestones, active features, and plann
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
   - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
+
+---
+
+## 💾 Multi-Drive Storage Health & Studio Quality Engine
+
+- [ ] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+  - **Multi-Volume Telemetry**: Live volume progress allocation bars across local/NAS drives, free space stats, high-water alerts (>82%), and 1-click Windows volume fast-mount shortcuts.
+  - **Local Vault vs Studio Catalog Dual KPI**: Query local media files (`media_items.size_bytes`) vs official ~3,000+ scene/photoset catalog (`cache/metadata/twistys_catalog.json`).
+  - **Resolution Era Modeling**:
+    - *Classic SD / 720p Era (2004–2009)*: 480p / 720p Solo releases.
+    - *1080p Full HD Era (2009–2016)*: 1080p Full HD scene debut (~2.2 GB / set).
+    - *4K Ultra HD Era (2016–present)*: 4K UHD Treats & Hardcore releases (~6.5 GB / set).
+  - **Interactive Quality Mode Switcher**:
+    - **🌟 Master 4K Quality**: ~14.2 TB total catalog.
+    - **📺 1080p Collection**: ~7.6 TB total catalog (saves ~6.6 TB / 46.5% disk space).
+    - Dynamic era breakdown pills and vault coverage calculation.

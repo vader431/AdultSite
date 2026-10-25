@@ -69,6 +69,17 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
 
 ### Active Cross-Studio Initiatives
+- [ ] **Universal Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+  - **Standardized Multi-Volume Telemetry Engine**: Port the storage telemetry engine (`server/storage.js`) and capacity meter card (`#storageHealthCard`) proven in InTheCrack across all sister studio archives (Twistys, MetArt, WeLiveTogether, Girlsway, DigitalDesire, CinemaVault, PenthouseArchive, GiveMePink).
+  - **Studio-Specific Historical Resolution Era Modeling**: Model each studio's authentic historical resolution transitions from Classic SD/720p → 1080p Full HD debut → 4K Ultra HD debut.
+  - **Interactive Quality Mode Switcher (🌟 Master 4K vs 📺 1080p Standardized Collection)**:
+    - **Twistys**: 🌟 Master 4K (~14.2 TB) vs 📺 1080p Collection (~7.6 TB, saves ~6.6 TB / 46%).
+    - **MetArt Network**: 🌟 Master 4K (~9.8 TB) vs 📺 1080p Collection (~4.2 TB, saves ~5.6 TB / 57%).
+    - **WeLiveTogether**: 🌟 Master 4K (~18.5 TB) vs 📺 1080p Collection (~8.9 TB, saves ~9.6 TB / 52%).
+    - **Girlsway**: 🌟 Master 4K (~5.2 TB) vs 📺 1080p Collection (~2.4 TB, saves ~2.8 TB / 54%).
+    - **DigitalDesire**: 🌟 Master 4K (~3.5 TB) vs 📺 1080p Collection (~1.4 TB, saves ~2.1 TB / 60%).
+  - **Dual KPI & Storage Allocation**: Live Total Local Library Size vs Total Official Released Studio Catalog Size KPI, percentage vault coverage badge, volume allocation progress bars, high-water allocation alerts (>82%), and 1-click Windows volume fast-mount shortcuts.
+
 - [ ] **Official Zero-Key Studio API Providers (`server/providers/`)**:
   - **InTheCrack (`api.inthecrack.com`)**: ✅ Catalog Ingested & Verified (`200 OK` Open JSON — `/Collection`, `/Model`, `/Region`, `/Home/coming_soon`, plus 1400w master covers, 10-column contact sheets, 15 public sample photos, and scene chapter breakdowns).
   - **MetArt & MetArtX (`api.metart.com` & `api.metartx.com`)**: ✅ Verified Live (`200 OK` Open JSON `/api/galleries` & `/api/movies` — 4,584+ models, photographer credits, UUIDs, release dates, tags, and cover assets).

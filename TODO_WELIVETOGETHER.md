@@ -167,3 +167,19 @@ Dedicated tracking document for completed milestones, active features, and plann
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
   - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
+
+---
+
+## 💾 Multi-Drive Storage Health & Reality Loft Quality Engine
+
+- [ ] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+  - **Multi-Volume Telemetry**: Live volume progress allocation bars across connected drives, free space monitoring, and fast-mount shortcuts.
+  - **Local Vault vs Studio Catalog Dual KPI**: Query local reality scenes vs official 31MB catalog (`cache/metadata/wlt_releases.json`).
+  - **Resolution Era Modeling**:
+    - *Classic SD Reality Era (2004–2009)*: 480p / 576p SD (~700 MB / episode).
+    - *1080p Full HD Era (2009–2017)*: 1080p Full HD debut (~2.8 GB / episode).
+    - *4K Reality Era (2017–present)*: 4K UHD multi-cam episodes (~7.5 GB / episode).
+  - **Interactive Quality Mode Switcher**:
+    - **🌟 Master 4K Quality**: ~18.5 TB total catalog.
+    - **📺 1080p Collection**: ~8.9 TB total catalog (saves ~9.6 TB / 51.9% disk space).
+    - Dynamic era breakdown pills and vault coverage calculation.

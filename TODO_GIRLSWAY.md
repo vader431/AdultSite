@@ -132,3 +132,14 @@ Dedicated tracking document for completed milestones, active features, and plann
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
   - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
+
+---
+
+## 💾 Multi-Drive Storage Health & Romance Cinema Quality Engine
+
+- [ ] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+  - **Multi-Volume Telemetry**: Live volume progress allocation bars across connected drives, free space telemetry, and volume mount shortcuts.
+  - **Local Vault vs Studio Catalog Dual KPI**: Query local sets vs official Algolia catalog (`cache/metadata/girlsway_catalog.json`).
+  - **Interactive Quality Mode Switcher**:
+    - **🌟 Master 4K Cinema**: ~5.2 TB total catalog.
+    - **📺 1080p Romance Collection**: ~2.4 TB total catalog (saves ~2.8 TB / 53.8% disk space).
