@@ -1,8 +1,9 @@
 /**
  * STUDIO ARCHIVE — Universal 18+ Adult Age-Verification Gate Modal
- * High-impact luxury dark glassmorphism overlay with persistent TTL expiration storage.
+ * Dynamic Theme-Adaptive & Multi-Studio Architecture
  * 
- * Compliant with multi-studio standards across all 9 studio vaults & StudioGateway.
+ * Automatically synchronizes with host site branding, active themes, typography,
+ * and compliance standards across all 9 studio vaults & StudioGateway.
  */
 
 (function (window) {
@@ -17,6 +18,110 @@
 
   const DEFAULT_DURATION_DAYS = 30;
 
+  // Multi-Studio Identity Profiles
+  const STUDIO_PROFILES = {
+    inthecrack: {
+      id: 'inthecrack',
+      name: 'InTheCrack',
+      shortName: 'ARCHIVE',
+      brandTitle: 'INTHECRACK ARCHIVE',
+      badge: 'Restricted Studio Vault',
+      subtitle: 'Uncensored Ultra-HD Figure & Macro Vault',
+      statementStudio: 'InTheCrack studio archive',
+      iconText: '18+'
+    },
+    twistys: {
+      id: 'twistys',
+      name: 'Twistys',
+      shortName: 'TWISTYS',
+      brandTitle: 'TWISTYS ARCHIVE',
+      badge: 'Glamour Hall of Fame',
+      subtitle: 'Pop Glamour & Awards Hall of Fame',
+      statementStudio: 'Twistys glamour archive',
+      iconText: '18+'
+    },
+    digitaldesire: {
+      id: 'digitaldesire',
+      name: 'DigitalDesire',
+      shortName: 'ATELIER',
+      brandTitle: 'DIGITALDESIRE ARCHIVE',
+      badge: 'Couture Editorial Vault',
+      subtitle: 'Haute Couture Glamour & Editorial Figure Archive',
+      statementStudio: 'DigitalDesire couture vault',
+      iconText: '18+'
+    },
+    givemepink: {
+      id: 'givemepink',
+      name: 'GiveMePink',
+      shortName: 'VAULT',
+      brandTitle: 'GIVEMEPINK SOLO VAULT',
+      badge: 'High-Definition Macro Vault',
+      subtitle: 'Solo Cinema & High-Definition Macro Vault',
+      statementStudio: 'GiveMePink solo cinema archive',
+      iconText: '18+'
+    },
+    metart: {
+      id: 'metart',
+      name: 'MetArt',
+      shortName: 'ATELIER',
+      brandTitle: 'METART & METARTX ATELIER',
+      badge: 'Fine-Art Atelier Archive',
+      subtitle: 'Fine-Art Figure Photography & 4K Cinema Vault',
+      statementStudio: 'MetArt & MetArtX fine-art atelier',
+      iconText: '18+'
+    },
+    girlsway: {
+      id: 'girlsway',
+      name: 'Girlsway',
+      shortName: 'CINEMA',
+      brandTitle: 'GIRLSWAY CINEMA VAULT',
+      badge: 'Velvet Romance Cinema',
+      subtitle: 'Twilight Mauve & Velvet Romance Archive',
+      statementStudio: 'Girlsway romance cinema vault',
+      iconText: '18+'
+    },
+    cinemavault: {
+      id: 'cinemavault',
+      name: 'CinemaVault',
+      shortName: 'THEATRE',
+      brandTitle: 'CINEMAVAULT THEATRICAL ARCHIVE',
+      badge: 'Theatrical Cinema Archive',
+      subtitle: 'Feature Films & Multi-Scene Theatrical Vault',
+      statementStudio: 'CinemaVault theatrical collection',
+      iconText: '18+'
+    },
+    welivetogether: {
+      id: 'welivetogether',
+      name: 'WeLiveTogether',
+      shortName: 'VAULT',
+      brandTitle: 'WE LIVE TOGETHER ARCHIVE',
+      badge: 'Miami Reality Loft',
+      subtitle: 'Miami Reality Loft & Dual-Cam Figure Vault',
+      statementStudio: 'We Live Together archive',
+      iconText: '18+'
+    },
+    penthouse: {
+      id: 'penthouse',
+      name: 'Penthouse',
+      shortName: 'PENTHOUSE',
+      brandTitle: 'PENTHOUSE GOLD ATELIER',
+      badge: 'Luxury Atelier Vault',
+      subtitle: 'Editorial Atelier & Luxury Archive',
+      statementStudio: 'Penthouse Gold archive',
+      iconText: '18+'
+    },
+    studiogateway: {
+      id: 'studiogateway',
+      name: 'StudioGateway',
+      shortName: 'GATEWAY',
+      brandTitle: 'STUDIO GATEWAY HUB',
+      badge: 'Universal Studio Gateway',
+      subtitle: 'Unified Multi-Studio Compliance & Gateway',
+      statementStudio: 'Studio Gateway network',
+      iconText: '18+'
+    }
+  };
+
   class AgeGateManager {
     constructor() {
       this.modalEl = null;
@@ -27,25 +132,69 @@
       this.rememberCheckbox = null;
       this.dobRow = null;
       this.dobSelect = null;
-      this.studioName = this.detectStudioName();
+      this.profile = this.detectStudioProfile();
+      this.studioName = this.profile.name;
+      this.themeObserver = null;
       this.initialized = false;
     }
 
-    detectStudioName() {
-      if (window.APP_CONFIG && window.APP_CONFIG.studio) {
-        return window.APP_CONFIG.studio;
+    detectStudioProfile() {
+      const title = (document.title || '').toLowerCase();
+      const bodyClasses = (document.body ? document.body.className : '').toLowerCase();
+      const configStudio = (window.APP_CONFIG && window.APP_CONFIG.studio ? window.APP_CONFIG.studio : '').toLowerCase();
+      const port = window.location.port;
+
+      if (configStudio.includes('crack') || title.includes('crack') || title.includes('inthecrack') || port === '8080') {
+        return STUDIO_PROFILES.inthecrack;
       }
-      const title = document.title || '';
-      if (title.includes('CRACK') || title.includes('InTheCrack')) return 'InTheCrack';
-      if (title.includes('Twistys')) return 'Twistys';
-      if (title.includes('Digital Desire') || title.includes('DigitalDesire')) return 'DigitalDesire';
-      if (title.includes('MetArt')) return 'MetArt';
-      if (title.includes('Pink') || title.includes('GiveMePink')) return 'GiveMePink';
-      if (title.includes('Girlsway')) return 'Girlsway';
-      if (title.includes('CinemaVault')) return 'CinemaVault';
-      if (title.includes('Together') || title.includes('WeLiveTogether')) return 'WeLiveTogether';
-      if (title.includes('Penthouse')) return 'Penthouse';
-      return 'Studio Vault';
+      if (configStudio.includes('twistys') || title.includes('twistys') || port === '8081') {
+        return STUDIO_PROFILES.twistys;
+      }
+      if (configStudio.includes('digital') || title.includes('digital') || title.includes('desire') || port === '8082') {
+        return STUDIO_PROFILES.digitaldesire;
+      }
+      if (configStudio.includes('pink') || title.includes('pink') || title.includes('givemepink') || port === '8084') {
+        return STUDIO_PROFILES.givemepink;
+      }
+      if (configStudio.includes('metart') || title.includes('metart') || port === '8083') {
+        return STUDIO_PROFILES.metart;
+      }
+      if (configStudio.includes('girlsway') || title.includes('girlsway') || port === '8085') {
+        return STUDIO_PROFILES.girlsway;
+      }
+      if (configStudio.includes('cinemavault') || title.includes('cinemavault') || title.includes('theatrical') || port === '8086') {
+        return STUDIO_PROFILES.cinemavault;
+      }
+      if (configStudio.includes('together') || title.includes('together') || title.includes('welivetogether') || port === '8087') {
+        return STUDIO_PROFILES.welivetogether;
+      }
+      if (configStudio.includes('penthouse') || title.includes('penthouse') || port === '8088') {
+        return STUDIO_PROFILES.penthouse;
+      }
+      if (configStudio.includes('gateway') || title.includes('gateway') || port === '8089') {
+        return STUDIO_PROFILES.studiogateway;
+      }
+
+      return {
+        id: 'studio-vault',
+        name: 'Studio Vault',
+        shortName: 'ARCHIVE',
+        brandTitle: 'RESTRICTED ADULT VAULT',
+        badge: '18+ Restricted Vault',
+        subtitle: 'Private Media & Cinema Archive',
+        statementStudio: 'private studio vault',
+        iconText: '18+'
+      };
+    }
+
+    getCurrentThemeName() {
+      if (!document.body) return '';
+      const classes = document.body.className.split(/\s+/);
+      const themeClass = classes.find(c => c.startsWith('theme-'));
+      if (themeClass) {
+        return themeClass.replace('theme-', '');
+      }
+      return '';
     }
 
     isEnabled() {
@@ -119,14 +268,12 @@
           const data = JSON.parse(raw);
           if (data && data.verified === true) {
             if (!data.expiresAt) {
-              // Session verification
-              return true;
+              return true; // Session-only verification
             }
             const now = Date.now();
             if (Number(data.expiresAt) > now) {
               return true;
             } else {
-              // Expired record
               this.revoke();
               return false;
             }
@@ -139,7 +286,6 @@
       // Check cookie fallback if localStorage was cleared
       const cookieVal = this.getCookie(COOKIE_NAME);
       if (cookieVal === 'true') {
-        // Rehydrate localStorage record
         const defaultDur = this.getDefaultDuration();
         this.verify(defaultDur, false);
         return true;
@@ -179,7 +325,7 @@
         expiresAt,
         remainingDays,
         durationDays,
-        studio: record ? record.studio : this.studioName
+        studio: record ? record.studio : this.profile.name
       };
     }
 
@@ -202,7 +348,7 @@
         verifiedAt: now,
         expiresAt: expiresAt,
         durationDays: duration,
-        studio: this.studioName
+        studio: this.profile.name
       };
 
       try {
@@ -244,7 +390,7 @@
       this.lockDom();
       this.showGate(true);
       if (typeof window.showToast === 'function') {
-        window.showToast('Age gate preview active. Enter or Exit to test.');
+        window.showToast('Age gate preview active with current site theme. Enter or Exit to test.');
       }
     }
 
@@ -263,8 +409,8 @@
       }
       this.lockDom();
       if (this.modalEl) {
+        this.syncThemeAttributes();
         this.modalEl.classList.add('active');
-        // Trap focus on confirm button
         setTimeout(() => {
           if (this.confirmBtn) this.confirmBtn.focus();
         }, 50);
@@ -282,6 +428,28 @@
       window.location.replace(EXIT_REDIRECT_URL);
     }
 
+    syncThemeAttributes() {
+      if (!this.modalEl) return;
+      const theme = this.getCurrentThemeName();
+      if (theme) {
+        this.modalEl.setAttribute('data-theme', theme);
+      } else {
+        this.modalEl.removeAttribute('data-theme');
+      }
+    }
+
+    setupThemeObserver() {
+      if (this.themeObserver || !window.MutationObserver || !document.body) return;
+      this.themeObserver = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type === 'attributes' && m.attributeName === 'class') {
+            this.syncThemeAttributes();
+          }
+        }
+      });
+      this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+
     renderModal() {
       let modal = document.getElementById('ageGateModal');
       if (!modal) {
@@ -290,6 +458,10 @@
         modal.className = 'age-gate-modal';
         document.body.appendChild(modal);
       }
+
+      this.profile = this.detectStudioProfile();
+      modal.setAttribute('data-studio', this.profile.id);
+      this.syncThemeAttributes();
 
       const defaultDur = this.getDefaultDuration();
       const currentYear = new Date().getFullYear();
@@ -303,17 +475,17 @@
           <!-- 18+ Icon Badge -->
           <div class="age-gate-badge-wrap">
             <div class="age-gate-icon-halo">
-              <span class="age-gate-icon-text">18+</span>
+              <span class="age-gate-icon-text">${this.profile.iconText}</span>
             </div>
           </div>
 
           <div class="age-gate-tag-pill">
             <span class="age-gate-tag-dot"></span>
-            <span>Restricted Studio Vault</span>
+            <span>${this.profile.badge}</span>
           </div>
 
-          <h1 id="ageGateTitle" class="age-gate-title">${this.studioName.toUpperCase()} ARCHIVE</h1>
-          <div class="age-gate-subtitle">Age Verification &amp; Compliance Gate</div>
+          <h1 id="ageGateTitle" class="age-gate-title">${this.profile.brandTitle}</h1>
+          <div class="age-gate-subtitle">${this.profile.subtitle}</div>
 
           <div id="ageGateStatement" class="age-gate-statement">
             <p>
@@ -322,7 +494,7 @@
               <strong>consenting adults of legal majority</strong> (18 years of age or older, or the age of majority in your jurisdiction).
             </p>
             <p>
-              By proceeding, you affirm under penalty of perjury that you are at least 18 years of age, 
+              By proceeding to the ${this.profile.statementStudio}, you affirm under penalty of perjury that you are at least 18 years of age, 
               that accessing adult material is lawful in your community, and that you willingly choose to view such content.
             </p>
           </div>
@@ -357,7 +529,7 @@
           <div class="age-gate-actions">
             <button type="button" id="ageGateConfirmBtn" class="age-gate-btn-enter">
               <span>🔞</span>
-              <span>I AM 18 OR OLDER — ENTER ARCHIVE</span>
+              <span>I AM 18 OR OLDER — ENTER ${this.profile.shortName}</span>
             </button>
             <button type="button" id="ageGateExitBtn" class="age-gate-btn-exit">
               <span>✕</span>
@@ -381,6 +553,7 @@
       this.dobSelect = modal.querySelector('#ageGateBirthYearSelect');
 
       this.attachModalEvents();
+      this.setupThemeObserver();
     }
 
     attachModalEvents() {
@@ -417,13 +590,11 @@
           e.preventDefault();
           this.exit();
         } else if (e.key === 'Enter') {
-          // If focus is not on exit button, trigger enter
           if (document.activeElement !== this.exitBtn) {
             e.preventDefault();
             if (this.confirmBtn) this.confirmBtn.click();
           }
         } else if (e.key === 'Tab') {
-          // Trap focus within dialog
           const focusable = this.modalEl.querySelectorAll('button, select, input, [tabindex]:not([tabindex="-1"])');
           if (focusable.length === 0) return;
           const first = focusable[0];
@@ -480,7 +651,6 @@
       if (this.initialized) return;
       this.initialized = true;
 
-      // Check verification state
       const verified = this.isVerified();
       if (!verified && this.isEnabled()) {
         this.lockDom();
