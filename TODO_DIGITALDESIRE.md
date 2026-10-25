@@ -89,9 +89,9 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Active Era badges (*Classic 2000s, Golden HD, Modern 4K*) and 1-click `📖 Open in Magazine Reader` shortcut button.
 - [ ] **Background Batch Thumbnail Pre-Generator**:
   - One-click "Pre-Generate All Thumbnails" utility in Settings with background progress indicator and auto-resume.
-- [ ] **Official DigitalDesire Tour Catalog Scraper (`server/providers/digitaldesire.js`)**:
+- [x] **Official DigitalDesire Tour Catalog Scraper (`server/providers/digitaldesire.js`)**:
   - Direct parser for public SSR catalog endpoints `https://www.digitaldesire.com/updates.php` (`200 OK`) and `https://www.digitaldesire.com/glamourgirls.php` (`200 OK`) to extract official release titles, cover thumbnails, and model roster entries without requiring an API key, cascading into Wikidata + StashDB.
-- [ ] **DigitalDesire Missing Sets & StashDB Gap Analysis Engine (Grayscale Covers & Toggle)**:
+- [x] **DigitalDesire Missing Sets & StashDB Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official Digital Desire tour catalog (`/updates.php`, `/glamourgirls.php`) and StashDB GraphQL API (`studio: "Digital Desire"`).
   - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
   - **Grayscale Cover Presentation**: Missing releases displayed with authentic cover art cached via local proxy (`/api/gap/cover/:id`), styled with luxury magenta/plum grayscale filter (`filter: grayscale(100%) opacity(0.62)`).
