@@ -52,12 +52,19 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Tab 3: Display preferences & Miami accent themes.
   - Tab 4: Hover Scrubber Controls (scope, points, progress bar, auto-reset).
   - Tab 5: Roommate chemistry matrix & analytics.
-- [x] **Official WeLiveTogether Project1Service API Provider (`server/providers/welivetogether.js`)**:
-  - Auto-negotiated guest `instance_token` JWT cookie from `https://www.welivetogether.com/` (brand `realitykings`) passed via `Instance:` header to `https://site-api.project1service.com/v2/releases` (verified live `200 OK`).
-  - Automatically syncs official release dates, full scene descriptions, roommate cast pairings, and official poster artwork (`card_main_rect`, `poster`).
-  - Integrated `/api/provider/welivetogether` route for fetching releases and synchronizing missing metadata.
+- [x] **WeLiveTogether Missing Encounters & Reality Loft Gap Analysis Engine (Grayscale Posters & Toggle)**:
+  - Cross-references local SQLite archive against official WeLiveTogether catalog via `site-api.project1service.com/v2/releases` (588 unique deduplicated releases).
+  - **Multi-Batch Project1Service Ingestion**:
+    - Discovered 588 official Reality Kings releases spanning 2007–2025.
+    - Matching against 109 local vault scenes reveals **493 missing gap encounters** across loft zones (Master Suite: 145, Living Room: 95, Pool Deck: 81, Spa Bathroom: 68, Couch: 63, Kitchen: 41).
+  - **3-Way Scope Switcher**: `[ 🏛️ Vault Encounters (109) ]`, `[ 🌫️ Missing Gaps (493) ]`, and `[ 🌐 Unified Catalog (602) ]`.
+  - **Enable / Disable Toggle**: 1-click pill button in encounters toolbar (`Missing Gaps: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
+  - **Grayscale Poster Presentation**: Missing encounters displayed with authentic poster art cached via local proxy (`/api/gap/cover/:id`), styled with grayscale filter (`filter: grayscale(100%) opacity(0.65)`) and cyan/coral gap laurel badge.
+  - **Performer Discography Completion**: Profiles feature an archive completion progress bar measuring against their full WeLiveTogether career releases (e.g. *Sammie Rhodes — 60 Vault / 64 Missing (48%)*, *Riley Reid — 0 Vault / 9 Missing*).
+  - **Missing Release Details Modal**: Shows release date, duration, loft zone room, era, resident roommates with tags, official synopsis, copy title shortcut, and RealityKings link.
 
 ---
+
 
 ## 🔍 Advanced Multi-Facet Filtering & Discovery Systems
 
