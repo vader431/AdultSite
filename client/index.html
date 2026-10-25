@@ -275,26 +275,37 @@
 
                 <!-- Official Released Catalog Size KPI -->
                 <div style="background:rgba(192, 132, 252, 0.05); border:1px solid rgba(192, 132, 252, 0.2); border-radius:8px; padding:12px 14px; position:relative; overflow:hidden;">
-                  <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                     <div>
                       <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#c084fc;">
                         🌐 Total Released Studio Catalog Size
                       </div>
                       <div id="kpiCatalog4kVal" style="font-size:22px; font-weight:800; color:#ffffff; font-family:var(--font-mono, monospace); margin:4px 0 2px;">
-                        ~13.36 TB <span style="font-size:12px; font-weight:600; color:#c084fc;">(4K UHD)</span>
+                        11.18 TB <span style="font-size:12px; font-weight:600; color:#c084fc;">(Master Quality)</span>
                       </div>
                       <div id="kpiCatalogSizeSub" style="font-size:11px; color:var(--text-muted);">
-                        2,084 releases • 252,279 stills • 1,502 hrs video
+                        2,084 releases • 252,279 stills • 1,502.2 hrs video
                       </div>
                     </div>
-                    <button type="button" id="btnScrapeCatalogSizes" class="btn-xs" style="padding:3px 8px; font-size:10px; border-radius:4px; background:rgba(192,132,252,0.15); color:#d8b4fe; border:1px solid rgba(192,132,252,0.4); cursor:pointer; font-weight:600;" onclick="triggerScrapeCatalogSizes()" title="Scrape and update official file sizes from api.inthecrack.com">
-                      ⚡ Scrape Sizes
-                    </button>
+                    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+                      <!-- Quality Mode Switcher -->
+                      <div id="catalogModeSwitch" style="display:inline-flex; background:rgba(0,0,0,0.35); border-radius:6px; padding:2px; border:1px solid rgba(192,132,252,0.25);">
+                        <button type="button" id="btnModeMaster4k" onclick="setCatalogQualityMode('master4k')" class="kpi-mode-toggle-btn active" style="border:none; border-radius:4px; padding:3px 8px; font-size:10px; font-weight:700; cursor:pointer; background:#9333ea; color:#ffffff; transition:all 0.15s ease;" title="Full 4K Ultra HD for sets #955+ where available, 1080p for #114-954, 720p for #1-113">
+                          🌟 Master 4K
+                        </button>
+                        <button type="button" id="btnModeFhd1080" onclick="setCatalogQualityMode('fhd1080')" class="kpi-mode-toggle-btn" style="border:none; border-radius:4px; padding:3px 8px; font-size:10px; font-weight:700; cursor:pointer; background:transparent; color:var(--text-muted); transition:all 0.15s ease;" title="Standardized 1080p Full HD for sets #114 to present + Classic 720p (#1-113). Saves ~5.29 TB!">
+                          📺 1080p Collection
+                        </button>
+                      </div>
+                      <button type="button" id="btnScrapeCatalogSizes" class="btn-xs" style="padding:3px 8px; font-size:10px; border-radius:4px; background:rgba(192,132,252,0.15); color:#d8b4fe; border:1px solid rgba(192,132,252,0.4); cursor:pointer; font-weight:600;" onclick="triggerScrapeCatalogSizes()" title="Scrape and update official file sizes from api.inthecrack.com">
+                        ⚡ Scrape Sizes
+                      </button>
+                    </div>
                   </div>
                   <div id="kpiCatalogSizeBreakdown" style="margin-top:8px; padding-top:6px; border-top:1px solid rgba(192,132,252,0.12); font-size:10px; color:var(--text-dim); display:flex; flex-direction:column; gap:4px;">
                     <div style="display:flex; justify-content:space-between;">
-                      <span>1080p Standard: <strong style="color:var(--text-main);" id="kpiCatalog1080p">~5.89 TB</strong></span>
-                      <span>4K Era Avg: <strong style="color:var(--text-main);" id="kpiCatalogAvg">~7.28 GB</strong></span>
+                      <span id="kpiCatalogModeSummary">Target: <strong style="color:var(--text-main);" id="kpiTargetSummaryText">4K UHD (#955+) • 1080p (#114–954) • 720p (#1–113)</strong></span>
+                      <span id="kpiEraAvgLabel">Avg / Set: <strong style="color:var(--text-main);" id="kpiCatalogAvg">~7.28 GB (4K)</strong></span>
                     </div>
                     <div id="kpiErasList" style="display:flex; gap:5px; margin-top:3px; flex-wrap:wrap;">
                       <span class="era-pill" title="Set #955 Lexa (Late 2013) onwards: 4K UHD video debuted" style="background:rgba(192,132,252,0.12); color:#c084fc; padding:2px 6px; border-radius:3px; border:1px solid rgba(192,132,252,0.3); font-size:9.5px; font-weight:600;">

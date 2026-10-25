@@ -6998,41 +6998,34 @@ async function renderStorageHealth() {
     const data = await API.getStorageHealth();
     if (!data || !data.success) throw new Error(data?.error || 'Invalid storage telemetry');
 
+    window._lastStorageHealthData = data;
+
     // 0. Update Dual KPI (Local Library Size & Official Released Catalog Size)
     if (data.librarySize) {
       const localVal = document.getElementById('kpiLocalSizeVal');
       const localSub = document.getElementById('kpiLocalSizeSub');
       const localPhotos = document.getElementById('kpiLocalPhotos');
       const localVideos = document.getElementById('kpiLocalVideos');
-      const coverageBadge = document.getElementById('kpiCoverageBadge');
 
       if (localVal) localVal.textContent = data.librarySize.localFormatted;
       if (localSub) localSub.textContent = `${(data.librarySize.localSetsCount || 0).toLocaleString()} sets in vault • ${(data.librarySize.localFilesCount || 0).toLocaleString()} media files`;
       if (localPhotos) localPhotos.textContent = data.librarySize.localPhotosFormatted;
       if (localVideos) localVideos.textContent = data.librarySize.localVideosFormatted;
-      if (coverageBadge && data.releasedCatalogSize) {
-        coverageBadge.textContent = `${data.releasedCatalogSize.coveragePercent}% VAULT COVERAGE`;
-      }
     }
 
     if (data.releasedCatalogSize) {
-      const cat4kVal = document.getElementById('kpiCatalog4kVal');
       const catSub = document.getElementById('kpiCatalogSizeSub');
-      const cat1080p = document.getElementById('kpiCatalog1080p');
-      const catAvg = document.getElementById('kpiCatalogAvg');
       const scrapeBtn = document.getElementById('btnScrapeCatalogSizes');
 
-      if (cat4kVal) {
-        cat4kVal.innerHTML = `${data.releasedCatalogSize.catalogMaxQualityFormatted || data.releasedCatalogSize.catalog4kFormatted} <span style="font-size:12px; font-weight:600; color:#c084fc;">(Master Quality)</span>`;
-      }
       if (catSub) {
         catSub.textContent = `${(data.releasedCatalogSize.totalReleases || 2084).toLocaleString()} releases • ${(data.releasedCatalogSize.totalReleasedPhotos || 0).toLocaleString()} stills • ${data.releasedCatalogSize.totalVideoHours} hrs video`;
       }
-      if (cat1080p) cat1080p.textContent = data.releasedCatalogSize.catalog1080pFormatted;
-      if (catAvg) catAvg.textContent = `${data.releasedCatalogSize.avgSet4kFormatted} (4K)`;
       if (scrapeBtn) {
         scrapeBtn.textContent = `⚡ Scrape Sizes (${data.releasedCatalogSize.cachedDetailsCount}/${data.releasedCatalogSize.totalReleases})`;
       }
+
+      const activeMode = localStorage.getItem('itc_target_quality_mode') || 'master4k';
+      renderCatalogQualityMode(activeMode);
     }
 
     // 1. Overall Status Badge
@@ -7139,6 +7132,91 @@ async function renderStorageHealth() {
 }
 
 window.renderStorageHealth = renderStorageHealth;
+
+window.renderCatalogQualityMode = function(mode) {
+  const data = window._lastStorageHealthData;
+  if (!data || !data.releasedCatalogSize) return;
+
+  const btn4k = document.getElementById('btnModeMaster4k');
+  const btn1080 = document.getElementById('btnModeFhd1080');
+  const catVal = document.getElementById('kpiCatalog4kVal');
+  const summaryText = document.getElementById('kpiTargetSummaryText');
+  const avgVal = document.getElementById('kpiCatalogAvg');
+  const erasContainer = document.getElementById('kpiErasList');
+  const coverageBadge = document.getElementById('kpiCoverageBadge');
+
+  const modes = data.releasedCatalogSize.modes;
+  const is1080 = mode === 'fhd1080';
+
+  if (btn4k && btn1080) {
+    if (is1080) {
+      btn1080.style.background = '#0284c7';
+      btn1080.style.color = '#ffffff';
+      btn1080.style.boxShadow = '0 1px 4px rgba(2,132,199,0.4)';
+      btn4k.style.background = 'transparent';
+      btn4k.style.color = 'var(--text-muted)';
+      btn4k.style.boxShadow = 'none';
+    } else {
+      btn4k.style.background = '#9333ea';
+      btn4k.style.color = '#ffffff';
+      btn4k.style.boxShadow = '0 1px 4px rgba(147,51,234,0.4)';
+      btn1080.style.background = 'transparent';
+      btn1080.style.color = 'var(--text-muted)';
+      btn1080.style.boxShadow = 'none';
+    }
+  }
+
+  const selectedMode = modes ? (is1080 ? modes.fhd1080 : modes.master4k) : null;
+  const totalFormatted = selectedMode ? selectedMode.totalFormatted : (is1080 ? data.releasedCatalogSize.catalog1080pFormatted : (data.releasedCatalogSize.catalogMaxQualityFormatted || data.releasedCatalogSize.catalog4kFormatted));
+  const tagColor = is1080 ? '#38bdf8' : '#c084fc';
+  const tagLabel = is1080 ? '(1080p Collection)' : '(Master Quality)';
+
+  if (catVal) {
+    catVal.innerHTML = `${totalFormatted} <span style="font-size:12px; font-weight:600; color:${tagColor};">${tagLabel}</span>`;
+  }
+
+  if (summaryText) {
+    summaryText.textContent = selectedMode ? selectedMode.subtext : (is1080 ? 'Classic 720p (#1–113) + 1080p (#114+) • Saves 5.29 TB (47%)' : '4K UHD (#955+) • 1080p (#114–954) • 720p (#1–113)');
+  }
+
+  if (avgVal) {
+    avgVal.textContent = is1080 ? `~${data.releasedCatalogSize.avgSet1080pFormatted} (1080p)` : `~${data.releasedCatalogSize.avgSet4kFormatted} (4K)`;
+  }
+
+  if (coverageBadge && data.librarySize && data.releasedCatalogSize) {
+    const targetBytes = selectedMode ? selectedMode.totalBytes : (is1080 ? data.releasedCatalogSize.catalog1080pBytes : data.releasedCatalogSize.catalogMaxQualityBytes);
+    const localBytes = data.librarySize.localBytes || 0;
+    const pct = targetBytes > 0 ? ((localBytes / targetBytes) * 100).toFixed(1) : '0.0';
+    coverageBadge.textContent = `${pct}% VAULT COVERAGE`;
+  }
+
+  if (erasContainer) {
+    if (selectedMode && Array.isArray(selectedMode.items)) {
+      erasContainer.innerHTML = selectedMode.items.map(it => {
+        if (it.highlight) {
+          return `<span class="era-pill" title="${escapeHtml(it.title || '')}" style="background:rgba(16,185,129,0.15); color:#34d399; padding:2px 6px; border-radius:3px; border:1px solid rgba(16,185,129,0.35); font-size:9.5px; font-weight:700;">
+            ${escapeHtml(it.label)}: ${escapeHtml(it.text)}
+          </span>`;
+        }
+        const isModern = it.label.includes('955');
+        const is1080Era = it.label.includes('114');
+        const bg = isModern && !is1080 ? 'rgba(192,132,252,0.12)' : (is1080Era || (isModern && is1080) ? 'rgba(56,189,248,0.1)' : 'rgba(255,255,255,0.05)');
+        const color = isModern && !is1080 ? '#c084fc' : (is1080Era || (isModern && is1080) ? '#38bdf8' : 'var(--text-muted)');
+        const border = isModern && !is1080 ? 'rgba(192,132,252,0.3)' : (is1080Era || (isModern && is1080) ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.1)');
+        return `<span class="era-pill" title="${escapeHtml(it.title || '')}" style="background:${bg}; color:${color}; padding:2px 6px; border-radius:3px; border:1px solid ${border}; font-size:9.5px; font-weight:600;">
+          ${escapeHtml(it.label)}: ${escapeHtml(it.text)}
+        </span>`;
+      }).join('');
+    }
+  }
+};
+
+window.setCatalogQualityMode = function(mode) {
+  try {
+    localStorage.setItem('itc_target_quality_mode', mode);
+  } catch (_) {}
+  window.renderCatalogQualityMode(mode);
+};
 
 window.prefillMountPath = function(driveRoot) {
   const locInput = document.getElementById('newPathLocation');

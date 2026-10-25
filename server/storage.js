@@ -266,7 +266,41 @@ function getOfficialCatalogSizeStats() {
         debut: 'Set #955 Lexa (Late 2013)',
         maxRes: '4K UHD (3840×2160)',
         avgFormatted: formatBytes(avg4kEraMb * 1024 * 1024),
-        totalFormatted: formatBytes(era4kBytes)
+        totalFormatted: formatBytes(era4kBytes),
+        totalIn1080pFormatted: formatBytes(era4kIn1080pBytes),
+        avgIn1080pFormatted: formatBytes(avg4kIn1080pEraMb * 1024 * 1024)
+      }
+    },
+
+    modes: {
+      master4k: {
+        id: 'master4k',
+        label: 'Master 4K Quality',
+        pillLabel: '🌟 Master 4K',
+        totalFormatted: formatBytes(totalCatalogMaxBytes),
+        totalBytes: totalCatalogMaxBytes,
+        subtext: '4K UHD (#955+) • 1080p (#114–954) • 720p (#1–113)',
+        items: [
+          { label: '🌟 4K Era (#955+)', text: `${count4k.toLocaleString()} sets • ${formatBytes(era4kBytes)}`, title: '4K UHD video' },
+          { label: '📺 1080p Era (#114–954)', text: `${count1080p.toLocaleString()} sets • ${formatBytes(era1080pBytes)}`, title: '1080p Full HD video' },
+          { label: '🎞️ Classic Era (#1–113)', text: `${countClassic.toLocaleString()} sets • ${formatBytes(eraClassicBytes)}`, title: 'Classic 720p HD / SD' }
+        ]
+      },
+      fhd1080: {
+        id: 'fhd1080',
+        label: '1080p Collection',
+        pillLabel: '📺 1080p Standard',
+        totalFormatted: formatBytes(totalCatalog1080pBytes),
+        totalBytes: totalCatalog1080pBytes,
+        subtext: `Classic 720p (#1–113) + 1080p (#114+) • Saves ${formatBytes(totalCatalogMaxBytes - totalCatalog1080pBytes)} (47%)`,
+        savingsFormatted: formatBytes(totalCatalogMaxBytes - totalCatalog1080pBytes),
+        savingsPercent: '47.3%',
+        items: [
+          { label: '📺 Modern in 1080p (#955+)', text: `${count4k.toLocaleString()} sets • ${formatBytes(era4kIn1080pBytes)}`, title: '1080p Full HD video' },
+          { label: '📺 1080p Era (#114–954)', text: `${count1080p.toLocaleString()} sets • ${formatBytes(era1080pBytes)}`, title: '1080p Full HD video' },
+          { label: '🎞️ Classic Era (#1–113)', text: `${countClassic.toLocaleString()} sets • ${formatBytes(eraClassicBytes)}`, title: 'Classic 720p HD / SD (Max available)' },
+          { label: '💾 Space Saved', text: `${formatBytes(totalCatalogMaxBytes - totalCatalog1080pBytes)} (47%)`, highlight: true, title: 'Disk space saved vs Master 4K' }
+        ]
       }
     }
   };
