@@ -81,10 +81,10 @@ Dedicated tracking document for completed milestones, active features, and plann
   - 1-click filter between *Portrait / Vertical* (fine-art figure studies) and *Landscape / Panoramic* (architectural and wide-angle cinema).
 - [ ] **Multi-Part Art Series Grouping**:
   - Multi-part session grouping (e.g. *Presenting Elena Parts I, II, & III*, *The Tuscan Suite*) with unified series overview cards.
-- [ ] **Official MetArt & MetArtX Open JSON API Provider (`server/providers/metart.js`)**:
+- [x] **Official MetArt & MetArtX Open JSON API Provider (`server/providers/metart.js`)**:
   - Direct zero-key integration with `https://www.metart.com/api/galleries`, `/api/movies`, `/api/models` (`total: 4,584` models) and `https://www.metartx.com/api/galleries`, `/api/movies` (`200 OK` unauthenticated JSON).
   - Auto-sync official release dates, high-res model headshots (`/media/headshots/<slug>.jpg`), countries, ratings, photographer credits, and exhibition synopses into SQLite (`sets`, `models`, `artists`).
-- [ ] **MetArt & MetArtX Dual-Brand Missing Releases & Gap Analysis Engine (Grayscale Covers & Toggle)**:
+- [x] **MetArt & MetArtX Dual-Brand Missing Releases & Gap Analysis Engine (Grayscale Covers & Toggle)**:
   - Cross-references local SQLite archive against official MetArt (`www.metart.com/api/*`) and MetArtX (`www.metartx.com/api/*`) JSON catalogs (with StashDB fallback).
   - **Brand-Aware Gap Detection**: Gap analysis respects active brand filter (`metart` vs `metartx`), showing missing classical art photo sets or missing explicit cinema releases.
   - **Enable / Disable Toggle**: 1-click pill button in catalog toolbar (`Missing Sets: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
