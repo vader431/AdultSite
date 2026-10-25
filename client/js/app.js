@@ -1786,8 +1786,12 @@ async function handleRefreshUpcoming(event) {
     showToast('Syncing live upcoming schedule from InTheCrack...');
     const result = await API.refreshUpcoming();
     if (result && Array.isArray(result.releases)) {
-      showToast(`✓ Upcoming schedule synced! (${result.releases.length} scheduled drops)`);
-      window.syncUpcomingPrefsUI(result.config);
+      if (result.releases.length > 0) {
+        showToast(`✓ Upcoming schedule synced! (${result.releases.length} scheduled drops)`);
+      } else {
+        showToast('✓ Upcoming schedule is up to date.');
+      }
+      if (result.config) window.syncUpcomingPrefsUI(result.config);
       if (document.getElementById('upcomingSection')) {
         updateUpcomingSectionDOM(result);
       } else if (state.currentRoute === '/' || state.currentRoute === '') {

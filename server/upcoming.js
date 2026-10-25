@@ -151,6 +151,9 @@ function findLocalPerformer(performerName, allModelsCache) {
  * Enrich raw coming soon release with local database performer information
  */
 function enrichRelease(item, allModelsCache = null) {
+  if (!item || typeof item !== 'object') {
+    item = { id: 0, title: 'Upcoming Release', releaseDate: null };
+  }
   const countdown = calculateCountdown(item.releaseDate);
   const cleanTitle = (item.title || '').replace(/^#\d+\s*/, '').trim();
 
@@ -194,12 +197,12 @@ function enrichRelease(item, allModelsCache = null) {
   } catch (e) {}
 
   return {
-    id: item.id,
-    set_number: item.id,
-    title: cleanTitle || `Release #${item.id}`,
-    releaseDate: item.releaseDate,
-    imageUrl: `/api/upcoming/image/${item.id}`,
-    remoteImageUrl: `https://api.inthecrack.com/FileStore/images/coming_soon/${item.id}.jpg`,
+    id: item.id || 0,
+    set_number: item.id || 0,
+    title: cleanTitle || `Release #${item.id || 0}`,
+    releaseDate: item.releaseDate || null,
+    imageUrl: `/api/upcoming/image/${item.id || 0}`,
+    remoteImageUrl: `https://api.inthecrack.com/FileStore/images/coming_soon/${item.id || 0}.jpg`,
     daysRemaining: countdown.days,
     countdownText: countdown.countdownText,
     isToday: countdown.isToday,
@@ -300,11 +303,12 @@ async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
           }
         } catch (e) {}
       }
-      if (!rawData || rawData.length === 0) {
-        rawData = FALLBACK_RELEASES;
-        source = 'seed_fallback';
-      }
     }
+  }
+
+  if (!Array.isArray(rawData) || rawData.length === 0) {
+    rawData = FALLBACK_RELEASES;
+    source = 'seed_fallback';
   }
 
   memoryCache = {

@@ -5,7 +5,7 @@
 
 const { execSync } = require('node:child_process');
 
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const PORT = 3000;
 
 function getPidsListeningOnPort(port) {
   const pids = new Set();

@@ -17,7 +17,9 @@ const providers = require('./providers');
 const metadataStore = require('./metadata_store');
 
 const app = express();
-const PORT = parseInt(process.env.PORT || '3000', 10);
+
+// Dev server must always bind to port 3000 (proxied via container nginx on port 8080)
+const PORT = 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
 app.use(cors());
@@ -50,13 +52,13 @@ app.get('/api/upcoming', async (req, res) => {
   }
 });
 
-app.post('/api/upcoming/refresh', async (req, res) => {
+app.all('/api/upcoming/refresh', async (req, res) => {
   try {
     const data = await upcomingManager.getUpcomingReleases(true);
     res.json({ success: true, ...data });
   } catch (err) {
     console.error('[API] /api/upcoming/refresh error:', err);
-    res.status(500).json({ error: 'Failed to refresh upcoming releases' });
+    res.status(500).json({ success: false, error: 'Failed to refresh upcoming releases: ' + err.message, releases: [] });
   }
 });
 
@@ -1186,6 +1188,11 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
     }
   }
 }));
+
+// Explicit 404 handler for API routes to prevent returning HTML index.html to JSON callers
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
+});
 
 // Catch-all to SPA index.html
 app.use((req, res) => {

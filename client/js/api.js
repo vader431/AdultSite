@@ -13,15 +13,39 @@ const API = {
     if (limit !== undefined && limit !== null) params.set('limit', String(limit));
     if (vaultOnly !== undefined && vaultOnly !== null) params.set('vaultOnly', vaultOnly ? '1' : '0');
     const qs = params.toString();
-    const res = await fetch(`/api/upcoming${qs ? '?' + qs : ''}`);
-    if (!res.ok) throw new Error('Failed to fetch upcoming releases');
-    return res.json();
+    try {
+      const res = await fetch(`/api/upcoming${qs ? '?' + qs : ''}`);
+      if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        console.warn('API.getUpcoming: Expected JSON but received ' + contentType);
+        return { releases: [], config: {} };
+      }
+      return await res.json();
+    } catch (err) {
+      console.warn('API.getUpcoming failed:', err);
+      return { releases: [], config: {} };
+    }
   },
 
   async refreshUpcoming() {
     const res = await fetch('/api/upcoming/refresh', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to refresh upcoming releases');
-    return res.json();
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok) {
+      let errMsg = `Failed to refresh upcoming releases (${res.status})`;
+      if (contentType.includes('application/json')) {
+        try {
+          const errData = await res.json();
+          if (errData && errData.error) errMsg = errData.error;
+        } catch (_) {}
+      }
+      throw new Error(errMsg);
+    }
+    if (!contentType.includes('application/json')) {
+      console.warn('API.refreshUpcoming: Server returned non-JSON response (' + contentType + ')');
+      return { success: false, releases: [], config: {} };
+    }
+    return await res.json();
   },
 
   async updateUpcomingConfig(updates) {

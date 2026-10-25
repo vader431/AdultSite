@@ -6,7 +6,7 @@ const CONFIG_PATH = process.env.CONFIG_PATH || path.join(ROOT_DIR, 'config.json'
 
 const DEFAULT_CONFIG = {
   server: {
-    port: parseInt(process.env.PORT || '3000', 10),
+    port: 3000,
     host: process.env.HOST || '0.0.0.0'
   },
   mediaPaths: [
@@ -69,7 +69,13 @@ class ConfigManager {
         ...DEFAULT_CONFIG.server,
         ...(parsed.server || {})
       };
-      if (process.env.PORT) serverConfig.port = parseInt(process.env.PORT, 10);
+      if (process.env.APP_PORT) {
+        serverConfig.port = parseInt(process.env.APP_PORT, 10);
+      } else if (process.env.PORT && process.env.PORT !== '8080') {
+        serverConfig.port = parseInt(process.env.PORT, 10);
+      } else {
+        serverConfig.port = 3000;
+      }
       if (process.env.HOST) serverConfig.host = process.env.HOST;
 
       const mediaPaths = (parsed.mediaPaths && parsed.mediaPaths.length > 0)
