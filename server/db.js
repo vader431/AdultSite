@@ -706,136 +706,289 @@ module.exports = {
     return db.prepare(query).all(...params);
   },
 
-  getSetsCount({ type, modelId, tag, search = '', year = '', country = '', studio = '' } = {}) {
-    let query = `
-      SELECT COUNT(DISTINCT s.id) as count 
-      FROM sets s 
-      JOIN models m ON s.model_id = m.id 
-    `;
+  // Unified multi-facet filter builder for sets
+  buildFilterConditions({
+    type,
+    modelId,
+    tag,
+    tags,
+    tagMode = 'and',
+    search = '',
+    year = '',
+    minYear,
+    maxYear,
+    country = '',
+    studio = '',
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    resolution
+  } = {}) {
+    let joins = '';
+    let where = ' WHERE 1=1';
     const params = [];
 
     if (modelId) {
-      query += ` JOIN set_models sm ON s.id = sm.set_id `;
-    }
-
-    if (tag && tag.toLowerCase() !== 'lesbian') {
-      query += `
-        JOIN set_tags st ON s.id = st.set_id
-        JOIN tags t ON st.tag_id = t.id
-      `;
-    }
-
-    query += ` WHERE 1=1`;
-
-    if (type === 'photo') {
-      query += ` AND (s.type IN ('photo', 'hybrid') OR s.photo_count > 0)`;
-    } else if (type === 'video') {
-      query += ` AND (s.type IN ('video', 'hybrid') OR s.video_duration > 0)`;
-    } else if (type) {
-      query += ` AND s.type = ?`;
-      params.push(type);
-    }
-    if (modelId) {
-      query += ` AND (sm.model_id = ? OR s.model_id = ?)`;
+      joins += ' JOIN set_models sm_filter ON s.id = sm_filter.set_id ';
+      where += ' AND (sm_filter.model_id = ? OR s.model_id = ?)';
       params.push(modelId, modelId);
     }
-    if (tag) {
-      if (tag.toLowerCase() === 'lesbian') {
-        query += ` AND (
+
+    const tagList = [];
+    if (tag) tagList.push(String(tag).trim());
+    if (tags) {
+      if (Array.isArray(tags)) tagList.push(...tags.map(t => String(t).trim()));
+      else if (typeof tags === 'string') tagList.push(...tags.split(',').map(t => t.trim()).filter(Boolean));
+    }
+
+    if (tagList.length > 0) {
+      const isLesbianOnly = tagList.length === 1 && tagList[0].toLowerCase() === 'lesbian';
+      if (isLesbianOnly) {
+        where += ` AND (
           (SELECT COUNT(DISTINCT sm_l.model_id) FROM set_models sm_l WHERE sm_l.set_id = s.id) > 1
           OR s.id IN (SELECT st_l.set_id FROM set_tags st_l JOIN tags t_l ON st_l.tag_id = t_l.id WHERE t_l.slug = 'lesbian' OR LOWER(t_l.name) = 'lesbian')
         )`;
       } else {
-        query += ` AND (t.slug = ? OR t.name = ?)`;
-        params.push(tag, tag);
+        const mode = (tagMode || 'and').toLowerCase();
+        if (mode === 'or') {
+          const placeholders = tagList.map(() => '?').join(',');
+          where += ` AND s.id IN (
+            SELECT st_or.set_id FROM set_tags st_or JOIN tags t_or ON st_or.tag_id = t_or.id WHERE t_or.slug IN (${placeholders}) OR t_or.name IN (${placeholders})
+          )`;
+          params.push(...tagList, ...tagList);
+        } else {
+          tagList.forEach(tVal => {
+            if (tVal.toLowerCase() === 'lesbian') {
+              where += ` AND (
+                (SELECT COUNT(DISTINCT sm_l.model_id) FROM set_models sm_l WHERE sm_l.set_id = s.id) > 1
+                OR s.id IN (SELECT st_l.set_id FROM set_tags st_l JOIN tags t_l ON st_l.tag_id = t_l.id WHERE t_l.slug = 'lesbian' OR LOWER(t_l.name) = 'lesbian')
+              )`;
+            } else {
+              where += ` AND s.id IN (
+                SELECT st_and.set_id FROM set_tags st_and JOIN tags t_and ON st_and.tag_id = t_and.id WHERE t_and.slug = ? OR t_and.name = ?
+              )`;
+              params.push(tVal, tVal);
+            }
+          });
+        }
       }
     }
+
+    if (type === 'photo') {
+      where += " AND (s.type IN ('photo', 'hybrid') OR s.photo_count > 0)";
+    } else if (type === 'video') {
+      where += " AND (s.type IN ('video', 'hybrid') OR s.video_duration > 0)";
+    } else if (type && type !== 'all') {
+      where += ' AND s.type = ?';
+      params.push(type);
+    }
+
     if (country && country !== 'all') {
-      query += ` AND (LOWER(m.country) = LOWER(?) OR s.id IN (
+      where += ` AND (LOWER(m.country) = LOWER(?) OR s.id IN (
         SELECT sm_c.set_id FROM set_models sm_c JOIN models m_c ON sm_c.model_id = m_c.id WHERE LOWER(m_c.country) = LOWER(?)
       ))`;
       params.push(country, country);
     }
+
     if (search) {
-      query += ` AND (s.title LIKE ? OR m.name LIKE ? OR m.aliases LIKE ? OR s.id IN (SELECT set_id FROM set_models sm2 JOIN models m2 ON sm2.model_id = m2.id WHERE m2.name LIKE ? OR m2.aliases LIKE ?))`;
+      where += ' AND (s.title LIKE ? OR m.name LIKE ? OR m.aliases LIKE ? OR s.id IN (SELECT set_id FROM set_models sm2 JOIN models m2 ON sm2.model_id = m2.id WHERE m2.name LIKE ? OR m2.aliases LIKE ?))';
       params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
     }
+
     if (year && year !== 'all') {
-      query += ` AND substr(s.release_date, 1, 4) = ?`;
+      where += ' AND substr(s.release_date, 1, 4) = ?';
       params.push(String(year));
     }
+    if (minYear !== undefined && minYear !== null && minYear !== '' && !isNaN(Number(minYear))) {
+      where += ' AND CAST(substr(s.release_date, 1, 4) AS INTEGER) >= ?';
+      params.push(parseInt(minYear, 10));
+    }
+    if (maxYear !== undefined && maxYear !== null && maxYear !== '' && !isNaN(Number(maxYear))) {
+      where += ' AND CAST(substr(s.release_date, 1, 4) AS INTEGER) <= ?';
+      params.push(parseInt(maxYear, 10));
+    }
+
     if (studio && studio !== 'all') {
-      query += ` AND LOWER(s.studio) = LOWER(?)`;
+      where += ' AND LOWER(s.studio) = LOWER(?)';
       params.push(studio);
     }
 
+    if (minRating !== undefined && minRating !== null && minRating !== '' && !isNaN(Number(minRating))) {
+      where += ' AND s.rating >= ?';
+      params.push(parseFloat(minRating));
+    }
+    if (maxRating !== undefined && maxRating !== null && maxRating !== '' && !isNaN(Number(maxRating))) {
+      where += ' AND s.rating <= ?';
+      params.push(parseFloat(maxRating));
+    }
+
+    if (minAge !== undefined && minAge !== null && minAge !== '' && !isNaN(Number(minAge))) {
+      where += " AND (m.birthdate IS NOT NULL AND m.birthdate != '' AND CAST(strftime('%Y', COALESCE(s.shoot_date, s.release_date)) - strftime('%Y', m.birthdate) - (strftime('%m-%d', COALESCE(s.shoot_date, s.release_date)) < strftime('%m-%d', m.birthdate)) AS INTEGER) >= ?)";
+      params.push(parseInt(minAge, 10));
+    }
+    if (maxAge !== undefined && maxAge !== null && maxAge !== '' && !isNaN(Number(maxAge))) {
+      where += " AND (m.birthdate IS NOT NULL AND m.birthdate != '' AND CAST(strftime('%Y', COALESCE(s.shoot_date, s.release_date)) - strftime('%Y', m.birthdate) - (strftime('%m-%d', COALESCE(s.shoot_date, s.release_date)) < strftime('%m-%d', m.birthdate)) AS INTEGER) <= ?)";
+      params.push(parseInt(maxAge, 10));
+    }
+
+    if (cast && cast !== 'all') {
+      const castMode = String(cast).toLowerCase();
+      if (castMode === 'solo') {
+        where += ' AND (SELECT COUNT(*) FROM set_models sm_cnt WHERE sm_cnt.set_id = s.id) <= 1';
+      } else if (castMode === 'duo' || castMode === 'lesbian') {
+        where += ' AND (SELECT COUNT(*) FROM set_models sm_cnt WHERE sm_cnt.set_id = s.id) = 2';
+      } else if (castMode === 'group') {
+        where += ' AND (SELECT COUNT(*) FROM set_models sm_cnt WHERE sm_cnt.set_id = s.id) >= 3';
+      }
+    }
+
+    if (regionId && regionId !== 'all') {
+      where += ' AND s.region_id = ?';
+      params.push(parseInt(regionId, 10));
+    }
+
+    if (resolution && resolution !== 'all') {
+      const res = String(resolution).toLowerCase();
+      if (res === '4k') {
+        where += " AND (s.type IN ('video', 'hybrid') AND (s.set_number >= 955 OR s.resolution = '4k'))";
+      } else if (res === '1080p') {
+        where += " AND (s.type IN ('video', 'hybrid') AND (s.set_number < 955 AND s.set_number >= 114))";
+      } else if (res === '720p') {
+        where += " AND (s.type IN ('video', 'hybrid') AND (s.set_number < 114))";
+      } else if (res === 'photo' || res === 'photos') {
+        where += " AND (s.type IN ('photo', 'hybrid') OR s.photo_count > 0)";
+      }
+    }
+
+    return { joins, where, params };
+  },
+
+  getSetsCount(options = {}) {
+    const { joins, where, params } = this.buildFilterConditions(options);
+    const query = `
+      SELECT COUNT(DISTINCT s.id) as count 
+      FROM sets s 
+      JOIN models m ON s.model_id = m.id 
+      ${joins}
+      ${where}
+    `;
     const row = db.prepare(query).get(...params);
     return row ? row.count : 0;
   },
 
+  // Dynamic real-time facet counting engine for discovery sliders & pills
+  getFacets(options = {}) {
+    const { joins, where, params } = this.buildFilterConditions(options);
+    const baseSql = `
+      FROM sets s 
+      JOIN models m ON s.model_id = m.id 
+      ${joins}
+      ${where}
+    `;
+
+    const totalRow = db.prepare(`SELECT COUNT(DISTINCT s.id) as count ${baseSql}`).get(...params);
+    const total = totalRow ? totalRow.count : 0;
+
+    const castRow = db.prepare(`
+      SELECT 
+        SUM(CASE WHEN (SELECT COUNT(*) FROM set_models sm WHERE sm.set_id = s.id) <= 1 THEN 1 ELSE 0 END) as solo,
+        SUM(CASE WHEN (SELECT COUNT(*) FROM set_models sm WHERE sm.set_id = s.id) = 2 THEN 1 ELSE 0 END) as duo,
+        SUM(CASE WHEN (SELECT COUNT(*) FROM set_models sm WHERE sm.set_id = s.id) >= 3 THEN 1 ELSE 0 END) as 'group'
+      ${baseSql}
+    `).get(...params);
+
+    const ratingRow = db.prepare(`
+      SELECT 
+        SUM(CASE WHEN s.rating >= 9.60 THEN 1 ELSE 0 END) as r96_plus,
+        SUM(CASE WHEN s.rating >= 9.40 THEN 1 ELSE 0 END) as r94_plus,
+        SUM(CASE WHEN s.rating >= 9.00 THEN 1 ELSE 0 END) as r90_plus,
+        COUNT(s.rating) as rated_count
+      ${baseSql}
+    `).get(...params);
+
+    const ageRow = db.prepare(`
+      SELECT 
+        SUM(CASE WHEN age >= 18 AND age <= 21 THEN 1 ELSE 0 END) as age18_21,
+        SUM(CASE WHEN age >= 22 AND age <= 24 THEN 1 ELSE 0 END) as age22_24,
+        SUM(CASE WHEN age >= 25 AND age <= 28 THEN 1 ELSE 0 END) as age25_28,
+        SUM(CASE WHEN age >= 29 THEN 1 ELSE 0 END) as age29_plus,
+        COUNT(age) as known_age_count
+      FROM (
+        SELECT 
+          s.id,
+          CAST(strftime('%Y', COALESCE(s.shoot_date, s.release_date)) - strftime('%Y', m.birthdate) - (strftime('%m-%d', COALESCE(s.shoot_date, s.release_date)) < strftime('%m-%d', m.birthdate)) AS INTEGER) as age
+        ${baseSql}
+        AND m.birthdate IS NOT NULL AND m.birthdate != ''
+      )
+    `).get(...params);
+
+    const resRow = db.prepare(`
+      SELECT 
+        SUM(CASE WHEN s.type IN ('video', 'hybrid') AND (s.set_number >= 955 OR s.resolution = '4k') THEN 1 ELSE 0 END) as video_4k,
+        SUM(CASE WHEN s.type IN ('video', 'hybrid') AND (s.set_number < 955 AND s.set_number >= 114) THEN 1 ELSE 0 END) as video_1080p,
+        SUM(CASE WHEN s.type IN ('photo', 'hybrid') OR s.photo_count > 0 THEN 1 ELSE 0 END) as photos
+      ${baseSql}
+    `).get(...params);
+
+    const countries = db.prepare(`
+      SELECT 
+        COALESCE(NULLIF(m.country, ''), 'International') as country,
+        COUNT(DISTINCT s.id) as count
+      ${baseSql}
+      GROUP BY country
+      ORDER BY count DESC
+      LIMIT 12
+    `).all(...params);
+
+    return {
+      total,
+      cast: {
+        solo: castRow?.solo || 0,
+        duo: castRow?.duo || 0,
+        group: castRow?.group || 0
+      },
+      ratings: {
+        r96_plus: ratingRow?.r96_plus || 0,
+        r94_plus: ratingRow?.r94_plus || 0,
+        r90_plus: ratingRow?.r90_plus || 0,
+        rated_count: ratingRow?.rated_count || 0
+      },
+      age: {
+        age18_21: ageRow?.age18_21 || 0,
+        age22_24: ageRow?.age22_24 || 0,
+        age25_28: ageRow?.age25_28 || 0,
+        age29_plus: ageRow?.age29_plus || 0,
+        known_age_count: ageRow?.known_age_count || 0
+      },
+      resolution: {
+        video_4k: resRow?.video_4k || 0,
+        video_1080p: resRow?.video_1080p || 0,
+        photos: resRow?.photos || 0
+      },
+      countries
+    };
+  },
+
   // Set queries
-  getSets({ type, modelId, tag, limit = 48, offset = 0, search = '', year = '', sortBy = 'newest', country = '', studio = '' } = {}) {
+  getSets(options = {}) {
+    const {
+      limit = 48,
+      offset = 0,
+      sortBy = 'newest'
+    } = options;
+
+    const { joins, where, params } = this.buildFilterConditions(options);
+
     let query = `
       SELECT DISTINCT s.*, m.name as model_name, m.slug as model_slug 
       FROM sets s 
       JOIN models m ON s.model_id = m.id 
+      ${joins}
+      ${where}
     `;
-    const params = [];
-
-    if (modelId) {
-      query += ` JOIN set_models sm ON s.id = sm.set_id `;
-    }
-
-    if (tag && tag.toLowerCase() !== 'lesbian') {
-      query += `
-        JOIN set_tags st ON s.id = st.set_id
-        JOIN tags t ON st.tag_id = t.id
-      `;
-    }
-
-    query += ` WHERE 1=1`;
-
-    if (type === 'photo') {
-      query += ` AND (s.type IN ('photo', 'hybrid') OR s.photo_count > 0)`;
-    } else if (type === 'video') {
-      query += ` AND (s.type IN ('video', 'hybrid') OR s.video_duration > 0)`;
-    } else if (type) {
-      query += ` AND s.type = ?`;
-      params.push(type);
-    }
-    if (modelId) {
-      query += ` AND (sm.model_id = ? OR s.model_id = ?)`;
-      params.push(modelId, modelId);
-    }
-    if (tag) {
-      if (tag.toLowerCase() === 'lesbian') {
-        query += ` AND (
-          (SELECT COUNT(DISTINCT sm_l.model_id) FROM set_models sm_l WHERE sm_l.set_id = s.id) > 1
-          OR s.id IN (SELECT st_l.set_id FROM set_tags st_l JOIN tags t_l ON st_l.tag_id = t_l.id WHERE t_l.slug = 'lesbian' OR LOWER(t_l.name) = 'lesbian')
-        )`;
-      } else {
-        query += ` AND (t.slug = ? OR t.name = ?)`;
-        params.push(tag, tag);
-      }
-    }
-    if (country && country !== 'all') {
-      query += ` AND (LOWER(m.country) = LOWER(?) OR s.id IN (
-        SELECT sm_c.set_id FROM set_models sm_c JOIN models m_c ON sm_c.model_id = m_c.id WHERE LOWER(m_c.country) = LOWER(?)
-      ))`;
-      params.push(country, country);
-    }
-    if (search) {
-      query += ` AND (s.title LIKE ? OR m.name LIKE ? OR m.aliases LIKE ? OR s.id IN (SELECT set_id FROM set_models sm2 JOIN models m2 ON sm2.model_id = m2.id WHERE m2.name LIKE ? OR m2.aliases LIKE ?))`;
-      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
-    }
-    if (year && year !== 'all') {
-      query += ` AND substr(s.release_date, 1, 4) = ?`;
-      params.push(String(year));
-    }
-    if (studio && studio !== 'all') {
-      query += ` AND LOWER(s.studio) = LOWER(?)`;
-      params.push(studio);
-    }
 
     let orderClause = 'ORDER BY s.release_date DESC, s.set_number DESC';
     if (sortBy === 'oldest') {

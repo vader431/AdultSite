@@ -587,7 +587,7 @@ window.openMissingSetModal = async function(setNumber) {
   modal.style.display = 'flex';
 
   try {
-    const res = await API.getMissingSets({ search: String(setNumber), limit: 1 });
+    const res = await API.getMissingSets({ search: String(setNumber), type: state.setTypeFilter || undefined, limit: 1 });
     const set = (res && res.sets && res.sets.length > 0) ? res.sets[0] : null;
 
     if (!set) {
@@ -596,6 +596,9 @@ window.openMissingSetModal = async function(setNumber) {
     }
 
     titleEl.textContent = set.title;
+
+    const isMissingVideoOnly = Boolean(set.has_local_photos && !set.has_local_video);
+    const isMissingPhotosOnly = Boolean(set.has_local_video && !set.has_local_photos);
 
     bodyEl.innerHTML = `
       <div class="missing-modal-grid">
@@ -608,15 +611,25 @@ window.openMissingSetModal = async function(setNumber) {
           </button>
         </div>
 
-        <div>
+        <div style="min-width: 0; max-width: 100%;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-            <span class="badge-type badge-missing">⚠️ UNARCHIVED RELEASE</span>
+            <span class="badge-type badge-missing" style="${isMissingVideoOnly || isMissingPhotosOnly ? 'background:rgba(234, 179, 8, 0.22); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : ''}">
+              ${isMissingVideoOnly ? '⚠️ MISSING VIDEO (PHOTOS IN VAULT)' : (isMissingPhotosOnly ? '⚠️ MISSING PHOTOS (VIDEO IN VAULT)' : '⚠️ UNARCHIVED RELEASE')}
+            </span>
             <span class="badge-studio" style="background:rgba(56, 189, 248, 0.2); color:var(--accent-cyan); border:1px solid rgba(56, 189, 248, 0.4); border-radius:4px; padding:3px 8px; font-size:0.75rem; font-weight:700;">InTheCrack Official Catalog</span>
+            ${isMissingVideoOnly ? `
+              <span class="badge-studio" style="background:rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; padding:3px 8px; font-size:0.75rem; font-weight:700;">📷 Photos Archived in Vault</span>
+            ` : ''}
           </div>
 
           <h3 style="font-size:18px; color:#fff; font-weight:800; margin-bottom:4px;">${set.title}</h3>
           <div style="font-size:13px; color:var(--text-muted); margin-bottom:14px; line-height:1.4;">
-            This release is part of the authentic 2,083 InTheCrack collection catalog, but has not yet been imported into your local media vault.
+            ${isMissingVideoOnly
+              ? `You already have the high-resolution photo set archived in your vault (${set.photo_count} photos), but the official ${formatDuration(set.video_duration)} video has not yet been acquired.`
+              : (isMissingPhotosOnly
+                ? `You already have the video archived in your vault, but the official high-resolution photo set (${set.photo_count} photos) has not yet been acquired.`
+                : 'This release is part of the authentic 2,083 InTheCrack collection catalog, but has not yet been imported into your local media vault.')
+            }
           </div>
 
           <table class="missing-meta-table">
@@ -651,18 +664,23 @@ window.openMissingSetModal = async function(setNumber) {
             ${set.photo_count ? `
               <tr>
                 <td class="missing-meta-label">Photo Stills Count</td>
-                <td class="missing-meta-value">${set.photo_count} Ultra-HD Photos</td>
+                <td class="missing-meta-value">${set.photo_count} Ultra-HD Photos ${set.has_local_photos ? '<strong style="color:#34d399;">(Archived in Vault)</strong>' : ''}</td>
               </tr>
             ` : ''}
             ${set.video_duration ? `
               <tr>
                 <td class="missing-meta-label">Video Runtime</td>
-                <td class="missing-meta-value">${formatDuration(set.video_duration)}</td>
+                <td class="missing-meta-value">${formatDuration(set.video_duration)} ${set.has_local_video ? '<strong style="color:#34d399;">(Archived in Vault)</strong>' : '<strong style="color:#f87171;">(Missing from Vault)</strong>'}</td>
               </tr>
             ` : ''}
           </table>
 
           <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+            ${(set.local_set_slug || set.local_set_id) ? `
+              <a href="#/sets/${set.local_set_slug || set.local_set_id}" onclick="closeMissingSetModal()" class="btn-primary" style="padding:8px 16px; font-size:12px; background:linear-gradient(135deg, #10b981 0%, #059669 100%); text-decoration:none;">
+                📷 View Vault Photo Set
+              </a>
+            ` : ''}
             <button class="btn-primary" onclick="copyMissingSetInfo('InTheCrack - Set ${set.set_number} - ${set.model_name}')" style="padding:8px 16px; font-size:12px;">
               📋 Copy Release Name
             </button>
@@ -1031,6 +1049,7 @@ async function handleRoute() {
       const year = urlParams.get('year') || 'all';
       const sort = urlParams.get('sort') || 'newest';
       const country = urlParams.get('country') || 'all';
+      if (window.syncFilterStateFromUrl) window.syncFilterStateFromUrl(urlParams);
       window.lastBrowseMediaType = type || null;
       await renderSets(main, type, search, tag, year, sort, country);
     } else if (cleanPath.startsWith('/sets/')) {
@@ -2117,6 +2136,21 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
   let yearStats = [];
   let countriesData = [];
 
+  const fs = window.filterState || {};
+  const activeCountry = (fs.country && fs.country !== 'all') ? fs.country : (countryFilter !== 'all' ? countryFilter : undefined);
+  const facetQuery = {
+    minRating: fs.minRating || undefined,
+    maxRating: fs.maxRating || undefined,
+    minAge: fs.minAge || undefined,
+    maxAge: fs.maxAge || undefined,
+    cast: fs.cast && fs.cast !== 'all' ? fs.cast : undefined,
+    regionId: fs.regionId && fs.regionId !== 'all' ? fs.regionId : undefined,
+    country: activeCountry,
+    resolution: fs.resolution && fs.resolution !== 'all' ? fs.resolution : undefined,
+    tags: fs.tags && fs.tags.length > 0 ? fs.tags : undefined,
+    tagMode: fs.tagMode || 'and'
+  };
+
   if (scope === 'unified') {
     const promises = [
       API.getUnifiedSets({
@@ -2124,10 +2158,11 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         search,
         tag: tagFilter,
         year: yearFilter !== 'all' ? yearFilter : undefined,
-        country: countryFilter !== 'all' ? countryFilter : undefined,
+        country: activeCountry,
         sortBy,
         limit: 36,
-        offset: 0
+        offset: 0,
+        ...facetQuery
       }),
       API.getTags(),
       API.getYears(typeFilter),
@@ -2153,20 +2188,23 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         search,
         tag: tagFilter,
         year: yearFilter !== 'all' ? yearFilter : undefined,
+        country: activeCountry,
         sortBy,
         limit: 36,
-        offset: 0
+        offset: 0,
+        ...facetQuery
       }),
       API.getSets({
         type: typeFilter,
         search,
         tag: tagFilter,
         year: yearFilter !== 'all' ? yearFilter : undefined,
-        country: countryFilter !== 'all' ? countryFilter : undefined,
+        country: activeCountry,
         sortBy,
         limit: 1,
         offset: 0,
-        includeTotal: true
+        includeTotal: true,
+        ...facetQuery
       }),
       API.getTags(),
       API.getYears(typeFilter),
@@ -2192,20 +2230,23 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         search,
         tag: tagFilter,
         year: yearFilter !== 'all' ? yearFilter : undefined,
-        country: countryFilter !== 'all' ? countryFilter : undefined,
+        country: activeCountry,
         sortBy,
         limit: 36,
         offset: 0,
-        includeTotal: true
+        includeTotal: true,
+        ...facetQuery
       }),
       API.getMissingSets({
         type: typeFilter,
         search,
         tag: tagFilter,
         year: yearFilter !== 'all' ? yearFilter : undefined,
+        country: activeCountry,
         sortBy,
         limit: 1,
-        offset: 0
+        offset: 0,
+        ...facetQuery
       }).catch(() => ({ sets: [], total: 0 })),
       API.getTags(),
       API.getYears(typeFilter),
@@ -2349,6 +2390,15 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             </div>
           </div>
 
+          <!-- Advanced Discovery Filters Trigger Button -->
+          <button type="button" class="btn-filter-trigger ${(window.getActiveFiltersCount && window.getActiveFiltersCount() > 0) ? 'has-active-filters' : ''}" id="filterDrawerTriggerBtn" onclick="openFilterDrawer()" title="Open Advanced Multi-Facet Filter Drawer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px; height:14px;">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span>Filters</span>
+            ${(window.getActiveFiltersCount && window.getActiveFiltersCount() > 0) ? `<span class="filter-badge-count">${window.getActiveFiltersCount()}</span>` : ''}
+          </button>
+
           <!-- Grid Density Switcher -->
           <div class="grid-density-switcher" title="Adjust Card Grid Density">
             <span class="grid-density-label">Density:</span>
@@ -2429,6 +2479,9 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
       ` : ''}
     </div>
 
+    <!-- Active Filter Chips Ribbon (Multi-Facet Discovery) -->
+    <div id="activeFilterChipsRibbon" class="filter-chips-ribbon" style="display:none;"></div>
+
     <!-- Active Filter summary -->
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:13px; color:var(--text-dim); flex-wrap:wrap; gap:8px;">
       <div>
@@ -2503,6 +2556,11 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
     });
     window.setsScrollObserver.observe(sentinel);
   }
+
+  // Update active filter chips ribbon and trigger badge
+  if (window.renderActiveFilterChips) {
+    window.renderActiveFilterChips();
+  }
 }
 
 window.loadMoreSets = async function() {
@@ -2517,16 +2575,32 @@ window.loadMoreSets = async function() {
 
   try {
     let nextBatch;
+    const fs = window.filterState || {};
+    const activeCountry = (fs.country && fs.country !== 'all') ? fs.country : (state.setFilterCountry !== 'all' ? state.setFilterCountry : undefined);
+    const facetQuery = {
+      minRating: fs.minRating || undefined,
+      maxRating: fs.maxRating || undefined,
+      minAge: fs.minAge || undefined,
+      maxAge: fs.maxAge || undefined,
+      cast: fs.cast && fs.cast !== 'all' ? fs.cast : undefined,
+      regionId: fs.regionId && fs.regionId !== 'all' ? fs.regionId : undefined,
+      country: activeCountry,
+      resolution: fs.resolution && fs.resolution !== 'all' ? fs.resolution : undefined,
+      tags: fs.tags && fs.tags.length > 0 ? fs.tags : undefined,
+      tagMode: fs.tagMode || 'and'
+    };
+
     if (state.catalogScope === 'unified') {
       nextBatch = await API.getUnifiedSets({
         type: state.setTypeFilter,
         search: state.setSearchQuery,
         tag: state.setTagFilter,
         year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
-        country: state.setFilterCountry !== 'all' ? state.setFilterCountry : undefined,
+        country: activeCountry,
         sortBy: state.setSortBy,
         limit: 36,
-        offset: window.currentSetsOffset
+        offset: window.currentSetsOffset,
+        ...facetQuery
       });
     } else if (state.showMissingSets && state.catalogScope === 'missing') {
       nextBatch = await API.getMissingSets({
@@ -2534,9 +2608,11 @@ window.loadMoreSets = async function() {
         search: state.setSearchQuery,
         tag: state.setTagFilter,
         year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
+        country: activeCountry,
         sortBy: state.setSortBy,
         limit: 36,
-        offset: window.currentSetsOffset
+        offset: window.currentSetsOffset,
+        ...facetQuery
       });
     } else {
       nextBatch = await API.getSets({
@@ -2544,11 +2620,12 @@ window.loadMoreSets = async function() {
         search: state.setSearchQuery,
         tag: state.setTagFilter,
         year: state.setFilterYear !== 'all' ? state.setFilterYear : undefined,
-        country: state.setFilterCountry !== 'all' ? state.setFilterCountry : undefined,
+        country: activeCountry,
         sortBy: state.setSortBy,
         limit: 36,
         offset: window.currentSetsOffset,
-        includeTotal: true
+        includeTotal: true,
+        ...facetQuery
       });
     }
 
@@ -6666,16 +6743,24 @@ function createSetCardHtml(set, options = {}) {
       displayTitle = `#${set.set_number}`;
     }
     const formattedDate = formatDate(set.release_date);
-    const mediaCount = set.photo_count > 0 
-      ? `${set.photo_count} photos` 
-      : (set.video_duration ? formatDuration(set.video_duration) : 'Official Release');
+    const isMissingVideoOnly = Boolean(set.has_local_photos && !set.has_local_video);
+    const isMissingPhotosOnly = Boolean(set.has_local_video && !set.has_local_photos);
+    const badgeText = isMissingVideoOnly ? '⚠️ Missing Video' : (isMissingPhotosOnly ? '⚠️ Missing Photos' : '⚠️ Missing');
+    const badgeStyle = (isMissingVideoOnly || isMissingPhotosOnly) ? 'background:rgba(234, 179, 8, 0.22); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : '';
+
+    const mediaCount = (set.photo_count > 0 && set.video_duration)
+      ? (state.setTypeFilter === 'video' ? `🎬 ${formatDuration(set.video_duration)}` : `📷 ${set.photo_count} • 🎬 ${formatDuration(set.video_duration)}`)
+      : (set.photo_count > 0 ? `${set.photo_count} photos` : (set.video_duration ? formatDuration(set.video_duration) : 'Official Release'));
 
     return `
       <div class="set-card set-card-missing ${isProfilePage ? 'set-card-profile' : ''}" data-set-num="${set.set_number}">
         <a href="javascript:void(0)" onclick="openMissingSetModal(${set.set_number})" class="card-media lazy-loading" title="View details for missing Set #${set.set_number}">
           <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${set.cover_image}" alt="${displayTitle}" class="card-thumb itc-missing-thumb lazy-thumb" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${set.set_number}';">
           <div class="card-badges">
-            <span class="badge-type badge-missing">⚠️ Missing</span>
+            <span class="badge-type badge-missing" ${badgeStyle ? `style="${badgeStyle}"` : ''}>${badgeText}</span>
+            ${isMissingVideoOnly ? `
+              <span class="badge-studio" style="background:rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">📷 Photos in Vault</span>
+            ` : ''}
             ${(set.is_lesbian || (set.models && set.models.length > 1)) ? `
               <span class="badge-studio" style="background:rgba(244, 63, 94, 0.22); color:#fb7185; border:1px solid rgba(244, 63, 94, 0.45); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">👭 Lesbian</span>
             ` : ''}
@@ -6697,7 +6782,7 @@ function createSetCardHtml(set, options = {}) {
           </a>
 
           <div class="card-footer ${isProfilePage ? 'card-footer-profile' : ''}">
-            <span class="missing-badge-pill">Unarchived</span>
+            <span class="missing-badge-pill">${isMissingVideoOnly ? "Video Gap" : (isMissingPhotosOnly ? "Photo Gap" : "Unarchived")}</span>
             <span class="card-released-text" style="color:var(--text-dim);">${formattedDate ? `Released: ${formattedDate}` : `Set #${set.set_number}`}</span>
             <span class="card-media-count-text" style="color:var(--text-dim);">${mediaCount}</span>
           </div>
@@ -7731,16 +7816,108 @@ window.renderMetadataSettings = async function() {
       }
     }
 
-    // Sync asset scraping toggles from backend config
+    // Sync asset scraping toggles and auto-sync scheduler from backend config
     try {
       const config = await API.getConfig();
       const csCheckbox = document.getElementById('scrapeContactSheetsCheckbox');
       const ssCheckbox = document.getElementById('scrapeSampleStillsCheckbox');
       if (csCheckbox) csCheckbox.checked = config.metadata?.scrapeContactSheets !== false;
       if (ssCheckbox) ssCheckbox.checked = config.metadata?.scrapeSampleStills !== false;
+      if (typeof window.syncAutoSyncPrefsUI === 'function') {
+        window.syncAutoSyncPrefsUI(config.metadata, status.autoSync);
+      }
     } catch (_) {}
   } catch (err) {
     box.innerHTML = `<div style="color:var(--accent-ruby); font-size:13px;">Error loading metadata status: ${err.message}</div>`;
+  }
+};
+
+window.syncAutoSyncPrefsUI = function(metadataConfig = {}, autoSyncStatus = {}) {
+  const intervalSel = document.getElementById('autoSyncIntervalSelect');
+  const startupChk = document.getElementById('autoSyncOnStartupCheckbox');
+  const datesChk = document.getElementById('autoSyncDatesCheckbox');
+  const pill = document.getElementById('autoSyncStatusPill');
+
+  const intervalHours = metadataConfig.autoSyncIntervalHours !== undefined
+    ? metadataConfig.autoSyncIntervalHours
+    : (autoSyncStatus.intervalHours !== undefined ? autoSyncStatus.intervalHours : 6);
+
+  if (intervalSel) intervalSel.value = String(intervalHours);
+  if (startupChk) startupChk.checked = metadataConfig.autoSyncOnStartup !== false;
+  if (datesChk) datesChk.checked = metadataConfig.autoSyncDatesAndLocations !== false;
+
+  if (pill) {
+    if (autoSyncStatus.isSyncing) {
+      pill.className = 'age-gate-status-pill';
+      pill.style.background = 'rgba(56, 189, 248, 0.15)';
+      pill.style.color = 'var(--accent-cyan)';
+      pill.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+      pill.innerHTML = '🔄 Sync in progress...';
+    } else if (Number(intervalHours) > 0) {
+      pill.className = 'age-gate-status-pill verified';
+      pill.style.background = 'rgba(52, 211, 153, 0.12)';
+      pill.style.color = '#34d399';
+      pill.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+      const nextStr = autoSyncStatus.nextSync
+        ? ' • Next: ' + new Date(autoSyncStatus.nextSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
+      pill.innerHTML = `✓ Auto-Sync Active • Every ${intervalHours}h${nextStr}`;
+    } else {
+      pill.className = 'age-gate-status-pill';
+      pill.style.background = 'rgba(251, 191, 36, 0.1)';
+      pill.style.color = '#fbbf24';
+      pill.style.borderColor = 'rgba(251, 191, 36, 0.3)';
+      pill.innerHTML = '⏸ Periodic Auto-Sync Disabled (Manual Only)';
+    }
+  }
+};
+
+window.saveAutoSyncSettingsFromUI = async function() {
+  const intervalSel = document.getElementById('autoSyncIntervalSelect');
+  const startupChk = document.getElementById('autoSyncOnStartupCheckbox');
+  const datesChk = document.getElementById('autoSyncDatesCheckbox');
+
+  const intervalVal = intervalSel ? parseFloat(intervalSel.value) : 6;
+  const startupVal = startupChk ? startupChk.checked : true;
+  const datesVal = datesChk ? datesChk.checked : true;
+
+  try {
+    const res = await API.updateMetadataConfig({
+      autoSyncIntervalHours: intervalVal,
+      autoSyncOnStartup: startupVal,
+      autoSyncDatesAndLocations: datesVal
+    });
+    showToast('Auto-sync schedule preferences saved! ✓');
+    const status = await API.getMetadataStatus();
+    window.syncAutoSyncPrefsUI(res.metadata || res.config?.metadata || {}, status.autoSync || {});
+  } catch (err) {
+    showToast('Failed to save auto-sync settings: ' + err.message);
+  }
+};
+
+window.triggerManualAutoSyncNow = async function() {
+  const btn = document.getElementById('btnAutoSyncNow');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ Syncing...</span>';
+  }
+  showToast('Connecting to InTheCrack API for live catalog sync...');
+
+  try {
+    const result = await API.runAutoSyncNow();
+    if (result.success) {
+      showToast(`✓ Live Auto-Sync Complete! (${result.catalogCount?.toLocaleString() || '2,084'} releases checked, ${result.datesUpdated || 0} dates updated)`);
+    } else {
+      showToast('Auto-sync notice: ' + (result.error || 'Already in progress'));
+    }
+    await window.loadMetadataStatus();
+  } catch (err) {
+    showToast('Auto-sync failed: ' + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>⚡ Sync Now</span>';
+    }
   }
 };
 

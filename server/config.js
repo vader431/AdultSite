@@ -45,7 +45,11 @@ const DEFAULT_CONFIG = {
   },
   metadata: {
     scrapeContactSheets: true,
-    scrapeSampleStills: true
+    scrapeSampleStills: true,
+    autoSyncOnStartup: true,
+    autoSyncIntervalHours: 6,
+    autoSyncDatesAndLocations: true,
+    lastAutoSyncTime: null
   }
 };
 

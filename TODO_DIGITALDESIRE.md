@@ -179,12 +179,17 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 💾 Multi-Drive Storage Health & Glamour Quality Engine
 
-- [ ] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
+- [x] **Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
   - **Multi-Volume Telemetry**: Live volume progress allocation bars across local/NAS drives, free space stats, and high-water alerts (>82%).
   - **Local Vault vs Studio Catalog Dual KPI**: Query local 3,846 media items (2.80 GB) vs official full fashion catalog.
   - **Resolution Era Modeling**:
-    - *Classic Era*: High-res editorial photo archives + 720p/1080p video clips.
-    - *4K Master Era*: 4K UHD video features + Raw Stills Master Zips.
+    - *Classic Era (2000–2009)*: 345 sets • 1.45 TB (High-res stills + vintage SD/HD video).
+    - *Golden HD Era (2010–2018)*: 450 sets • 2.15 TB (1080p Master Cinema + Digital Desire stills).
+    - *Modern 4K Era (2019+)*: 550 sets • 4.25 TB (Full 4K Cinema + Raw Uncompressed Master Zips).
   - **Interactive Quality Mode Switcher**:
-    - **🌟 Master 4K / Raw Zips**: ~3.5 TB total catalog.
-    - **📺 1080p / High-Res Zips**: ~1.4 TB total catalog (saves ~2.1 TB / 60% disk space).
+    - **🌟 Master 4K / Raw Zips**: ~7.85 TB total catalog (~5.98 GB / set across 1,345 releases).
+    - **📺 1080p Collection**: ~3.25 TB total catalog (~2.47 GB / set, saving ~4.60 TB / 58.6% disk space).
+- [x] **Catalog Auto-Sync on Startup & Periodic Background Schedule (`server/providers/digitaldesire.js`, `#autoSyncScheduleBox`)**:
+  - Automatically queries DigitalDesire official tour updates on server startup and periodically in the background (configurable interval: 1h, 3h, 6h, 12h, 24h, or Manual).
+  - Keeps library release dates and missing set catalog gap analysis synchronized without manual intervention.
+  - Full UI controls in Official Metadata tab with live status pill, interval selector, and 1-click on-demand sync trigger.

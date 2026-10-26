@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/css/styles.css?v=3.4">
   <link rel="stylesheet" href="/css/silhouette.css?v=3.4">
   <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <link rel="stylesheet" href="/css/filter_drawer.css?v=3.5">
   <script>
     (function() {
       try {
@@ -435,6 +436,53 @@
               </div>
               <div id="metadataStatusBox">
                 <div class="loader-container" style="padding:15px;"><div class="spinner"></div></div>
+              </div>
+            </div>
+
+            <!-- Automatic Background Sync & Scheduled Scraper Card -->
+            <div class="settings-card settings-accent-cyan" data-settings-keywords="autosync startup periodic interval schedule metadata catalog scraper">
+              <div class="settings-card-header">
+                <div>
+                  <span class="settings-pipeline-tag cyan">AUTO-SYNC SCHEDULE</span>
+                  <div class="settings-card-title">🔄 Catalog Auto-Sync on Startup &amp; Background Schedule</div>
+                  <div class="settings-card-desc">
+                    Automatically queries InTheCrack's official Collection API on server startup and periodically in the background to catch newly published releases and keep library dates synchronized without manual intervention.
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row" style="gap:14px; flex-wrap:wrap; margin-top:6px;">
+                <div class="form-group" style="flex:1; min-width:200px;">
+                  <label for="autoSyncIntervalSelect">Auto-Sync Periodic Interval</label>
+                  <select id="autoSyncIntervalSelect" class="models-sort-select settings-select" onchange="saveAutoSyncSettingsFromUI()">
+                    <option value="0">Manual Only (Disabled)</option>
+                    <option value="1">Every 1 Hour (Fastest)</option>
+                    <option value="3">Every 3 Hours</option>
+                    <option value="6" selected>Every 6 Hours (Recommended)</option>
+                    <option value="12">Every 12 Hours</option>
+                    <option value="24">Every 24 Hours (Daily)</option>
+                  </select>
+                </div>
+
+                <div class="form-group" style="flex:1; min-width:240px; display:flex; flex-direction:column; justify-content:center;">
+                  <label class="settings-checkbox-label" for="autoSyncOnStartupCheckbox" style="margin-top:12px;">
+                    <input type="checkbox" id="autoSyncOnStartupCheckbox" checked onchange="saveAutoSyncSettingsFromUI()" style="accent-color:var(--accent-cyan);">
+                    <span>Auto-sync official catalog on server startup</span>
+                  </label>
+                  <label class="settings-checkbox-label" for="autoSyncDatesCheckbox" style="margin-top:6px;">
+                    <input type="checkbox" id="autoSyncDatesCheckbox" checked onchange="saveAutoSyncSettingsFromUI()" style="accent-color:var(--accent-cyan);">
+                    <span>Auto-sync release dates &amp; locations into library</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-card-footer-row" style="margin-top:14px; border-top:1px solid var(--border-light); padding-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <span id="autoSyncStatusPill" class="age-gate-status-pill verified" style="font-size:12px;">
+                  ✓ Auto-Sync Active • Every 6 Hours
+                </span>
+                <button type="button" id="btnAutoSyncNow" class="btn-primary" style="padding:6px 14px; font-size:12px;" onclick="triggerManualAutoSyncNow()">
+                  <span>⚡ Sync Now</span>
+                </button>
               </div>
             </div>
 
@@ -1476,7 +1524,7 @@
   <!-- Missing Set Details Modal -->
   <div id="missingSetModal" class="settings-modal" style="display: none;">
     <div class="settings-overlay" onclick="closeMissingSetModal()"></div>
-    <div class="settings-dialog" style="max-width: 660px;">
+    <div class="settings-dialog" style="max-width: 840px; width: 92vw;">
       <div class="settings-dialog-header">
         <div style="display:flex; align-items:center; gap:10px;">
           <h2 style="font-size:20px; font-weight:800; color:#fff;" id="msModalTitle">#Set Title</h2>
@@ -1499,6 +1547,7 @@
   <script src="/js/countries.js?v=3.4"></script>
   <script src="/js/silhouette.js?v=3.4"></script>
   <script src="/js/age_gate.js?v=3.4"></script>
+  <script src="/js/filter_drawer.js?v=3.5"></script>
   <script src="/js/app.js?v=3.4"></script>
 </body>
 </html>

@@ -26,10 +26,11 @@ const HOST = process.env.HOST || '0.0.0.0';
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
-// Seed demo catalog, restore user ratings from metadata.json, and start live watcher
+// Seed demo catalog, restore user ratings from metadata.json, start live watcher, and initialize metadata auto-sync scheduler
 seedDemoDataIfEmpty();
 metadataStore.restoreUserRatingsOnStartup(db);
 startMediaWatcher();
+metadataSync.initAutoSyncScheduler();
 
 // 1. API Routes
 app.get('/api/stats', (req, res) => {
@@ -579,25 +580,94 @@ app.get('/api/years', (req, res) => {
   res.json(db.getReleaseYears({ type }));
 });
 
-app.get('/api/sets', (req, res) => {
-  const { type, modelId, tag, search, year, sortBy, limit, offset, includeTotal, country, studio } = req.query;
-  const parsedLimit = limit === 'all' ? -1 : (limit !== undefined ? parseInt(limit) : 48);
-  const parsedOffset = offset ? parseInt(offset) : 0;
+// Dynamic Facet Counting Engine for Discovery Sliders, Range Selectors & Filter Drawer
+app.get('/api/facets', async (req, res) => {
+  try {
+    const { scope = 'vault', ...filterParams } = req.query;
+    if (scope === 'missing') {
+      const missingResult = await metadataSync.getMissingSets({ ...filterParams, limit: 'all' });
+      const mSets = missingResult.sets || [];
+      const total = mSets.length;
+      return res.json({
+        total,
+        cast: {
+          solo: mSets.filter(s => (s.models?.length || 1) <= 1 && !s.is_lesbian).length,
+          duo: mSets.filter(s => s.models?.length === 2 || s.is_lesbian).length,
+          group: mSets.filter(s => (s.models?.length || 0) >= 3).length
+        },
+        resolution: {
+          video_4k: mSets.filter(s => s.set_number >= 955 && (s.video_duration > 0 || s.type !== 'photo')).length,
+          video_1080p: mSets.filter(s => s.set_number >= 114 && s.set_number < 955 && (s.video_duration > 0 || s.type !== 'photo')).length,
+          photos: mSets.filter(s => s.photo_count > 0).length
+        },
+        ratings: { r96_plus: 0, r94_plus: 0, r90_plus: 0, rated_count: 0 },
+        age: { age18_21: 0, age22_24: 0, age25_28: 0, age29_plus: 0, known_age_count: 0 },
+        countries: []
+      });
+    }
 
-  const sets = db.getSets({
+    const facets = db.getFacets(filterParams);
+    res.json(facets);
+  } catch (err) {
+    console.error('[API] /api/facets error:', err);
+    res.status(500).json({ error: 'Failed to compute facets: ' + err.message });
+  }
+});
+
+app.get('/api/sets', (req, res) => {
+  const {
     type,
     modelId,
     tag,
+    tags,
+    tagMode,
     search,
     year,
+    minYear,
+    maxYear,
+    sortBy,
+    limit,
+    offset,
+    includeTotal,
+    country,
+    studio,
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    resolution
+  } = req.query;
+  const parsedLimit = limit === 'all' ? -1 : (limit !== undefined ? parseInt(limit) : 48);
+  const parsedOffset = offset ? parseInt(offset) : 0;
+
+  const filterOpts = {
+    type,
+    modelId,
+    tag,
+    tags,
+    tagMode,
+    search,
+    year,
+    minYear,
+    maxYear,
     sortBy,
     country,
     studio,
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    resolution,
     limit: parsedLimit,
     offset: parsedOffset
-  });
+  };
 
-  const total = db.getSetsCount({ type, modelId, tag, search, year, country, studio });
+  const sets = db.getSets(filterOpts);
+  const total = db.getSetsCount(filterOpts);
   res.set('X-Total-Count', String(total));
 
   if (includeTotal === '1' || includeTotal === 'true') {
@@ -862,10 +932,21 @@ app.get('/api/config', (req, res) => {
 app.patch('/api/config/metadata', (req, res) => {
   try {
     const updated = configManager.updateMetadataConfig(req.body || {});
+    metadataSync.reconfigureAutoSync();
     res.json({ success: true, metadata: updated, config: configManager.getConfig() });
   } catch (err) {
     console.error('[API] /api/config/metadata error:', err);
     res.status(500).json({ error: 'Failed to update metadata config: ' + err.message });
+  }
+});
+
+app.post('/api/metadata/autosync/run', async (req, res) => {
+  try {
+    const result = await metadataSync.runAutoSync('manual_ui');
+    res.json(result);
+  } catch (err) {
+    console.error('[API] /api/metadata/autosync/run error:', err);
+    res.status(500).json({ error: 'Failed to execute auto-sync: ' + err.message });
   }
 });
 

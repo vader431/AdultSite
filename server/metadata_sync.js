@@ -312,6 +312,144 @@ async function syncSetReleaseDates(options = {}) {
 /**
  * Get catalog and vault status
  */
+let autoSyncTimer = null;
+let isSyncInProgress = false;
+let lastAutoSyncResult = null;
+let nextScheduledSyncTime = null;
+
+/**
+ * Execute automatic metadata synchronization
+ * - Fetches latest live InTheCrack collection catalog
+ * - Updates latest models and filming regions
+ * - Automatically syncs dates & locations into vault sets if configured
+ */
+async function runAutoSync(triggerSource = 'startup') {
+  if (isSyncInProgress) {
+    console.log(`[MetadataSync] Auto-sync already in progress. Skipping trigger (${triggerSource}).`);
+    return { success: false, inProgress: true };
+  }
+
+  isSyncInProgress = true;
+  console.log(`[MetadataSync] 🔄 Starting background auto-sync (Trigger: ${triggerSource})...`);
+  const startTime = Date.now();
+
+  try {
+    const metaConfig = configManager.getConfig().metadata || {};
+
+    // 1. Live refresh of official collections catalog
+    const catalog = await fetchCatalog(true);
+    console.log(`[MetadataSync] Live catalog refreshed: ${catalog.length} official releases.`);
+
+    // 2. Refresh models and regions
+    try {
+      await fetchItcModels(true);
+    } catch (e) {
+      console.warn('[MetadataSync] Auto-sync models refresh warning:', e.message);
+    }
+    try {
+      await fetchItcRegions(true);
+    } catch (e) {
+      console.warn('[MetadataSync] Auto-sync regions refresh warning:', e.message);
+    }
+
+    // 3. Sync release dates & filming locations into local sets if enabled
+    let datesUpdated = 0;
+    if (metaConfig.autoSyncDatesAndLocations !== false) {
+      try {
+        const syncRes = await syncSetReleaseDates({ dryRun: false, forceRefresh: false, syncMetadataFiles: true });
+        datesUpdated = (syncRes && syncRes.updated) ? syncRes.updated.length : 0;
+        if (datesUpdated > 0) {
+          console.log(`[MetadataSync] Auto-synced dates/locations for ${datesUpdated} local sets.`);
+        }
+      } catch (err) {
+        console.warn('[MetadataSync] Auto-sync date matching warning:', err.message);
+      }
+    }
+
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    const nowIso = new Date().toISOString();
+    configManager.updateMetadataConfig({ lastAutoSyncTime: nowIso });
+
+    lastAutoSyncResult = {
+      success: true,
+      timestamp: nowIso,
+      trigger: triggerSource,
+      catalogCount: catalog.length,
+      datesUpdated,
+      elapsedSeconds: parseFloat(elapsed)
+    };
+
+    console.log(`[MetadataSync] ✅ Background auto-sync finished in ${elapsed}s (Trigger: ${triggerSource}).`);
+    return lastAutoSyncResult;
+  } catch (err) {
+    console.error(`[MetadataSync] ❌ Background auto-sync error (${triggerSource}):`, err.message);
+    lastAutoSyncResult = {
+      success: false,
+      timestamp: new Date().toISOString(),
+      trigger: triggerSource,
+      error: err.message
+    };
+    return lastAutoSyncResult;
+  } finally {
+    isSyncInProgress = false;
+  }
+}
+
+/**
+ * Schedule periodic auto-sync timer based on config
+ */
+function schedulePeriodicSync() {
+  if (autoSyncTimer) {
+    clearInterval(autoSyncTimer);
+    autoSyncTimer = null;
+    nextScheduledSyncTime = null;
+  }
+
+  const metaConfig = configManager.getConfig().metadata || {};
+  const hours = metaConfig.autoSyncIntervalHours !== undefined ? parseFloat(metaConfig.autoSyncIntervalHours) : 6;
+
+  if (hours > 0) {
+    const intervalMs = Math.max(0.1, hours) * 3600 * 1000;
+    nextScheduledSyncTime = new Date(Date.now() + intervalMs).toISOString();
+    console.log(`[MetadataSync] Scheduled background auto-sync timer every ${hours} hours (Next run: ${nextScheduledSyncTime}).`);
+
+    autoSyncTimer = setInterval(() => {
+      runAutoSync('interval');
+      const nextMs = Math.max(0.1, hours) * 3600 * 1000;
+      nextScheduledSyncTime = new Date(Date.now() + nextMs).toISOString();
+    }, intervalMs);
+
+    autoSyncTimer.unref();
+  } else {
+    console.log('[MetadataSync] Periodic background auto-sync is disabled (Manual only).');
+  }
+}
+
+/**
+ * Initialize auto-sync scheduler on server startup
+ */
+function initAutoSyncScheduler() {
+  const metaConfig = configManager.getConfig().metadata || {};
+
+  // 1. Run on startup if enabled
+  if (metaConfig.autoSyncOnStartup !== false) {
+    console.log('[MetadataSync] Auto-sync on startup is enabled. Triggering background sync in 3s...');
+    setTimeout(() => {
+      runAutoSync('startup');
+    }, 3000).unref();
+  }
+
+  // 2. Setup periodic interval timer
+  schedulePeriodicSync();
+}
+
+/**
+ * Reconfigure auto-sync when settings are updated from UI
+ */
+function reconfigureAutoSync() {
+  schedulePeriodicSync();
+}
+
 async function getStatus() {
   const hasCache = fs.existsSync(CACHE_FILE);
   let catalogCount = 0;
@@ -338,13 +476,24 @@ async function getStatus() {
     FROM sets
   `).get();
 
+  const metaConfig = configManager.getConfig().metadata || {};
+
   return {
     hasCache,
     cacheLastUpdated: cacheDate ? cacheDate.toISOString() : null,
     catalogTotalReleases: catalogCount,
     vaultTotalSets: vaultStats.total_sets || 0,
     vaultSetsWithLocation: vaultStats.with_location || 0,
-    vaultSetsWithHistoricalDates: vaultStats.with_historical_dates || 0
+    vaultSetsWithHistoricalDates: vaultStats.with_historical_dates || 0,
+    autoSync: {
+      onStartup: metaConfig.autoSyncOnStartup !== false,
+      intervalHours: metaConfig.autoSyncIntervalHours !== undefined ? parseFloat(metaConfig.autoSyncIntervalHours) : 6,
+      syncDates: metaConfig.autoSyncDatesAndLocations !== false,
+      lastSync: metaConfig.lastAutoSyncTime || (lastAutoSyncResult ? lastAutoSyncResult.timestamp : null),
+      nextSync: nextScheduledSyncTime,
+      isSyncing: isSyncInProgress,
+      lastResult: lastAutoSyncResult
+    }
   };
 }
 
@@ -822,8 +971,20 @@ async function getMissingSets(options = {}) {
     model = null,
     search = '',
     tag = null,
+    tags = null,
+    tagMode = 'and',
     lesbian = false,
     year = null,
+    minYear = null,
+    maxYear = null,
+    minRating = null,
+    maxRating = null,
+    minAge = null,
+    maxAge = null,
+    cast = null,
+    regionId = null,
+    country = null,
+    resolution = null,
     sortBy = 'newest',
     limit = 36,
     offset = 0
@@ -835,17 +996,39 @@ async function getMissingSets(options = {}) {
   };
 
   const catalog = await fetchCatalog();
-  const localSets = db.db.prepare('SELECT id, set_number, title, slug, release_date FROM sets').all();
+  const localSets = db.db.prepare('SELECT id, set_number, title, slug, release_date, type, photo_count, video_duration FROM sets').all();
+
+  const hasLocalVideo = (s) => Boolean(s.type === 'video' || s.type === 'hybrid' || (s.video_duration && s.video_duration > 0));
+  const hasLocalPhotos = (s) => Boolean(s.type === 'photo' || s.type === 'hybrid' || (s.photo_count && s.photo_count > 0));
+
+  const localVideoSetNumbers = new Set(localSets.filter(hasLocalVideo).map(s => s.set_number).filter(Boolean));
+  const localPhotoSetNumbers = new Set(localSets.filter(hasLocalPhotos).map(s => s.set_number).filter(Boolean));
   const localSetNumbers = new Set(localSets.map(s => s.set_number).filter(Boolean));
+  const localSetByNum = new Map();
+  localSets.forEach(s => {
+    if (s.set_number && !localSetByNum.has(s.set_number)) {
+      localSetByNum.set(s.set_number, s);
+    }
+  });
 
-  // Find all official releases not in local vault
-  let missing = catalog.filter(c => !localSetNumbers.has(c.id));
+  const searchClean = (search && typeof search === 'string') ? search.replace('#', '').trim() : '';
+  const searchNum = searchClean && !isNaN(Number(searchClean)) ? parseInt(searchClean, 10) : null;
 
-  // Filter by media type (photo / video) if specified
-  if (type === 'photo') {
-    missing = missing.filter(c => (c.picTotal || 0) > 0);
-  } else if (type === 'video') {
-    missing = missing.filter(c => (c.clipTotal || 0) > 0);
+  // Find missing releases depending on requested media type
+  let missing;
+  if (type === 'video') {
+    // Official releases with videos that are not archived as video in local vault (e.g. photo-only sets missing their video)
+    missing = catalog.filter(c => !localVideoSetNumbers.has(c.id) || (searchNum && c.id === searchNum));
+  } else if (type === 'photo') {
+    // Official releases that are not archived as photos in local vault (encompasses all 2,084 releases, including historical video shoots)
+    missing = catalog.filter(c => !localPhotoSetNumbers.has(c.id) || (searchNum && c.id === searchNum));
+  } else {
+    // General missing: completely unarchived releases, or a targeted search by set number
+    if (searchNum) {
+      missing = catalog.filter(c => c.id === searchNum || !localSetNumbers.has(c.id));
+    } else {
+      missing = catalog.filter(c => !localSetNumbers.has(c.id));
+    }
   }
 
   // Filter by Lesbian / Multi-Performer collection (#7) if requested
@@ -887,6 +1070,76 @@ async function getMissingSets(options = {}) {
     missing = missing.filter(c => {
       return (c.releaseDate || '').startsWith(yearStr);
     });
+  }
+
+  // Filter by year range
+  if (minYear !== undefined && minYear !== null && minYear !== '' && !isNaN(Number(minYear))) {
+    const minY = parseInt(minYear, 10);
+    missing = missing.filter(c => {
+      const y = parseInt((c.releaseDate || '').slice(0, 4), 10);
+      return !isNaN(y) && y >= minY;
+    });
+  }
+  if (maxYear !== undefined && maxYear !== null && maxYear !== '' && !isNaN(Number(maxYear))) {
+    const maxY = parseInt(maxYear, 10);
+    missing = missing.filter(c => {
+      const y = parseInt((c.releaseDate || '').slice(0, 4), 10);
+      return !isNaN(y) && y <= maxY;
+    });
+  }
+
+  // Filter by Cast Composition (solo, duo/lesbian, group)
+  if (cast && cast !== 'all') {
+    const castMode = String(cast).toLowerCase();
+    if (castMode === 'solo') {
+      missing = missing.filter(c => (c.models?.length || 1) <= 1 && !isMultiPerformerItem(c));
+    } else if (castMode === 'duo' || castMode === 'lesbian') {
+      missing = missing.filter(c => (c.models?.length === 2) || isMultiPerformerItem(c));
+    } else if (castMode === 'group') {
+      missing = missing.filter(c => (c.models?.length || 0) >= 3);
+    }
+  }
+
+  // Filter by Performer Age at Shoot
+  if (minAge !== undefined && minAge !== null && minAge !== '' && !isNaN(Number(minAge))) {
+    const minA = parseInt(minAge, 10);
+    missing = missing.filter(c => {
+      const age = c.models?.[0]?.age;
+      return typeof age === 'number' && age >= minA;
+    });
+  }
+  if (maxAge !== undefined && maxAge !== null && maxAge !== '' && !isNaN(Number(maxAge))) {
+    const maxA = parseInt(maxAge, 10);
+    missing = missing.filter(c => {
+      const age = c.models?.[0]?.age;
+      return typeof age === 'number' && age <= maxA;
+    });
+  }
+
+  // Filter by Region
+  if (regionId && regionId !== 'all') {
+    const rId = parseInt(regionId, 10);
+    missing = missing.filter(c => c.regionId === rId);
+  }
+
+  // Filter by Country
+  if (country && country !== 'all') {
+    const cClean = country.toLowerCase().trim();
+    missing = missing.filter(c => (c.shootLocation || '').toLowerCase().includes(cClean));
+  }
+
+  // Filter by Resolution & Era
+  if (resolution && resolution !== 'all') {
+    const res = String(resolution).toLowerCase();
+    if (res === '4k') {
+      missing = missing.filter(c => c.id >= 955 && (c.clipTotal > 0 || c.clipMinutesTotal > 0));
+    } else if (res === '1080p') {
+      missing = missing.filter(c => c.id >= 114 && c.id < 955 && (c.clipTotal > 0 || c.clipMinutesTotal > 0));
+    } else if (res === '720p') {
+      missing = missing.filter(c => c.id < 114 && (c.clipTotal > 0 || c.clipMinutesTotal > 0));
+    } else if (res === 'photo' || res === 'photos') {
+      missing = missing.filter(c => (c.picTotal || 0) > 0);
+    }
   }
 
   // Sort
@@ -935,6 +1188,10 @@ async function getMissingSets(options = {}) {
       is_primary: idx === 0
     }));
 
+    const localMatch = localSetByNum.get(item.id);
+    const hasLocalPhotos = localPhotoSetNumbers.has(item.id);
+    const hasLocalVideo = localVideoSetNumbers.has(item.id);
+
     return {
       id: `itc-missing-${item.id}`,
       set_number: item.id,
@@ -949,6 +1206,10 @@ async function getMissingSets(options = {}) {
       video_duration: clipMinutes * 60,
       type,
       is_missing: true,
+      has_local_photos: hasLocalPhotos,
+      has_local_video: hasLocalVideo,
+      local_set_id: localMatch ? localMatch.id : null,
+      local_set_slug: localMatch ? localMatch.slug : null,
       is_lesbian: isMultiPerformerItem(item),
       in_vault: false,
       studio: 'InTheCrack',
@@ -958,15 +1219,25 @@ async function getMissingSets(options = {}) {
     };
   });
 
+  const localCount = type === 'video'
+    ? localVideoSetNumbers.size
+    : (type === 'photo' ? localPhotoSetNumbers.size : localSets.length);
+
+  const missingTotal = type === 'video'
+    ? catalog.filter(c => !localVideoSetNumbers.has(c.id)).length
+    : (type === 'photo'
+      ? catalog.filter(c => !localPhotoSetNumbers.has(c.id)).length
+      : catalog.length - localSetNumbers.size);
+
   return {
     total,
     sets,
     hasMore: parsedLimit > 0 ? (parsedOffset + sets.length) < total : false,
     limit: parsedLimit,
     offset: parsedOffset,
-    localSetsCount: localSets.length,
+    localSetsCount: localCount,
     catalogTotalReleases: catalog.length,
-    missingTotalReleases: catalog.length - localSetNumbers.size
+    missingTotalReleases: missingTotal
   };
 }
 
@@ -981,10 +1252,21 @@ async function getUnifiedSets(options = {}) {
     model = null,
     search = '',
     tag = null,
+    tags = null,
+    tagMode = 'and',
     lesbian = false,
     year = null,
+    minYear = null,
+    maxYear = null,
+    minRating = null,
+    maxRating = null,
+    minAge = null,
+    maxAge = null,
+    cast = null,
+    regionId = null,
     country = 'all',
     studio = 'all',
+    resolution = null,
     sortBy = 'newest',
     limit = 36,
     offset = 0
@@ -995,10 +1277,21 @@ async function getUnifiedSets(options = {}) {
     type,
     modelId,
     tag,
+    tags,
+    tagMode,
     search,
     year,
+    minYear,
+    maxYear,
     country,
     studio,
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    resolution,
     limit: -1,
     offset: 0
   });
@@ -1020,8 +1313,20 @@ async function getUnifiedSets(options = {}) {
     model: resolvedModel,
     search,
     tag,
+    tags,
+    tagMode,
     lesbian,
     year,
+    minYear,
+    maxYear,
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    country,
+    resolution,
     sortBy,
     limit: 'all',
     offset: 0
@@ -1032,8 +1337,12 @@ async function getUnifiedSets(options = {}) {
     missingSets = [];
   }
 
-  // 3. Merge
-  const merged = [...localSets, ...missingSets];
+  // 3. Deduplicate (if a set is already in localSets, e.g. for general/photo views, prevent duplicate cards)
+  const localSetNumbersSet = new Set(localSets.map(s => s.set_number).filter(Boolean));
+  const filteredMissingSets = missingSets.filter(ms => !localSetNumbersSet.has(ms.set_number));
+
+  // Merge
+  const merged = [...localSets, ...filteredMissingSets];
 
   // 4. Sort unified array
   merged.sort((a, b) => {
@@ -1555,6 +1864,9 @@ module.exports = {
   getItcSampleList,
   getItcChapters,
   upgradeLibraryCoversTo1400w,
+  runAutoSync,
+  initAutoSyncScheduler,
+  reconfigureAutoSync,
   slugify
 };
 

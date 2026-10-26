@@ -250,14 +250,46 @@
       ? Math.round(Number(model.weight))
       : Math.round(((heightCm / 100) ** 2) * (18.2 + seed2 * 2.4));
 
-    // 2. Parse Bust-Waist-Hips string if available
-    const rawMeas = String(model.measurements || '').trim();
+    // 2. Parse Bust-Waist-Hips string, bra metrics, or bust_size if available
+    const rawMeas = String(model.measurements || model.bust_size || '').trim();
     let bustIn = null;
     let waistIn = null;
     let hipsIn = null;
     let cupLetter = null;
     let explicitBandIn = null;
     let isEstimatedBwh = false;
+
+    // Helper: inspect all possible model properties for bra size (e.g. "34C", "32B", "34DD")
+    const sources = [
+      model.bust_size,
+      model.measurements,
+      model.cup_size ? `${model.band_size || ''}${model.cup_size}` : null,
+      model.bio
+    ];
+    for (const src of sources) {
+      if (!src || typeof src !== 'string') continue;
+      const str = src.trim();
+      const mBra = str.match(/\b([234]\d)\s*[-]?\s*([A-Za-z]{1,3})\b/);
+      if (mBra) {
+        const band = parseInt(mBra[1], 10);
+        let cup = mBra[2].toUpperCase();
+        if (cup === 'DDD') cup = 'E';
+        if (CUP_VOLUME_MAP[cup]) {
+          if (!explicitBandIn) explicitBandIn = band;
+          if (!cupLetter) cupLetter = cup;
+          break;
+        }
+      }
+      const mCup = str.match(/\b([A-Ga-g]{1,2})\s*[-]?\s*cup\b/i) || str.match(/\bcup\s*[-]?\s*([A-Ga-g]{1,2})\b/i);
+      if (mCup) {
+        let cup = mCup[1].toUpperCase();
+        if (cup === 'DDD') cup = 'E';
+        if (CUP_VOLUME_MAP[cup] && !cupLetter) {
+          cupLetter = cup;
+          break;
+        }
+      }
+    }
 
     const match3 = rawMeas.match(/(\d{2,3})\s*([A-Za-z]{1,3})?\s*[-–—/\s]\s*(\d{2,3})\s*[-–—/\s]\s*(\d{2,3})/);
     if (match3) {
@@ -267,7 +299,7 @@
       let n3 = parseFloat(match3[4]);
 
       if (cupRaw && CUP_VOLUME_MAP[cupRaw]) {
-        cupLetter = cupRaw;
+        cupLetter = (cupRaw === 'DDD') ? 'E' : cupRaw;
       }
 
       // Detect whether numbers are in cm (> 52) or inches (<= 52)
@@ -275,19 +307,27 @@
         bustIn = n1 / 2.54;
         waistIn = n2 / 2.54;
         hipsIn = n3 / 2.54;
+        if (!explicitBandIn) explicitBandIn = Math.round((waistIn + 6) / 2) * 2;
       } else {
-        explicitBandIn = Math.round(n1 / 2) * 2;
+        if (!explicitBandIn) explicitBandIn = Math.round(n1 / 2) * 2;
         bustIn = n1;
         waistIn = n2;
         hipsIn = n3;
         // In bra sizing like "34D", 34 is band size; actual bust circumference adds cup offset
         if (cupLetter) {
-          const cupBonusIn = { AA: 0.5, A: 1.0, B: 1.5, C: 2.2, D: 3.0, DD: 3.6, E: 3.8, F: 4.4, G: 5.0 }[cupLetter] || 1.8;
+          const cupBonusIn = { AA: 0.5, A: 1.0, B: 2.0, C: 3.0, D: 4.0, DD: 5.0, E: 5.5, F: 6.5, G: 7.5 }[cupLetter] || 2.5;
           if (bustIn <= 38) {
             bustIn = bustIn + cupBonusIn * 0.55;
           }
         }
       }
+    } else if (explicitBandIn && cupLetter) {
+      // Model has explicit bra size like "34C" or "32B" but no 3-part waist/hips string
+      const band = explicitBandIn;
+      const cupBonusIn = { AA: 0.5, A: 1.0, B: 2.0, C: 3.0, D: 4.0, DD: 5.0, E: 5.5, F: 6.5, G: 7.5 }[cupLetter] || 2.5;
+      bustIn = band + cupBonusIn * 0.55;
+      waistIn = clamp(band - 8.5 + (seed - 0.5) * 1.0, 22.0, 27.0);
+      hipsIn = clamp(waistIn / 0.68 + (seed2 - 0.5) * 1.0, 33.0, 39.0);
     } else {
       // Derive proportional B-W-H from height, weight (BMI), and deterministic seed
       isEstimatedBwh = true;
@@ -295,26 +335,28 @@
       const bmiFactor = clamp((bmi - 18.8) * 0.45, -1.8, 3.2);
       const statureFactor = (heightCm - 168) * 0.09;
 
-      waistIn = clamp(23.2 + bmiFactor * 0.85 + statureFactor * 0.45 + (seed - 0.5) * 1.4, 21.5, 28.5);
-      const targetWhr = 0.675 + (seed2 - 0.5) * 0.045; // 0.65 - 0.70
-      hipsIn = clamp(waistIn / targetWhr, 32.5, 39.5);
-      bustIn = clamp(hipsIn - 0.8 + (seed - 0.45) * 2.6, 31.5, 38.5);
+      waistIn = clamp(23.2 + bmiFactor * 0.85 + statureFactor * 0.45 + (seed - 0.5) * 1.4, 21.8, 28.0);
+      const targetWhr = 0.68 + (seed2 - 0.5) * 0.04; // 0.66 - 0.70
+      hipsIn = clamp(waistIn / targetWhr, 33.0, 39.0);
 
-      const cupDiff = bustIn - (waistIn + 6.5);
-      if (cupDiff < 1.2) cupLetter = 'A';
-      else if (cupDiff < 2.2) cupLetter = 'B';
-      else if (cupDiff < 3.3) cupLetter = 'C';
-      else if (cupDiff < 4.4) cupLetter = 'D';
-      else cupLetter = 'DD';
+      const estimatedBand = clamp(Math.round((waistIn + 6.0) / 2) * 2, 30, 36);
+      explicitBandIn = estimatedBand;
+
+      if (!cupLetter) {
+        // Natural distribution: A (15%), B (35%), C (32%), D (14%), DD (4%)
+        if (seed < 0.15) cupLetter = 'A';
+        else if (seed < 0.50) cupLetter = 'B';
+        else if (seed < 0.82) cupLetter = 'C';
+        else if (seed < 0.96) cupLetter = 'D';
+        else cupLetter = 'DD';
+      }
+
+      const cupBonus = { AA: 0.5, A: 1.0, B: 2.0, C: 3.0, D: 4.0, DD: 5.0, E: 5.5, F: 6.5, G: 7.5 }[cupLetter] || 2.5;
+      bustIn = estimatedBand + cupBonus * 0.55 + (seed2 - 0.5) * 0.5;
     }
 
     if (!cupLetter) {
-      const diff = bustIn - waistIn;
-      if (diff < 8.5) cupLetter = 'A';
-      else if (diff < 10.0) cupLetter = 'B';
-      else if (diff < 11.4) cupLetter = 'C';
-      else if (diff < 12.8) cupLetter = 'D';
-      else cupLetter = 'DD';
+      cupLetter = 'C';
     }
 
     const naturalCupLetter = cupLetter;

@@ -198,7 +198,7 @@ async function searchPerformer(name, apiKey = null) {
     } catch (_) {}
   }
 
-  const query = `query SearchPerformers($term: String) {
+  const query = `query SearchPerformers($term: String!) {
     searchPerformers(term: $term, limit: 10) {
       count
       performers {

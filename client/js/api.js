@@ -123,15 +123,62 @@ const API = {
     return res.json();
   },
 
-  async getSets({ type, modelId, tag, search, year, sortBy, limit, offset, includeTotal, country, studio } = {}) {
+  async getFacets(options = {}) {
+    const params = new URLSearchParams();
+    Object.entries(options).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '' && v !== 'all') {
+        params.append(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    const res = await fetch(`/api/facets${qs ? '?' + qs : ''}`);
+    if (!res.ok) throw new Error('Failed to fetch facets');
+    return res.json();
+  },
+
+  async getSets({
+    type,
+    modelId,
+    tag,
+    tags,
+    tagMode,
+    search,
+    year,
+    minYear,
+    maxYear,
+    sortBy,
+    limit,
+    offset,
+    includeTotal,
+    country,
+    studio,
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    resolution
+  } = {}) {
     const params = new URLSearchParams();
     if (type) params.append('type', type);
     if (modelId) params.append('modelId', modelId);
     if (tag) params.append('tag', tag);
+    if (tags) params.append('tags', Array.isArray(tags) ? tags.join(',') : tags);
+    if (tagMode) params.append('tagMode', tagMode);
     if (search) params.append('search', search);
     if (country && country !== 'all') params.append('country', country);
     if (studio && studio !== 'all') params.append('studio', studio);
     if (year && year !== 'all') params.append('year', year);
+    if (minYear !== undefined && minYear !== null && minYear !== '') params.append('minYear', String(minYear));
+    if (maxYear !== undefined && maxYear !== null && maxYear !== '') params.append('maxYear', String(maxYear));
+    if (minRating !== undefined && minRating !== null && minRating !== '') params.append('minRating', String(minRating));
+    if (maxRating !== undefined && maxRating !== null && maxRating !== '') params.append('maxRating', String(maxRating));
+    if (minAge !== undefined && minAge !== null && minAge !== '') params.append('minAge', String(minAge));
+    if (maxAge !== undefined && maxAge !== null && maxAge !== '') params.append('maxAge', String(maxAge));
+    if (cast && cast !== 'all') params.append('cast', cast);
+    if (regionId && regionId !== 'all') params.append('regionId', String(regionId));
+    if (resolution && resolution !== 'all') params.append('resolution', resolution);
     if (sortBy) params.append('sortBy', sortBy);
     if (limit !== undefined) params.append('limit', limit);
     if (offset !== undefined) params.append('offset', offset);
@@ -455,6 +502,15 @@ const API = {
       body: JSON.stringify(updates)
     });
     if (!res.ok) throw new Error('Failed to update metadata configuration');
+    return res.json();
+  },
+
+  async runAutoSyncNow() {
+    const res = await fetch('/api/metadata/autosync/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Failed to trigger auto-sync');
     return res.json();
   },
 

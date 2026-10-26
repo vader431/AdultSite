@@ -77,7 +77,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - **MetArt Network**: 🌟 Master 4K (~9.8 TB) vs 📺 1080p Collection (~4.2 TB, saves ~5.6 TB / 57%).
     - **WeLiveTogether**: 🌟 Master 4K (~18.5 TB) vs 📺 1080p Collection (~8.9 TB, saves ~9.6 TB / 52%).
     - **Girlsway**: 🌟 Master 4K (~5.2 TB) vs 📺 1080p Collection (~2.4 TB, saves ~2.8 TB / 54%).
-    - **DigitalDesire**: 🌟 Master 4K (~3.5 TB) vs 📺 1080p Collection (~1.4 TB, saves ~2.1 TB / 60%).
+    - **DigitalDesire**: 🌟 Master 4K (~7.85 TB) vs 📺 1080p Collection (~3.25 TB, saves ~4.60 TB / 58.6% across 1,345 releases).
   - **Dual KPI & Storage Allocation**: Live Total Local Library Size vs Total Official Released Studio Catalog Size KPI, percentage vault coverage badge, volume allocation progress bars, high-water allocation alerts (>82%), and 1-click Windows volume fast-mount shortcuts.
 
 - [ ] **Official Zero-Key Studio API Providers (`server/providers/`)**:
