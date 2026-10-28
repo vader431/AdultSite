@@ -47,7 +47,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [x] **Continuous Binge Player & Story Player Mode**:
   - Auto-play next episode in sequence upon video completion with customizable countdown.
   - Integrated episodic chapter navigation bar inside the video player.
-- [ ] **Official Girlsway / Gamma Algolia API Provider (`server/providers/girlsway.js`)**:
+- [x] **Official Girlsway / Gamma Algolia API Provider (`server/providers/girlsway.js`)**:
   - Auto-extracts the embedded Algolia `applicationID` (`TSMKFA364Q`) and signed `apiKey` from `window.env` on `https://www.girlsway.com/` (verified live `200 OK`, returning 70,622 records across `all_scenes_latest_desc`, `all_actors`, and `all_photosets`).
   - Syncs official Girlsway & sub-studio (*Sweetheart Video*, *Girlfriends Films*, *We Like Girls*) scenes, episodic series arcs, director credits (Bree Mills, etc.), co-star pairings, and high-res widescreen posters without requiring an external API key.
 - [ ] **Girlsway Missing Episodes & Romance Series Gap Analysis Engine (Grayscale Covers & Toggle)**:
@@ -79,7 +79,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 💃 Models Measurements Silhouette Visualizer
 
-- [ ] **Romance Duo Chemistry Silhouette Matcher**:
+- [x] **Romance Duo Chemistry Silhouette Matcher**:
   - Side-by-side co-star visualizer in twilight mauve and velvet orchid displaying relative heights and physical symmetry.
   - Linked to the Co-Star Chemistry Matrix (`#/pairings`) with WHR and height delta calipers.
 

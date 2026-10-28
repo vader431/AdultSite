@@ -112,7 +112,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 🛡️ Age-Verification & Compliance Gateway Architecture
 
-- [ ] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`html/js/age_gate.js` & `#ageGateModal`)**:
+- [x] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`html/js/age_gate.js` & `#ageGateModal`)**:
   - **Unified Reverse Proxy Gating Overlay**: Gateway-wide luxury dark glassmorphism modal intercepting visitors across `localhost` and RFC 6761 `*.localhost` virtual hosts.
   - **Dual-Action Controls**: Affirmative `[ I AM 18 OR OLDER — ENTER ARCHIVE ]` vs neutral search engine redirect `[ EXIT / LEAVE ]`.
   - **Persistent Expiration Storage Architecture**: Shared root-domain cookie and `localStorage` caching consent timestamp across all 9 reverse-proxied studio vaults with configurable TTL (default 30 days).

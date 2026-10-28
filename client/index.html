@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="/css/silhouette.css?v=3.4">
   <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
   <link rel="stylesheet" href="/css/filter_drawer.css?v=3.5">
+  <link rel="stylesheet" href="/css/map_explorer.css?v=3.5">
+  <link rel="stylesheet" href="/css/cv_generator.css?v=1.4">
   <script>
     (function() {
       try {
@@ -62,6 +64,7 @@
         <a href="#/sets?type=video" class="nav-item" data-nav="videos">Videos</a>
         <a href="#/lesbian" class="nav-item" data-nav="lesbian">Lesbian</a>
         <a href="#/models" class="nav-item" data-nav="models">Models</a>
+        <a href="#/map" class="nav-item" data-nav="map">🌍 Map</a>
         <a href="#/favorites" class="nav-item nav-item-fav" data-nav="favorites">★ Favorites</a>
       </nav>
 
@@ -747,17 +750,23 @@
               </div>
             </div>
 
-            <!-- 2. Grid Card Density & View Scale -->
-            <div class="settings-card" data-settings-keywords="grid density card scale comfortable compact dense layout columns size">
+            <!-- 2. Grid Card Density & View Scale (All Site & Per-Page) -->
+            <div class="settings-card" data-settings-keywords="grid density card scale comfortable compact dense layout columns size all site per page override">
               <div class="settings-card-header">
                 <div>
                   <div class="settings-card-title">Grid Card Density &amp; View Scale</div>
-                  <div class="settings-card-desc">Adjust thumbnail grid spacing and card sizing across the catalog and studio archives to fit more content on screen.</div>
+                  <div class="settings-card-desc">Adjust thumbnail grid spacing and card sizing across the entire site or customize independently per page.</div>
                 </div>
               </div>
 
+              <!-- Site-wide Default Section -->
+              <div style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">🌐 Site-Wide Default Density</span>
+                <span style="font-size:0.75rem; color:var(--text-muted);">Applies to all pages without an override</span>
+              </div>
+
               <div class="density-options-grid">
-                <div class="density-option-card active" id="densityOptComfortable" onclick="setGridDensity('comfortable')">
+                <div class="density-option-card active" id="densityOptComfortable" onclick="setGridDensity('comfortable', 'all')">
                   <div class="density-option-title">
                     <span>⊞ Comfortable</span>
                     <span class="theme-check-icon">✓</span>
@@ -765,7 +774,7 @@
                   <div class="density-option-desc">Standard spacious view (~3-4 columns). Large media thumbs, full badges, and relaxed padding.</div>
                 </div>
 
-                <div class="density-option-card" id="densityOptCompact" onclick="setGridDensity('compact')">
+                <div class="density-option-card" id="densityOptCompact" onclick="setGridDensity('compact', 'all')">
                   <div class="density-option-title">
                     <span>⊟ Compact</span>
                     <span class="theme-check-icon">✓</span>
@@ -773,12 +782,34 @@
                   <div class="density-option-desc">Tighter layout (~4-5 columns). Balances thumb visibility with high item density.</div>
                 </div>
 
-                <div class="density-option-card" id="densityOptDense" onclick="setGridDensity('dense')">
+                <div class="density-option-card" id="densityOptDense" onclick="setGridDensity('dense', 'all')">
                   <div class="density-option-title">
                     <span>▦ Dense</span>
                     <span class="theme-check-icon">✓</span>
                   </div>
                   <div class="density-option-desc">Maximum density (~6-8 columns). Micro badges and ultra-compact metadata to fit maximum releases per viewport.</div>
+                </div>
+              </div>
+
+              <!-- Per-Page Overrides Section -->
+              <div class="density-per-page-section" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-light);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <div style="font-size:0.85rem; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+                      <span>📄 Per-Page Density Overrides</span>
+                      <span id="perPageOverrideCountBadge" class="badge" style="display:none; font-size:0.7rem; padding:2px 8px; border-radius:12px; background:rgba(0,229,255,0.12); color:var(--accent-cyan); border:1px solid rgba(0,229,255,0.3); font-weight:600;">0 Custom Overrides</span>
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+                      Optionally customize card grid density on specific pages independently from the site default.
+                    </div>
+                  </div>
+                  <button type="button" class="btn-sm btn-outline" id="btnResetAllPageDensities" onclick="resetAllPageDensities()" style="font-size:0.75rem; padding:4px 10px; cursor:pointer;">
+                    ↺ Reset All Pages to Default
+                  </button>
+                </div>
+
+                <div class="per-page-density-list" id="perPageDensityList" style="display:flex; flex-direction:column; gap:6px;">
+                  <!-- Dynamically rendered via syncGridDensityUI -->
                 </div>
               </div>
             </div>
@@ -1548,6 +1579,8 @@
   <script src="/js/silhouette.js?v=3.4"></script>
   <script src="/js/age_gate.js?v=3.4"></script>
   <script src="/js/filter_drawer.js?v=3.5"></script>
-  <script src="/js/app.js?v=3.4"></script>
+  <script src="/js/map_explorer.js?v=3.6"></script>
+  <script src="/js/cv_generator.js?v=1.4"></script>
+  <script src="/js/app.js?v=3.9"></script>
 </body>
 </html>

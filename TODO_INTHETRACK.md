@@ -55,6 +55,11 @@ Comprehensive tracking document for completed milestones, active features, and p
 - [x] **Instant Real-Time Filtering**: Live search by name, origin country, or bio text.
 - [x] **Alphabet Quick-Jump Bar**: One-click navigation across letters (`ALL`, `A` through `Z`).
 - [x] **Smart Sorting & Full Catalog Ranking**: Filter by *Most Releases*, *Alphabetical (A → Z)*, *Age (Youngest First)*, *Age (Oldest First)*, *Nationality / Origin*, *Most Stills*, *Most Viewed*, and *Recently Added* without artificial 10-item cutoffs, listing every archive model.
+- [x] **Performer Talent CV, Comp Card & Lookbook Studio (`client/js/cv_generator.js`, `client/css/cv_generator.css`)**:
+  - Direct `[ 📄 Performer CV / Comp Card ]` launch button on VIP performer profile headers and `[ 📄 CV ]` quick action on model cards in directory.
+  - Profile picture / headshot avatar frame with interactive photo switcher and local file upload (`FileReader` data URL).
+  - 4-slot editorial lookbook strip (Debut, Signature 4K, Scenic Feature, and Latest Release) with in-modal swap picker.
+  - 3 Presentation Presets (*Agency Comp Card*, *Executive Filmography Dossier*, *Classic Print Resume*) with zero-chrome `@media print` A4/Letter PDF export, Markdown copy, and JSON dossier download.
 - [x] **InTheCrack Mutually Exclusive Filter Bars**:
   - Dynamically activates the signature **Sort by Nationality** 39-country picker when sorting by country.
   - Dynamically activates the signature **Sort by Age** picker (`18 19 20 21 22...`) when sorting by age.
@@ -306,11 +311,12 @@ Comprehensive tracking document for completed milestones, active features, and p
 ## 🎯 Medium-Term Roadmap
 
 ### 2. Smart Discovery, Geolocation & AI Computer Vision
-- [ ] **Interactive Global World Map Explorer (`#/map`)**:
+- [x] **Interactive Global World Map Explorer (`#/map`)**:
   - Full-screen interactive dark-mode map (Leaflet.js with CartoDB Dark Matter / vector SVG) plotting geographic pins for all shoot locations worldwide.
   - Smart marker clustering (e.g. `Riga (85)`, `Prague (140)`, `Miami (30)`) that smoothly expands into individual pins upon zooming in.
   - Floating glass release preview popups with cover thumbnail, release title, performer names, runtime, and 1-click launch to player/lightbox.
   - Filter pins dynamically by Performer, Year, Studio, or Media Type (Photo Sets vs 4K Videos).
+  - Interactive Collection #6 (`#/collections/6` & `#/destinations`) integration with instant pin-click filtering for the release list below, active location pill banner, and one-click reset.
 - [ ] **Editable Shoot Location & City Autocomplete Engine**:
   - In-place location badge and editor on Set Detail page (`📍 Riga, Latvia` or `📍 + Add Location`) with pencil edit toggle.
   - SQLite schema update adding `location_name`, `latitude`, `longitude`, `city`, and `country_code` columns to `sets` table.
@@ -371,6 +377,9 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Structured dossier card (measurements, height, weight, ethnicity) + accolade badges (*Studio Debut*, *Century Club / Archival Titan*, *4K Cinema Master*, *Studio Resident*, *Hall of Fame / Premier Rating*, *Co-Star Chemistry*).
 - [x] **Performer Versus / Co-Star Comparison**:
   - Side-by-side and concentric performer comparison via the **Duo Chemistry Matcher** & **5-Axis Anthropometrics Radar** on Performer Profiles and Collection #7 Multi-Model Sets, with interactive Co-Star / Vault Performer selector, shared release counts, crown-to-crown height delta (`Δ cm / in`), WHR harmony, and pairing archetype badges.
+- [x] **Performer Talent CV, Studio VIP ID Card, Hall of Fame Certificate & Magazine Cover Studio (`client/js/cv_generator.js`, `client/css/cv_generator.css`)**:
+  - **6 Interactive Templates**: 🌟 *Agency Comp Card*, 🎬 *Executive Filmography*, 📄 *Classic Print*, 🪪 *Studio VIP ID / Work Card* (Vertical Lanyard Pass & Horizontal CR80 Badge with 4 security themes, biometric grid, QR matrix, barcode, and reverse clearance pass), 🏆 *Top 5 Featured Stars — Hall of Fame Award Certificate* (Landscape Diploma & Portrait Plaque with 4 ornamental finishes, Top 5 Featured Stars switcher, rank-aware honorifics `#1`–`#5`, 5-pillar career metrics, 3-still career triptych, and embossed 24K gold seal), and 📰 *Luxury Editorial Magazine Cover & 2-Page Spread* (auto-detected studio masthead, 3 layout modes including 2-page Inside Editorial Spread, 4 foil themes, 1-click cover art cycler, focal framing selector, editable headlines/teasers, and retail UPC barcode).
+  - **Single-Page Print & Hi-DPI PNG Export**: Fixed `@media print` (`body > *:not(#cvModalBackdrop) { display: none !important; }`) for single-sheet A4/Letter output plus 2x Hi-DPI PNG download (`downloadIdCardPng`, `downloadCertificatePng`, `downloadMagazinePng`).
 - [ ] **Custom Curated Collections & Playlists**:
   - User-created playlists and custom moodboards (e.g., "All-Time Best Stills", "Favorite 4K 60fps", "Latvia Studio Favorites") with custom drag-and-drop order.
 - [ ] **Interactive Avatar & Banner Cropper**:
@@ -396,10 +405,10 @@ Comprehensive tracking document for completed milestones, active features, and p
   - Header quick-toggle button with theme emoji/indicator to cycle themes in one click.
   - Interactive theme palette picker in `Settings > 🎨 Display Preferences` with color preview swatches.
   - Full persistence in browser storage (`localStorage`) with zero page-flash on initial load.
-- [x] **Grid Card Density & View Scale Control (Comfortable, Compact, Dense)**:
+- [x] **Grid Card Density & View Scale Control (Comfortable, Compact, Dense — All Site & Per-Page)**:
   - 3 customizable view modes: **Comfortable** (default spacious 3–4 columns), **Compact** (~4–5 columns with tight padding and balanced text), and **Dense** (~6–8 columns with micro-badges and ultra-compact card bodies to maximize visible releases).
-  - Multi-point UI controls: 1-click segmented pill switcher in the Sets catalog toolbar (`#/sets`), header quick-cycle button (`densityToggleBtn`), and visual selector cards in `Settings > 🎨 Display Preferences`.
-  - Global persistence via `localStorage` (`vault_grid_density`) applying seamlessly to all `.media-grid` containers (Home, Catalog, Performer Profiles, and Favorites) with responsive mobile rules.
+  - Dedicated UI control located exclusively in `Settings > 🎨 Display Preferences` (keeping browse headers and page toolbars uncluttered).
+  - Global persistence via `localStorage` (`vault_grid_density` for site-wide default, `vault_grid_density_pages` for per-page overrides) with live per-page dropdown selectors, custom override badges, and 1-click reset to site default.
 - [x] **Lazy Loading for Thumbnail Images & Skeleton Shimmer (`.media-grid` & `.itc-clips-selector-grid`)**:
   - High-performance `IntersectionObserver` lazy loading with `250px` rootMargin preloading, preventing hundreds of off-screen covers from downloading simultaneously.
   - Ultra-lightweight inline placeholder SVG data URIs (`viewBox='0 0 16 10'`) preserving card aspect ratio with zero layout shift.

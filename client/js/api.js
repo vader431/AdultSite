@@ -600,6 +600,12 @@ const API = {
     if (!res.ok) throw new Error('Failed to fetch filming regions');
     return res.json();
   },
+  async getMapLocations() {
+    const res = await fetch('/api/map/locations');
+    if (!res.ok) throw new Error('Failed to fetch map locations');
+    return res.json();
+  },
+
 
   async getItcSamples(setNumber) {
     const res = await fetch(`/api/itc/samples/${encodeURIComponent(setNumber)}`);

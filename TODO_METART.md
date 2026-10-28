@@ -55,19 +55,19 @@ Dedicated tracking document for completed milestones, active features, and plann
     - **🤖 AI & Hardware Preferences**: Hardware-accelerated ONNX provider selector (`Auto`, `DirectML`, `CUDA`, `CPU`), WD14 fine-art aesthetic tagger controls, and batch Muse Face Recognition enrollment.
 
 ### Fine-Art Museum UI & Inspection Tools
-- [ ] **Museum Exhibition UI Architecture**:
+- [x] **Museum Exhibition UI Architecture**:
   - Refined gallery design with classical serif typography (*Cormorant Garamond*, *Cinzel*, and *Inter*).
   - Minimalist framing with generous negative space, subtle warm shadows, and dark velvet backdrops.
   - Clean top navigation: *Gallery*, *Artists (Photographers)*, *Musings (Models)*, *Collections*, *Films (Videos)*, *★ Favorites*.
-- [ ] **Exhibition Detail Page & 4K Cinema Player (`#/sets/:slug`)**:
+- [x] **Exhibition Detail Page & 4K Cinema Player (`#/sets/:slug`)**:
   - Dedicated exhibition showcase page replacing the stub `alert()` click handler.
   - Integrated 4K video cinema player with seekable HTTP 206 range streaming, resume playback checkpointing, and hotkey controls (<kbd>Space</kbd>/<kbd>K</kbd>, <kbd>J</kbd>/<kbd>L</kbd>, <kbd>F</kbd>, <kbd>M</kbd>).
   - High-resolution photo stills contact sheet grid with click-to-lightbox view.
   - Full-featured photo lightbox with smooth zoom, pan, keyboard arrow navigation, and auto-slideshow.
-- [ ] **Resident Muses (Models) Directory & Profile Pages (`#/models`)**:
+- [x] **Resident Muses (Models) Directory & Profile Pages (`#/models`)**:
   - Implement missing `loadModels()` navigation view: curated fine-art muses directory with instant search, nationality flags, shoot counters, and measurements.
   - Muse profile pages (`#/models/:slug`) showcasing artist collaborations, debut exhibition, and resident photo sets/films.
-- [ ] **High-Magnification Master Loupe Lens (100% Pixel Inspection)**:
+- [x] **High-Magnification Master Loupe Lens (100% Pixel Inspection)**:
   - Interactive circular loupe magnifying glass (2x to 5x zoom) for inspecting 60+ megapixel master stills.
   - Realistic curved glass refraction edge, highlight reflection, and smooth cursor tracking.
   - Split-screen side-by-side photo comparison for multi-shot lighting variations.
@@ -76,7 +76,7 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Floating mini-player in bottom corner with volume slider, track selection, and mute toggle.
 
 ### Artists, Taxonomy & EXIF Camera Pipeline
-- [ ] **First-Class Photographer & Director Directory (`#/artists`)**:
+- [x] **First-Class Photographer & Director Directory (`#/artists`)**:
   - Dedicated Artists directory alongside models, indexing renowned studio photographers (*Leonardo, Arkisi, Luca, Romy, Christian, Alex, Rion, etc.*).
   - Artist profile pages featuring biography, signature camera bodies, lighting styles, shoot counts, and their frequent muses.
   - Filter releases and sets by photographer or directorial aesthetic.

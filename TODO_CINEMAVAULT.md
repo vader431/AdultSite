@@ -68,9 +68,9 @@ Dedicated tracking document for completed milestones, active features, and plann
 - [x] **Director & Classic Studio Imprints Directory (`#/directors`, `#/studios`)**:
   - Indexing legendary feature movie directors and classic cinema studio imprints.
   - Award laurels showcase (*AVN / XBIZ Feature Movie of the Year, Best Director*).
-- [ ] **Official Gamma Algolia + Project1Service Feature Film API Provider (`server/providers/cinemavault.js`)**:
+- [x] **Official Gamma Algolia + Project1Service Feature Film API Provider (`server/providers/cinemavault.js`)**:
   - Queries Gamma Entertainment's live Algolia index (`TSMKFA364Q-dsn.algolia.net` — verified live `200 OK`, 70,622 scenes/movies) and Project1Service (`/v2/releases?type=movie`) alongside TMDB / StashDB Movie GraphQL to automatically pull theatrical box art, full movie synopses, director credits, and per-scene cast breakdowns.
-- [ ] **CinemaVault Missing Feature Films & Studio Filmography Gap Analysis Engine (Grayscale Posters & Toggle)**:
+- [x] **CinemaVault Missing Feature Films & Studio Filmography Gap Analysis Engine (Grayscale Posters & Toggle)**:
   - Cross-references local SQLite archive against official full-length feature movie catalogs via Gamma Algolia, Project1Service, TMDB API & StashDB Movie GraphQL endpoint.
   - **Director & Studio Filmography Gap Audit**: Comprehensive filmography tracking by director (e.g. *Axel Braun, Bree Mills*) and classic cinema studios (*Wicked Pictures, Digital Playground, Private, Elegant Angel*), identifying missing feature films.
   - **Enable / Disable Toggle**: 1-click pill button in movie theatre toolbar (`Missing Movies: ON / OFF`) and Settings switch (*Display Preferences*) with `localStorage` persistence.
@@ -101,7 +101,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 💃 Models Measurements Silhouette Visualizer
 
-- [ ] **Theatrical Casting Call Silhouette & Specifications**:
+- [x] **Theatrical Casting Call Silhouette & Specifications**:
   - Cinema gold and midnight noir physical casting profile card with height and proportions comparison for leading ensemble cast.
 
 ---

@@ -1202,6 +1202,7 @@ async function getMissingSets(options = {}) {
       release_date: item.releaseDate || null,
       shoot_date: item.shootDate || null,
       shoot_location: item.shootLocation || null,
+      region_id: item.regionId || null,
       photo_count: photoCount,
       video_duration: clipMinutes * 60,
       type,

@@ -8849,71 +8849,24 @@ body[data-grid-density="dense"] .set-card .missing-badge-pill {
   }
 }
 
-/* Toolbar Density Switcher */
-.grid-density-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--bg-glass-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md, 8px);
-  padding: 3px 6px;
-  flex-shrink: 0;
+/* Models Grid Density Variations */
+body[data-grid-density="compact"] .models-grid-luxe {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px;
 }
 
-.grid-density-label {
-  font-size: 0.73rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-  padding-left: 2px;
+body[data-grid-density="dense"] .models-grid-luxe {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
 }
 
-.grid-density-btn-group {
-  display: inline-flex;
-  gap: 3px;
-  background: rgba(0, 0, 0, 0.25);
-  padding: 2px;
-  border-radius: 6px;
+/* Per-Page Density Select & Rows */
+.per-page-density-select {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-
-.btn-density {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  transition: all 0.2s ease;
-}
-
-.btn-density:hover {
-  color: var(--text-main);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.btn-density.active {
-  background: var(--gradient-primary, linear-gradient(135deg, #f43f5e, #ec4899));
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(244, 63, 94, 0.35);
-}
-
-.density-icon {
-  font-size: 0.9rem;
-  line-height: 1;
-}
-
-/* Header Density Toggle Button */
-.density-header-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.per-page-density-select:focus {
+  border-color: var(--accent-cyan, #00e5ff) !important;
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.3) !important;
 }
 
 /* Settings Modal Density Option Cards */

@@ -68,7 +68,25 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
 
+- [x] **Universal Performer Talent CV, Comp Card, Studio ID Card & Hall of Fame Certificate Studio (`client/js/cv_generator.js`, `client/css/cv_generator.css`)**:
+  - **Status**: Standardized & Deployed Across All 9 Studio Vaults (✅ InTheCrack, ✅ DigitalDesire, ✅ Twistys, ✅ Girlsway, ✅ CinemaVault, ✅ WeLiveTogether, ✅ PenthouseArchive, ✅ MetArt, ✅ GiveMePink).
+  - **Integrated Profile Picture & Portrait Engine**: Clean single-portrait comp card frame (duplicate header mini-avatar removed) with click-to-swap action, local photo file upload (`FileReader` data URL), and 4-slot editorial lookbook strip (Debut, Signature 4K, Scenic Feature, and Latest Release).
+  - **6 Presentation Presets & Luxury Styling**:
+    1. 🌟 *Agency Comp Card* (dark luxury glassmorphism with vitals & KPIs).
+    2. 🎬 *Executive Filmography* (specs, runtimes, camera resolutions, co-stars).
+    3. 📄 *Classic Print* (high-contrast editorial layout).
+    4. 🪪 *Studio VIP ID Card & Work Pass* (`openPerformerIdCardModal` / `downloadIdCardPng`): Vertical Lanyard Pass & Horizontal CR80 Work Badge, 4 security color themes (`cyan`, `gold`, `ruby`, `emerald`), holographic foil seal, biometric grid, KPI micro-bar, SVG QR verification matrix, Code-128 barcode, cursive signature, and reverse-side stage clearance matrix.
+    5. 🏆 *Top 5 Featured Stars — Hall of Fame Award Certificate* (`openPerformerCertificateModal` / `downloadCertificatePng`): 1-click Top 5 Featured Stars sidebar switcher, rank-aware honorific titles (`#1 Supreme Icon` through `#5 Premier Inductee`), Landscape Diploma & Portrait Plaque layouts, 4 ornamental finishes (`gold`, `platinum`, `ruby`, `parchment`), corner filigree, medallion portrait, 5-pillar career metrics, 3-still career triptych, and embossed 24K gold foil seal.
+    6. 📰 *Luxury Editorial Magazine Cover & 2-Page Spread Generator* (`openPerformerMagazineModal` / `downloadMagazinePng`): Auto-detected studio publication masthead across all 9 vaults (*IN THE CRACK*, *PENTHOUSE*, *METART*, *DIGITAL DESIRE*, *TWISTYS*, *GIRLSWAY*, *GIVE ME PINK*, *WE LIVE TOGETHER*, *CINEMA VAULT*), 3 layout modes (*Haute Editorial Cover*, *Collector's Framed Monograph*, and *2-Page Cover + Inside Feature Spread*), 4 foil palettes (`gold`, `ruby`, `platinum`, `noir`), 1-click Cover Artwork Cycler (`🔄 Next Cover Art`), vertical framing focus (`Top`, `Center`, `Lower`), live-editable headlines/story teasers, retail UPC barcode, and 2x Hi-DPI PNG export (`1200×1650`).
+  - **Multi-Format Export & Single-Page Print Engine**: 🖨️ Overhauled `@media print` with `body > *:not(#cvModalBackdrop) { display: none !important; }` so CV, ID Card, and Certificate print cleanly on a single A4/Letter page without blank leading pages, plus 2x Hi-DPI PNG export (`downloadIdCardPng`, `downloadCertificatePng`), 📋 Copy Markdown dossier, and 💾 Standardized talent JSON export (`[slug]-talent-cv.json`).
+  - **Universal Multi-Studio Adapter**: Self-adapting data fetcher across models, roommates, pets, cast members, and artistes with direct `📄 CV`, `🪪 Studio ID Card`, and `🏆 Award Certificate` buttons on Performer Profiles and Top 5 Featured Stars pages across all 9 vaults.
+
 ### Active Cross-Studio Initiatives
+- [ ] **Cross-Studio Unified Master Performer CV in StudioGateway & Single-Performer Portals**:
+  - **Unified Multi-Studio Talent Resume**: Aggregate an artist's career across all 9 primary studio archives (`InTheCrack`, `DigitalDesire`, `Twistys`, `MetArt`, `Girlsway`, `WeLiveTogether`, `PenthouseArchive`, `CinemaVault`, `GiveMePink`) into a single master talent resume.
+  - **Cross-Vault KPI Breakdown**: Combined production totals, cumulative 4K UHD video runtime (in hours & minutes), lifetime high-definition photos captured, career debut studio, and all-network awards history.
+  - **Multi-Studio Lookbook Comp Card**: Curate signature 4K stills and covers spanning multiple distinct studios into an overarching career lookbook.
+  - **Federated Co-Star Network**: Graph of collaborators across all studios with chemistry ratings and cross-studio duo statistics.
 - [ ] **Universal Multi-Drive Storage Health & Capacity Meter Dashboard with Studio Quality Mode Switcher (`server/storage.js`, `GET /api/system/storage`, & `#storageHealthCard`)**:
   - **Standardized Multi-Volume Telemetry Engine**: Port the storage telemetry engine (`server/storage.js`) and capacity meter card (`#storageHealthCard`) proven in InTheCrack across all sister studio archives (Twistys, MetArt, WeLiveTogether, Girlsway, DigitalDesire, CinemaVault, PenthouseArchive, GiveMePink).
   - **Studio-Specific Historical Resolution Era Modeling**: Model each studio's authentic historical resolution transitions from Classic SD/720p → 1080p Full HD debut → 4K Ultra HD debut.
@@ -80,7 +98,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - **DigitalDesire**: 🌟 Master 4K (~7.85 TB) vs 📺 1080p Collection (~3.25 TB, saves ~4.60 TB / 58.6% across 1,345 releases).
   - **Dual KPI & Storage Allocation**: Live Total Local Library Size vs Total Official Released Studio Catalog Size KPI, percentage vault coverage badge, volume allocation progress bars, high-water allocation alerts (>82%), and 1-click Windows volume fast-mount shortcuts.
 
-- [ ] **Official Zero-Key Studio API Providers (`server/providers/`)**:
+- [x] **Official Zero-Key Studio API Providers (`server/providers/`)**:
   - **InTheCrack (`api.inthecrack.com`)**: ✅ Catalog Ingested & Verified (`200 OK` Open JSON — `/Collection`, `/Model`, `/Region`, `/Home/coming_soon`, plus 1400w master covers, 10-column contact sheets, 15 public sample photos, and scene chapter breakdowns).
   - **MetArt & MetArtX (`api.metart.com` & `api.metartx.com`)**: ✅ Verified Live (`200 OK` Open JSON `/api/galleries` & `/api/movies` — 4,584+ models, photographer credits, UUIDs, release dates, tags, and cover assets).
   - **Twistys (`site-api.project1service.com`)**: ✅ Verified Live (`200 OK` JSON via auto-negotiated guest `instance_token` JWT cookie → `/v2/releases` & `/v1/actors` for release dates, scene descriptions, official covers, and TOTM/TOTY awards).

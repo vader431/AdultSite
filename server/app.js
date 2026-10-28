@@ -3,6 +3,7 @@ const cors = require('cors');
 const path = require('node:path');
 const fs = require('node:fs');
 const db = require('./db');
+const locEngine = require('./locations');
 const configManager = require('./config');
 const { seedDemoDataIfEmpty, removeDemoShowcaseData, scanLocalMediaDirectory, rescanSingleSet, getScanStatus } = require('./scanner');
 const { startMediaWatcher } = require('./watcher');
@@ -338,6 +339,27 @@ app.post('/api/metadata/sync-synopses', async (req, res) => {
   }
 });
 
+// Interactive Global Map Locations & Geographic Catalog API
+app.get('/api/map/locations', (req, res) => {
+  try {
+    const locations = locEngine.getLocationsWithStats(db);
+    res.json(locations);
+  } catch (err) {
+    console.error('[API] /api/map/locations error:', err);
+    res.status(500).json({ error: 'Failed to retrieve map locations' });
+  }
+});
+
+app.get('/api/locations', (req, res) => {
+  try {
+    const locations = locEngine.getLocationsWithStats(db);
+    res.json(locations);
+  } catch (err) {
+    console.error('[API] /api/locations error:', err);
+    res.status(500).json({ error: 'Failed to retrieve locations' });
+  }
+});
+
 app.get('/api/regions', async (req, res) => {
   try {
     const regions = await metadataSync.getRegionsData();
@@ -637,6 +659,8 @@ app.get('/api/sets', (req, res) => {
     maxAge,
     cast,
     regionId,
+    location,
+    shootLocation,
     resolution
   } = req.query;
   const parsedLimit = limit === 'all' ? -1 : (limit !== undefined ? parseInt(limit) : 48);
@@ -661,6 +685,8 @@ app.get('/api/sets', (req, res) => {
     maxAge,
     cast,
     regionId,
+    location,
+    shootLocation,
     resolution,
     limit: parsedLimit,
     offset: parsedOffset

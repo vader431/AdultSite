@@ -1,6 +1,7 @@
 const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const fs = require('node:fs');
+const locEngine = require('./locations');
 
 const DB_PATH = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : path.join(__dirname, '..', 'data', 'library.sqlite'));
 const DATA_DIR = process.env.DATA_DIR || path.dirname(DB_PATH);
@@ -507,12 +508,12 @@ module.exports = {
 
     // Attach recent set covers for previews
     const getRecentCovers = db.prepare(`
-      SELECT s.cover_image, s.title, s.slug, s.type, s.photo_count, s.video_duration, s.set_number
+      SELECT s.cover_image, s.title, s.slug, s.type, s.photo_count, s.video_duration, s.set_number, s.release_date
       FROM sets s
       JOIN set_models sm ON s.id = sm.set_id
       WHERE sm.model_id = ? AND s.cover_image IS NOT NULL AND s.cover_image != '' 
       ORDER BY s.release_date DESC, s.set_number DESC 
-      LIMIT 4
+      LIMIT 16
     `);
 
     return models.map(m => {
@@ -725,6 +726,8 @@ module.exports = {
     maxAge,
     cast,
     regionId,
+    location,
+    shootLocation,
     resolution
   } = {}) {
     let joins = '';
@@ -848,6 +851,19 @@ module.exports = {
     if (regionId && regionId !== 'all') {
       where += ' AND s.region_id = ?';
       params.push(parseInt(regionId, 10));
+    }
+
+    const activeLocation = location || shootLocation;
+    if (activeLocation && activeLocation !== 'all') {
+      const matchedLoc = locEngine.findLocationForString(activeLocation);
+      if (matchedLoc && matchedLoc.aliases && matchedLoc.aliases.length > 0) {
+        const placeholders = matchedLoc.aliases.map(() => '?').join(',');
+        where += ` AND (s.shoot_location IN (${placeholders}) OR LOWER(s.shoot_location) LIKE LOWER(?) OR LOWER(s.shoot_location) LIKE LOWER(?))`;
+        params.push(...matchedLoc.aliases, `%${matchedLoc.city}%`, `%${activeLocation}%`);
+      } else {
+        where += ' AND (LOWER(s.shoot_location) LIKE LOWER(?) OR s.shoot_location = ?)';
+        params.push(`%${activeLocation}%`, activeLocation);
+      }
     }
 
     if (resolution && resolution !== 'all') {

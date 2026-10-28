@@ -38,6 +38,8 @@ const state = {
   vipBackdropStyle: localStorage.getItem('vault_vip_backdrop_style') || 'mosaic', // 'mosaic' | 'fit' | 'focal' | 'classic'
   staggerAnimations: localStorage.getItem('vault_stagger_animations') !== 'false',
   gridDensity: localStorage.getItem('vault_grid_density') || 'comfortable', // 'comfortable' | 'compact' | 'dense'
+  gridDensityScope: localStorage.getItem('vault_grid_density_scope') || 'all', // 'all' | 'page'
+  gridDensityPages: (function() { try { const p = JSON.parse(localStorage.getItem('vault_grid_density_pages')); return (p && typeof p === 'object') ? p : {}; } catch(e) { return {}; } })(),
   scrubberMode: localStorage.getItem('vault_scrubber_mode') || 'both', // 'both' | 'photos' | 'videos' | 'disabled'
   scrubberSteps: parseInt(localStorage.getItem('vault_scrubber_steps'), 10) || 10,
   clipLabelFormat: localStorage.getItem('vault_clip_label_format') || 'scene_clip' // 'scene_clip' | 'scene_part' | 'clip_num' | 'clip_pad' | 'part_num' | 'part_pad' | 'chapter_num' | 'decimal'
@@ -238,48 +240,164 @@ window.initLazyImages = function(root = document) {
   }
 };
 
-window.setGridDensity = function(density) {
-  const validDensities = ['comfortable', 'compact', 'dense'];
-  const newDensity = validDensities.includes(density) ? density : 'comfortable';
-  state.gridDensity = newDensity;
-  localStorage.setItem('vault_grid_density', newDensity);
+const DENSITY_PAGES = [
+  { key: 'home', label: 'Home Page', icon: '🏠' },
+  { key: 'sets', label: 'All Releases (Sets)', icon: '📦' },
+  { key: 'photos', label: 'Photos Only', icon: '📸' },
+  { key: 'videos', label: '4K Videos Only', icon: '🎬' },
+  { key: 'models', label: 'Models Directory', icon: '👑' },
+  { key: 'model_detail', label: 'Model Profile / Portfolio', icon: '👤' },
+  { key: 'favorites', label: 'Favorites', icon: '★' },
+  { key: 'featured', label: 'Featured', icon: '✨' },
+  { key: 'lesbian', label: 'Lesbian Collection', icon: '👭' },
+  { key: 'age', label: 'Age Collection', icon: '🎂' },
+  { key: 'nationalities', label: 'Nationalities', icon: '🌍' },
+  { key: 'destinations', label: 'Destinations', icon: '🌴' },
+  { key: 'map', label: 'World Map Releases', icon: '🗺️' }
+];
 
-  window.syncGridDensityUI();
+window.getCurrentDensityPageKey = function() {
+  const hash = window.location.hash || '#/';
+  const [routePart, queryPart] = hash.slice(1).split('?');
+  const path = (routePart || '/').toLowerCase().replace(/^\/+/, '');
+  const params = new URLSearchParams(queryPart || '');
 
-  const labelMap = { comfortable: 'Comfortable (3-4 cols)', compact: 'Compact (4-5 cols)', dense: 'Dense (6-8 cols)' };
-  showToast(`Grid Density: ${labelMap[newDensity] || newDensity}`);
+  if (!path || path === '') return 'home';
+  if (path === 'featured') return 'featured';
+  if (path === 'favorites') return 'favorites';
+  if (path === 'models') return 'models';
+  if (path.startsWith('models/')) return 'model_detail';
+  if (path === 'sets') {
+    const type = (params.get('type') || '').toLowerCase();
+    if (type === 'photo') return 'photos';
+    if (type === 'video') return 'videos';
+    return 'sets';
+  }
+  if (path === 'lesbian') return 'lesbian';
+  if (path === 'age') return 'age';
+  if (path === 'nationalities') return 'nationalities';
+  if (path === 'destinations' || path === 'regions') return 'destinations';
+  if (path === 'map') return 'map';
+  if (path === 'collections' || path === 'collection') return 'sets';
+  return path;
 };
 
-window.cycleGridDensity = function() {
-  const cycle = { comfortable: 'compact', compact: 'dense', dense: 'comfortable' };
-  const next = cycle[state.gridDensity] || 'comfortable';
-  window.setGridDensity(next);
+window.getDensityPageLabel = function(pageKey) {
+  const found = DENSITY_PAGES.find(p => p.key === pageKey);
+  if (found) return found.label;
+  return pageKey ? (pageKey.charAt(0).toUpperCase() + pageKey.slice(1)) : 'Page';
+};
+
+window.getEffectiveGridDensity = function(pageKey = window.getCurrentDensityPageKey()) {
+  const pages = state.gridDensityPages || {};
+  if (pages[pageKey] && ['comfortable', 'compact', 'dense'].includes(pages[pageKey])) {
+    return pages[pageKey];
+  }
+  return state.gridDensity || 'comfortable';
+};
+
+window.hasPageDensityOverride = function(pageKey = window.getCurrentDensityPageKey()) {
+  const pages = state.gridDensityPages || {};
+  return Boolean(pages[pageKey] && ['comfortable', 'compact', 'dense'].includes(pages[pageKey]));
+};
+
+window.setGridDensity = function(density, scope = 'all', targetPageKey = null) {
+  const validDensities = ['comfortable', 'compact', 'dense'];
+  const newDensity = validDensities.includes(density) ? density : 'comfortable';
+  const labelMap = { comfortable: 'Comfortable (3-4 cols)', compact: 'Compact (4-5 cols)', dense: 'Dense (6-8 cols)' };
+
+  if (scope === 'page') {
+    const pageKey = targetPageKey || window.getCurrentDensityPageKey();
+    if (!state.gridDensityPages) state.gridDensityPages = {};
+    state.gridDensityPages[pageKey] = newDensity;
+    localStorage.setItem('vault_grid_density_pages', JSON.stringify(state.gridDensityPages));
+    showToast(`Density (${window.getDensityPageLabel(pageKey)}): ${labelMap[newDensity] || newDensity} [Page Override]`);
+  } else {
+    state.gridDensity = newDensity;
+    localStorage.setItem('vault_grid_density', newDensity);
+    showToast(`Site-Wide Default Density: ${labelMap[newDensity] || newDensity}`);
+  }
+
+  window.syncGridDensityUI();
+};
+
+window.resetPageDensity = function(pageKey = window.getCurrentDensityPageKey()) {
+  if (state.gridDensityPages && state.gridDensityPages[pageKey]) {
+    delete state.gridDensityPages[pageKey];
+    localStorage.setItem('vault_grid_density_pages', JSON.stringify(state.gridDensityPages));
+  }
+  window.syncGridDensityUI();
+  const labelMap = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' };
+  showToast(`${window.getDensityPageLabel(pageKey)} reset to Site Default (${labelMap[state.gridDensity] || state.gridDensity})`);
+};
+
+window.resetAllPageDensities = function() {
+  state.gridDensityPages = {};
+  localStorage.removeItem('vault_grid_density_pages');
+  window.syncGridDensityUI();
+  const labelMap = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' };
+  showToast(`All pages reset to Site Default (${labelMap[state.gridDensity] || state.gridDensity})`);
+};
+
+window.handlePerPageDensitySelectChange = function(pageKey, val) {
+  if (val === 'default') {
+    window.resetPageDensity(pageKey);
+  } else {
+    window.setGridDensity(val, 'page', pageKey);
+  }
 };
 
 window.syncGridDensityUI = function() {
-  const density = state.gridDensity || 'comfortable';
-  document.body.dataset.gridDensity = density;
+  const currentPageKey = window.getCurrentDensityPageKey();
+  const effectiveDensity = window.getEffectiveGridDensity(currentPageKey);
 
-  // Sync toolbar buttons
-  document.querySelectorAll('.btn-density').forEach(btn => {
-    const btnDensity = btn.getAttribute('data-density');
-    btn.classList.toggle('active', btnDensity === density);
-  });
+  // Apply effective density to body for the active route/page
+  document.body.dataset.gridDensity = effectiveDensity;
 
-  // Sync settings modal options
+  // Sync settings modal site-wide default cards
   ['comfortable', 'compact', 'dense'].forEach(d => {
     const card = document.getElementById(`densityOpt${d.charAt(0).toUpperCase() + d.slice(1)}`);
     if (card) {
-      card.classList.toggle('active', d === density);
+      card.classList.toggle('active', d === state.gridDensity);
     }
   });
 
-  const headerIcon = document.getElementById('densityToggleIcon');
-  const headerText = document.getElementById('densityToggleText');
-  const iconMap = { comfortable: '⊞', compact: '⊟', dense: '▦' };
-  const labelMap = { comfortable: 'Comfortable', compact: 'Compact', dense: 'Dense' };
-  if (headerIcon) headerIcon.textContent = iconMap[density] || '⊞';
-  if (headerText) headerText.textContent = labelMap[density] || 'Comfortable';
+  // Sync settings modal per-page overrides list
+  const listEl = document.getElementById('perPageDensityList');
+  if (listEl) {
+    const pages = state.gridDensityPages || {};
+    const overrideKeys = Object.keys(pages).filter(k => ['comfortable', 'compact', 'dense'].includes(pages[k]));
+    const badgeEl = document.getElementById('perPageOverrideCountBadge');
+    if (badgeEl) {
+      badgeEl.textContent = `${overrideKeys.length} Custom ${overrideKeys.length === 1 ? 'Override' : 'Overrides'}`;
+      badgeEl.style.display = overrideKeys.length > 0 ? 'inline-block' : 'none';
+    }
+
+    listEl.innerHTML = DENSITY_PAGES.map(p => {
+      const pageVal = pages[p.key] || 'default';
+      const isCustom = pageVal !== 'default';
+      return `
+        <div class="per-page-density-row" style="display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.02); border:1px solid ${isCustom ? 'rgba(0,229,255,0.3)' : 'rgba(255,255,255,0.05)'}; border-radius:6px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:1.05rem;">${p.icon}</span>
+            <span style="font-weight:600; font-size:0.83rem; color:var(--text-main);">${p.label}</span>
+            ${isCustom ? `<span class="badge" style="font-size:0.65rem; padding:2px 6px; border-radius:4px; background:rgba(0,229,255,0.15); color:var(--accent-cyan); border:1px solid rgba(0,229,255,0.3); font-weight:700;">PAGE OVERRIDE</span>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <select class="per-page-density-select" onchange="handlePerPageDensitySelectChange('${p.key}', this.value)" style="background:var(--bg-surface, #1e1e24); color:var(--text-main, #fff); border:1px solid var(--border-light); border-radius:6px; padding:4px 8px; font-size:0.78rem;">
+              <option value="default" ${pageVal === 'default' ? 'selected' : ''}>🌐 Use Site Default (${state.gridDensity})</option>
+              <option value="comfortable" ${pageVal === 'comfortable' ? 'selected' : ''}>⊞ Comfortable (3-4 cols)</option>
+              <option value="compact" ${pageVal === 'compact' ? 'selected' : ''}>⊟ Compact (4-5 cols)</option>
+              <option value="dense" ${pageVal === 'dense' ? 'selected' : ''}>▦ Dense (6-8 cols)</option>
+            </select>
+            ${isCustom ? `
+              <button type="button" onclick="resetPageDensity('${p.key}')" title="Reset to site default" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:0.9rem; padding:2px 4px;">&times;</button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 };
 
 window.applyGridStaggerAnimations = function(root = document, forceReplay = false) {
@@ -957,6 +1075,11 @@ async function handleRoute() {
   const main = document.getElementById('appMain');
   state.currentRoute = cleanPath;
 
+  // Sync card grid density for the navigated page
+  if (typeof window.syncGridDensityUI === 'function') {
+    window.syncGridDensityUI();
+  }
+
   // Update Nav links
   const activeTypeParam = (urlParams.get('type') || '').toLowerCase();
   const activeTagParam = (urlParams.get('tag') || '').toLowerCase();
@@ -969,6 +1092,7 @@ async function handleRoute() {
     else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'photo' && navType === 'photos') el.classList.add('active');
     else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'video' && navType === 'videos') el.classList.add('active');
     else if ((cleanPath === '/models' || cleanPath.startsWith('/models/')) && navType === 'models') el.classList.add('active');
+    else if (cleanPath === '/map' && navType === 'map') el.classList.add('active');
     else if (cleanPath === '/favorites' && navType === 'favorites') el.classList.add('active');
     else el.classList.remove('active');
   });
@@ -999,10 +1123,17 @@ async function handleRoute() {
         window.location.replace(country ? `#/nationalities?country=${encodeURIComponent(country)}` : '#/nationalities');
         return;
       } else if (colId === '6') {
+        const location = urlParams.get('location') || urlParams.get('city') || urlParams.get('q');
         const region = urlParams.get('region');
-        window.location.replace(region ? `#/destinations?region=${encodeURIComponent(region)}` : '#/destinations');
+        if (location) {
+          window.location.replace(`#/map?location=${encodeURIComponent(location)}`);
+        } else if (region) {
+          window.location.replace(`#/map?region=${encodeURIComponent(region)}`);
+        } else {
+          window.location.replace('#/map');
+        }
         return;
-      } else if (colId === '7') {
+            } else if (colId === '7') {
         await renderLesbianCollection(main, urlParams);
         return;
       } else if (colId && parseInt(colId, 10) > 7) {
@@ -1033,6 +1164,12 @@ async function handleRoute() {
       await renderCollectionsHub(main);
     } else if (cleanPath === '/lesbian') {
       await renderLesbianCollection(main, urlParams);
+    } else if (cleanPath === '/map' || cleanPath.startsWith('/map')) {
+      if (typeof renderWorldMapExplorer === 'function') {
+        await renderWorldMapExplorer(main, urlParams);
+      } else if (window.StudioMapExplorer && typeof window.StudioMapExplorer.render === 'function') {
+        await window.StudioMapExplorer.render(main, urlParams);
+      }
     } else if (cleanPath.startsWith('/destinations') || cleanPath.startsWith('/regions')) {
       const region = urlParams.get('region') || null;
       await renderDestinationsCollection(main, region);
@@ -1937,10 +2074,22 @@ function renderFeaturedSpotlightCard(m, rank) {
               ` : ''}
             </div>
 
-            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
               <a href="#/models/${m.slug}" class="btn-primary">
                 View ${m.name}'s Complete Archive &rarr;
               </a>
+              <button class="btn-secondary" style="border-color:rgba(245, 158, 11, 0.5); color:#fbbf24; font-weight:700;" onclick="openPerformerCertificateModal('${m.slug}')" title="Generate Official #${rank} Featured Star Hall of Fame Award Certificate">
+                🏆 #${rank} Award Certificate
+              </button>
+              <button class="btn-secondary" style="border-color:rgba(0, 229, 255, 0.35); color:#38bdf8;" onclick="openPerformerIdCardModal('${m.slug}')" title="Generate VIP Studio ID / Work Card">
+                🪪 Studio ID
+              </button>
+              <button class="btn-secondary" style="border-color:rgba(244, 63, 94, 0.45); color:#fb7185;" onclick="openPerformerMagazineModal('${m.slug}')" title="Generate Luxury Editorial Magazine Cover">
+                📰 Magazine Cover
+              </button>
+              <button class="btn-secondary" onclick="openPerformerCvModal('${m.slug}', 'comp-card')" title="Generate Talent CV & Comp Card">
+                📄 Talent CV
+              </button>
               <button class="btn-secondary" onclick="toggleFavoriteModel('${m.id}', event)">
                 ${isFavoriteModel(m.id) ? '★ In Favorites' : '☆ Add to Favorites'}
               </button>
@@ -1950,14 +2099,22 @@ function renderFeaturedSpotlightCard(m, rank) {
 
         ${mSets.length > 0 ? `
           <div style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 18px;">
-            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 12px;">
-              Recent Spotlight Releases
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim);">
+                Recent Spotlight Releases <span style="color: var(--text-secondary); font-weight: 600;">(${Math.min(mSets.length, 16)}${(m.set_count || 0) > 16 ? ` of ${m.set_count}` : ''})</span>
+              </div>
+              <a href="#/models/${m.slug}" style="font-size: 11.5px; font-weight: 700; color: var(--accent-cyan, #00e5ff); text-decoration: none;">
+                Explore All ${m.set_count || mSets.length} Releases &rarr;
+              </a>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px;">
-              ${mSets.slice(0, 6).map(s => `
-                <a href="#/sets/${s.slug}" style="position:relative; aspect-ratio:16/10; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-light); display:block; transition:transform 0.2s, border-color 0.2s;" title="${s.title}" onmouseover="this.style.borderColor='var(--accent-gold)'; this.style.transform='scale(1.03)';" onmouseout="this.style.borderColor='var(--border-light)'; this.style.transform='scale(1)';">
-                  <img src="${s.cover_image}" alt="${s.title}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
-                  <span style="position:absolute; bottom:4px; right:4px; background:rgba(0,0,0,0.75); font-size:10px; padding:2px 5px; border-radius:3px; color:#fff;">${s.type === 'video' ? '▶' : '📷'}</span>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;">
+              ${mSets.slice(0, 16).map(s => `
+                <a href="#/sets/${s.slug}" style="position:relative; aspect-ratio:16/10; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-light); background:#0c0d12; display:block; transition:transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;" title="${escapeHtml(s.title || '')}" onmouseover="this.style.borderColor='var(--accent-gold)'; this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.55)';" onmouseout="this.style.borderColor='var(--border-light)'; this.style.transform='none'; this.style.boxShadow='none';">
+                  <img src="${s.cover_image}" alt="${escapeHtml(s.title || '')}" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;" loading="lazy">
+                  <div style="position:absolute; inset:auto 0 0 0; padding:16px 7px 5px; background:linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 60%, transparent 100%); display:flex; align-items:center; justify-content:space-between; gap:6px; pointer-events:none;">
+                    <span style="font-size:10.5px; font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.set_number ? '#' + s.set_number : escapeHtml(s.title || '')}</span>
+                    <span style="background:rgba(0,0,0,0.75); border:1px solid rgba(255,255,255,0.14); font-size:9.5px; font-weight:700; padding:1px 5px; border-radius:3px; color:#fff; flex-shrink:0;">${(s.type === 'video' || s.type === 'hybrid' || s.video_duration > 0) ? '▶ 4K' : ('📷 ' + (s.photo_count || ''))}</span>
+                  </div>
                 </a>
               `).join('')}
             </div>
@@ -2001,7 +2158,10 @@ async function renderFeatured(container) {
         <h1 class="page-title">Featured Stars</h1>
         <p class="page-subtitle">The top 5 resident studio headliners ranked by exclusive catalog releases, photo stills, and cinema footage.</p>
       </div>
-      <div class="header-actions">
+      <div class="header-actions" style="display:flex; gap:10px; align-items:center;">
+        <button type="button" class="btn-secondary" style="padding:8px 16px; font-size:12.5px; font-weight:700; border-color:rgba(245, 158, 11, 0.5); color:#fbbf24;" onclick="openPerformerCertificateModal('${topFive[0]?.slug || ''}')">
+          🏆 Top 5 Hall of Fame Certificates
+        </button>
         <a href="#/models" class="filter-pill">Alphabetical Directory (${models.length}) &rarr;</a>
       </div>
     </div>
@@ -2398,22 +2558,6 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             <span>Filters</span>
             ${(window.getActiveFiltersCount && window.getActiveFiltersCount() > 0) ? `<span class="filter-badge-count">${window.getActiveFiltersCount()}</span>` : ''}
           </button>
-
-          <!-- Grid Density Switcher -->
-          <div class="grid-density-switcher" title="Adjust Card Grid Density">
-            <span class="grid-density-label">Density:</span>
-            <div class="grid-density-btn-group">
-              <button class="btn-density ${state.gridDensity === 'comfortable' ? 'active' : ''}" data-density="comfortable" onclick="setGridDensity('comfortable')" title="Comfortable (Standard 3-4 columns)">
-                <span class="density-icon">⊞</span> Comfortable
-              </button>
-              <button class="btn-density ${state.gridDensity === 'compact' ? 'active' : ''}" data-density="compact" onclick="setGridDensity('compact')" title="Compact (Fit more releases, 4-5 columns)">
-                <span class="density-icon">⊟</span> Compact
-              </button>
-              <button class="btn-density ${state.gridDensity === 'dense' ? 'active' : ''}" data-density="dense" onclick="setGridDensity('dense')" title="Dense (Maximum cards per view, 6-8 columns)">
-                <span class="density-icon">▦</span> Dense
-              </button>
-            </div>
-          </div>
 
           <div class="sets-select-wrap">
             <span>Sort by:</span>
@@ -2843,7 +2987,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
             ` : ''}
             ${set.shoot_location ? `
               <span>•</span>
-              <span class="set-meta-location" title="Official Production Filming Location">📍 <strong>${set.shoot_location}</strong></span>
+              <a href="#/map?location=${encodeURIComponent(set.shoot_location)}" class="set-meta-location" title="Explore ${set.shoot_location} on Global World Map" style="text-decoration:none; color:inherit; transition:color 0.2s ease;">📍 <strong style="color:var(--accent-cyan, #00e5ff); text-decoration:underline; text-underline-offset:3px;">${set.shoot_location}</strong></a>
             ` : ''}
             ${(set.shoot_date && set.shoot_date !== set.release_date) ? `
               <span>•</span>
@@ -4388,7 +4532,28 @@ window.resetModelFilters = function() {
  * InTheCrack Collections Navigation Switcher Pill Bar
  */
 function createCollectionsSwitcherHtml(activeId) {
-  return '';
+  const collections = [
+    { id: '1', title: 'Photos', icon: '📸', url: '#/sets?type=photo' },
+    { id: '2', title: '4K Videos', icon: '🎬', url: '#/sets?type=video' },
+    { id: '3', title: 'Models', icon: '👑', url: '#/models' },
+    { id: '4', title: 'Age', icon: '🎂', url: '#/age' },
+    { id: '5', title: 'Nationalities', icon: '🌍', url: '#/nationalities' },
+    { id: '6', title: 'World Map & Destinations', icon: '🗺️', url: '#/map' },
+    { id: '7', title: 'Lesbian', icon: '👭', url: '#/lesbian' }
+  ];
+
+  return `
+    <div class="collections-nav-switcher-bar" style="margin-bottom:18px; display:flex; align-items:center; gap:8px; overflow-x:auto; padding:6px 0; scrollbar-width:none;">
+      <a href="#/collections" class="filter-pill ${activeId === 'all' ? 'active' : ''}" style="white-space:nowrap; text-decoration:none; font-size:12px;">
+        🏛️ All Collections
+      </a>
+      ${collections.map(c => `
+        <a href="${c.url}" class="filter-pill ${String(activeId) === c.id ? 'active' : ''}" style="white-space:nowrap; text-decoration:none; font-size:12px; ${String(activeId) === c.id ? 'background:rgba(0,229,255,0.2); border-color:var(--accent-cyan); color:var(--accent-cyan); font-weight:700;' : ''}">
+          ${c.icon} #${c.id} ${c.title}
+        </a>
+      `).join('')}
+    </div>
+  `;
 }
 
 /**
@@ -5892,6 +6057,22 @@ async function renderModelDetail(container, slug, options = {}) {
               🖼️ Cover Gallery
             </button>
 
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerCvModal('${model.slug}', 'comp-card')" title="Generate VIP Performer Talent CV, Comp Card & Print-Ready PDF Dossier">
+              📄 Performer CV / Comp Card
+            </button>
+
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerIdCardModal('${model.slug}')" title="Generate Dual-Sided Studio VIP ID Card & All-Access Work Pass" style="border-color:rgba(245, 158, 11, 0.4); color:#fbbf24;">
+              🪪 Studio ID / Work Card
+            </button>
+
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerCertificateModal('${model.slug}')" title="Generate Official Studio Hall of Fame Award Certificate" style="border-color:rgba(251, 191, 36, 0.5); color:#fde047;">
+              🏆 ${modelRank && modelRank <= 5 ? `#${modelRank} Hall of Fame Certificate` : 'Award Certificate'}
+            </button>
+
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerMagazineModal('${model.slug}')" title="Generate Luxury Editorial Magazine Cover & Inside Feature Spread" style="border-color:rgba(244, 63, 94, 0.45); color:#fb7185;">
+              📰 Magazine Cover
+            </button>
+
             <button class="btn-secondary" onclick="triggerSyncSingleModelItc('${model.id}', '${model.slug}')" title="Sync physical stats, ethnicity & rating from InTheCrack">
               ⚡ Sync Studio Stats
             </button>
@@ -6010,20 +6191,6 @@ async function renderModelDetail(container, slug, options = {}) {
               ${state.currentModelSetSearch ? `
                 <button type="button" class="portfolio-search-clear" onclick="clearModelSetSearchOnly('${model.slug}')" title="Clear search filter">&times;</button>
               ` : ''}
-            </div>
-
-            <div class="grid-density-switcher portfolio-density-switcher" title="Adjust Card Grid Density">
-              <div class="grid-density-btn-group">
-                <button type="button" class="btn-density ${state.gridDensity === 'comfortable' ? 'active' : ''}" data-density="comfortable" onclick="setGridDensity('comfortable')" title="Comfortable (3-4 columns)">
-                  <span class="density-icon">⊞</span>
-                </button>
-                <button type="button" class="btn-density ${state.gridDensity === 'compact' ? 'active' : ''}" data-density="compact" onclick="setGridDensity('compact')" title="Compact (4-5 columns)">
-                  <span class="density-icon">⊟</span>
-                </button>
-                <button type="button" class="btn-density ${state.gridDensity === 'dense' ? 'active' : ''}" data-density="dense" onclick="setGridDensity('dense')" title="Dense (6-8 columns)">
-                  <span class="density-icon">▦</span>
-                </button>
-              </div>
             </div>
 
             <select class="models-sort-select" onchange="setModelSetSort(this.value, '${model.slug}')">
@@ -7002,10 +7169,18 @@ function createModelCardHtml(m, options = {}) {
           </div>
         ` : ''}
 
-        <a href="#/models/${m.slug}" class="btn-model-explore">
-          <span>View Performer Archive</span>
-          <span class="arrow">&rarr;</span>
-        </a>
+        <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+          <a href="#/models/${m.slug}" class="btn-model-explore" style="flex:1; margin-top:0;">
+            <span>View Performer Archive</span>
+            <span class="arrow">&rarr;</span>
+          </a>
+          <button type="button" class="btn-secondary" style="padding:10px 10px; font-size:12px; font-weight:700; border-radius:8px; display:inline-flex; align-items:center; gap:4px; border-color:rgba(0, 229, 255, 0.3); color:#38bdf8;" onclick="event.preventDefault(); event.stopPropagation(); openPerformerCvModal('${m.slug}', 'comp-card')" title="Generate Talent CV / Comp Card for ${escapeHtml(m.name)}">
+            📄 CV
+          </button>
+          <button type="button" class="btn-secondary" style="padding:10px 10px; font-size:12px; font-weight:700; border-radius:8px; display:inline-flex; align-items:center; gap:4px; border-color:rgba(245, 158, 11, 0.35); color:#fbbf24;" onclick="event.preventDefault(); event.stopPropagation(); openPerformerIdCardModal('${m.slug}')" title="Generate VIP Studio ID / Work Pass for ${escapeHtml(m.name)}">
+            🪪 ID
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -7058,6 +7233,7 @@ async function openSettingsModal() {
   if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
   if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  if (typeof window.syncGridDensityUI === 'function') window.syncGridDensityUI();
   if (typeof window.syncAgeGateSettingsUI === 'function') window.syncAgeGateSettingsUI();
   if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();

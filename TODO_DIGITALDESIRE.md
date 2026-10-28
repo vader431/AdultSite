@@ -41,6 +41,10 @@ Dedicated tracking document for completed milestones, active features, and plann
   - Interactive **Models Directory Page (`#/models`)**: Instant client-side search input, A–Z alphabet quick-jump ribbon bar, live count badges, empty-state reset, and multi-field sorting (*Most Sets, Name A–Z, Name Z–A, Most Photos, Nationality*).
   - **Centered 6-Column Layout (Matching digitaldesire.com)**: Both Home and Models pages feature a centered `1440px` column (`margin: 0 auto`) with exactly 6 items per row, 16px gaps, rounded `16px` luxury card borders, and balanced 2:3 vertical aspect-ratio model thumbnails.
   - Model profile editor modal with live date-of-birth and lifespan tracking.
+  - **Cover Star Talent CV & Comp Card Studio (`client/js/cv_generator.js`, `client/css/cv_generator.css`)**:
+    - Dedicated `[ 📄 Cover Star CV / Comp Card ]` trigger button directly on the editorial magazine profile cover.
+    - Full profile picture / headshot avatar frame, local photo upload, and 4-lookbook editorial strip (Debut, Signature 4K, Scenic Feature, and Latest Release).
+    - 3 Presentation Presets (*Agency Comp Card*, *Executive Filmography Dossier*, *Classic Print Resume*) with zero-chrome `@media print` A4/Letter PDF export, Markdown copy, and JSON dossier download.
 - [x] **Local AI Face Recognition**:
   - UltraFace ONNX + ArcFace ONNX facial embedding index with 1-click "🤖 Identify Co-Stars" on release pages.
 - [x] **Featured Stars Leaderboard & Standout Sets Showcase**:
@@ -121,7 +125,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 💃 Models Measurements Silhouette Visualizer
 
-- [ ] **Editorial Fashion Mannequin Silhouette**:
+- [x] **Editorial Fashion Mannequin Silhouette**:
   - Platinum and cyber magenta vector silhouette for resident models with fashion proportions analysis (head-to-body 1:8 ratio, inseam length, bust-waist-hip ratios).
   - Integrated into the VIP Model Profile editor with unit toggle between metric and imperial.
 
@@ -129,7 +133,7 @@ Dedicated tracking document for completed milestones, active features, and plann
 
 ## 🤖 Supported Local LLM & Vision Models Matrix (Ollama / Local OpenAI Endpoint)
 
-- [ ] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
+- [x] **Standardized Local Model Support & Studio Integration (`server/ai/` & `#settingsModal`)**:
   - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
     - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
     - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.
