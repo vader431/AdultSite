@@ -57,6 +57,10 @@ Comprehensive tracking document for completed milestones, active features, and p
       - Configurable face embedding vectors capacity per performer (`maxFaceVectorsPerModel`, default `5`).
       - High-resolution candidate discovery engine extracting real portrait photo stills directly from mounted `media_items` records alongside avatars and set covers.
       - "Force Re-Enroll" option to regenerate face vector embeddings across all library performers.
+    - [ ] **Standalone Desktop Packaging & Cryptographic Licensing Gate (`server/license.js`, `client/js/license.js`, & `#activationGateModal`)**:
+      - **Dual-Mode Activation**: Support for both Master Dev Password (`DEV-TEST-2026`) and asymmetric Ed25519 product keys (`ITC-VIP-XXXX-YYYY-ZZZZ`) verified 100% offline.
+      - **Persistent License Storage**: Local encrypted token storage in SQLite `settings` table and localStorage so verified users are never re-prompted.
+      - **Standalone Desktop .exe & NSIS Installer**: Native WebView2 desktop wrapper (<25 MB RAM idle) with password/key gate.
     - [ ] **Optional Local Vault PIN / Password Lock**: 4-digit PIN lock screen shielding library access for shared or multi-user workstation privacy.
 
 ### Model & Performer Directory (`#/models`)
@@ -555,3 +559,38 @@ Comprehensive tracking document for completed milestones, active features, and p
     - Expiration duration selector dropdown to adjust consent TTL.
     - 1-Click `Reset Verification Status` button to instantly revoke stored consent and test/preview the gate modal.
   - **Cross-Studio Shared Standard**: Reusable modular component deployable identically across all 9 studio vaults and the central StudioGateway portal hub.
+
+---
+
+## 💻 Standalone Desktop Application & Cryptographic Licensing System
+
+- [x] **Private Studio Licensing Center Web App (`C:\Users\User\Desktop\StudioLicensing`)**:
+  - [x] **Complete Out-of-Tree Security Isolation**: Lives completely outside `AdultSite` and other studio repositories to prevent accidental commits or bundling in client releases.
+  - [x] **Cryptographic Engine (`keygen_core.js`)**: Ed25519 asymmetric keypair auto-generation (`private_key.pem` and `public_key.pem`), Crockford Base32 encoding, and signature verification with zero external dependencies (Node.js standard library only).
+  - [x] **Web App Server (`server.js`)**: Lightweight HTTP server listening on port `3099`, serving static dashboard assets and JSON API routes (`/api/status`, `/api/keys/generate`, `/api/keys/ledger`, `/api/keys/verify`, `/api/keys/revoke`, `/api/keys/export`).
+  - [x] **Admin Dashboard UI (`public/index.html`, `public/style.css`, `public/app.js`)**:
+    - **Vault Catalog Selector**: Support for all 9 Primary Studio Vaults (`ITC`, `DD`, `MET`, `TW`, `GMP`, `GW`, `CV`, `WLT`, `PH`), all 20 Dedicated Single-Performer Portals (`JSAT`, `APEA`, `ELOV`, `AMAC`, `MMAL`, `ALOP`, `SJEN`, `KKRO`, `NSTA`, `JSTE`, `JJAY`, `CHOP`, `LBEL`, `TPAT`, `MAZU`, `ATEX`, `ACHE`, `ZAFI`, `ADAR`, `JCOV`), and `ALL` Master All-Access Pass.
+    - **License Tier Selector**: VIP Lifetime (`VIP`), Standard Edition (`STD`), 30-Day Evaluation (`TRL`), and Developer Pass (`DEV`).
+    - **Licensee & Audit Tracking**: Recipient name, notes, and timestamped issue records.
+    - **1-Click Generation & Clipboard Copy**: Instant key generation with Crockford Base32 format (`ITC-VIP-XXXX-YYYY-ZZZZ-WWWW`) and one-click copy feedback.
+    - **Live Key Verification Tester**: Built-in test sandbox to validate any key against the public cryptographic rule without switching tools.
+    - **Persistent Audit Ledger (`ledger/keys_ledger.json`)**: Live audit table showing all issued keys, vault badges, timestamps, recipients, and one-click revocation.
+  - [x] **1-Click Windows Batch Launcher (`Start_Keygen_Studio.bat`)**: Launches the licensing web app server and automatically opens `http://localhost:3099` in the default browser.
+
+- [x] **InTheCrack Dual-Mode Client Activation Gate (`server/license.js` & `#activationModal`)**:
+  - [x] **Dual-Mode Activation Engine (`server/license.js`)**:
+    - **Dev Master Password Mode**: Instant activation using `DEV-TEST-2026` for rapid testing and development.
+    - **Offline Product Key Mode**: 100% offline verification of `ITC-VIP-...` serial keys against the embedded public key, requiring zero internet connectivity.
+  - [x] **Backend Activation Endpoints (`server/app.js`)**:
+    - `GET /api/license/status`: Returns current activation status, tier, vault code, and licensee info.
+    - `POST /api/license/activate`: Accepts either the master password or a cryptographic product key, verifies it, and stores the activation state.
+    - `POST /api/license/deactivate`: Clears the stored license token and resets vault to locked state for testing.
+  - [x] **Persistent Storage**: Stores activation state in SQLite settings table and local client storage (`data/license.json`) so activated vaults remain unlocked across reboots.
+  - [x] **Luxury Glassmorphic Activation Gate Modal (`client/index.html`, `client/js/activation_gate.js`)**:
+    - High-impact modal that checks activation state on page load. If not activated, locks access and prompts for product key or master dev password.
+    - Input with automatic uppercase formatting and hyphens, live status alerts, and 1-click unlock.
+  - [x] **Settings Modal Integration**: Dedicated *Product Activation & Licensing* card in Settings Tab 3 / Display Preferences displaying active license badge (`VIP LIFETIME`, `DEV MASTER`, etc.) and a button to re-test or change license.
+
+- [ ] **Standalone Desktop Packaging (.exe / NSIS Installer)**:
+  - [ ] Standalone desktop wrapper configuration utilizing Tauri v2 + WebView2 (~12 MB installer, <25 MB RAM idle).
+  - [ ] Installer password or first-run product key activation protection.

@@ -1408,6 +1408,51 @@
               </div>
             </div>
 
+            <!-- 9. Cryptographic Vault Licensing & Standalone Desktop Activation -->
+            <div class="settings-card" id="licensingSettingsCard" data-settings-keywords="license activation product key master password registration standalone desktop exe">
+              <div class="settings-card-header">
+                <div>
+                  <div class="settings-card-title">🔒 Cryptographic Vault Licensing &amp; Standalone Desktop Activation</div>
+                  <div class="settings-card-desc">
+                    Inspect vault activation status, active tier privileges, and manage product keys or developer master bypass.
+                  </div>
+                </div>
+                <span id="settingsLicenseBadge" class="badge" style="background:rgba(212,175,55,0.18); color:#f5d77f; border:1px solid rgba(212,175,55,0.4); font-size:11px; padding:4px 10px; border-radius:999px; font-weight:700;">
+                  CHECKING...
+                </span>
+              </div>
+
+              <div class="form-row" style="gap:16px; flex-wrap:wrap; margin-top:4px;">
+                <div class="form-group" style="flex:1; min-width:200px;">
+                  <label style="font-size:12px; color:var(--text-muted);">Current Active Serial / Passphrase</label>
+                  <div id="settingsLicenseKeyText" style="font-family:monospace; font-size:13px; font-weight:bold; color:var(--accent); background:rgba(0,0,0,0.3); padding:8px 12px; border-radius:6px; border:1px solid var(--border-light); word-break:break-all;">
+                    None
+                  </div>
+                </div>
+                <div class="form-group" style="flex:1; min-width:180px;">
+                  <label style="font-size:12px; color:var(--text-muted);">Registered Recipient / Licensee</label>
+                  <div id="settingsLicenseRecipientText" style="font-size:13px; font-weight:600; color:var(--text-main); background:rgba(0,0,0,0.3); padding:8px 12px; border-radius:6px; border:1px solid var(--border-light);">
+                    Unregistered
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card-footer-row" style="margin-top:14px; border-top:1px solid var(--border-light); padding-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <span id="settingsLicenseModePill" style="font-size:12px; color:var(--text-muted);">
+                  Offline Asymmetric Signature Verification
+                </span>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn-secondary" style="padding:6px 14px; font-size:12px;" onclick="window.ActivationGate && window.ActivationGate.openModal(true)">
+                    🔑 Enter New License Key
+                  </button>
+                  <button type="button" class="btn-secondary" style="padding:6px 14px; font-size:12px; color:#ef4444;" onclick="window.ActivationGate && window.ActivationGate.deactivate()">
+                    ↺ Deactivate Vault
+                  </button>
+                </div>
+              </div>
+            </div>
+
+
             <!-- 8. Video Clips & Scene Chapters Display Format -->
             <div class="settings-card" data-settings-keywords="video clip scene chapter part label format numbering display style preview">
               <div class="settings-card-header">
@@ -1635,6 +1680,7 @@
   <script src="/js/filter_drawer.js?v=3.5"></script>
   <script src="/js/map_explorer.js?v=3.6"></script>
   <script src="/js/cv_generator.js?v=1.4"></script>
+  <script src="/js/activation_gate.js?v=1.0"></script>
   <script src="/js/app.js?v=4.0"></script>
 </body>
 </html>

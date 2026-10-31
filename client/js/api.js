@@ -700,6 +700,35 @@ const API = {
       throw new Error(err.error || 'Failed to restore uploaded database');
     }
     return res.json();
+  },
+
+  // --- Cryptographic Vault Licensing & Activation Gate ---
+  async getLicenseStatus() {
+    const res = await fetch('/api/license/status');
+    if (!res.ok) throw new Error('Failed to fetch license status');
+    return res.json();
+  },
+
+  async activateLicense(key, recipient = '') {
+    const res = await fetch('/api/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, recipient })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.reason || data.error || 'Activation failed');
+    }
+    return data;
+  },
+
+  async deactivateLicense() {
+    const res = await fetch('/api/license/deactivate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Failed to deactivate license');
+    return res.json();
   }
 
 };

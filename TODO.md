@@ -82,6 +82,30 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Universal Multi-Studio Adapter**: Self-adapting data fetcher across models, roommates, pets, cast members, and artistes with direct `📄 CV`, `🪪 Studio ID Card`, and `🏆 Award Certificate` buttons on Performer Profiles and Top 5 Featured Stars pages across all 9 vaults.
 
 ### Active Cross-Studio Initiatives
+- [ ] **Standalone Windows Desktop Packaging & Cryptographic Licensing System**:
+  - [x] **Private Licensing Center Web App (`C:\Users\User\Desktop\StudioLicensing`)**:
+    - [x] Complete out-of-tree isolation preventing accidental packaging or Git commits of private signing keys.
+    - [x] Cryptographic keypair generation and core signing engine (`keygen_core.js`).
+    - [x] Web App Server on port `3099` (`server.js`) with zero external npm dependencies (native `node:crypto`, `node:http`, `node:fs`, `node:path`).
+    - [x] Dark luxury Glassmorphic Web App UI (`public/index.html`, `public/style.css`, `public/app.js`):
+      - Multi-Vault selector: All 9 Primary Studios (`ITC`, `DD`, `MET`, `TW`, `GMP`, `GW`, `CV`, `WLT`, `PH`), All 20 Single-Performer Portals (`JSAT`, `APEA`, `ELOV`, `AMAC`, `MMAL`, `ALOP`, `SJEN`, `KKRO`, `NSTA`, `JSTE`, `JJAY`, `CHOP`, `LBEL`, `TPAT`, `MAZU`, `ATEX`, `ACHE`, `ZAFI`, `ADAR`, `JCOV`), or `ALL` All-Access Pass.
+      - Tier selector: `VIP` (Lifetime), `STD` (Standard), `TRL` (30-Day Trial), and `DEV` (Developer).
+      - Recipient name / licensee note tracking.
+      - 1-Click Key Generator and Clipboard Copy (`[ 📋 Copy Key ]`).
+      - Live Key Verification & Diagnostic Sandbox tab (test keys in real time).
+      - Searchable JSON Key Ledger (`ledger/keys_ledger.json`) with live revocation toggle and JSON/CSV export.
+    - [x] 1-Click launcher batch script `Start_Keygen_Studio.bat` that boots server and opens `http://localhost:3099`.
+  - [x] **Dual-Mode Client Activation Gate (`server/license.js` & `#activationModal`)**:
+    - [x] **Dev Mode**: Instant bypass using master passphrase (`DEV-TEST-2026`) for rapid local testing without generating keys.
+    - [x] **Product Key Mode**: Offline signature verification of `ITC-VIP-XXXX-YYYY-ZZZZ-WWWW` keys against embedded public key / verification engine with zero internet requirement.
+    - [x] **Backend Activation API**: `GET /api/license/status`, `POST /api/license/activate`, `POST /api/license/deactivate`.
+    - [x] **Luxury Glassmorphic Activation Gate Modal**: Blocks unactivated vaults on boot, displays license status, active tier, and licensee badge.
+    - [x] **Settings Integration**: Dedicated License Management Card in Settings Modal (*Display & Vault Preferences* tab) with live tier badge and license info.
+    - [x] **Persistent Storage**: License token securely persisted in SQLite settings and local storage.
+  - [ ] **Standalone Desktop Packaging (.exe / NSIS Installer)**:
+    - [ ] Lightweight Tauri v2 WebView2 packaging (~12 MB installer, <25 MB RAM idle) via `StudioPortalDesktop`.
+    - [ ] Setup installer protection workflow (optional installer password / first-launch product key activation).
+    - Protected Windows setup wizard requiring valid Product Key or Master Password before extracting files.
 - [ ] **Cross-Studio Unified Master Performer CV in StudioGateway & Single-Performer Portals**:
   - **Unified Multi-Studio Talent Resume**: Aggregate an artist's career across all 9 primary studio archives (`InTheCrack`, `DigitalDesire`, `Twistys`, `MetArt`, `Girlsway`, `WeLiveTogether`, `PenthouseArchive`, `CinemaVault`, `GiveMePink`) into a single master talent resume.
   - **Cross-Vault KPI Breakdown**: Combined production totals, cumulative 4K UHD video runtime (in hours & minutes), lifetime high-definition photos captured, career debut studio, and all-network awards history.
