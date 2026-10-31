@@ -697,6 +697,120 @@ async function getItcSampleList(setNumber) {
 }
 
 /**
+ * Parse width and height from a JPEG, PNG, or WebP buffer header
+ */
+function parseImageBufferDimensions(buf) {
+  if (!buf || buf.length < 24) return null;
+
+  // PNG
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    if (width > 0 && height > 0) return { width, height };
+  }
+
+  // WebP
+  if (
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    const chunkType = buf.toString('ascii', 12, 16);
+    if (chunkType === 'VP8 ' && buf.length >= 30) {
+      const width = buf.readUInt16LE(26) & 0x3fff;
+      const height = buf.readUInt16LE(28) & 0x3fff;
+      if (width > 0 && height > 0) return { width, height };
+    } else if (chunkType === 'VP8L' && buf.length >= 25) {
+      const b0 = buf[21], b1 = buf[22], b2 = buf[23], b3 = buf[24];
+      const width = 1 + (((b1 & 0x3f) << 8) | b0);
+      const height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+      if (width > 0 && height > 0) return { width, height };
+    } else if (chunkType === 'VP8X' && buf.length >= 30) {
+      const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+      const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+      if (width > 0 && height > 0) return { width, height };
+    }
+  }
+
+  // JPEG
+  if (buf[0] === 0xFF && buf[1] === 0xD8) {
+    let offset = 2;
+    while (offset + 9 < buf.length) {
+      if (buf[offset] !== 0xFF) {
+        offset++;
+        continue;
+      }
+      while (offset < buf.length && buf[offset] === 0xFF) offset++;
+      if (offset >= buf.length) break;
+      const marker = buf[offset++];
+      if (marker === 0xD8 || marker === 0xD9 || (marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) {
+        continue;
+      }
+      if (offset + 2 > buf.length) break;
+      const segLen = buf.readUInt16BE(offset);
+      if (segLen < 2) break;
+      if (
+        (marker >= 0xC0 && marker <= 0xC3) ||
+        (marker >= 0xC5 && marker <= 0xC7) ||
+        (marker >= 0xC9 && marker <= 0xCB) ||
+        (marker >= 0xCD && marker <= 0xCF)
+      ) {
+        if (offset + 7 <= buf.length) {
+          const height = buf.readUInt16BE(offset + 3);
+          const width = buf.readUInt16BE(offset + 5);
+          if (width > 0 && height > 0) return { width, height };
+        }
+        break;
+      }
+      offset += segLen;
+    }
+  }
+  return null;
+}
+
+/**
+ * Find and return a vertical (portrait: height > width) sample still for a collection.
+ * Caches the vertical portrait to disk so subsequent requests are instantaneous.
+ */
+async function getItcVerticalSampleStill(setNumber) {
+  if (!setNumber) return null;
+  const num = parseInt(setNumber, 10);
+  if (isNaN(num)) return null;
+
+  const portraitCacheFile = path.join(ITC_SAMPLES_DIR, `${num}_portrait.jpg`);
+  if (fs.existsSync(portraitCacheFile)) {
+    try {
+      const cachedBuf = fs.readFileSync(portraitCacheFile);
+      if (cachedBuf && cachedBuf.length > 500) {
+        return cachedBuf;
+      }
+    } catch (_) {}
+  }
+
+  let firstValidBuffer = null;
+
+  // Probe sample stills 1..15 to find the first vertical photo (height > width)
+  for (let i = 1; i <= 15; i++) {
+    const buf = await getItcSampleStill(num, i);
+    if (!buf || buf.length < 500) continue;
+    if (!firstValidBuffer) firstValidBuffer = buf;
+
+    const dims = parseImageBufferDimensions(buf);
+    if (dims && dims.height > dims.width) {
+      try {
+        fs.writeFileSync(portraitCacheFile, buf);
+      } catch (_) {}
+      return buf;
+    }
+  }
+
+  // Fallback to first valid sample still or collection cover
+  if (firstValidBuffer) {
+    return firstValidBuffer;
+  }
+  return await getItcCover(num);
+}
+
+/**
  * Fetch and construct video chapter & scene breakdown timeline
  */
 async function getItcChapters(setNumber) {
@@ -1862,6 +1976,8 @@ module.exports = {
   getItcCover,
   getItcContactSheet,
   getItcSampleStill,
+  getItcVerticalSampleStill,
+  parseImageBufferDimensions,
   getItcSampleList,
   getItcChapters,
   upgradeLibraryCoversTo1400w,

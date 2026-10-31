@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **Set Details Metadata & Tag Classifications Editor Form (`#/sets/:slug`, `POST /api/sets/:id/metadata`)**:
+  - Added an interactive **Edit Release Metadata & Tag Classifications** form (`#setMetadataFormPanel`) in the Set Details view allowing manual updates to `release_date` (with `Today` and `Clear` shortcuts), `description` / editorial notes, and categorized `tags` (`General`, `Attire`, `Setting`, `Pose`, `Appearance`, `Lighting`) with per-tag category selectors, comma-separated tag entry, autocomplete, and Quick Add chips.
+  - Persists all manual metadata and tag classification updates across SQLite (`sets`, `tags`, `set_tags`), central `data/metadata.json`, root `metadata.json`, and per-folder `metadata.json` / `meta.json`, with automatic startup restoration via `restoreUserRatingsOnStartup()`.
 - **InTheCrack Collection #7: Lesbian (Multi-Performer) Auto-Classification (`#/collections/7`, `#/lesbian`, `#/sets?tag=lesbian`)**:
   - Added automatic multi-performer detection in `server/scanner.js` and `syncLesbianCollectionForSet()` in `server/db.js`: whenever a release has `> 1` performer (detected via folder naming `#Num Model A & Model B`, `meta.json` `models`/`performers` arrays, `.nfo` `<actor>` tags, official `api.inthecrack.com/Collection` cross-check, or AI Face Recognition `[+ Add as Co-Star]`), it is automatically assigned to the **Lesbian** (`#lesbian`, `#duo`, `#trio`) collection and any contradictory `#solo` tag is removed.
   - Added dedicated `#/collections/7` and `#/lesbian` views (`renderLesbianCollectionView` in `client/js/app.js`), `👭 Lesbian` filter pills in the Sets catalog and Collections Switcher Bar, `👭 Lesbian` card badges, and Missing Sets Gap Analysis filtering (`isMultiPerformerItem` in `server/metadata_sync.js`).

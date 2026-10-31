@@ -23,6 +23,102 @@ if (!fs.existsSync(THUMBS_DIR)) {
 }
 
 /**
+ * Fast binary header reader for JPEG, PNG, and WebP images (< 0.1ms per file).
+ * Distinguishes vertical portrait (height > width) vs horizontal landscape (width > height) photos.
+ */
+function parseImageBufferDimensions(buf) {
+  if (!buf || buf.length < 24) return null;
+
+  // 1. PNG: 89 50 4E 47 0D 0A 1A 0A + IHDR
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4E && buf[3] === 0x47) {
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    if (width > 0 && height > 0) return { width, height };
+  }
+
+  // 2. WebP: RIFF....WEBP
+  if (
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    const chunkType = buf.toString('ascii', 12, 16);
+    if (chunkType === 'VP8 ' && buf.length >= 30) {
+      const width = buf.readUInt16LE(26) & 0x3fff;
+      const height = buf.readUInt16LE(28) & 0x3fff;
+      if (width > 0 && height > 0) return { width, height };
+    } else if (chunkType === 'VP8L' && buf.length >= 25) {
+      const b0 = buf[21];
+      const b1 = buf[22];
+      const b2 = buf[23];
+      const b3 = buf[24];
+      const width = 1 + (((b1 & 0x3f) << 8) | b0);
+      const height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6));
+      if (width > 0 && height > 0) return { width, height };
+    } else if (chunkType === 'VP8X' && buf.length >= 30) {
+      const width = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+      const height = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+      if (width > 0 && height > 0) return { width, height };
+    }
+  }
+
+  // 3. JPEG: FF D8 ... SOF markers (C0, C1, C2, C3, C5, C6, C7, C9, CA, CB, CD, CE, CF)
+  if (buf[0] === 0xFF && buf[1] === 0xD8) {
+    let offset = 2;
+    while (offset + 9 < buf.length) {
+      if (buf[offset] !== 0xFF) {
+        offset++;
+        continue;
+      }
+      while (offset < buf.length && buf[offset] === 0xFF) offset++;
+      if (offset >= buf.length) break;
+      const marker = buf[offset];
+      offset++;
+
+      if (marker === 0xD8 || marker === 0xD9 || (marker >= 0xD0 && marker <= 0xD7) || marker === 0x01) {
+        continue;
+      }
+      if (offset + 2 > buf.length) break;
+      const segLen = buf.readUInt16BE(offset);
+      if (segLen < 2) break;
+
+      if (
+        (marker >= 0xC0 && marker <= 0xC3) ||
+        (marker >= 0xC5 && marker <= 0xC7) ||
+        (marker >= 0xC9 && marker <= 0xCB) ||
+        (marker >= 0xCD && marker <= 0xCF)
+      ) {
+        if (offset + 7 <= buf.length) {
+          const height = buf.readUInt16BE(offset + 3);
+          const width = buf.readUInt16BE(offset + 5);
+          if (width > 0 && height > 0) return { width, height };
+        }
+        break;
+      }
+      offset += segLen;
+    }
+  }
+
+  return null;
+}
+
+function getFastPhotoDimensions(filePath) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    try {
+      const buf = Buffer.alloc(65536);
+      const bytesRead = fs.readSync(fd, buf, 0, buf.length, 0);
+      const dims = parseImageBufferDimensions(buf.subarray(0, bytesRead));
+      if (dims && dims.width > 0 && dims.height > 0) {
+        return dims;
+      }
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (_) {}
+  return { width: 3840, height: 2160 };
+}
+
+/**
  * Multi-Core Asynchronous Background Thumbnail Worker Pool
  * Prevents ffmpeg thumbnail generation from blocking the Node.js event loop or slowing down directory indexing.
  */
@@ -1157,6 +1253,7 @@ function scanLocalMediaDirectory(options = {}) {
                   const relativePhotoPath = `/media/${encodeURIComponent(source.id)}/${encodeURIComponent(setFolder)}/${encodeURIComponent(pFile)}`;
                   const relativeThumbPath = `/cache/thumbs/${targetSetId}/${thumbName}`;
 
+                  const pDims = getFastPhotoDimensions(srcPath);
                   insertMediaStmt.run(
                     `${targetSetId}-p-${i + 1}`,
                     targetSetId,
@@ -1164,8 +1261,8 @@ function scanLocalMediaDirectory(options = {}) {
                     pFile,
                     relativePhotoPath,
                     relativeThumbPath,
-                    3840,
-                    2160,
+                    pDims.width,
+                    pDims.height,
                     0,
                     0,
                     i + 1,
@@ -1303,6 +1400,7 @@ function scanLocalMediaDirectory(options = {}) {
 
               if (i === 0) coverImage = relativeThumbPath;
 
+              const pDims = getFastPhotoDimensions(srcPath);
               mediaItems.push({
                 id: `${setId}-p-${i + 1}`,
                 setId,
@@ -1310,8 +1408,8 @@ function scanLocalMediaDirectory(options = {}) {
                 filename: pFile,
                 relativePath: relativePhotoPath,
                 thumbPath: relativeThumbPath,
-                width: 3840,
-                height: 2160,
+                width: pDims.width,
+                height: pDims.height,
                 duration: 0,
                 fileSize: 0,
                 orderIndex: i + 1,

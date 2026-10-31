@@ -510,9 +510,9 @@ module.exports = {
 
     const models = db.prepare(query).all(...params);
 
-    // Attach recent set covers for previews
+    // Attach recent set covers for previews & resolve vertical portrait avatar
     const getRecentCovers = db.prepare(`
-      SELECT s.cover_image, s.title, s.slug, s.type, s.photo_count, s.video_duration, s.set_number, s.release_date
+      SELECT s.id, s.cover_image, s.title, s.slug, s.type, s.photo_count, s.video_duration, s.set_number, s.release_date
       FROM sets s
       JOIN set_models sm ON s.id = sm.set_id
       WHERE sm.model_id = ? AND s.cover_image IS NOT NULL AND s.cover_image != '' 
@@ -522,11 +522,92 @@ module.exports = {
 
     return models.map(m => {
       const recentSets = getRecentCovers.all(m.id);
+      const verticalAvatar = this.resolveVerticalModelAvatar(m, recentSets);
       return {
         ...m,
+        avatar_url: verticalAvatar,
+        portrait_url: verticalAvatar,
         recent_sets: recentSets
       };
     });
+  },
+
+  /**
+   * Resolve a vertical (portrait: height > width) photo for a performer's avatar
+   * instead of using a horizontal 16:9 collection cover or video thumbnail.
+   */
+  resolveVerticalModelAvatar(model, sets = []) {
+    if (!model) return '/assets/demo/avatars/default.webp';
+    const rawAvatar = model.avatar_url || '';
+    const defaultAvatar = '/assets/demo/avatars/default.webp';
+
+    // Preserve custom user-uploaded avatars (/media/models/.../avatar...) or explicit portrait URLs
+    const isCustomUploadedAvatar =
+      rawAvatar &&
+      rawAvatar !== defaultAvatar &&
+      (rawAvatar.includes('/media/models/') || rawAvatar.includes('_portrait') || rawAvatar.includes('/api/itc/portrait/'));
+    if (isCustomUploadedAvatar) {
+      return rawAvatar;
+    }
+
+    // Check if current avatar is missing, default, or a horizontal set cover / poster
+    const setCovers = new Set((sets || []).map(s => s.cover_image).filter(Boolean));
+    const isHorizontalCover =
+      !rawAvatar ||
+      rawAvatar === defaultAvatar ||
+      rawAvatar.startsWith('/api/itc/cover/') ||
+      rawAvatar.startsWith('/cache/thumbs/sets/') ||
+      /set\d+_cover\.webp$/i.test(rawAvatar) ||
+      setCovers.has(rawAvatar);
+
+    if (!isHorizontalCover && !rawAvatar.startsWith('/assets/demo/avatars/')) {
+      return rawAvatar;
+    }
+
+    // 1. Look for a local vertical photo (height > width) in media_items for this performer
+    try {
+      const verticalMedia = db.prepare(`
+        SELECT mi.relative_path, mi.thumb_path, mi.width, mi.height
+        FROM media_items mi
+        JOIN set_models sm ON mi.set_id = sm.set_id
+        WHERE sm.model_id = ? AND mi.type = 'photo' AND mi.height > mi.width
+        ORDER BY mi.order_index ASC
+        LIMIT 1
+      `).get(model.id);
+
+      if (verticalMedia && (verticalMedia.thumb_path || verticalMedia.relative_path)) {
+        return verticalMedia.thumb_path || verticalMedia.relative_path;
+      }
+    } catch (_) {}
+
+    // 2. If performer has official InTheCrack sets (with set_number), use the vertical sample still portrait endpoint
+    const setWithNumber = (sets || []).find(s => s.set_number && Number(s.set_number) > 0);
+    if (setWithNumber) {
+      return `/api/itc/portrait/${setWithNumber.set_number}`;
+    }
+
+    try {
+      const dbSetWithNumber = db.prepare(`
+        SELECT s.set_number
+        FROM sets s
+        JOIN set_models sm ON s.id = sm.set_id
+        WHERE sm.model_id = ? AND s.set_number IS NOT NULL
+        ORDER BY s.release_date DESC, s.set_number DESC
+        LIMIT 1
+      `).get(model.id);
+      if (dbSetWithNumber && dbSetWithNumber.set_number) {
+        return `/api/itc/portrait/${dbSetWithNumber.set_number}`;
+      }
+    } catch (_) {}
+
+    // 3. If avatar is already a specific demo avatar (/assets/demo/avatars/modelX.webp), keep it (rendered as vertical 400x600 portrait)
+    if (rawAvatar && rawAvatar.startsWith('/assets/demo/avatars/') && rawAvatar !== defaultAvatar) {
+      return rawAvatar;
+    }
+
+    // 4. Fallback to vertical portrait generator URL for this performer
+    const slugOrId = model.slug || model.id || 'default';
+    return `/assets/demo/avatars/${encodeURIComponent(slugOrId)}_portrait.webp`;
   },
 
   getPerformerCountries() {
@@ -594,17 +675,40 @@ module.exports = {
       }
     }
 
-    // Fallback smart avatar and banner if default
-    let avatar_url = model.avatar_url;
+    // Resolve vertical portrait photo for avatar (never fall back to horizontal 16:9 cover_image)
+    const avatar_url = this.resolveVerticalModelAvatar(model, sets);
     let banner_url = model.banner_url;
-    const defaultAvatar = '/assets/demo/avatars/default.webp';
     const defaultBanner = '/assets/demo/banners/default.webp';
 
-    if ((!avatar_url || avatar_url === defaultAvatar) && sets.length > 0) {
-      avatar_url = sets[0].cover_image;
-    }
     if ((!banner_url || banner_url === defaultBanner) && sets.length > 0) {
       banner_url = sets[0].cover_image;
+    }
+
+    // Also collect vertical photos across the model's sets for portrait gallery / switcher
+    let vertical_photos = [];
+    try {
+      vertical_photos = db.prepare(`
+        SELECT mi.relative_path as url, mi.thumb_path, mi.width, mi.height, mi.set_id
+        FROM media_items mi
+        JOIN set_models sm ON mi.set_id = sm.set_id
+        WHERE sm.model_id = ? AND mi.type = 'photo' AND mi.height > mi.width
+        ORDER BY mi.order_index ASC
+        LIMIT 12
+      `).all(model.id);
+    } catch (_) {}
+
+    if (vertical_photos.length === 0 && sets.length > 0) {
+      vertical_photos = sets
+        .filter(s => s.set_number && Number(s.set_number) > 0)
+        .slice(0, 8)
+        .map(s => ({
+          url: `/api/itc/portrait/${s.set_number}`,
+          thumb_path: `/api/itc/portrait/${s.set_number}`,
+          width: 1000,
+          height: 1500,
+          set_id: s.id,
+          set_number: s.set_number
+        }));
     }
 
     // Aggregate statistics
@@ -635,6 +739,8 @@ module.exports = {
     return {
       ...model,
       avatar_url,
+      portrait_url: avatar_url,
+      vertical_photos,
       banner_url,
       sets,
       tags,

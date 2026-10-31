@@ -3046,6 +3046,9 @@ async function renderSetDetail(container, slug, urlParams = null) {
         </div>
 
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button id="btnOpenSetMetadataForm" class="btn-secondary btn-edit-metadata-trigger" onclick="toggleSetMetadataForm()" title="Manually update release date, description, and tag classifications (persisted to metadata.json)">
+            <span>📝 Edit Metadata</span>
+          </button>
           <button id="btnScanPerformers" class="btn-ai-sparkle" onclick="triggerScanCoStars('${set.id}', '${set.slug}')" title="Scan stills with ArcFace ONNX for uncredited co-stars and performer recognition">
             <span>🤖 Identify Co-Stars</span>
           </button>
@@ -3093,15 +3096,118 @@ async function renderSetDetail(container, slug, urlParams = null) {
         ${set.ai_tagged_at ? `<span style="font-size:12px; color:var(--text-dim);">Processed ${formatDate(set.ai_tagged_at)}</span>` : ''}
       </div>
 
+      <!-- Set Description Summary Bar -->
+      <div class="set-header-desc-bar" id="setHeaderDescBar">
+        <div class="set-header-desc-content">
+          <span class="set-header-desc-label">📖 Description:</span>
+          <span class="set-header-desc-text" id="setHeaderDescriptionText">${escapeHtml(set.description || 'Studio exclusive local release.')}</span>
+        </div>
+        <button type="button" class="btn-inline-meta-link" onclick="toggleSetMetadataForm(true)">✏ Edit in Metadata Form</button>
+      </div>
+
+      <!-- Unified Set Metadata & Tag Classifications Editor Form (Persists to local metadata.json) -->
+      <form id="setMetadataFormPanel" class="set-metadata-editor-panel" style="display:none;" onsubmit="event.preventDefault(); submitSetMetadataForm('${set.id}', '${set.slug}');">
+        <div class="set-metadata-editor-header">
+          <div class="set-metadata-editor-title-wrap">
+            <span class="set-metadata-editor-icon">📝</span>
+            <div>
+              <h3 class="set-metadata-editor-title">Edit Release Metadata &amp; Tag Classifications</h3>
+              <p class="set-metadata-editor-subtitle">Manually update release date, editorial description, and categorized tag classifications. Changes persist directly to <code>metadata.json</code>.</p>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="metadata-json-pill">💾 Persists to metadata.json</span>
+            <button type="button" class="btn-date-cancel" onclick="toggleSetMetadataForm(false)" title="Close Metadata Editor">✕</button>
+          </div>
+        </div>
+
+        <div class="set-metadata-editor-grid">
+          <!-- Field 1: Release Date -->
+          <div class="set-metadata-field-group">
+            <label for="metaFormReleaseDate" class="set-metadata-label">
+              <span>📅 Release Date</span>
+              <span class="set-metadata-label-hint">YYYY-MM-DD</span>
+            </label>
+            <div class="set-metadata-date-row">
+              <input type="date" id="metaFormReleaseDate" class="set-metadata-input" value="${escapeHtml((set.release_date || '').slice(0, 10))}">
+              <button type="button" class="btn-meta-quick" onclick="setMetaFormDateToday()" title="Set to Today">Today</button>
+              <button type="button" class="btn-meta-quick" onclick="clearMetaFormDate()" title="Clear Release Date">Clear</button>
+            </div>
+          </div>
+
+          <!-- Field 2: Description / Synopsis -->
+          <div class="set-metadata-field-group set-metadata-field-wide">
+            <label for="metaFormDescription" class="set-metadata-label">
+              <span>📖 Release Description &amp; Editorial Notes</span>
+              <button type="button" class="btn-meta-text-clear" onclick="document.getElementById('metaFormDescription').value=''; document.getElementById('metaFormDescription').focus();">Clear Text</button>
+            </label>
+            <textarea id="metaFormDescription" class="set-metadata-textarea" rows="3" placeholder="Enter set release description, editorial synopsis, or production notes...">${escapeHtml(set.description || '')}</textarea>
+          </div>
+        </div>
+
+        <!-- Field 3: Tag Classifications -->
+        <div class="set-metadata-tags-section">
+          <div class="set-metadata-tags-header">
+            <label class="set-metadata-label" style="margin-bottom:0;">
+              <span>🏷️ Tag Classifications (<span id="metaFormTagsCount">${(set.tags || []).length}</span>)</span>
+              <span class="set-metadata-label-hint">Assign or re-classify tag categories (General, Attire, Setting, Pose, Appearance, Lighting)</span>
+            </label>
+          </div>
+
+          <!-- Staged Tags List with Category Classification Selectors -->
+          <div id="metaFormStagedTagsList" class="meta-staged-tags-list"></div>
+
+          <!-- Add New Tag(s) with Classification -->
+          <div class="meta-add-tag-bar">
+            <div class="meta-add-tag-input-wrap">
+              <input type="text" id="metaFormNewTagName" class="set-metadata-input" placeholder="Add tag(s) — e.g. bikini, beach, sunset (comma-separated supported)..." autocomplete="off"
+                     oninput="onMetaFormTagInput(this.value)"
+                     onkeydown="if(event.key==='Enter'){event.preventDefault(); addTagFromMetaFormInput();}">
+              <div id="metaFormTagSuggestions" class="tag-autocomplete-dropdown" style="display:none;"></div>
+            </div>
+            <select id="metaFormNewTagCategory" class="set-metadata-select" title="Tag Classification Category">
+              <option value="general">📂 General</option>
+              <option value="attire">👙 Attire / Clothing</option>
+              <option value="setting">🏝️ Setting / Location</option>
+              <option value="pose">💃 Pose / Action</option>
+              <option value="appearance">✨ Appearance / Hair</option>
+              <option value="lighting">☀️ Lighting / Mood</option>
+            </select>
+            <button type="button" class="btn-secondary btn-meta-add-tag" onclick="addTagFromMetaFormInput()">
+              + Add Tag Classification
+            </button>
+          </div>
+
+          <!-- Quick-Select Library Tags -->
+          <div class="meta-quick-tags-bar" id="metaFormQuickTagsBar"></div>
+        </div>
+
+        <div class="set-metadata-editor-footer">
+          <div class="set-metadata-footer-note">
+            <span>✓ Updates SQLite index, central <code>data/metadata.json</code>, root <code>metadata.json</code>, and set folder <code>metadata.json</code></span>
+          </div>
+          <div class="set-metadata-footer-actions">
+            <button type="button" class="btn-secondary" onclick="resetSetMetadataForm()">↺ Reset</button>
+            <button type="button" class="btn-secondary" onclick="toggleSetMetadataForm(false)">Cancel</button>
+            <button type="submit" class="btn-primary btn-save-metadata-json" id="btnSaveSetMetadataSubmit">
+              💾 Save to metadata.json
+            </button>
+          </div>
+        </div>
+      </form>
+
       <!-- AI Co-Stars Suggestions Container -->
       <div id="coStarsScanContainer" class="costars-scan-card" style="display:none;"></div>
 
       <div class="set-tags-container">
         <div class="set-tags-header">
-          <div style="display:flex; align-items:center; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
             <span id="setTagsCountLabel">Tags & Attributes (${(set.tags || []).length})</span>
             <button type="button" class="btn-add-tag-pill" id="btnAddTagToggle" onclick="toggleAddTagInput(true)" title="Add manual tag">
               + Add Tag
+            </button>
+            <button type="button" class="btn-add-tag-pill" onclick="toggleSetMetadataForm(true)" title="Open Metadata & Tag Classifications Form">
+              ⚙ Edit Classifications &amp; Metadata
             </button>
           </div>
           <span style="font-weight:normal; font-size:11px; text-transform:none;">Click any tag to filter archive</span>
@@ -3395,6 +3501,12 @@ async function renderSetDetail(container, slug, urlParams = null) {
   `;
 
   // Store state for interactive collection tab & multi-clip switching
+  window.currentSetDetailData = set;
+  window.stagedMetadataTags = (set.tags || []).map(t => ({
+    name: t.name,
+    slug: t.slug || t.name.toLowerCase().replace(/\s+/g, '-'),
+    category: t.category || 'general'
+  }));
   window.currentSetPhotos = photos;
   window.currentSetClips = enrichedClips;
   window.currentActiveClipIdx = initialClipIdx;
@@ -3403,6 +3515,10 @@ async function renderSetDetail(container, slug, urlParams = null) {
   window.currentSetId = set.id;
   window.currentSetSlug = set.slug;
   window.currentSetCover = set.cover_image;
+
+  if (typeof window.renderStagedMetadataTags === 'function') {
+    window.renderStagedMetadataTags();
+  }
 
   // Load Official Preview Stills & Video Chapters
   if (set.set_number) {
@@ -3460,6 +3576,9 @@ async function renderSetDetail(container, slug, urlParams = null) {
   // Pre-load tags for autocomplete cache
   API.getTags().then(tags => {
     window.allAvailableTags = tags;
+    if (typeof window.renderMetaQuickTagsBar === 'function') {
+      window.renderMetaQuickTagsBar();
+    }
   }).catch(() => {});
 }
 
@@ -4048,16 +4167,381 @@ window.saveSetDescription = async function(setId) {
 
   const newDesc = textarea.value.trim();
   try {
-    showToast('Saving synopsis...');
-    await API.updateSet(setId, { description: newDesc });
+    showToast('Saving synopsis to metadata.json...');
+    await API.updateSetMetadata(setId, { description: newDesc });
     const textEl = document.getElementById('setDescriptionText');
     if (textEl) {
       textEl.textContent = newDesc || 'Studio exclusive local release.';
     }
+    const headerDescEl = document.getElementById('setHeaderDescriptionText');
+    if (headerDescEl) {
+      headerDescEl.textContent = newDesc || 'Studio exclusive local release.';
+    }
+    const metaDescEl = document.getElementById('metaFormDescription');
+    if (metaDescEl) {
+      metaDescEl.value = newDesc;
+    }
+    if (window.currentSetDetailData) {
+      window.currentSetDetailData.description = newDesc;
+    }
     window.toggleSetDescEditor(false);
-    showToast('Synopsis updated! ✓');
+    showToast('Synopsis updated and saved to metadata.json! ✓');
   } catch (err) {
     showToast('Failed to save description: ' + err.message);
+  }
+};
+
+// Unified Set Metadata & Tag Classifications Form (persisting to metadata.json)
+const METADATA_TAG_CATEGORIES = [
+  { value: 'general', label: 'General' },
+  { value: 'attire', label: 'Attire' },
+  { value: 'setting', label: 'Setting' },
+  { value: 'pose', label: 'Pose' },
+  { value: 'appearance', label: 'Appearance' },
+  { value: 'lighting', label: 'Lighting' }
+];
+
+window.toggleSetMetadataForm = function(forceOpen) {
+  const panel = document.getElementById('setMetadataFormPanel');
+  const triggerBtn = document.getElementById('btnOpenSetMetadataForm');
+  if (!panel) return;
+
+  const isCurrentlyOpen = panel.style.display !== 'none';
+  const shouldOpen = forceOpen !== undefined ? Boolean(forceOpen) : !isCurrentlyOpen;
+
+  panel.style.display = shouldOpen ? 'block' : 'none';
+  if (triggerBtn) {
+    triggerBtn.classList.toggle('active', shouldOpen);
+  }
+
+  if (shouldOpen) {
+    window.resetSetMetadataForm();
+    if (!window.allAvailableTags) {
+      API.getTags().then(tags => {
+        window.allAvailableTags = tags;
+        window.renderMetaQuickTagsBar();
+      }).catch(() => {});
+    } else {
+      window.renderMetaQuickTagsBar();
+    }
+  }
+};
+
+window.resetSetMetadataForm = function() {
+  const set = window.currentSetDetailData;
+  if (!set) return;
+
+  const dateInput = document.getElementById('metaFormReleaseDate');
+  const descInput = document.getElementById('metaFormDescription');
+  const newTagInput = document.getElementById('metaFormNewTagName');
+
+  if (dateInput) dateInput.value = (set.release_date || '').slice(0, 10);
+  if (descInput) descInput.value = set.description || '';
+  if (newTagInput) newTagInput.value = '';
+
+  window.stagedMetadataTags = (set.tags || []).map(t => ({
+    name: t.name,
+    slug: t.slug || t.name.toLowerCase().replace(/\s+/g, '-'),
+    category: t.category || 'general'
+  }));
+
+  window.renderStagedMetadataTags();
+  window.renderMetaQuickTagsBar();
+};
+
+window.setMetaFormDateToday = function() {
+  const dateInput = document.getElementById('metaFormReleaseDate');
+  if (dateInput) {
+    dateInput.value = new Date().toISOString().slice(0, 10);
+  }
+};
+
+window.clearMetaFormDate = function() {
+  const dateInput = document.getElementById('metaFormReleaseDate');
+  if (dateInput) {
+    dateInput.value = '';
+  }
+};
+
+window.renderStagedMetadataTags = function() {
+  const container = document.getElementById('metaFormStagedTagsList');
+  const countEl = document.getElementById('metaFormTagsCount');
+  const tags = Array.isArray(window.stagedMetadataTags) ? window.stagedMetadataTags : [];
+
+  if (countEl) countEl.textContent = String(tags.length);
+  if (!container) return;
+
+  if (tags.length === 0) {
+    container.innerHTML = `<span style="color:var(--text-dim); font-size:12.5px;">No tags assigned yet. Add tag classifications below or click quick-select tags.</span>`;
+    return;
+  }
+
+  container.innerHTML = tags.map((tag, idx) => {
+    const safeName = escapeHtml(tag.name);
+    const cat = tag.category || 'general';
+    return `
+      <span class="meta-staged-tag-chip cat-${escapeHtml(cat)}">
+        <span>#${safeName}</span>
+        <select class="meta-tag-cat-inline-select" onchange="updateStagedMetadataTagCategory(${idx}, this.value)" title="Change tag classification category">
+          ${METADATA_TAG_CATEGORIES.map(c => `
+            <option value="${c.value}" ${c.value === cat ? 'selected' : ''}>${c.label}</option>
+          `).join('')}
+        </select>
+        <button type="button" class="meta-tag-remove-btn" onclick="removeStagedMetadataTag(${idx})" title="Remove tag #${safeName}">&times;</button>
+      </span>
+    `;
+  }).join('');
+};
+
+window.renderMetaQuickTagsBar = function() {
+  const bar = document.getElementById('metaFormQuickTagsBar');
+  if (!bar) return;
+
+  const stagedNames = new Set((window.stagedMetadataTags || []).map(t => t.name.toLowerCase()));
+  const catalogTags = Array.isArray(window.allAvailableTags) && window.allAvailableTags.length > 0
+    ? window.allAvailableTags
+    : [
+        { name: 'Outdoor', category: 'setting' },
+        { name: 'Bikini', category: 'attire' },
+        { name: 'Lingerie', category: 'attire' },
+        { name: 'Beach', category: 'setting' },
+        { name: 'Blonde', category: 'appearance' },
+        { name: 'Brunette', category: 'appearance' },
+        { name: 'Natural Light', category: 'lighting' },
+        { name: 'Close-Up', category: 'pose' }
+      ];
+
+  const available = catalogTags
+    .filter(t => t && t.name && !stagedNames.has(t.name.toLowerCase()))
+    .slice(0, 12);
+
+  if (available.length === 0) {
+    bar.innerHTML = '';
+    return;
+  }
+
+  bar.innerHTML = `
+    <span style="font-size:11px; color:var(--text-dim); font-weight:600; margin-right:4px;">Quick Add:</span>
+    ${available.map(t => {
+      const safeName = escapeHtml(t.name);
+      const safeCat = escapeHtml(t.category || 'general');
+      const jsName = String(t.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const jsCat = String(t.category || 'general').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return `
+        <button type="button" class="meta-quick-tag-btn" onclick="addStagedMetadataTag('${jsName}', '${jsCat}')" title="Add #${safeName} (${safeCat})">
+          + #${safeName} <span style="opacity:0.65;">(${safeCat})</span>
+        </button>
+      `;
+    }).join('')}
+  `;
+};
+
+window.addStagedMetadataTag = function(name, category = 'general') {
+  if (!name) return;
+  if (!Array.isArray(window.stagedMetadataTags)) {
+    window.stagedMetadataTags = [];
+  }
+
+  const parts = String(name)
+    .split(',')
+    .map(s => s.trim().replace(/^#+/, '').trim())
+    .filter(Boolean);
+
+  for (const part of parts) {
+    const existing = window.stagedMetadataTags.find(t => t.name.toLowerCase() === part.toLowerCase());
+    if (existing) {
+      if (category) existing.category = category;
+    } else {
+      window.stagedMetadataTags.push({
+        name: part,
+        slug: part.toLowerCase().replace(/\s+/g, '-'),
+        category: category || 'general'
+      });
+    }
+  }
+
+  window.renderStagedMetadataTags();
+  window.renderMetaQuickTagsBar();
+};
+
+window.addTagFromMetaFormInput = function() {
+  const input = document.getElementById('metaFormNewTagName');
+  const select = document.getElementById('metaFormNewTagCategory');
+  const dropdown = document.getElementById('metaFormTagSuggestions');
+  if (dropdown) dropdown.style.display = 'none';
+
+  if (!input) return;
+  const val = input.value.trim();
+  if (!val) {
+    showToast('Enter one or more tag names to add');
+    input.focus();
+    return;
+  }
+
+  const cat = select ? select.value : 'general';
+  window.addStagedMetadataTag(val, cat);
+  input.value = '';
+  input.focus();
+};
+
+window.onMetaFormTagInput = function(val) {
+  const dropdown = document.getElementById('metaFormTagSuggestions');
+  if (!dropdown) return;
+
+  const lastSegment = String(val || '').split(',').pop().trim().toLowerCase().replace(/^#+/, '');
+  if (!lastSegment || !Array.isArray(window.allAvailableTags) || window.allAvailableTags.length === 0) {
+    dropdown.style.display = 'none';
+    return;
+  }
+
+  const matches = window.allAvailableTags
+    .filter(t => t.name.toLowerCase().includes(lastSegment) || (t.slug && t.slug.toLowerCase().includes(lastSegment)))
+    .slice(0, 8);
+
+  if (matches.length === 0) {
+    dropdown.style.display = 'none';
+    return;
+  }
+
+  dropdown.innerHTML = matches.map(t => {
+    const jsName = String(t.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    const jsCat = String(t.category || 'general').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `
+      <div class="tag-autocomplete-item" onclick="selectMetaFormTagSuggestion('${jsName}', '${jsCat}')">
+        <span style="font-weight:600;">#${escapeHtml(t.name)}</span>
+        <span class="tag-autocomplete-cat">${escapeHtml(t.category || 'general')}</span>
+      </div>
+    `;
+  }).join('');
+  dropdown.style.display = 'block';
+};
+
+window.selectMetaFormTagSuggestion = function(name, category) {
+  const input = document.getElementById('metaFormNewTagName');
+  const select = document.getElementById('metaFormNewTagCategory');
+  const dropdown = document.getElementById('metaFormTagSuggestions');
+  if (dropdown) dropdown.style.display = 'none';
+
+  if (select && category) select.value = category;
+  window.addStagedMetadataTag(name, category || (select ? select.value : 'general'));
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+};
+
+window.removeStagedMetadataTag = function(idx) {
+  if (!Array.isArray(window.stagedMetadataTags)) return;
+  window.stagedMetadataTags.splice(idx, 1);
+  window.renderStagedMetadataTags();
+  window.renderMetaQuickTagsBar();
+};
+
+window.updateStagedMetadataTagCategory = function(idx, newCategory) {
+  if (!Array.isArray(window.stagedMetadataTags) || !window.stagedMetadataTags[idx]) return;
+  window.stagedMetadataTags[idx].category = newCategory || 'general';
+  window.renderStagedMetadataTags();
+};
+
+window.submitSetMetadataForm = async function(setId, slug) {
+  const dateInput = document.getElementById('metaFormReleaseDate');
+  const descInput = document.getElementById('metaFormDescription');
+  const newTagInput = document.getElementById('metaFormNewTagName');
+  const newTagCat = document.getElementById('metaFormNewTagCategory');
+  const submitBtn = document.getElementById('btnSaveSetMetadataSubmit');
+
+  // If the user typed a tag into the input box without clicking "+ Add Tag", include it automatically
+  if (newTagInput && newTagInput.value.trim()) {
+    window.addStagedMetadataTag(newTagInput.value.trim(), newTagCat ? newTagCat.value : 'general');
+    newTagInput.value = '';
+  }
+
+  const release_date = dateInput ? (dateInput.value.trim() || null) : undefined;
+  const description = descInput ? descInput.value.trim() : undefined;
+  const tags = Array.isArray(window.stagedMetadataTags) ? window.stagedMetadataTags : [];
+
+  try {
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Saving to metadata.json...';
+    }
+
+    const res = await API.updateSetMetadata(setId, {
+      release_date,
+      description,
+      tags
+    });
+
+    const updatedSet = res.set;
+    if (updatedSet) {
+      window.currentSetDetailData = updatedSet;
+      window.stagedMetadataTags = (updatedSet.tags || []).map(t => ({
+        name: t.name,
+        slug: t.slug || t.name.toLowerCase().replace(/\s+/g, '-'),
+        category: t.category || 'general'
+      }));
+
+      // Update release date display in-place
+      const dateDisplay = document.getElementById('setDateDisplay');
+      if (dateDisplay) {
+        dateDisplay.textContent = updatedSet.release_date ? formatDate(updatedSet.release_date) : 'Set Date';
+      }
+      const inlineDateInput = document.getElementById('setDateInput');
+      if (inlineDateInput) {
+        inlineDateInput.value = (updatedSet.release_date || '').slice(0, 10);
+      }
+
+      // Update description displays in-place
+      const headerDescEl = document.getElementById('setHeaderDescriptionText');
+      if (headerDescEl) {
+        headerDescEl.textContent = updatedSet.description || 'Studio exclusive local release.';
+      }
+      const videoDescEl = document.getElementById('setDescriptionText');
+      if (videoDescEl) {
+        videoDescEl.textContent = updatedSet.description || 'Studio exclusive local release.';
+      }
+      const videoDescTextarea = document.getElementById('setDescTextarea');
+      if (videoDescTextarea) {
+        videoDescTextarea.value = updatedSet.description || '';
+      }
+
+      // Update tags list in-place
+      const tagListEl = document.getElementById('setTagsList');
+      const updatedTags = updatedSet.tags || [];
+      if (tagListEl) {
+        if (updatedTags.length === 0) {
+          tagListEl.innerHTML = '<span id="noTagsNotice" style="color:var(--text-dim); font-size:13px;">No tags detected yet. Click "+ Add Tag" or "Auto-Tag & Describe" above.</span>';
+        } else {
+          tagListEl.innerHTML = updatedTags.map(t => `
+            <span class="tag-chip cat-${escapeHtml(t.category || 'general')}" id="tag-chip-${t.id}">
+              <a href="#/sets?tag=${encodeURIComponent(t.slug || t.name)}" style="color:inherit; text-decoration:none;">
+                #${escapeHtml(t.name)}
+              </a>
+              ${t.confidence ? `<span class="tag-confidence" title="Confidence">${Math.round(t.confidence * 100)}%</span>` : ''}
+              <button class="tag-delete-btn" title="Remove Tag" onclick="deleteSetTag('${updatedSet.id}', ${t.id}, '${updatedSet.slug}')">&times;</button>
+            </span>
+          `).join('');
+        }
+      }
+
+      const tagsCountLabel = document.getElementById('setTagsCountLabel');
+      if (tagsCountLabel) {
+        tagsCountLabel.textContent = `Tags & Attributes (${updatedTags.length})`;
+      }
+
+      // Refresh global tags cache
+      API.getTags().then(allTags => { window.allAvailableTags = allTags; }).catch(() => {});
+    }
+
+    window.toggleSetMetadataForm(false);
+    showToast('✓ Release date, description & tag classifications saved to metadata.json!');
+  } catch (err) {
+    showToast('Failed to save metadata: ' + err.message);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '💾 Save to metadata.json';
+    }
   }
 };
 
@@ -4184,13 +4668,23 @@ window.submitAddTag = async function(setId) {
       countEl.textContent = `Tags & Attributes (${totalChips})`;
     }
 
+    // Keep currentSetDetailData.tags in sync
+    if (window.currentSetDetailData && Array.isArray(window.currentSetDetailData.tags)) {
+      const existingIdx = window.currentSetDetailData.tags.findIndex(t => t.id === tag.id || t.name.toLowerCase() === tag.name.toLowerCase());
+      if (existingIdx >= 0) {
+        window.currentSetDetailData.tags[existingIdx] = tag;
+      } else {
+        window.currentSetDetailData.tags.push(tag);
+      }
+    }
+
     // Refresh cached tag list
     if (window.allAvailableTags && !window.allAvailableTags.some(t => t.id === tag.id)) {
       window.allAvailableTags.push(tag);
     }
 
     input.value = '';
-    showToast(`Added tag #${tag.name}! ✓`);
+    showToast(`Added tag #${tag.name} and synced to metadata.json! ✓`);
     input.focus();
   } catch (err) {
     showToast('Failed to add tag: ' + err.message);
@@ -5960,10 +6454,10 @@ async function renderModelDetail(container, slug, options = {}) {
         `}
       </div>
 
-      <!-- Content Row: Avatar, Name, Actions -->
+      <!-- Content Row: Vertical Portrait Avatar, Name, Actions -->
       <div class="model-vip-content-row">
-        <div class="model-vip-avatar-box clickable-avatar ${model.deathdate ? 'deceased' : rankRingClass}" onclick="openPerformerPortraitLightbox()" title="Click to view ${escapeHtml(model.name)} portrait &amp; release cover gallery in Fullscreen Lightbox">
-          <img src="${model.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${model.name}" class="model-vip-avatar-img ${model.deathdate ? 'deceased-monochrome' : ''}">
+        <div class="model-vip-avatar-box clickable-avatar ${model.deathdate ? 'deceased' : rankRingClass}" onclick="openPerformerPortraitLightbox()" title="Click to view ${escapeHtml(model.name)} vertical portrait &amp; release cover gallery in Fullscreen Lightbox">
+          <img id="modelVipAvatarImg" src="${model.portrait_url || model.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${model.name}" class="model-vip-avatar-img ${model.deathdate ? 'deceased-monochrome' : ''}">
           <span class="vip-avatar-zoom-badge">🔍</span>
         </div>
 
@@ -6285,6 +6779,34 @@ async function renderModelDetail(container, slug, options = {}) {
       }, 260);
     });
   }
+
+  // Ensure Model Profile Avatar uses a vertical (portrait: height > width) photo
+  const vipAvatarImg = document.getElementById('modelVipAvatarImg');
+  if (vipAvatarImg) {
+    const ensureVerticalPortrait = () => {
+      if (vipAvatarImg._checkedVertical) return;
+      if (vipAvatarImg.naturalWidth > 0 && vipAvatarImg.naturalHeight > 0 && vipAvatarImg.naturalWidth > vipAvatarImg.naturalHeight) {
+        vipAvatarImg._checkedVertical = true;
+        // Prefer vertical_photos returned by the server or /api/itc/portrait/:setNumber
+        const vPhotos = Array.isArray(model.vertical_photos) ? model.vertical_photos : [];
+        const candidateUrl = (vPhotos[0] && (vPhotos[0].thumb_path || vPhotos[0].url))
+          || (() => {
+            const setWithNum = (model.sets || []).find(s => s.set_number && Number(s.set_number) > 0);
+            return setWithNum ? `/api/itc/portrait/${setWithNum.set_number}` : null;
+          })();
+        if (candidateUrl && candidateUrl !== vipAvatarImg.getAttribute('src')) {
+          vipAvatarImg.src = candidateUrl;
+          model.avatar_url = candidateUrl;
+          model.portrait_url = candidateUrl;
+        }
+      }
+    };
+    if (vipAvatarImg.complete && vipAvatarImg.naturalWidth > 0) {
+      ensureVerticalPortrait();
+    } else {
+      vipAvatarImg.addEventListener('load', ensureVerticalPortrait, { once: true });
+    }
+  }
 }
 
 window.openPerformerPortraitLightbox = function() {
@@ -6303,7 +6825,10 @@ window.openPerformerPortraitLightbox = function() {
     });
   };
 
-  addPhotoItem(model.avatar_url);
+  addPhotoItem(model.portrait_url || model.avatar_url);
+  if (Array.isArray(model.vertical_photos)) {
+    model.vertical_photos.forEach(vp => addPhotoItem(vp.url || vp.thumb_path));
+  }
   if (model.banner_url && model.banner_url !== model.avatar_url) {
     addPhotoItem(model.banner_url);
   }

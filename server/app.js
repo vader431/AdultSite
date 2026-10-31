@@ -221,6 +221,23 @@ app.get('/api/itc/sample/:setNumber/:index', async (req, res) => {
   }
 });
 
+// Official InTheCrack Vertical Portrait Still Proxy & Cache (selects first vertical height > width photo)
+app.get('/api/itc/portrait/:setNumber', async (req, res) => {
+  try {
+    const { setNumber } = req.params;
+    const buffer = await metadataSync.getItcVerticalSampleStill(setNumber);
+    if (buffer) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      return res.send(buffer);
+    }
+    return res.redirect(`/api/itc/cover/${encodeURIComponent(setNumber)}`);
+  } catch (err) {
+    console.error('[API] /api/itc/portrait error:', err);
+    res.redirect(`/api/itc/cover/${encodeURIComponent(req.params.setNumber)}`);
+  }
+});
+
 // Official InTheCrack Scene Chapters & Breakdown Timeline
 app.get('/api/itc/chapters/:setNumber', async (req, res) => {
   try {
@@ -718,15 +735,34 @@ app.get('/api/sets/:slug', (req, res) => {
 
 app.patch('/api/sets/:id', (req, res) => {
   const success = db.updateSet(req.params.id, req.body || {});
-  if (!success) return res.status(404).json({ error: 'Set not found or no changes made' });
-  
-  if (req.body.user_rating !== undefined) {
-    metadataStore.saveSetUserRating(db, req.params.id, req.body.user_rating);
+  if (!success && !Array.isArray(req.body?.tags)) {
+    return res.status(404).json({ error: 'Set not found or no changes made' });
   }
 
-  const updated = db.getSetBySlug(req.params.id);
+  const updated = metadataStore.saveSetMetadata(db, req.params.id, req.body || {}) || db.getSetBySlug(req.params.id);
   res.json({ success: true, set: updated });
 });
+
+// Unified Set Metadata & Tag Classifications endpoint persisting into metadata.json
+const handleSaveSetMetadata = (req, res) => {
+  try {
+    const updated = metadataStore.saveSetMetadata(db, req.params.id, req.body || {});
+    if (!updated) {
+      return res.status(404).json({ error: 'Set not found' });
+    }
+    res.json({
+      success: true,
+      set: updated,
+      persisted: true,
+      files: ['metadata.json', 'data/metadata.json']
+    });
+  } catch (err) {
+    console.error('[API] /api/sets/:id/metadata error:', err);
+    res.status(500).json({ error: 'Failed to save set metadata: ' + err.message });
+  }
+};
+app.post('/api/sets/:id/metadata', handleSaveSetMetadata);
+app.put('/api/sets/:id/metadata', handleSaveSetMetadata);
 
 // User-based Star Rating endpoint persisting into metadata.json
 app.post('/api/sets/:id/rating', (req, res) => {
@@ -799,11 +835,13 @@ app.post('/api/sets/:id/tags', (req, res) => {
   if (!name || !name.trim()) return res.status(400).json({ error: 'Tag name is required' });
   const tag = db.addTagToSet(req.params.id, name.trim(), category || 'general');
   if (!tag) return res.status(500).json({ error: 'Failed to add tag' });
+  metadataStore.syncSetToMetadataFiles(db, req.params.id);
   res.json({ success: true, tag });
 });
 
 app.delete('/api/sets/:id/tags/:tagId', (req, res) => {
   const result = db.removeTagFromSet(req.params.id, parseInt(req.params.tagId, 10));
+  metadataStore.syncSetToMetadataFiles(db, req.params.id);
   res.json({ success: true, changes: result.changes });
 });
 
@@ -1151,14 +1189,14 @@ app.use('/assets/demo', (req, res) => {
   const filename = path.basename(subPath.split('?')[0]);
   const title = filename.replace(/\.(webp|jpg|png|mp4|svg)$/, '').replace(/[-_]/g, ' ');
 
-  // Return crisp SVG graphic with studio aesthetic
-  const isAvatar = subPath.includes('avatar');
+  // Return crisp SVG graphic with studio aesthetic (vertical 400x600 portrait for avatars)
+  const isAvatar = subPath.includes('avatar') || subPath.includes('portrait');
   const isBanner = subPath.includes('banner');
   const isCover = subPath.includes('cover');
   const isPhoto = subPath.includes('img_') || subPath.includes('thumb_');
 
   const width = isAvatar ? 400 : isBanner ? 1600 : isPhoto ? 1200 : 800;
-  const height = isAvatar ? 400 : isBanner ? 500 : isPhoto ? 800 : 1000;
+  const height = isAvatar ? 600 : isBanner ? 500 : isPhoto ? 800 : 1000;
 
   // Curated elegant color gradients
   const gradients = [

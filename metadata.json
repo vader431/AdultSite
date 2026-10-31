@@ -13,5 +13,39 @@
       "user_rating": 5,
       "user_rated_at": "2026-10-21T08:07:43.013Z"
     }
+  },
+  "set_metadata": {
+    "set-001": {
+      "id": "set-001",
+      "slug": "scarlett-vance-velvet-midnight-142",
+      "set_number": 142,
+      "title": "#142 Scarlett Vance",
+      "release_date": "2008-03-22",
+      "description": "Extensive 85-photo studio collection shot on medium format digital with high-precision macro lens lighting.",
+      "tags": [
+        {
+          "name": "Close-up",
+          "slug": "close-up",
+          "category": "general"
+        },
+        {
+          "name": "Macro",
+          "slug": "macro",
+          "category": "general"
+        },
+        {
+          "name": "Solo",
+          "slug": "solo",
+          "category": "general"
+        },
+        {
+          "name": "Studio",
+          "slug": "studio",
+          "category": "general"
+        }
+      ],
+      "user_rating": null,
+      "updated_at": "2026-10-30T10:20:35.092Z"
+    }
   }
 }
