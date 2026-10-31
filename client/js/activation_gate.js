@@ -346,10 +346,17 @@
     `;
   }
 
+  let retryCount = 0;
   async function checkStatus() {
     try {
       if (!window.API || typeof window.API.getLicenseStatus !== 'function') {
-        console.warn('[ActivationGate] API.getLicenseStatus not available yet');
+        if (retryCount < 25) {
+          retryCount++;
+          setTimeout(checkStatus, 50);
+          return;
+        }
+        console.warn('[ActivationGate] API.getLicenseStatus not available after retries');
+        updateUiBadges({ activated: false });
         return;
       }
 
@@ -357,13 +364,15 @@
       currentLicense = status;
       updateUiBadges(status);
 
-      if (!status.activated) {
+      if (!status || !status.activated) {
         openModal(false);
       } else {
         closeModal();
       }
     } catch (err) {
       console.warn('[ActivationGate] Failed to check status:', err);
+      updateUiBadges({ activated: false });
+      openModal(false);
     }
   }
 
@@ -544,3 +553,4 @@
     checkStatus();
   }
 })();
+

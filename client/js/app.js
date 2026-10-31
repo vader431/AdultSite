@@ -7760,6 +7760,7 @@ async function openSettingsModal() {
   if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
   if (typeof window.syncGridDensityUI === 'function') window.syncGridDensityUI();
   if (typeof window.syncAgeGateSettingsUI === 'function') window.syncAgeGateSettingsUI();
+  if (window.ActivationGate && typeof window.ActivationGate.init === 'function') window.ActivationGate.init();
   if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
   await renderMediaPathsList();
 }
