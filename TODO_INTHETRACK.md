@@ -47,7 +47,16 @@ Comprehensive tracking document for completed milestones, active features, and p
   - [ ] **Upcoming Settings Enhancements**:
     - [x] **Multi-Drive Storage Health & Capacity Meter Dashboard with Real-Time Library & Released Catalog Size Scraper (`server/storage.js`, `GET /api/system/storage`, `POST /api/catalog/scrape-sizes`, & `#storageHealthCard`)**: Live multi-volume telemetry across all configured library drives and system volumes with visual progress allocation bars, aggregate storage pool capacity, high-water warning alerts (>82% full), 1-click Windows volume fast-mount shortcuts, and dual KPI analytics: **Total Local Library Size** (30.52 GB across 209 sets) vs. **Total Released Studio Catalog Size** with interactive quality mode switcher (**🌟 Master 4K Quality** at 11.18 TB vs. **📺 1080p Standardized Collection** at 5.89 TB saving 5.29 TB / 47.3% space, accurately reflecting historical era boundaries #1–113 Classic 720p/SD, #114–954 1080p Full HD debut, #955+ 4K UHD debut) and 1-click official release file size scraper.
     - [x] **Universal 18+ Adult Age-Verification Gate Modal with Persistent Expiration Storage (`client/js/age_gate.js` & `#ageGateModal`)**: Theme-adaptive glassmorphism compliance gate shielding adult assets until age majority confirmation with 30-day cookie/localStorage TTL.
-    - [ ] **1-Click SQLite Snapshot Backup & Restore Download**: Automated timestamped database snapshot export and drag-and-drop restore utility.
+    - [x] **1-Click SQLite Snapshot Backup & Restore Download (`server/db.js`, `server/app.js`, `client/js/app.js`, & `#dbSnapshotCard`)**:
+      - **Live Backup Download**: 1-click immediate browser download of an atomic point-in-time SQLite snapshot (`GET /api/database/backup`) using `VACUUM INTO` with zero read interruption.
+      - **In-Place Snapshots**: Timestamped local recovery points saved directly to `data/backups/` with file size and set/model counts (`POST /api/database/snapshot`, `GET /api/database/snapshots`).
+      - **Drag-and-Drop Restore Engine**: Interactive dropzone in Settings Tab 1 accepting `.sqlite`/`.db` files with instant magic-header validation (`SQLite format 3\0`), automated safety pre-restore rollback archiving (`library.sqlite.pre-restore.bak`), clean handle closing, and post-restore integrity checking (`PRAGMA quick_check`).
+      - **Local Snapshot Recovery Drawer**: Visual list of all stored snapshots with 1-click `[↺ Restore]` and `[🗑️ Delete]` controls.
+    - [x] **Biometric Face Recognition & Performer Enrollment Fine-Tuning (`server/ai/face.js`, `server/config.js`, & `#settingsTabAi`)**:
+      - Configurable detection sensitivity threshold (`faceDetectionThreshold`, default `0.65`) and matching confidence threshold (`faceMatchThreshold`, default `0.52`).
+      - Configurable face embedding vectors capacity per performer (`maxFaceVectorsPerModel`, default `5`).
+      - High-resolution candidate discovery engine extracting real portrait photo stills directly from mounted `media_items` records alongside avatars and set covers.
+      - "Force Re-Enroll" option to regenerate face vector embeddings across all library performers.
     - [ ] **Optional Local Vault PIN / Password Lock**: 4-digit PIN lock screen shielding library access for shared or multi-user workstation privacy.
 
 ### Model & Performer Directory (`#/models`)

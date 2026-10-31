@@ -1,3 +1,12 @@
+
+function getAiConfig() {
+  try {
+    const configManager = require('../config');
+    return configManager.getConfig().ai || {};
+  } catch (_) {
+    return {};
+  }
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -334,7 +343,10 @@ function resolveLocalPath(imgUrl) {
 /**
  * Enroll a performer's facial vectors into SQLite
  */
-async function enrollPerformer(modelId, maxFaces = 5) {
+async function enrollPerformer(modelId, maxFaces = null) {
+  const aiCfg = getAiConfig();
+  if (!maxFaces) maxFaces = aiCfg.maxFaceVectorsPerModel || 5;
+  const detectThresh = aiCfg.faceDetectionThreshold || 0.65;
   const ready = await initSessions();
   if (!ready) return { success: false, error: 'Face recognition models not ready' };
 
@@ -364,6 +376,27 @@ async function enrollPerformer(modelId, maxFaces = 5) {
 
   const projectRoot = path.join(__dirname, '..', '..');
 
+  
+  // Query actual high-resolution photo stills from sets
+  try {
+    const mediaStills = db.db.prepare(`
+      SELECT mi.file_path, mi.thumb_path, mi.relative_path 
+      FROM media_items mi 
+      JOIN sets s ON mi.set_id = s.id 
+      JOIN set_models sm ON s.id = sm.set_id 
+      WHERE sm.model_id = ? AND mi.type = 'photo' 
+      ORDER BY mi.file_size DESC 
+      LIMIT 15
+    `).all(model.id);
+    for (const m of mediaStills) {
+      if (candidateImages.length >= maxFaces * 4) break;
+      const p = resolveLocalPath(m.file_path || m.thumb_path || m.relative_path);
+      if (p && fs.existsSync(p) && !candidateImages.includes(p)) {
+        candidateImages.push(p);
+      }
+    }
+  } catch (_) {}
+  
   for (const s of sets) {
     if (candidateImages.length >= maxFaces * 3) break;
     const thumbs = getSetThumbnailPaths(s, 5);
@@ -382,7 +415,7 @@ async function enrollPerformer(modelId, maxFaces = 5) {
     if (enrolledCount >= maxFaces) break;
 
     try {
-      const faces = await detectFaces(imgPath, 0.70);
+      const faces = await detectFaces(imgPath, detectThresh);
       if (faces.length === 1) { // Prefer images with exactly 1 clear face for enrollment
         const emb = await extractFaceEmbedding(imgPath, faces[0].box);
         if (emb) {
@@ -552,7 +585,8 @@ async function identifySetPerformers(setId, sampleLimit = 8) {
         }
 
         // Match threshold: >= 0.52 indicates confidence
-        if (bestSim >= 0.52 && bestMatch) {
+        const matchThreshold = (getAiConfig().faceMatchThreshold || 0.52);
+        if (bestSim >= matchThreshold && bestMatch) {
           const current = performerMatches.get(bestMatch.model_id) || {
             modelId: bestMatch.model_id,
             name: bestMatch.model_name,

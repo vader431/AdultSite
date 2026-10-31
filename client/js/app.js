@@ -8997,20 +8997,51 @@ window.renderAiSettings = async function() {
             </div>
           </div>
 
-          <div class="settings-card settings-accent-cyan" data-settings-keywords="face recognition costar identification ultraface arcface embeddings">
+          <div class="settings-card settings-accent-cyan" data-settings-keywords="face recognition costar identification ultraface arcface embeddings threshold sensitivity enrollment">
             <div class="settings-card-header">
               <div>
                 <div class="settings-card-title">Biometric Face Recognition</div>
                 <div class="settings-card-desc">512-D ArcFace embeddings stored in SQLite for automatic performer &amp; co-star matching.</div>
               </div>
             </div>
-            <div id="faceStatusStats" style="font-size:12px; color:var(--accent-cyan); font-weight:600; margin-bottom:12px;">
+            <div id="faceStatusStats" style="font-size:12px; color:var(--accent-cyan); font-weight:600; margin-bottom:10px;">
               Loading enrolled facial vectors...
             </div>
-            <div class="settings-pipeline-actions">
-              <button type="button" id="btnEnrollAll" class="btn-secondary" style="font-size:12px; padding:8px 16px; font-weight:700; width:100%;" onclick="triggerEnrollAllPerformers()">
-                👤 Enroll All Library Performers
-              </button>
+
+            <!-- Face Tuning Parameters -->
+            <div style="background:rgba(0,0,0,0.25); border-radius:6px; padding:10px 12px; margin-bottom:12px; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:140px;">
+                  <label for="aiFaceDetectThreshInput" style="font-size:11px; margin-bottom:2px; display:block;">
+                    Detection Sensitivity: <strong id="faceDetThreshVal" style="color:var(--accent-cyan); font-weight:700;">${cfg.faceDetectionThreshold || 0.65}</strong>
+                  </label>
+                  <input type="range" id="aiFaceDetectThreshInput" min="0.40" max="0.85" step="0.05" value="${cfg.faceDetectionThreshold || 0.65}" style="width:100%;"
+                    oninput="document.getElementById('faceDetThreshVal').textContent = this.value">
+                </div>
+                <div style="flex:1; min-width:140px;">
+                  <label for="aiFaceMatchThreshInput" style="font-size:11px; margin-bottom:2px; display:block;">
+                    Matching Confidence: <strong id="faceMatchThreshVal" style="color:var(--accent-cyan); font-weight:700;">${cfg.faceMatchThreshold || 0.52}</strong>
+                  </label>
+                  <input type="range" id="aiFaceMatchThreshInput" min="0.40" max="0.75" step="0.02" value="${cfg.faceMatchThreshold || 0.52}" style="width:100%;"
+                    oninput="document.getElementById('faceMatchThreshVal').textContent = this.value">
+                </div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--text-muted);">Max Face Vectors / Performer:</span>
+                <input type="number" id="aiMaxFaceVectorsInput" min="2" max="10" value="${cfg.maxFaceVectorsPerModel || 5}" style="width:65px; padding:2px 6px; font-size:11.5px; text-align:center;" class="settings-select">
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <label class="settings-checkbox-label" for="aiFaceForceReEnroll" style="font-size:11px;">
+                <input type="checkbox" id="aiFaceForceReEnroll">
+                <span>Force re-enroll all performers (overwrites existing embeddings)</span>
+              </label>
+              <div class="settings-pipeline-actions">
+                <button type="button" id="btnEnrollAll" class="btn-secondary" style="font-size:12px; padding:8px 16px; font-weight:700; width:100%;" onclick="triggerEnrollAllPerformers()">
+                  👤 Enroll Performers
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -9030,14 +9061,15 @@ window.renderAiSettings = async function() {
 };
 
 window.triggerEnrollAllPerformers = async function() {
+  const force = document.getElementById('aiFaceForceReEnroll')?.checked || false;
   const btn = document.getElementById('btnEnrollAll');
   if (btn) {
     btn.disabled = true;
-    btn.textContent = '⏳ Enrolling Performers...';
+    btn.textContent = force ? '⏳ Re-enrolling All Performers...' : '⏳ Enrolling Performers...';
   }
-  showToast('Extracting facial vectors for library performers...');
+  showToast(force ? 'Extracting fresh facial vectors for all performers (forced)...' : 'Extracting facial vectors for library performers...');
   try {
-    const res = await API.enrollAllPerformers(false);
+    const res = await API.enrollAllPerformers(force);
     showToast(`Enrollment complete! Enrolled ${res.totalEnrolled || 0} face vectors. ✓`);
     const status = await API.getFaceAiStatus();
     const el = document.getElementById('faceStatusStats');
@@ -9689,4 +9721,193 @@ window.triggerScrapeCatalogSizes = async function() {
   } finally {
     if (btn) btn.disabled = false;
   }
+};
+
+
+
+// ==============================================================================
+// 1-Click Database Snapshot Backup & Drag-and-Drop Restore Engine
+// ==============================================================================
+
+window.createLocalDatabaseSnapshot = async function() {
+  const customName = prompt('Enter a label for this snapshot (optional, press Enter for timestamped):', '');
+  if (customName === null) return; // User cancelled
+
+  showToast('Creating point-in-time SQLite snapshot...');
+  try {
+    const res = await API.createDatabaseSnapshot(customName.trim());
+    if (res && res.success) {
+      showToast(`Snapshot created successfully: ${res.snapshot.filename} (${res.snapshot.sizeFormatted}) ✓`);
+      await renderLocalSnapshotsList();
+    }
+  } catch (err) {
+    showToast('Failed to create snapshot: ' + err.message);
+  }
+};
+
+window.renderLocalSnapshotsList = async function() {
+  const listEl = document.getElementById('localSnapshotsList');
+  const countEl = document.getElementById('localSnapshotsCount');
+  if (!listEl) return;
+
+  try {
+    const res = await API.getDatabaseSnapshots();
+    const snapshots = res.snapshots || [];
+    if (countEl) countEl.textContent = snapshots.length;
+
+    if (snapshots.length === 0) {
+      listEl.innerHTML = '<div style="font-size:11.5px; color:var(--text-muted); font-style:italic; padding:6px 0;">No local snapshots saved yet. Click "Create Snapshot" above to generate a recovery point.</div>';
+      return;
+    }
+
+    listEl.innerHTML = snapshots.map(s => {
+      const dateStr = new Date(s.createdAt).toLocaleString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.07); border-radius:6px; padding:8px 12px; gap:8px;">
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:12px; font-weight:700; color:var(--text-main); font-family:var(--font-mono, monospace); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(s.filename)}">
+              🗄️ ${escapeHtml(s.filename)}
+            </div>
+            <div style="font-size:10.5px; color:var(--text-muted); display:flex; gap:10px; margin-top:2px; flex-wrap:wrap;">
+              <span>📅 ${dateStr}</span>
+              <span>💾 <strong>${s.sizeFormatted}</strong></span>
+              ${s.setCount !== null ? `<span>📦 ${s.setCount} sets • ${s.modelCount} models</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="btn-xs" style="padding:4px 9px; font-size:11px; font-weight:700; border-radius:4px; background:rgba(217,119,6,0.15); color:var(--accent-gold); border:1px solid rgba(217,119,6,0.35); cursor:pointer;" onclick="restoreFromLocalSnapshot('${escapeHtml(s.filename)}')" title="Restore library from this snapshot">
+              ↺ Restore
+            </button>
+            <button type="button" class="btn-xs" style="padding:4px 8px; font-size:11px; border-radius:4px; background:rgba(255,42,95,0.1); color:var(--accent-ruby); border:1px solid rgba(255,42,95,0.25); cursor:pointer;" onclick="deleteLocalSnapshot('${escapeHtml(s.filename)}')" title="Delete snapshot file">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    listEl.innerHTML = `<div style="font-size:11px; color:#ff1744; padding:4px 0;">Error loading snapshots: ${err.message}</div>`;
+  }
+};
+
+window.restoreFromLocalSnapshot = async function(filename) {
+  if (!confirm(`⚠️ RESTORE CONFIRMATION\n\nAre you sure you want to restore the library database from snapshot:\n"${filename}"?\n\nA rollback safety backup of your current database will be saved before restoring.`)) {
+    return;
+  }
+
+  showToast('Restoring database snapshot...');
+  try {
+    const res = await API.restoreDatabaseSnapshot(filename);
+    if (res && res.success) {
+      showToast('Database successfully restored! Reloading library stats... ✓');
+      if (typeof renderStorageHealth === 'function') renderStorageHealth();
+      if (typeof loadStats === 'function') loadStats();
+      await renderLocalSnapshotsList();
+    }
+  } catch (err) {
+    alert('Restore failed: ' + err.message);
+  }
+};
+
+window.deleteLocalSnapshot = async function(filename) {
+  if (!confirm(`Delete snapshot file "${filename}"?\n\nThis action cannot be undone.`)) {
+    return;
+  }
+
+  try {
+    await API.deleteDatabaseSnapshot(filename);
+    showToast('Snapshot deleted.');
+    await renderLocalSnapshotsList();
+  } catch (err) {
+    showToast('Failed to delete snapshot: ' + err.message);
+  }
+};
+
+window.onDatabaseRestoreFileSelected = function(files) {
+  if (files && files.length > 0) {
+    handleDatabaseRestoreFile(files[0]);
+  }
+};
+
+window.handleDatabaseRestoreFile = async function(file) {
+  if (!file) return;
+
+  const validExts = ['.sqlite', '.db'];
+  const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+  if (!validExts.includes(ext)) {
+    alert('Invalid file format. Please upload a valid SQLite backup file (.sqlite or .db).');
+    return;
+  }
+
+  const fileSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+  const ok = confirm(
+    `⚠️ DATABASE RESTORE WARNING\n\n` +
+    `File: ${file.name} (${fileSizeMb} MB)\n\n` +
+    `This will replace your active InTheCrack library database with the uploaded snapshot.\n` +
+    `A safety rollback copy will be archived automatically.\n\n` +
+    `Do you want to proceed with this restore?`
+  );
+  if (!ok) return;
+
+  const dropzone = document.getElementById('dbRestoreDropzone');
+  const progressBox = document.getElementById('dbRestoreProgressBox');
+  const progressMsg = document.getElementById('dbRestoreProgressMsg');
+
+  if (progressBox) progressBox.style.display = 'block';
+  if (progressMsg) progressMsg.textContent = `Uploading & Restoring ${file.name} (${fileSizeMb} MB)...`;
+
+  try {
+    const res = await API.uploadAndRestoreDatabase(file);
+    if (res && res.success) {
+      if (progressMsg) progressMsg.textContent = '✓ Database Restored & Verified Successfully!';
+      showToast(`Database successfully restored from ${file.name}! ✓`);
+      if (typeof renderStorageHealth === 'function') renderStorageHealth();
+      if (typeof loadStats === 'function') loadStats();
+      await renderLocalSnapshotsList();
+    }
+  } catch (err) {
+    alert('Database restore failed:\n' + err.message);
+    if (progressMsg) progressMsg.textContent = '❌ Restore Failed: ' + err.message;
+  } finally {
+    setTimeout(() => {
+      if (progressBox) progressBox.style.display = 'none';
+      const fileInput = document.getElementById('dbRestoreFileInput');
+      if (fileInput) fileInput.value = '';
+    }, 4000);
+  }
+};
+
+window.initDatabaseRestoreDropzone = function() {
+  const dropzone = document.getElementById('dbRestoreDropzone');
+  if (!dropzone || dropzone._dragInitialized) return;
+  dropzone._dragInitialized = true;
+
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.style.borderColor = 'var(--accent-gold)';
+      dropzone.style.background = 'rgba(217, 119, 6, 0.1)';
+    }, false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropzone.style.borderColor = 'rgba(255, 255, 255, 0.18)';
+      dropzone.style.background = 'rgba(0, 0, 0, 0.2)';
+    }, false);
+  });
+
+  dropzone.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    if (files && files.length > 0) {
+      handleDatabaseRestoreFile(files[0]);
+    }
+  }, false);
 };

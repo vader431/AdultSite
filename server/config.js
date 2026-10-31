@@ -33,7 +33,10 @@ const DEFAULT_CONFIG = {
     ollamaUrl: 'http://localhost:11434',
     ollamaModel: 'llama3.2-vision',
     autoDescribe: true,
-    executionProvider: 'auto'
+    executionProvider: 'auto',
+    faceDetectionThreshold: 0.65,
+    faceMatchThreshold: 0.52,
+    maxFaceVectorsPerModel: 5
   },
   upcoming: {
     enabled: true,

@@ -399,6 +399,60 @@
               </form>
             </div>
 
+            <!-- Database Snapshots, Backup & Disaster Recovery -->
+            <div class="settings-card" id="dbSnapshotCard" data-settings-keywords="database snapshot backup restore export import disaster recovery wal sqlite rollback download">
+              <div class="settings-card-header">
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="settings-card-title">Database Snapshots &amp; Disaster Recovery</div>
+                    <span id="dbSnapshotBadge" class="settings-status-badge badge-healthy">WAL ACTIVE</span>
+                  </div>
+                  <div class="settings-card-desc">
+                    Export atomic point-in-time SQLite snapshots, download live database backups, or drag-and-drop a previous snapshot to restore.
+                  </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="font-size:12px; padding:6px 12px; font-weight:700;" onclick="createLocalDatabaseSnapshot()" title="Save a local timestamped snapshot to data/backups/">
+                    💾 Create Snapshot
+                  </button>
+                  <a href="/api/database/backup" class="btn-primary" style="font-size:12px; padding:6px 14px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;" title="Download live compressed SQLite backup file">
+                    ⬇️ Download Backup (.sqlite)
+                  </a>
+                </div>
+              </div>
+
+              <!-- Drag & Drop Restore Zone -->
+              <div id="dbRestoreDropzone" style="margin:12px 0; border:2px dashed rgba(255,255,255,0.18); border-radius:10px; padding:20px; text-align:center; background:rgba(0,0,0,0.2); cursor:pointer; transition:all 0.2s ease;" onclick="document.getElementById('dbRestoreFileInput').click()">
+                <input type="file" id="dbRestoreFileInput" accept=".sqlite,.db" style="display:none;" onchange="onDatabaseRestoreFileSelected(this.files)">
+                <div style="font-size:24px; margin-bottom:6px;">📦</div>
+                <div style="font-weight:700; font-size:13px; color:var(--text-main);">Drag &amp; drop a <code>.sqlite</code> backup file here, or click to browse</div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+                  Automatic pre-restore rollback backup is created before replacing the active database.
+                </div>
+                <div id="dbRestoreProgressBox" style="display:none; margin-top:12px;">
+                  <div style="font-size:12px; font-weight:700; color:var(--accent-gold); margin-bottom:6px;" id="dbRestoreProgressMsg">Validating &amp; Restoring Database...</div>
+                  <div style="height:4px; width:100%; max-width:320px; margin:0 auto; background:rgba(255,255,255,0.1); border-radius:2px; overflow:hidden;">
+                    <div id="dbRestoreProgressBar" style="height:100%; width:100%; background:var(--accent-gold);"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Local Snapshots Drawer -->
+              <div style="margin-top:14px; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                  <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-dim);">
+                    Saved Local Snapshots (<span id="localSnapshotsCount">0</span>)
+                  </div>
+                  <button type="button" class="btn-xs" style="background:transparent; border:none; color:var(--accent-gold); cursor:pointer; font-size:11px; font-weight:600;" onclick="renderLocalSnapshotsList()">
+                    ↻ Refresh Snapshots
+                  </button>
+                </div>
+                <div id="localSnapshotsList" style="display:flex; flex-direction:column; gap:6px; max-height:220px; overflow-y:auto;">
+                  <div style="font-size:11.5px; color:var(--text-muted); font-style:italic; padding:6px 0;">No local snapshots saved yet. Click "Create Snapshot" above to generate a recovery point.</div>
+                </div>
+              </div>
+            </div>
+
             <!-- Database Maintenance Section -->
             <div class="settings-card settings-card-danger" data-settings-keywords="database maintenance reset recreate clean wipe purge cache thumbnails">
               <div class="settings-card-header">

@@ -28,6 +28,22 @@ The Single-Performer Portal network transforms multi-studio catalog holdings int
 | **9. Natalia Starr** | `:3028`<br>`nataliastarr.localhost` | **Pop Glamour & Reality Loft** | **12** releases | `Twistys` (7)<br>`WeLiveTogether` (3)<br>`InTheCrack` (2) | Treat of the Month Calendar Archive, Reality Loft Chemistry, Macro Stills Inspection |
 | **10. Jada Stevens** | `:3029`<br>`jadastevens.localhost` | **InTheCrack Archival Titan** | **12** releases | `InTheCrack` (11)<br>`WeLiveTogether` (1) | 11-Set 4K Cinema & Macro Stills Archive, Century Club Titan Badges, High-Precision Caliper Analysis |
 
+### 💎 Tier 3: Curated Specialist & Archival Legends (Phase 3 Pipeline — Ports 3030–3039)
+
+| Performer Portal | Port / Host | Primary Archetype | Total Releases | Studio Sources Breakdown | Primary Focus & Signature Features |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **11. Jessica Jaymes** | `:3030`<br>`jessicajaymes.localhost` | **Glamour Hall of Fame Legend** | **10** releases | `Twistys` (10) | Multi-Year Treat of the Month (TOTM) & Calendar Archive, Hall of Fame Legacy Medallions, 10-Col High-Energy Contact Sheets |
+| **12. Cindy Hope** | `:3031`<br>`cindyhope.localhost` | **Quad-Studio Pioneer** | **4** releases | `InTheCrack` (1)<br>`Twistys` (1)<br>`DigitalDesire` (1)<br>`GiveMePink` (1) | Rare 4-Studio Multi-Aesthetic Switcher, 4K Macro Stills, Neon Solo Cinema, Editorial Noir Spreads |
+| **13. Lexi Belle** | `:3032`<br>`lexibelle.localhost` | **Sapphic Romance & Editorial Pop** | **3** releases | `Twistys` (1)<br>`DigitalDesire` (1)<br>`Girlsway` (1) | Concentric Duo Chemistry Matcher, Two-Page Magazine Reader, Twilight Mauve Romantic Mini-Series Badges |
+| **14. Tera Patrick** | `:3033`<br>`terapatrick.localhost` | **Golden Era Haute Glamour** | **4** releases | `Twistys` (3)<br>`DigitalDesire` (1) | Retro Golden-Age Centerfolds, High-Fashion Editorial Plates, Iconic 2000s Pop Glamour Timeline |
+| **15. Mila Azul** | `:3034`<br>`milaazul.localhost` | **Fine Art & European Muse** | **4** releases | `MetArt & MetArtX` (4) | 8000px Ultra-HD Fine Art Gallery Wall, 8x Macro Inspection Loupe, Natural Light Cinema & Classical Audio Player |
+| **16. Alexis Texas** | `:3035`<br>`alexistexas.localhost` | **Triple-Studio Cross-Genre Icon** | **3** releases | `InTheCrack` (1)<br>`Twistys` (1)<br>`DigitalDesire` (1) | Caliper Anthropometric Visualizer, Platinum Noir Spreads, 4K Cinema Stage |
+| **17. Adriana Chechik** | `:3036`<br>`adrianachechik.localhost` | **High-Octane Cross-Studio Star** | **3** releases | `Twistys` (2)<br>`InTheCrack` (1) | High-Motion Cinema Streaming, 5-Point Hover Scrubbers, Pop Glamour Calendars |
+| **18. Zafira** | `:3037`<br>`zafira.localhost` | **Exotic Cross-Studio Muse** | **5** releases | `Twistys` (2)<br>`GiveMePink` (2)<br>`InTheCrack` (1) | Neon Solo Player, Ruby Cinema Zoom, Vibrant Multi-Studio Contrast Palette |
+| **19. Angel Dark** | `:3038`<br>`angeldark.localhost` | **European Archival Titan** | **5** releases | `Twistys` (3)<br>`GiveMePink` (2) | 2000s Vintage Pop Glamour Timeline, Neon Solo Features, Infinite Contact Sheets |
+| **20. Jana Cova** | `:3039`<br>`janacova.localhost` | **European Glamour & TOTY Legend** | **5** releases | `Twistys` (4)<br>`DigitalDesire` (1) | Twistys Treat of the Year (TOTY) Cabinet, DigitalDesire Two-Page Editorial Spreads, Golden Era Horizon |
+
+
 ---
 
 ## 📐 System Architecture & Shared Engine
@@ -104,8 +120,34 @@ flowchart TD
    - **Universal Media Player Suite**: HTML5 4K 60fps cinema player with progressive streaming (206 Partial Content), two-page magazine spread flip reader, 10-column contact sheet scrubbing, and 8x macro loupe lens.
    - **Universal 18+ Age-Verification Gate**: Standardized glassmorphism modal overlay with persistent expiration storage (default 30 days) and zero-flicker blocking pipeline.
 
-5. **Collision-Free Lifecycle & Reverse Proxy Routing**:
-   - Dedicated port allocations (`:3020` through `:3029`) with zero-collision server lifecycle management (`start.bat`, `stop.bat`, `restart.bat`).
+5. **🎨 Bespoke Frontend UI Personas (Zero-Clone Philosophy)**:
+   - **No Cookie-Cutter Templates**: While all sites share the high-performance `node:sqlite` core and reverse proxy integration, **every performer gets a completely unique frontend presentation**, custom color palette, dedicated hero stage, and signature interactive widget tailored to their career:
+
+| Performer Portal | UI Persona & Theme Palette | Typography & Layout | Signature Hero Header | Bespoke Interactive Widget |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Jenna Sativa** (`:3020`) | **Sapphic Romance & Loft**<br>(Twilight Mauve `#9d4edd` & Cyan) | Modern Inter sans, dual-card grid | Multi-Studio Era Switcher | **Duo Chemistry Matcher**: Side-by-side roommate proportion and chemistry simulator |
+| **2. Anita Pearl** (`:3021`) | **Golden Age Pop Glamour**<br>(Twistys Raspberry `#e63946` & Gold) | Bold headline serif + contact grid | 12-Year Horizontal Timeline (2008–2020) | **3D Trophy Room & Awards Cabinet**: Interactive shelf of Treat of the Year (TOTY) & TOTM covers |
+| **3. Eva Lovia** (`:3022`) | **High-Fashion Editorial**<br>(Digital Noir `#111` & Platinum Velvet) | Editorial Playfair Display serif | Double-Page Magazine Spread Stage | **Co-Star Relational Network Graph**: Interactive node-link canvas mapping all scene partners |
+| **4. Abigail Mac** (`:3023`) | **Cross-Studio Hall of Fame**<br>(Penthouse Gold `#d4af37` & Obsidian) | Luxury Didot serif, gilded borders | 5-Studio Multi-Era Milestone Timeline | **Penthouse Pet Accolades Room**: Flipbook magazine reader & Pet of the Year medallions |
+| **5. Mia Malkova** (`:3024`) | **Pop Glamour Cinema**<br>(Crimson Cinema `#c1121f` & Onyx) | Clean cinematic sans, 16:9 stage | Dual-Layer Cinema Trailer Stage | **5-Point Scrubbing Deck**: Live video scrubbing with hover keyframes and cinema player |
+| **6. Alina Lopez** (`:3025`) | **Narrative Sapphic Romance**<br>(Mauve `#7209b7` & Champagne `#f4e4ba`) | Romantic serif, episodic layout | Episodic Mini-Series Banner | **Concentric Chemistry Matcher**: Radial contour overlay comparing pairing harmony |
+| **7. Shyla Jennings** (`:3026`) | **Miami Reality Loft**<br>(Coral Sunset `#ff7b54` & Cyan Sea) | Breezy Miami modern sans | Loft Floorplan Room Navigator | **Roommate Floorplan Navigator**: Interactive architectural loft map linking scenes to rooms |
+| **8. Kayden Kross** (`:3027`) | **Editorial Noir & Glamour**<br>(Monochrome Noir & Crimson Accent) | High-fashion editorial Vogue serif | Two-Page Editorial Plate Stage | **Two-Page Spread Reader & Loupe**: Dual-page flipbook with 2.5x macro texture loupe |
+| **9. Natalia Starr** (`:3028`) | **Pop Glamour & Calendars**<br>(Hot Pink `#ff007f` & Soft White) | Playful pop sans-serif | Treat of the Month Calendar Hero | **Interactive Calendar Wall**: Year-by-year wall of calendar covers and monthly pin-ups |
+| **10. Jada Stevens** (`:3029`) | **InTheCrack Precision Stills**<br>(Deep Ruby `#990000` & Carbon `#1a1a1a`) | Technical monospaced accents | Technical 1400w Studio Set Inspector | **Century Club Caliper Tool**: High-precision anatomical caliper analysis & 8x macro loupe |
+| **11. Jessica Jaymes** (`:3030`) | **Glamour Hall of Fame Legend**<br>(Vintage Gold `#ffd700` & Twistys Red) | Classic 2000s glamour serif | Hall of Fame Memorial Pavilion | **Legacy Contact Sheet Archive**: High-energy 10-column photo strips with instant lightbox |
+| **12. Cindy Hope** (`:3031`) | **Quad-Studio Pioneer**<br>(Four-Quadrant Studio Quad-Tone) | Split quad-color dynamic accents | 4-Quadrant Multi-Studio Matrix | **Studio Aesthetic Morphing Engine**: 1-click transformation between ITC, TW, DD, and GMP |
+| **13. Lexi Belle** (`:3032`) | **Sapphic Romance & Editorial Pop**<br>(Pastel Orchid `#b388eb` & Silver) | Soft rounded modern sans | Dual Romance & Fashion Split Header | **Chemistry Duo Matcher & Reader**: Sapphic scene matcher paired with two-page reader |
+| **14. Tera Patrick** (`:3033`) | **Golden Era Haute Glamour**<br>(Rich Bronze `#cd7f32` & Champagne) | Iconic retro magazine serif | Golden-Age Retrospective Centerfold | **Vintage Magazine Centerfold Flipbook**: Realistic page-curling centerfold inspection |
+| **15. Mila Azul** (`:3034`) | **Fine Art European Muse**<br>(Museum Graphite `#2b2b2b` & Warm Light) | Minimalist European sans & gallery | Darkened Museum Gallery Wall | **8000px Fine Art Lossless Canvas**: Native canvas rendering for lossless 8K zoom loupe |
+| **16. Alexis Texas** (`:3035`) | **Triple-Studio Cross-Genre Icon**<br>(Platinum `#e5e5e5` & Burgundy `#800020`) | Bold athletic glamour sans | 3-Studio Cross-Genre Showcase | **Biometric Anthropometric Visualizer**: Custom 3D-calibrated caliper and spline projection |
+| **17. Adriana Chechik** (`:3036`) | **High-Octane Cinema Star**<br>(Electric Cyan `#00f5d4` & Deep Violet) | High-energy dynamic modern sans | 4K 60fps Full-Bleed Video Stage | **Action Keyframe Deck**: Multi-angle keyframe strip with hover scrubbing speed controls |
+| **18. Zafira** (`:3037`) | **Exotic Cross-Studio Muse**<br>(Neon Magenta `#f72585` & Midnight `#0f0c29`) | Electric neon contrast styling | Neon Solo Stage & Ruby Stills | **Dual-Stage Cinema & Stills Switcher**: Seamless toggle between neon solos and ruby macro stills |
+| **19. Angel Dark** (`:3038`) | **European Archival Titan**<br>(Vintage Sepia Gold & Sapphire Blue) | Classic European archival serif | 2000s Chronological Horizon | **Infinite Archival Contact Sheet Grid**: 12-column high-density photo strips |
+| **20. Jana Cova** (`:3039`) | **European Glamour & TOTY Legend**<br>(Champagne Velvet `#f7d794` & Obsidian) | Regal European editorial serif | TOTY Crown Banner & Spread Reader | **Treat of the Year (TOTY) Trophy Cabinet**: 3D interactive trophy pedestal with awards history |
+
+6. **Collision-Free Lifecycle & Reverse Proxy Routing**:
+   - Dedicated port allocations (`:3020` through `:3039`) with zero-collision server lifecycle management (`start.bat`, `stop.bat`, `restart.bat`).
    - Standardized StudioGateway reverse proxy upstream configurations routing RFC 6761 `*.localhost` virtual host domains seamlessly.
 
 ---
@@ -204,6 +246,125 @@ flowchart TD
 
 ---
 
+## 🔮 Phase 6: Alina Lopez Dedicated Portal (`:3025` — `alinalopez.localhost`)
+
+- [ ] **Narrative Romance & Cinema Harvester**:
+  - Extracts 10 releases across `Girlsway` (6), `WeLiveTogether` (3), and `InTheCrack` (1).
+- [ ] **Episodic Mini-Series Stage**:
+  - Custom UI with chapter-based navigation for Girlsway multi-part story films.
+- [ ] **Concentric Duo Chemistry Matcher**:
+  - Radial SVG harmony visualizer matching physical chemistry with scene partners.
+
+---
+
+## 🌴 Phase 7: Shyla Jennings Dedicated Vault (`:3026` — `shylajennings.localhost`)
+
+- [ ] **Miami Reality Loft Harvester**:
+  - Extracts 12 releases across `WeLiveTogether` (8), `Girlsway` (2), and `DigitalDesire` (2).
+- [ ] **Interactive Loft Floorplan Navigator**:
+  - Custom architectural floorplan UI letting users filter scenes by room (Balcony, Master Suite, Living Loft, Kitchen).
+- [ ] **Coral Sunset & Cyan Sea Aesthetics**:
+  - Bespoke tropical sunlit styling matching the signature South Beach penthouse aesthetic.
+
+---
+
+## 🖤 Phase 8: Kayden Kross Dedicated Showcase (`:3027` — `kaydenkross.localhost`)
+
+- [ ] **Editorial Noir & Glamour Harvester**:
+  - Extracts 12 releases across `Twistys` (7), `DigitalDesire` (4), and `InTheCrack` (1).
+- [ ] **Two-Page Magazine Reader & 2.5x Texture Loupe**:
+  - Realistic flipbook UI specifically tuned for high-resolution monochrome and color editorial plates.
+- [ ] **Noir Style Palette**:
+  - Deep matte carbon backgrounds with crimson and platinum accents.
+
+---
+
+## 🎀 Phase 9: Natalia Starr Dedicated Archive (`:3028` — `nataliastarr.localhost`)
+
+- [ ] **Pop Glamour & Reality Loft Harvester**:
+  - Extracts 12 releases across `Twistys` (7), `WeLiveTogether` (3), and `InTheCrack` (2).
+- [ ] **Interactive Calendar Wall**:
+  - Interactive grid displaying official Treat of the Month calendar covers with month-by-month filtering.
+- [ ] **Playful Pop Glamour Persona**:
+  - Hot pink and crisp white typography with energetic animated hover cards.
+
+---
+
+## 🏛️ Phase 10: Jada Stevens Dedicated Archive (`:3029` — `jadastevens.localhost`)
+
+- [ ] **InTheCrack Precision Stills Harvester**:
+  - Extracts 12 releases across `InTheCrack` (11) and `WeLiveTogether` (1).
+- [ ] **Century Club Titan Accolades & Caliper Analysis**:
+  - Dedicated technical stage celebrating over a decade of studio shoots with precise biometric caliper readouts.
+- [ ] **8x Macro Stills Loupe**:
+  - High-magnification inspection tool calibrated for ultra-detailed 1400w and 4K macro photography.
+
+---
+
+## 🏆 Phase 11: Jessica Jaymes Dedicated Legacy Archive (`:3030` — `jessicajaymes.localhost`)
+
+- [ ] **Twistys 10-Set Deep Harvester**:
+  - Extracts 10 releases from `Twistys` spanning multi-year Treat of the Month runs.
+- [ ] **Hall of Fame Memorial Pavilion**:
+  - Gold-trimmed commemorative hero stage honoring her legendary industry career.
+- [ ] **10-Column High-Energy Contact Sheets**:
+  - Infinite contact sheet reader optimized for large photo libraries.
+
+---
+
+## 💠 Phase 12: Cindy Hope Dedicated Quad-Vault (`:3031` — `cindyhope.localhost`)
+
+- [ ] **Quad-Studio Cross-Genre Harvester**:
+  - Unifies 4 releases across 4 studios: `InTheCrack` (1), `Twistys` (1), `DigitalDesire` (1), and `GiveMePink` (1).
+- [ ] **Studio Aesthetic Morphing Engine**:
+  - Dynamic 1-click theme switcher that re-skins the entire site on the fly between Ruby Cinema, Pop Glamour, Editorial Noir, and Neon Solo.
+
+---
+
+## 💜 Phase 13: Lexi Belle Dedicated Romance & Pop Vault (`:3032` — `lexibelle.localhost`)
+
+- [ ] **3-Studio Cross-Genre Harvester**:
+  - Extracts 3 releases across `Twistys` (1), `DigitalDesire` (1), and `Girlsway` (1).
+- [ ] **Dual Romance & Fashion Split Stage**:
+  - Pastel orchid and silver UI blending romantic narrative features with magazine editorial spreads.
+
+---
+
+## 👑 Phase 14: Tera Patrick Dedicated Golden Era Archive (`:3033` — `terapatrick.localhost`)
+
+- [ ] **Golden Era Glamour Harvester**:
+  - Extracts 4 releases across `Twistys` (3) and `DigitalDesire` (1).
+- [ ] **Vintage Magazine Centerfold Flipbook**:
+  - Skeuomorphic glossy magazine spread reader with animated centerfold unfold physics.
+
+---
+
+## 🎨 Phase 15: Mila Azul Dedicated Fine Art Museum (`:3034` — `milaazul.localhost`)
+
+- [ ] **MetArt & MetArtX Fine Art Harvester**:
+  - Extracts 4 high-resolution fine art nude sets from `MetArtArchive`.
+- [ ] **Darkened Museum Gallery Wall**:
+  - Minimalist graphite exhibition gallery layout with spotlighting and museum artwork placards.
+- [ ] **8000px Lossless Canvas Ultra-Zoom**:
+  - High-performance HTML5 canvas zoom engine for inspecting 8K camera detail without browser memory degradation.
+
+---
+
+## ⚡ Phases 16–20: Specialist Portals Pipeline (`:3035` — `:3039`)
+
+- [ ] **Phase 16: Alexis Texas (`:3035` — `alexistexas.localhost`)**:
+  - 3-Studio Cross-Genre Showcase (`InTheCrack`, `Twistys`, `DigitalDesire`) with custom 3D anthropometric visualizer.
+- [ ] **Phase 17: Adriana Chechik (`:3036` — `adrianachechik.localhost`)**:
+  - High-Motion Cinema Deck with 5-point keyframe scrubbing and dynamic action keyframe strip.
+- [ ] **Phase 18: Zafira (`:3037` — `zafira.localhost`)**:
+  - Electric neon solo player (`GiveMePink`) paired with ruby macro stills (`InTheCrack`).
+- [ ] **Phase 19: Angel Dark (`:3038` — `angeldark.localhost`)**:
+  - Vintage 2000s European archival timeline with infinite 12-column high-density photo strips.
+- [ ] **Phase 20: Jana Cova (`:3039` — `janacova.localhost`)**:
+  - Treat of the Year (TOTY) 3D trophy pedestal, regal European champagne styling, and two-page editorial spread reader.
+
+---
+
 ## 🛠️ Cross-Portal Standard Architecture Checklist
 
 Every single-performer portal implements the standardized studio ecosystem architecture:
@@ -220,9 +381,7 @@ Every single-performer portal implements the standardized studio ecosystem archi
   - `start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`.
   - Windows `.lnk` desktop shortcut generation.
 - [ ] **StudioGateway Reverse Proxy Integration**:
-  - Upstream configs in `C:\Users\User\Desktop\StudioGateway\nginx\conf.d\`:
-    - `jennasativa.conf` (`jennasativa.localhost` $\to$ `:3020`)
-    - `anitapearl.conf` (`anitapearl.localhost` $\to$ `:3021`)
-    - `evalovia.conf` (`evalovia.localhost` $\to$ `:3022`)
-    - `abigailmac.conf` (`abigailmac.localhost` $\to$ `:3023`)
-    - `miamalkova.conf` (`miamalkova.localhost` $\to$ `:3024`)
+  - Upstream configs in `C:\Users\User\Desktop\StudioGateway\nginx\conf.d\performers.conf` and Traefik `dynamic.yml`:
+    - **Tier 1 (`:3020`–`:3024`)**: `jennasativa`, `anitapearl`, `evalovia`, `abigailmac`, `miamalkova`
+    - **Tier 2 (`:3025`–`:3029`)**: `alinalopez`, `shylajennings`, `kaydenkross`, `nataliastarr`, `jadastevens`
+    - **Tier 3 (`:3030`–`:3039`)**: `jessicajaymes`, `cindyhope`, `lexibelle`, `terapatrick`, `milaazul`, `alexistexas`, `adrianachechik`, `zafira`, `angeldark`, `janacova`

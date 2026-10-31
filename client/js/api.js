@@ -631,6 +631,64 @@ const API = {
     }
     return res.json();
   }
+,
+
+  async getDatabaseSnapshots() {
+    const res = await fetch('/api/database/snapshots');
+    if (!res.ok) throw new Error('Failed to fetch snapshots');
+    return res.json();
+  },
+
+  async createDatabaseSnapshot(name = '') {
+    const res = await fetch('/api/database/snapshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to create database snapshot');
+    }
+    return res.json();
+  },
+
+  async restoreDatabaseSnapshot(filename) {
+    const res = await fetch('/api/database/snapshot/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to restore snapshot');
+    }
+    return res.json();
+  },
+
+  async deleteDatabaseSnapshot(filename) {
+    const res = await fetch(`/api/database/snapshot/${encodeURIComponent(filename)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to delete snapshot');
+    }
+    return res.json();
+  },
+
+  async uploadAndRestoreDatabase(file) {
+    const res = await fetch('/api/database/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to restore uploaded database');
+    }
+    return res.json();
+  }
+
 };
 
 window.API = API;

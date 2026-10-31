@@ -5,12 +5,16 @@ const locEngine = require('./locations');
 
 const DB_PATH = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : path.join(__dirname, '..', 'data', 'library.sqlite'));
 const DATA_DIR = process.env.DATA_DIR || path.dirname(DB_PATH);
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+if (!fs.existsSync(BACKUP_DIR)) {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+}
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-const db = new DatabaseSync(DB_PATH);
+let db = new DatabaseSync(DB_PATH);
 
 // Enable WAL mode for performance
 db.exec(`PRAGMA journal_mode = WAL;`);
@@ -445,7 +449,7 @@ function syncSetStudioRatings({ forceResetAll = false } = {}) {
 syncSetStudioRatings();
 
 module.exports = {
-  db,
+  get db() { return db; },
   parsePerformerNames,
   syncLesbianCollectionForSet,
   syncAllLesbianCollectionSets,
@@ -1329,5 +1333,175 @@ module.exports = {
     } catch (err) {
       console.error('[Database] Error closing SQLite database:', err);
     }
+  },
+
+
+  createSnapshot(targetPath = null) {
+    if (!targetPath) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      targetPath = path.join(BACKUP_DIR, `inthecrack-vault-snapshot-${timestamp}.sqlite`);
+    }
+
+    const dir = path.dirname(targetPath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+
+    try { db.exec('PRAGMA wal_checkpoint(PASSIVE);'); } catch (_) {}
+    const sanitizedPath = targetPath.replace(/\\/g, '/');
+    db.exec(`VACUUM INTO '${sanitizedPath}';`);
+
+    const stat = fs.statSync(targetPath);
+    const stats = this.getStats();
+
+    return {
+      success: true,
+      path: targetPath,
+      filename: path.basename(targetPath),
+      sizeBytes: stat.size,
+      sizeFormatted: (stat.size / (1024 * 1024)).toFixed(2) + ' MB',
+      createdAt: new Date().toISOString(),
+      setCount: stats.setCount,
+      modelCount: stats.modelCount,
+      photoCount: stats.photoCount,
+      videoCount: stats.videoCount
+    };
+  },
+
+  listSnapshots() {
+    if (!fs.existsSync(BACKUP_DIR)) return [];
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter(f => f.endsWith('.sqlite') || f.endsWith('.db'))
+      .sort()
+      .reverse();
+
+    const snapshots = [];
+    for (const file of files) {
+      const fullPath = path.join(BACKUP_DIR, file);
+      try {
+        const stat = fs.statSync(fullPath);
+        let info = {
+          filename: file,
+          sizeBytes: stat.size,
+          sizeFormatted: (stat.size / (1024 * 1024)).toFixed(2) + ' MB',
+          createdAt: stat.mtime.toISOString(),
+          setCount: null,
+          modelCount: null
+        };
+        try {
+          const testDb = new DatabaseSync(fullPath, { readOnly: true });
+          const sc = testDb.prepare('SELECT COUNT(*) as count FROM sets').get();
+          const mc = testDb.prepare('SELECT COUNT(*) as count FROM models').get();
+          info.setCount = sc ? sc.count : 0;
+          info.modelCount = mc ? mc.count : 0;
+          testDb.close();
+        } catch (_) {}
+        snapshots.push(info);
+      } catch (_) {}
+    }
+    return snapshots;
+  },
+
+  deleteSnapshot(filename) {
+    if (!filename || path.basename(filename) !== filename) {
+      throw new Error('Invalid snapshot filename');
+    }
+    const fullPath = path.join(BACKUP_DIR, filename);
+    if (fs.existsSync(fullPath)) {
+      fs.unlinkSync(fullPath);
+      return { success: true, filename };
+    }
+    throw new Error('Snapshot file not found: ' + filename);
+  },
+
+  validateDatabaseFile(filePath) {
+    if (!fs.existsSync(filePath)) throw new Error('File does not exist');
+    const stat = fs.statSync(filePath);
+    if (stat.size < 512) throw new Error('File is too small to be a valid SQLite database');
+
+    const fd = fs.openSync(filePath, 'r');
+    const header = Buffer.alloc(16);
+    fs.readSync(fd, header, 0, 16, 0);
+    fs.closeSync(fd);
+
+    const magic = header.toString('utf8', 0, 16);
+    if (!magic.startsWith('SQLite format 3\0')) {
+      throw new Error('Invalid database format: Missing SQLite 3 magic header');
+    }
+
+    const testDb = new DatabaseSync(filePath, { readOnly: true });
+    try {
+      const check = testDb.prepare('PRAGMA quick_check;').all();
+      const status = check.length > 0 ? check[0].quick_check : 'ok';
+      if (status !== 'ok') {
+        throw new Error('SQLite integrity check failed: ' + status);
+      }
+      const hasSets = testDb.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sets'").get();
+      if (!hasSets) {
+        throw new Error('Missing required "sets" table in restored database');
+      }
+    } finally {
+      testDb.close();
+    }
+    return true;
+  },
+
+  restoreFromSnapshot(sourceFilePath) {
+    this.validateDatabaseFile(sourceFilePath);
+
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch (_) {}
+    try { db.close(); } catch (_) {}
+
+    const rollbackPath = DB_PATH + '.pre-restore.bak';
+    try {
+      if (fs.existsSync(DB_PATH)) {
+        fs.copyFileSync(DB_PATH, rollbackPath);
+      }
+    } catch (err) {
+      console.warn('[Database] Warning: Failed to create rollback pre-restore backup:', err.message);
+    }
+
+    try {
+      const walFile = DB_PATH + '-wal';
+      const shmFile = DB_PATH + '-shm';
+      if (fs.existsSync(walFile)) try { fs.unlinkSync(walFile); } catch (_) {}
+      if (fs.existsSync(shmFile)) try { fs.unlinkSync(shmFile); } catch (_) {}
+
+      fs.copyFileSync(sourceFilePath, DB_PATH);
+
+      db = new DatabaseSync(DB_PATH);
+      db.exec('PRAGMA journal_mode = WAL;');
+      db.exec('PRAGMA foreign_keys = ON;');
+      db.exec('PRAGMA busy_timeout = 5000;');
+
+      const check = db.prepare('PRAGMA quick_check;').all();
+      const status = check.length > 0 ? check[0].quick_check : 'ok';
+      if (status !== 'ok') {
+        throw new Error('Integrity check failed on restored database: ' + status);
+      }
+
+      console.log('[Database] Database restored successfully from snapshot:', path.basename(sourceFilePath));
+      return {
+        success: true,
+        restoredFrom: path.basename(sourceFilePath),
+        stats: this.getStats()
+      };
+    } catch (restoreErr) {
+      console.error('[Database] Critical: Restore failed! Attempting rollback...', restoreErr.message);
+      if (fs.existsSync(rollbackPath)) {
+        try {
+          fs.copyFileSync(rollbackPath, DB_PATH);
+          db = new DatabaseSync(DB_PATH);
+          db.exec('PRAGMA journal_mode = WAL;');
+          db.exec('PRAGMA foreign_keys = ON;');
+          console.log('[Database] Rollback to pre-restore database succeeded.');
+        } catch (rbErr) {
+          console.error('[Database] Fatal: Rollback failed:', rbErr.message);
+        }
+      }
+      throw restoreErr;
+    }
   }
+
 };

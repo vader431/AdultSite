@@ -999,6 +999,111 @@ app.post('/api/database/recreate', (req, res) => {
   try {
     const { clearCache = false, rescan = true } = req.body || {};
     const resetResult = db.recreateCleanDatabase({ clearCache });
+
+// --- Database Snapshot & Disaster Recovery Endpoints ---
+app.get('/api/database/backup', (req, res) => {
+  try {
+    const tempDir = path.join(__dirname, '..', 'data', 'backups');
+    if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+    const filename = `inthecrack-vault-backup-${timestamp}.sqlite`;
+    const tempFile = path.join(tempDir, filename);
+
+    const snap = db.createSnapshot(tempFile);
+    res.download(tempFile, filename, (err) => {
+      if (err) {
+        console.error('[DatabaseBackup] Download error:', err);
+      }
+    });
+  } catch (err) {
+    console.error('[DatabaseBackup] Backup generation failed:', err);
+    res.status(500).json({ error: 'Failed to generate database backup: ' + err.message });
+  }
+});
+
+app.get('/api/database/snapshots', (req, res) => {
+  try {
+    const snapshots = db.listSnapshots();
+    res.json({ success: true, snapshots });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to list snapshots: ' + err.message });
+  }
+});
+
+app.post('/api/database/snapshot', (req, res) => {
+  try {
+    const { name } = req.body || {};
+    let targetPath = null;
+    if (name) {
+      const safeName = name.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      targetPath = path.join(__dirname, '..', 'data', 'backups', `inthecrack-vault-${safeName}-${timestamp}.sqlite`);
+    }
+    const result = db.createSnapshot(targetPath);
+    res.json({ success: true, snapshot: result });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to create snapshot: ' + err.message });
+  }
+});
+
+app.post('/api/database/snapshot/restore', (req, res) => {
+  try {
+    const { filename } = req.body || {};
+    if (!filename) return res.status(400).json({ error: 'Filename is required' });
+    const fullPath = path.join(__dirname, '..', 'data', 'backups', path.basename(filename));
+    const result = db.restoreFromSnapshot(fullPath);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('[DatabaseRestore] Error restoring snapshot:', err);
+    res.status(500).json({ error: 'Restore failed: ' + err.message });
+  }
+});
+
+app.delete('/api/database/snapshot/:filename', (req, res) => {
+  try {
+    const filename = path.basename(req.params.filename);
+    const result = db.deleteSnapshot(filename);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/database/restore', (req, res) => {
+  const backupsDir = path.join(__dirname, '..', 'data', 'backups');
+  if (!fs.existsSync(backupsDir)) fs.mkdirSync(backupsDir, { recursive: true });
+  const tempRestoreFile = path.join(backupsDir, `temp-restore-${Date.now()}.sqlite`);
+  const writeStream = fs.createWriteStream(tempRestoreFile);
+
+  req.pipe(writeStream);
+
+  writeStream.on('finish', () => {
+    try {
+      const result = db.restoreFromSnapshot(tempRestoreFile);
+      try { fs.unlinkSync(tempRestoreFile); } catch (_) {}
+      res.json({
+        success: true,
+        message: 'Database successfully restored and verified.',
+        ...result
+      });
+    } catch (err) {
+      try { fs.unlinkSync(tempRestoreFile); } catch (_) {}
+      console.error('[DatabaseRestore] Restore stream failed:', err);
+      res.status(400).json({ error: 'Database restore failed: ' + err.message });
+    }
+  });
+
+  writeStream.on('error', (err) => {
+    try { fs.unlinkSync(tempRestoreFile); } catch (_) {}
+    console.error('[DatabaseRestore] Stream error:', err);
+    res.status(500).json({ error: 'Upload stream failed: ' + err.message });
+  });
+});
+
     let scanResult = null;
     if (rescan) {
       scanResult = scanLocalMediaDirectory();
