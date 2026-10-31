@@ -17,6 +17,7 @@ const metadataSync = require('./metadata_sync');
 const providers = require('./providers');
 const metadataStore = require('./metadata_store');
 const storage = require('./storage');
+const licenseManager = require('./license');
 
 const app = express();
 
@@ -999,6 +1000,58 @@ app.post('/api/database/recreate', (req, res) => {
   try {
     const { clearCache = false, rescan = true } = req.body || {};
     const resetResult = db.recreateCleanDatabase({ clearCache });
+    let scanResult = null;
+    if (rescan) {
+      scanResult = scanLocalMediaDirectory();
+    }
+    res.json({
+      success: true,
+      reset: resetResult,
+      scan: scanResult,
+      stats: db.getStats()
+    });
+  } catch (err) {
+    console.error('Error recreating database:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// --- Cryptographic Vault Licensing & Activation Gate Endpoints ---
+app.get('/api/license/status', (req, res) => {
+  try {
+    const status = licenseManager.getLicenseStatus();
+    res.json(status);
+  } catch (err) {
+    console.error('[API] /api/license/status error:', err);
+    res.status(500).json({ activated: false, error: err.message });
+  }
+});
+
+app.post('/api/license/activate', (req, res) => {
+  try {
+    const { key, recipient } = req.body || {};
+    if (!key) return res.status(400).json({ success: false, reason: 'License key or master password is required' });
+    const result = licenseManager.activateLicense(key, recipient);
+    if (result.success) {
+      res.json(result);
+    } else {
+      res.status(400).json(result);
+    }
+  } catch (err) {
+    console.error('[API] /api/license/activate error:', err);
+    res.status(500).json({ success: false, reason: err.message });
+  }
+});
+
+app.post('/api/license/deactivate', (req, res) => {
+  try {
+    const result = licenseManager.deactivateLicense();
+    res.json(result);
+  } catch (err) {
+    console.error('[API] /api/license/deactivate error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 // --- Database Snapshot & Disaster Recovery Endpoints ---
 app.get('/api/database/backup', (req, res) => {
@@ -1102,22 +1155,6 @@ app.post('/api/database/restore', (req, res) => {
     console.error('[DatabaseRestore] Stream error:', err);
     res.status(500).json({ error: 'Upload stream failed: ' + err.message });
   });
-});
-
-    let scanResult = null;
-    if (rescan) {
-      scanResult = scanLocalMediaDirectory();
-    }
-    res.json({
-      success: true,
-      reset: resetResult,
-      scan: scanResult,
-      stats: db.getStats()
-    });
-  } catch (err) {
-    console.error('Error recreating database:', err);
-    res.status(500).json({ error: err.message });
-  }
 });
 
 app.get('/api/scan/status', (req, res) => {
