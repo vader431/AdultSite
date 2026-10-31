@@ -102,10 +102,10 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
     - [x] **Luxury Glassmorphic Activation Gate Modal**: Blocks unactivated vaults on boot, displays license status, active tier, and licensee badge.
     - [x] **Settings Integration**: Dedicated License Management Card in Settings Modal (*Display & Vault Preferences* tab) with live tier badge and license info.
     - [x] **Persistent Storage**: License token securely persisted in SQLite settings and local storage.
-  - [ ] **Standalone Desktop Packaging (.exe / NSIS Installer)**:
-    - [ ] Lightweight Tauri v2 WebView2 packaging (~12 MB installer, <25 MB RAM idle) via `StudioPortalDesktop`.
-    - [ ] Setup installer protection workflow (optional installer password / first-launch product key activation).
-    - Protected Windows setup wizard requiring valid Product Key or Master Password before extracting files.
+  - [x] **Standalone Desktop Packaging (.exe / NSIS Installer)**:
+    - [x] Lightweight Tauri v2 WebView2 packaging (~2.54 MB NSIS installer, <25 MB RAM idle) via `StudioPortalDesktop`.
+    - [x] Compiled `StudioVault_1.0.0_x64-setup.exe` in `src-tauri/target/release/bundle/nsis/`.
+    - [x] Integrated client-side cryptographic offline Activation Gate with dual-mode support (`DEV-TEST-2026` + `ALL-VIP-...` serial keys).
 - [ ] **Cross-Studio Unified Master Performer CV in StudioGateway & Single-Performer Portals**:
   - **Unified Multi-Studio Talent Resume**: Aggregate an artist's career across all 9 primary studio archives (`InTheCrack`, `DigitalDesire`, `Twistys`, `MetArt`, `Girlsway`, `WeLiveTogether`, `PenthouseArchive`, `CinemaVault`, `GiveMePink`) into a single master talent resume.
   - **Cross-Vault KPI Breakdown**: Combined production totals, cumulative 4K UHD video runtime (in hours & minutes), lifetime high-definition photos captured, career debut studio, and all-network awards history.

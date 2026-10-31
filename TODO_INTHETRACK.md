@@ -591,6 +591,7 @@ Comprehensive tracking document for completed milestones, active features, and p
     - Input with automatic uppercase formatting and hyphens, live status alerts, and 1-click unlock.
   - [x] **Settings Modal Integration**: Dedicated *Product Activation & Licensing* card in Settings Tab 3 / Display Preferences displaying active license badge (`VIP LIFETIME`, `DEV MASTER`, etc.) and a button to re-test or change license.
 
-- [ ] **Standalone Desktop Packaging (.exe / NSIS Installer)**:
-  - [ ] Standalone desktop wrapper configuration utilizing Tauri v2 + WebView2 (~12 MB installer, <25 MB RAM idle).
-  - [ ] Installer password or first-run product key activation protection.
+- [x] **Standalone Desktop Packaging (.exe / NSIS Installer)**:
+  - [x] Standalone desktop wrapper configuration utilizing Tauri v2 + WebView2 (~2.54 MB NSIS installer, <25 MB RAM idle).
+  - [x] Compiled `StudioVault_1.0.0_x64-setup.exe` in `StudioPortalDesktop/src-tauri/target/release/bundle/nsis/`.
+  - [x] First-run product key / Dev Master passphrase activation gate integrated directly into the desktop client.
