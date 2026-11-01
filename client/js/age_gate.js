@@ -256,24 +256,40 @@
     }
 
     deleteCookie(name) {
-      document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+      const past = 'Thu, 01 Jan 1970 00:00:00 GMT';
+      document.cookie = `${name}=; path=/; expires=${past}; SameSite=Lax`;
+      document.cookie = `${name}=; path=/; expires=${past}`;
+      document.cookie = `${name}=; expires=${past}`;
+      if (typeof window !== 'undefined' && window.location && window.location.hostname) {
+        document.cookie = `${name}=; path=/; domain=${window.location.hostname}; expires=${past}; SameSite=Lax`;
+        document.cookie = `${name}=; path=/; domain=${window.location.hostname}; expires=${past}`;
+      }
     }
 
     isVerified() {
       if (!this.isEnabled()) return true;
 
+      // 1. Check sessionStorage for session-only verifications
+      try {
+        const sessRaw = sessionStorage.getItem(STORAGE_KEY);
+        if (sessRaw) {
+          const sData = JSON.parse(sessRaw);
+          if (sData && sData.verified === true) {
+            return true;
+          }
+        }
+      } catch (e) {}
+
+      // 2. Check localStorage for persistent duration verification
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         try {
           const data = JSON.parse(raw);
           if (data && data.verified === true) {
-            if (!data.expiresAt) {
-              return true; // Session-only verification
-            }
-            const now = Date.now();
-            if (Number(data.expiresAt) > now) {
+            if (data.expiresAt && Number(data.expiresAt) > Date.now()) {
               return true;
             } else {
+              // Expired or invalid legacy null-expiration record
               this.revoke();
               return false;
             }
@@ -281,14 +297,6 @@
         } catch (e) {
           this.revoke();
         }
-      }
-
-      // Check cookie fallback if localStorage was cleared
-      const cookieVal = this.getCookie(COOKIE_NAME);
-      if (cookieVal === 'true') {
-        const defaultDur = this.getDefaultDuration();
-        this.verify(defaultDur, false);
-        return true;
       }
 
       return false;
@@ -336,28 +344,34 @@
 
       if (duration === 'session') {
         expiresAt = null;
-      } else if (duration === 'permanent') {
-        expiresAt = now + (100 * 365 * 24 * 60 * 60 * 1000); // 100 years
+        const payload = {
+          verified: true,
+          verifiedAt: now,
+          expiresAt: null,
+          durationDays: 'session',
+          studio: this.profile.name
+        };
+        try {
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        this.setCookie(COOKIE_NAME, 'true', 'session');
       } else {
-        const days = Number(duration) || DEFAULT_DURATION_DAYS;
+        const days = duration === 'permanent' ? 36500 : (Number(duration) || DEFAULT_DURATION_DAYS);
         expiresAt = now + (days * 24 * 60 * 60 * 1000);
+        const payload = {
+          verified: true,
+          verifiedAt: now,
+          expiresAt: expiresAt,
+          durationDays: duration,
+          studio: this.profile.name
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+        this.setCookie(COOKIE_NAME, 'true', duration);
       }
-
-      const payload = {
-        verified: true,
-        verifiedAt: now,
-        expiresAt: expiresAt,
-        durationDays: duration,
-        studio: this.profile.name
-      };
-
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      } catch (e) {
-        console.warn('[AgeGate] localStorage write failed:', e);
-      }
-
-      this.setCookie(COOKIE_NAME, 'true', duration);
 
       this.unlockDom();
       this.hideGate();
@@ -368,12 +382,13 @@
         window.showToast(`18+ Adulthood verified ✓ (Valid for ${durText})`);
       }
 
-      window.dispatchEvent(new CustomEvent('ageGateVerified', { detail: payload }));
+      window.dispatchEvent(new CustomEvent('ageGateVerified', { detail: { verified: true, durationDays: duration } }));
     }
 
     revoke(notify = false) {
       try {
         localStorage.removeItem(STORAGE_KEY);
+        sessionStorage.removeItem(STORAGE_KEY);
       } catch (e) {}
       this.deleteCookie(COOKIE_NAME);
       this.syncSettingsUI();
@@ -650,6 +665,18 @@
     init() {
       if (this.initialized) return;
       this.initialized = true;
+
+      // URL query override: ?gate=1, ?agegate, or #agegate forces test mode
+      const search = (typeof window !== 'undefined' && window.location && window.location.search) || '';
+      const hash = (typeof window !== 'undefined' && window.location && window.location.hash) || '';
+      if (search.includes('gate') || search.includes('agegate') || hash === '#agegate') {
+        this.revoke(false);
+        this.lockDom();
+        this.renderModal();
+        this.showGate(true);
+        this.syncSettingsUI();
+        return;
+      }
 
       const verified = this.isVerified();
       if (!verified && this.isEnabled()) {
