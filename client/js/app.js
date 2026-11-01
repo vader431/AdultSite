@@ -802,7 +802,7 @@ window.openMissingSetModal = async function(setNumber) {
             <button class="btn-primary" onclick="copyMissingSetInfo('InTheCrack - Set ${set.set_number} - ${set.model_name}')" style="padding:8px 16px; font-size:12px;">
               📋 Copy Release Name
             </button>
-            <a href="https://inthecrack.com/collections/${set.set_number}" target="_blank" rel="noopener noreferrer" class="btn-scan" style="padding:8px 16px; font-size:12px; text-decoration:none;">
+            <a href="https://inthecrack.com/collection/${set.set_number}" target="_blank" rel="noopener noreferrer" class="btn-scan" style="padding:8px 16px; font-size:12px; text-decoration:none;">
               🔗 View on InTheCrack.com ↗
             </a>
           </div>
@@ -1787,7 +1787,7 @@ function createUpcomingCardHtml(item, idx) {
               🔍 Search Vault
             </a>
           `}
-          <a href="https://inthecrack.com/collections/${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer" class="upcoming-card-btn secondary upcoming-ext-btn" title="View Set #${escapeHtml(item.id)} on InTheCrack.com">
+          <a href="https://inthecrack.com/collection/${encodeURIComponent(item.id)}" target="_blank" rel="noopener noreferrer" class="upcoming-card-btn secondary upcoming-ext-btn" title="View Set #${escapeHtml(item.id)} on InTheCrack.com">
             ↗
           </a>
         </div>

@@ -1329,7 +1329,7 @@ async function getMissingSets(options = {}) {
       in_vault: false,
       studio: 'InTheCrack',
       cover_image: `/api/itc/cover/${item.id}`,
-      official_url: `https://inthecrack.com/collections/${item.id}`,
+      official_url: `https://inthecrack.com/collection/${item.id}`,
       models: parsedModels
     };
   });
