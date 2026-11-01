@@ -9,23 +9,23 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 | Studio Vault | Port & URL | Dedicated Roadmap File | Status | Primary Focus |
 | :--- | :--- | :--- | :---: | :--- |
 | **InTheCrack** | `3000`<br>`inthecrack.localhost` | [TODO_INTHETRACK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_INTHETRACK.md) | 🟢 Active | 4K Cinema, Collections #1–7 (incl. Lesbian Duo), Parametric Silhouette & Bust Visualizer, Studio Ratings, Macro Loupe |
-| **DigitalDesire** | `3001`<br>`digitaldesire.localhost` | [TODO_DIGITALDESIRE.md](file:///c:/Users/User/Desktop/AdultSite/TODO_DIGITALDESIRE.md) | 🟢 Active | Digital Noir Editorial, Two-Page Magazine Reader, Era Timeline, 6-Col Grid |
-| **MetArt & MetArtX** | `3002`<br>`metart.localhost` | [TODO_METART.md](file:///c:/Users/User/Desktop/AdultSite/TODO_METART.md) | 🟢 Active | Dual-Brand Fine-Art Atelier, Museum UI, Photographer Directory, EXIF Specs |
-| **Twistys** | `3003`<br>`twistys.localhost` | [TODO_TWISTYS.md](file:///c:/Users/User/Desktop/AdultSite/TODO_TWISTYS.md) | 🟢 Active | Pop Glamour, Treat of the Month Calendar, Hall of Fame, Tier-List Builder |
-| **GiveMePink** | `3004`<br>`givemepink.localhost` | [TODO_GIVEMEPINK.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIVEMEPINK.md) | 🟢 Active | Neon Noir Solo Cinema, 5-Point Hover Scrubber, Granular Anatomical Taxonomy |
-| **Girlsway** | `3005`<br>`girlsway.localhost` | [TODO_GIRLSWAY.md](file:///c:/Users/User/Desktop/AdultSite/TODO_GIRLSWAY.md) | 🟢 Active | Twilight Mauve Romance, Chemistry Matrix, Episodic Mini-Series Explorer |
-| **CinemaVault** | `3006`<br>`cinemavault.localhost` | [TODO_CINEMAVAULT.md](file:///c:/Users/User/Desktop/AdultSite/TODO_CINEMAVAULT.md) | 🟢 Active | Feature Films, 3D Box-Art Flip, Relational Chapter Engine, Storyboard Sprites |
-| **WeLiveTogether** | `3007`<br>`welivetogether.localhost` | [TODO_WELIVETOGETHER.md](file:///c:/Users/User/Desktop/AdultSite/TODO_WELIVETOGETHER.md) | 🟢 Active | Miami Reality Loft, 1080p Cinema, Floorplan Navigation, Chemistry Matrix |
-| **Penthouse Gold** | `3010`<br>`penthouse.localhost` | [TODO_PENTHOUSE.md](file:///c:/Users/User/Desktop/AdultSite/TODO_PENTHOUSE.md) | 🟢 Active | Editorial Pictorials, Double-Page Spreads, Pet of the Year/Month Archive |
-| **Studio Portal Hub** | `80 / 443`<br>`localhost` | [TODO_STUDIOPORTAL.md](file:///c:/Users/User/Desktop/AdultSite/TODO_STUDIOPORTAL.md) | 🟢 Active | Multi-Container Docker Stack, Launchpad Dashboard, Universal Scrubber |
+| **DigitalDesire** | `3001`<br>`digitaldesire.localhost` | [TODO_DIGITALDESIRE.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_DIGITALDESIRE.md) | 🟢 Active | Digital Noir Editorial, Two-Page Magazine Reader, Era Timeline, 6-Col Grid |
+| **MetArt & MetArtX** | `3002`<br>`metart.localhost` | [TODO_METART.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_METART.md) | 🟢 Active | Dual-Brand Fine-Art Atelier, Museum UI, Photographer Directory, EXIF Specs |
+| **Twistys** | `3003`<br>`twistys.localhost` | [TODO_TWISTYS.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_TWISTYS.md) | 🟢 Active | Pop Glamour, Treat of the Month Calendar, Hall of Fame, Tier-List Builder |
+| **GiveMePink** | `3004`<br>`givemepink.localhost` | [TODO_GIVEMEPINK.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_GIVEMEPINK.md) | 🟢 Active | Neon Noir Solo Cinema, 5-Point Hover Scrubber, Granular Anatomical Taxonomy |
+| **Girlsway** | `3005`<br>`girlsway.localhost` | [TODO_GIRLSWAY.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_GIRLSWAY.md) | 🟢 Active | Twilight Mauve Romance, Chemistry Matrix, Episodic Mini-Series Explorer |
+| **CinemaVault** | `3006`<br>`cinemavault.localhost` | [TODO_CINEMAVAULT.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_CINEMAVAULT.md) | 🟢 Active | Feature Films, 3D Box-Art Flip, Relational Chapter Engine, Storyboard Sprites |
+| **WeLiveTogether** | `3007`<br>`welivetogether.localhost` | [TODO_WELIVETOGETHER.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_WELIVETOGETHER.md) | 🟢 Active | Miami Reality Loft, 1080p Cinema, Floorplan Navigation, Chemistry Matrix |
+| **Penthouse Gold** | `3010`<br>`penthouse.localhost` | [TODO_PENTHOUSE.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_PENTHOUSE.md) | 🟢 Active | Editorial Pictorials, Double-Page Spreads, Pet of the Year/Month Archive |
+| **Studio Portal Hub** | `80 / 443`<br>`localhost` | [TODO_STUDIOPORTAL.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_STUDIOPORTAL.md) | 🟢 Active | Multi-Container Docker Stack, Launchpad Dashboard, Universal Scrubber |
 
 ### 🌟 Dedicated Single-Performer Portals (Planned)
 
 | Performer Portal | Port & URL | Dedicated Roadmap File | Status | Primary Focus |
 | :--- | :--- | :--- | :---: | :--- |
-| **Jenna Sativa** | `3020`<br>`jennasativa.localhost`<br>`/performers/jennasativa/` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 🟢 Active | Cross-Studio Flagship (17 releases across 4 vaults: InTheCrack, WLT, Girlsway, DD) |
-| **Anita Pearl** | `3021`<br>`anitapearl.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Deep 43-Set Chronological Archive, Treat of the Year/Month Showcase, High-Speed Contact Sheets |
-| **Eva Lovia** | `3022`<br>`evalovia.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Glamour & Cinema Showcase (21 releases across Twistys, WLT, DD), Two-Page Magazine Reader |
+| **Jenna Sativa** | `3020`<br>`jennasativa.localhost`<br>`/performers/jennasativa/` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_SINGLE_PERFORMER_SITES.md) | 🟢 Active | Cross-Studio Flagship (17 releases across 4 vaults: InTheCrack, WLT, Girlsway, DD) |
+| **Anita Pearl** | `3021`<br>`anitapearl.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Deep 43-Set Chronological Archive, Treat of the Year/Month Showcase, High-Speed Contact Sheets |
+| **Eva Lovia** | `3022`<br>`evalovia.localhost` | [TODO_SINGLE_PERFORMER_SITES.md](file:///c:/Users/User/Desktop/AdultSite/docs/roadmaps/TODO_SINGLE_PERFORMER_SITES.md) | 📋 Planned | Glamour & Cinema Showcase (21 releases across Twistys, WLT, DD), Two-Page Magazine Reader |
 
 ---
 
