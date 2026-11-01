@@ -1154,15 +1154,12 @@ function scanLocalMediaDirectory(options = {}) {
           // Cross-check official InTheCrack catalog for authentic performer names and multi-performer releases
           if (setNumber) {
             try {
-              const itcEntry = providers.itc.getCatalogReleaseSync(setNumber);
-              if (itcEntry && itcEntry.title) {
-                const itcNames = parsePerformerNames(itcEntry.title);
-                const isUnknown = individualNames.length === 0 || individualNames[0] === 'Unknown Performer' || modelName === 'Unknown Performer';
-                if (isUnknown || itcNames.length > individualNames.length) {
-                  individualNames = itcNames;
-                  modelName = itcNames.join(' & ');
-                  setTitle = `#${setNumber} ${modelName}`;
-                }
+              const itcPerformers = providers.itc.getCatalogPerformersSync ? providers.itc.getCatalogPerformersSync(setNumber) : [];
+              const isUnknown = individualNames.length === 0 || individualNames[0] === 'Unknown Performer' || modelName === 'Unknown Performer';
+              if (itcPerformers.length > 0 && (isUnknown || itcPerformers.length > individualNames.length || !setTitle.startsWith('#'))) {
+                individualNames = itcPerformers;
+                modelName = itcPerformers.join(' & ');
+                setTitle = `#${setNumber} ${modelName}`;
               }
             } catch (_) {}
           }

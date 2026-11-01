@@ -21,10 +21,15 @@ async function getStatus() {
   return metadataSync.getStatus();
 }
 
+function getCatalogPerformersSync(setNumber) {
+  return metadataSync.getCatalogPerformersSync ? metadataSync.getCatalogPerformersSync(setNumber) : [];
+}
+
 module.exports = {
   name: 'InTheCrack Official API',
   fetchCatalog,
   getCatalogReleaseSync,
+  getCatalogPerformersSync,
   syncSetReleaseDates,
   getStatus
 };

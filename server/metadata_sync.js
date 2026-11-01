@@ -141,6 +141,30 @@ function getCatalogReleaseSync(setNumber) {
   return null;
 }
 
+function getItcModelsSync() {
+  if (memoryModels && memoryModels.length > 0) return memoryModels;
+  if (fs.existsSync(CACHE_MODELS_FILE)) {
+    try {
+      memoryModels = JSON.parse(fs.readFileSync(CACHE_MODELS_FILE, 'utf8'));
+      return memoryModels;
+    } catch (_) {}
+  }
+  return [];
+}
+
+function getCatalogPerformersSync(setNumber) {
+  const release = getCatalogReleaseSync(setNumber);
+  if (!release) return [];
+  const models = getItcModelsSync();
+  const map = new Map();
+  models.forEach(m => map.set(m.id, m.name));
+  if (Array.isArray(release.models) && release.models.length > 0) {
+    const names = release.models.map(cm => map.get(cm.id)).filter(Boolean);
+    if (names.length > 0) return names;
+  }
+  return db.parsePerformerNames ? db.parsePerformerNames(release.title || '') : [release.title];
+}
+
 /**
  * Extract numerical set number from set attributes
  */
@@ -1342,9 +1366,41 @@ async function getMissingSets(options = {}) {
   const parsedOffset = parseInt(offset, 10) || 0;
   const paged = parsedLimit > 0 ? missing.slice(parsedOffset, parsedOffset + parsedLimit) : missing;
 
+  const itcModels = await fetchItcModels();
+  const itcModelMap = new Map();
+  if (Array.isArray(itcModels)) itcModels.forEach(m => itcModelMap.set(m.id, m));
+
   const sets = paged.map(item => {
-    const title = item.title ? `#${item.id} ${item.title}` : `#${item.id}`;
-    const modelName = item.title || 'InTheCrack Performer';
+    let officialPerformerNames = [];
+    if (Array.isArray(item.models) && item.models.length > 0) {
+      officialPerformerNames = item.models
+        .map(cm => itcModelMap.get(cm.id)?.name)
+        .filter(Boolean);
+    }
+
+    let parsedModels = [];
+    let modelName = item.title || 'InTheCrack Performer';
+
+    if (officialPerformerNames.length > 0) {
+      parsedModels = officialPerformerNames.map((n, idx) => ({
+        name: n,
+        slug: slugify(n),
+        is_primary: idx === 0
+      }));
+      const titleNames = db.parsePerformerNames ? db.parsePerformerNames(item.title || '') : [];
+      if (titleNames.length !== officialPerformerNames.length || officialPerformerNames.length > 1) {
+        modelName = officialPerformerNames.join(' & ');
+      }
+    } else {
+      const individualNames = db.parsePerformerNames ? db.parsePerformerNames(modelName) : [modelName];
+      parsedModels = individualNames.map((n, idx) => ({
+        name: n,
+        slug: slugify(n),
+        is_primary: idx === 0
+      }));
+    }
+
+    const title = item.title ? `#${item.id} ${item.title}` : `#${item.id} ${modelName}`;
     const modelSlug = slugify(modelName);
     const photoCount = item.picTotal || 0;
     const clipMinutes = item.clipMinutesTotal || 0;
@@ -1353,13 +1409,6 @@ async function getMissingSets(options = {}) {
     let type = 'photo';
     if (photoCount > 0 && clipTotal > 0) type = 'hybrid';
     else if (clipTotal > 0) type = 'video';
-
-    const individualNames = db.parsePerformerNames ? db.parsePerformerNames(modelName) : [modelName];
-    const parsedModels = individualNames.map((n, idx) => ({
-      name: n,
-      slug: slugify(n),
-      is_primary: idx === 0
-    }));
 
     const localMatch = localSetByNum.get(item.id);
     const hasLocalPhotos = localPhotoSetNumbers.has(item.id);
@@ -2232,6 +2281,8 @@ async function getUnifiedCountries() {
 module.exports = {
   fetchCatalog,
   getCatalogReleaseSync,
+  getItcModelsSync,
+  getCatalogPerformersSync,
   syncSetReleaseDates,
   syncOfficialCovers,
   fetchItcModels,
