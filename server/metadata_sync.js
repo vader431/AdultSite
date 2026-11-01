@@ -1957,6 +1957,192 @@ async function getRegionsData() {
   }).sort((a, b) => b.vaultCount - a.vaultCount || b.catalogCount - a.catalogCount);
 }
 
+
+function titleCaseCountry(str) {
+  if (!str) return 'International';
+  const special = {
+    'UNITED STATES': 'United States',
+    'CZECH REPUBLIC': 'Czech Republic',
+    'RUSSIAN FEDERATION': 'Russia',
+    'UNITED KINGDOM': 'United Kingdom',
+    'FRENCH POLYNESIA': 'French Polynesia',
+    'NEW ZEALAND': 'New Zealand',
+    'FAROE ISLANDS': 'Faroe Islands',
+    'SOUTH KOREA': 'South Korea'
+  };
+  if (special[str.toUpperCase()]) return special[str.toUpperCase()];
+  return str.toLowerCase().replace(/(?:^|\s|-)\S/g, c => c.toUpperCase());
+}
+
+let unifiedModelsCache = null;
+let unifiedModelsCacheTime = 0;
+
+async function buildUnifiedModelsList() {
+  const now = Date.now();
+  if (unifiedModelsCache && (now - unifiedModelsCacheTime < 300000)) {
+    return unifiedModelsCache;
+  }
+
+  const [itcModels, catalog] = await Promise.all([
+    fetchItcModels(),
+    fetchCatalog()
+  ]);
+
+  const modelMap = new Map();
+  itcModels.forEach(m => {
+    const cName = m.countries?.[0]?.name ? titleCaseCountry(m.countries[0].name) : 'International';
+    modelMap.set(m.id, {
+      id: 'itc-model-' + m.id,
+      itc_model_id: m.id,
+      name: m.name,
+      slug: slugify(m.name),
+      country: cName,
+      birthdate: m.birthdate || null,
+      deathdate: m.deathdate || null,
+      height: m.height || null,
+      weight: m.weight || null,
+      ethnicity: m.ethnicity || null,
+      bio: 'Official InTheCrack resident studio performer.',
+      set_count: 0,
+      total_photos: 0,
+      total_video_duration: 0,
+      total_views: 0,
+      itc_rating: null,
+      recent_sets: [],
+      latest_set_number: null,
+      is_missing: true,
+      in_vault: false
+    });
+  });
+
+  catalog.forEach(c => {
+    if (Array.isArray(c.models)) {
+      c.models.forEach(cm => {
+        const entry = modelMap.get(cm.id);
+        if (entry) {
+          entry.set_count++;
+          entry.total_photos += (c.picTotal || 0);
+          entry.total_video_duration += (c.clipMinutesTotal || 0) * 60;
+          if (!entry.latest_set_number) {
+            entry.latest_set_number = c.id;
+          }
+          if (entry.recent_sets.length < 4) {
+            entry.recent_sets.push({
+              id: 'itc-missing-' + c.id,
+              set_number: c.id,
+              title: '#' + c.id + ' ' + (c.title || entry.name),
+              slug: 'itc-missing-' + c.id,
+              cover_image: '/api/itc/cover/' + c.id,
+              type: 'hybrid',
+              is_missing: true
+            });
+          }
+        }
+      });
+    }
+  });
+
+  const list = Array.from(modelMap.values()).map(m => {
+    const av = m.latest_set_number ? '/api/itc/cover/' + m.latest_set_number : '/assets/demo/avatars/default.webp';
+    return {
+      ...m,
+      avatar_url: av,
+      banner_url: av
+    };
+  });
+
+  unifiedModelsCache = list;
+  unifiedModelsCacheTime = now;
+  return list;
+}
+
+async function getUnifiedModels(options = {}) {
+  const {
+    search = '',
+    sortBy = 'sets',
+    country = 'all',
+    letter = 'all',
+    limit,
+    offset
+  } = options;
+
+  let list = [...await buildUnifiedModelsList()];
+
+  if (search) {
+    const q = search.toLowerCase().trim();
+    list = list.filter(m =>
+      (m.name || '').toLowerCase().includes(q) ||
+      (m.country || '').toLowerCase().includes(q) ||
+      (m.bio || '').toLowerCase().includes(q)
+    );
+  }
+
+  if (country && country !== 'all') {
+    const cTarget = country.toLowerCase().trim();
+    list = list.filter(m => (m.country || 'international').toLowerCase().trim() === cTarget);
+  }
+
+  if (letter && letter !== 'all') {
+    const l = letter.toUpperCase();
+    list = list.filter(m => (m.name || '')[0]?.toUpperCase() === l);
+  }
+
+  // Sort
+  if (sortBy === 'name') {
+    list.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sortBy === 'rating') {
+    list.sort((a, b) => (b.itc_rating || 0) - (a.itc_rating || 0) || b.set_count - a.set_count);
+  } else if (sortBy === 'country' || sortBy === 'nationality') {
+    list.sort((a, b) => (a.country || '').localeCompare(b.country || '') || a.name.localeCompare(b.name));
+  } else if (sortBy === 'age' || sortBy === 'youngest') {
+    list.sort((a, b) => (b.birthdate || '').localeCompare(a.birthdate || '') || a.name.localeCompare(b.name));
+  } else if (sortBy === 'age_desc' || sortBy === 'oldest') {
+    list.sort((a, b) => (a.birthdate || '').localeCompare(b.birthdate || '') || a.name.localeCompare(b.name));
+  } else if (sortBy === 'photos') {
+    list.sort((a, b) => b.total_photos - a.total_photos || a.name.localeCompare(b.name));
+  } else {
+    // Default: 'sets' (most releases)
+    list.sort((a, b) => b.set_count - a.set_count || a.name.localeCompare(b.name));
+  }
+
+  if (limit !== undefined && limit !== 'all') {
+    const lim = parseInt(limit, 10);
+    const off = offset ? parseInt(offset, 10) : 0;
+    return list.slice(off, off + lim);
+  }
+
+  return list;
+}
+
+async function getUnifiedModelBySlug(slug) {
+  if (!slug) return null;
+  const list = await buildUnifiedModelsList();
+  const s = String(slug).toLowerCase().trim();
+  const found = list.find(m =>
+    m.slug === s ||
+    m.id === s ||
+    String(m.itc_model_id) === s ||
+    m.name.toLowerCase() === s
+  );
+  if (!found) return null;
+  return {
+    ...found,
+    sets: []
+  };
+}
+
+async function getUnifiedCountries() {
+  const list = await buildUnifiedModelsList();
+  const counts = {};
+  list.forEach(m => {
+    const c = m.country || 'International';
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  return Object.entries(counts)
+    .map(([country, count]) => ({ country, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
 module.exports = {
   fetchCatalog,
   getCatalogReleaseSync,
@@ -1984,6 +2170,9 @@ module.exports = {
   runAutoSync,
   initAutoSyncScheduler,
   reconfigureAutoSync,
-  slugify
+  slugify,
+  getUnifiedModels,
+  getUnifiedModelBySlug,
+  getUnifiedCountries
 };
 

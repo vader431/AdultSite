@@ -2097,6 +2097,7 @@ async function handleRefreshUpcoming(event) {
 function renderFeaturedSpotlightCard(m, rank) {
   const mSets = m.recent_sets || [];
   const rankClass = `rank-${rank}`;
+  const isMissing = Boolean(m.is_missing);
   
   let rankIcon = '★';
   let rankLabel = `#${rank} Featured Performer`;
@@ -2112,7 +2113,7 @@ function renderFeaturedSpotlightCard(m, rank) {
   }
 
   return `
-    <div class="featured-spotlight-card ${rankClass}">
+    <div class="featured-spotlight-card ${rankClass} ${isMissing ? 'is-missing missing-spotlight' : ''}">
       <img src="${m.banner_url || m.avatar_url || '/assets/demo/banners/default.webp'}" alt="${m.name}" class="featured-spotlight-banner-bg" loading="lazy">
       <div class="featured-spotlight-tint"></div>
       <div class="featured-spotlight-body">
@@ -2239,7 +2240,28 @@ async function renderFeatured(container) {
   const activeModels = models.filter(m => (m.set_count || 0) > 0);
   const topFive = (activeModels.length > 0 ? activeModels : models).slice(0, 5);
 
+  const isFeaturedEmpty = topFive.length > 0 && Boolean(topFive[0].is_missing);
+
+  const emptyFeaturedBannerHtml = isFeaturedEmpty ? `
+    <div class="empty-library-grayscale-banner">
+      <div class="el-icon">⭐</div>
+      <div class="el-content">
+        <div class="el-title">
+          <span>Featured Stars Leaderboard Preview (Grayscale)</span>
+          <span class="badge-type badge-missing" style="font-size:0.7rem; padding:2px 8px;">0 Performers in Vault</span>
+        </div>
+        <div class="el-desc">No local media folder has been mounted yet. All-time studio headliners are displayed in grayscale preview mode ranked by official catalog releases. Mount your media folder in Settings to unlock full color profiles.</div>
+      </div>
+      <div class="el-actions">
+        <button onclick="openSettingsModal(); if(window.switchSettingsTab) window.switchSettingsTab('storage');" class="btn-primary btn-sm">📁 Mount Media Folder</button>
+        <button onclick="triggerScan()" class="btn-secondary btn-sm">🔄 Scan Library</button>
+      </div>
+    </div>
+  ` : '';
+
   container.innerHTML = `
+    ${emptyFeaturedBannerHtml}
+
     <!-- Featured Page Header -->
     <div class="page-header" style="margin-bottom: 32px;">
       <div>
@@ -4852,14 +4874,35 @@ async function renderModels(container) {
   // Letters present in directory
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
+  const isModelsEmpty = models.length > 0 && Boolean(models[0].is_missing);
+
+  const emptyModelsBannerHtml = isModelsEmpty ? `
+    <div class="empty-library-grayscale-banner">
+      <div class="el-icon">👑</div>
+      <div class="el-content">
+        <div class="el-title">
+          <span>Performer Directory Preview (Grayscale)</span>
+          <span class="badge-type badge-missing" style="font-size:0.7rem; padding:2px 8px;">0 Performers in Vault</span>
+        </div>
+        <div class="el-desc">No local media folder has been mounted yet. All ${models.length} official studio performers are displayed in grayscale preview mode. Mount your media folder in Settings or scan to unlock full color galleries and offline playback.</div>
+      </div>
+      <div class="el-actions">
+        <button onclick="openSettingsModal(); if(window.switchSettingsTab) window.switchSettingsTab('storage');" class="btn-primary btn-sm">📁 Mount Media Folder</button>
+        <button onclick="triggerScan()" class="btn-secondary btn-sm">🔄 Scan Library</button>
+      </div>
+    </div>
+  ` : '';
+
   container.innerHTML = `
+    ${emptyModelsBannerHtml}
+
     <!-- Models Directory Banner -->
     <section class="models-header-banner">
       <div class="models-header-content">
         <div class="models-title-group">
           <h1>
             <span>Studio Performers</span>
-            <span class="logo-badge">EXCLUSIVES</span>
+            <span class="logo-badge">${isModelsEmpty ? 'CATALOG ROSTER' : 'EXCLUSIVES'}</span>
           </h1>
           <p class="models-title-desc">
             Explore ${models.length} resident studio models, multi-set photo galleries, and 4K cinema releases. Filter by performer origin country, letter, or favorites.
@@ -4872,11 +4915,11 @@ async function renderModels(container) {
             <div class="lbl">Registered Models</div>
           </div>
           <div class="model-header-stat-box">
-            <div class="num">${stats.setCount || 0}</div>
-            <div class="lbl">Archived Sets</div>
+            <div class="num">${isModelsEmpty ? 2086 : (stats.setCount || 0)}</div>
+            <div class="lbl">${isModelsEmpty ? 'Official Sets' : 'Archived Sets'}</div>
           </div>
           <div class="model-header-stat-box">
-            <div class="num">${(stats.photoCount || 0).toLocaleString()}</div>
+            <div class="num">${(isModelsEmpty ? 252604 : (stats.photoCount || 0)).toLocaleString()}</div>
             <div class="lbl">Ultra-HD Stills</div>
           </div>
         </div>
@@ -6314,8 +6357,11 @@ async function renderModelDetail(container, slug, options = {}) {
   const missingSets = (missingData && Array.isArray(missingData.sets)) ? missingData.sets : [];
   const hasMissingGaps = missingSets.length > 0;
   const showCompletionAndGaps = Boolean(state.showMissingSets || hasMissingGaps);
-  const totalOfficialSets = model.sets.length + missingSets.length;
-  const vaultCompletionPct = totalOfficialSets > 0 ? Math.round((model.sets.length / totalOfficialSets) * 100) : 100;
+  const totalOfficialSets = (model.sets ? model.sets.length : 0) + missingSets.length;
+  const vaultCompletionPct = totalOfficialSets > 0 ? Math.round(((model.sets ? model.sets.length : 0) / totalOfficialSets) * 100) : 100;
+  if ((!model.sets || model.sets.length === 0) && (!state.currentModelTab || state.currentModelTab === 'all')) {
+    state.currentModelTab = 'missing';
+  }
 
   // Compute rank by release count as well as prev/next performer in directory
   const modelsBySets = [...(allModels || [])].sort((a, b) => (b.set_count || 0) - (a.set_count || 0));
@@ -6397,15 +6443,16 @@ async function renderModelDetail(container, slug, options = {}) {
   )).sort((a, b) => b.localeCompare(a));
 
   // Filter & sort sets for portfolio tab
-  let portfolioSets = [...model.sets];
+  const hasLocalSets = Boolean(model.sets && model.sets.length > 0);
+  let portfolioSets = hasLocalSets ? [...model.sets] : [...missingSets];
   if (state.currentModelTab === 'photo') {
-    portfolioSets = portfolioSets.filter(s => s.type === 'photo');
+    portfolioSets = hasLocalSets ? model.sets.filter(s => s.type === 'photo') : missingSets.filter(s => s.type === 'photo' || (s.photo_count || 0) > 0);
   } else if (state.currentModelTab === 'video') {
-    portfolioSets = portfolioSets.filter(s => s.type === 'video' || s.type === 'hybrid');
+    portfolioSets = hasLocalSets ? model.sets.filter(s => s.type === 'video' || s.type === 'hybrid') : missingSets.filter(s => s.type === 'video' || s.type === 'hybrid' || (s.video_duration || 0) > 0);
   } else if (state.currentModelTab === 'missing') {
     portfolioSets = [...missingSets];
   } else if (state.currentModelTab === 'all-discography') {
-    portfolioSets = [...model.sets, ...missingSets];
+    portfolioSets = [...(model.sets || []), ...missingSets];
   }
 
   if (state.currentModelSetYear && state.currentModelSetYear !== 'all') {
@@ -6460,16 +6507,37 @@ async function renderModelDetail(container, slug, options = {}) {
 
   // Determine VIP Backdrop Rendering Mode ('mosaic' | 'fit' | 'focal' | 'classic')
   const configuredVipStyle = state.vipBackdropStyle || 'mosaic';
-  const mosaicCovers = (model.sets || []).filter(s => s.cover_image).slice(0, 4);
+  const mosaicSourceSets = (model.sets && model.sets.length > 0) ? model.sets : missingSets;
+  const mosaicCovers = (mosaicSourceSets || []).filter(s => s.cover_image).slice(0, 4);
   const effectiveVipStyle = (configuredVipStyle === 'mosaic' && mosaicCovers.length < 2)
     ? 'fit'
     : configuredVipStyle;
   const savedFocalY = Number(localStorage.getItem(`vault_vip_focal_y_${model.id}`) ?? 22);
   const primaryBannerSrc = model.banner_url || (mosaicCovers[0] && mosaicCovers[0].cover_image) || model.avatar_url || '/assets/demo/banners/default.webp';
 
+  const isModelDetailEmpty = Boolean(model.is_missing || !model.sets || model.sets.length === 0);
+
+  const emptyModelDetailBannerHtml = isModelDetailEmpty ? `
+    <div class="empty-library-grayscale-banner" style="margin-bottom:20px;">
+      <div class="el-icon">👑</div>
+      <div class="el-content">
+        <div class="el-title">
+          <span>Official Performer Archive Preview (Grayscale)</span>
+          <span class="badge-type badge-missing" style="font-size:0.7rem; padding:2px 8px;">0 Sets in Vault</span>
+        </div>
+        <div class="el-desc">${model.name}'s entire official discography (${missingSets.length} releases) is displayed below in grayscale preview mode. Mount your media folder in Settings to unlock offline playback and color stills.</div>
+      </div>
+      <div class="el-actions">
+        <button onclick="openSettingsModal(); if(window.switchSettingsTab) window.switchSettingsTab('storage');" class="btn-primary btn-sm">📁 Mount Media Folder</button>
+      </div>
+    </div>
+  ` : '';
+
   container.innerHTML = `
+    ${emptyModelDetailBannerHtml}
+
     <!-- VIP Header -->
-    <div class="model-vip-header vip-mode-${effectiveVipStyle}">
+    <div class="model-vip-header vip-mode-${effectiveVipStyle} ${isModelDetailEmpty ? 'is-missing' : ''}">
       <!-- Top Navigation & Controls Bar (Flex-constrained to prevent overlapping) -->
       <div class="model-vip-top-nav-bar">
         <!-- Breadcrumb Bar with Sequential Performer Navigation -->
@@ -7707,17 +7775,18 @@ function createModelCardHtml(m, options = {}) {
     if (rank <= 3) rankAvatarClass = `rank-${rank}`;
   }
 
+  const isMissing = Boolean(m.is_missing);
   return `
-    <div class="model-card-luxe" data-name="${(m.name || '').toLowerCase()}" data-letter="${(m.name || '')[0]?.toUpperCase() || '#'}">
+    <div class="model-card-luxe ${isMissing ? 'model-card-missing is-missing' : ''}" data-name="${(m.name || '').toLowerCase()}" data-letter="${(m.name || '')[0]?.toUpperCase() || '#'}">
       <div class="model-card-banner-wrap">
-        <img src="${m.banner_url || avatarUrl}" alt="${m.name} Banner" class="model-card-banner" loading="lazy">
+        <img src="${m.banner_url || avatarUrl}" alt="${m.name} Banner" class="model-card-banner ${isMissing ? 'model-missing-thumb' : ''}" loading="lazy">
         <div class="model-card-banner-tint"></div>
         ${rankBadge}
         ${m.deathdate ? `<span class="model-card-badge-memorial">🕊️ In Memoriam</span>` : ''}
         <button class="btn-model-fav ${isFav ? 'active' : ''}" data-id="${m.id}" onclick="toggleFavoriteModel('${m.id}', event)" title="Save Model to Favorites">
           ${isFav ? '★' : '☆'}
         </button>
-        <span class="model-card-badge-vip">RESIDENT</span>
+        <span class="model-card-badge-vip ${isMissing ? 'badge-missing' : ''}">${isMissing ? 'CATALOG' : 'RESIDENT'}</span>
       </div>
 
       <div class="model-card-avatar-wrap ${m.deathdate ? 'deceased' : rankAvatarClass}">
@@ -7774,8 +7843,8 @@ function createModelCardHtml(m, options = {}) {
         ${recentSets.length > 0 ? `
           <div class="model-card-filmstrip" title="Recent sets by ${m.name}">
             ${recentSets.map(s => `
-              <a href="#/sets/${s.slug}" class="model-filmstrip-thumb" title="${s.title}">
-                <img src="${s.cover_image}" alt="${s.title}" loading="lazy">
+              <a href="${s.is_missing ? 'javascript:openMissingSetModal(' + s.set_number + ')' : '#/sets/' + s.slug}" class="model-filmstrip-thumb ${s.is_missing ? 'filmstrip-missing' : ''}" title="${s.title}">
+                <img src="${s.cover_image}" alt="${s.title}" class="${s.is_missing ? 'itc-missing-thumb' : ''}" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number}';">
                 <span class="filmstrip-badge">${s.type === 'video' ? '▶' : '📷'}</span>
               </a>
             `).join('')}

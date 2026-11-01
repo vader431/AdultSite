@@ -11970,3 +11970,82 @@ input:focus-visible {
   filter: grayscale(15%) opacity(0.96) contrast(100%);
   transform: scale(1.03);
 }
+
+/* ==========================================================================
+   Performers Directory & Profiles Grayscale Catalog Preview Styles
+   ========================================================================== */
+
+.model-card-luxe.model-card-missing,
+.model-card-luxe.is-missing {
+  border-color: rgba(234, 179, 8, 0.3);
+  background: rgba(18, 18, 24, 0.85);
+}
+
+.model-card-luxe.model-card-missing .model-avatar-img,
+.model-card-luxe.model-card-missing .model-card-banner,
+.model-card-luxe.is-missing .model-avatar-img,
+.model-card-luxe.is-missing .model-card-banner,
+.model-card-luxe .model-filmstrip-thumb.filmstrip-missing img,
+.model-card-luxe .model-filmstrip-thumb img.itc-missing-thumb {
+  filter: grayscale(100%) opacity(0.65) contrast(95%);
+  transition: filter 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, transform 0.4s ease;
+}
+
+.model-card-luxe.model-card-missing:hover .model-avatar-img,
+.model-card-luxe.model-card-missing:hover .model-card-banner,
+.model-card-luxe.is-missing:hover .model-avatar-img,
+.model-card-luxe.is-missing:hover .model-card-banner,
+.model-card-luxe .model-filmstrip-thumb.filmstrip-missing:hover img {
+  filter: grayscale(15%) opacity(0.96) contrast(100%);
+  transform: scale(1.03);
+}
+
+.model-card-luxe.model-card-missing .model-card-badge-vip,
+.model-card-luxe.is-missing .model-card-badge-vip {
+  background: rgba(234, 179, 8, 0.22);
+  color: #facc15;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+}
+
+/* Featured Spotlight Star Grayscale Mode */
+.featured-spotlight-card.missing-spotlight,
+.featured-spotlight-card.is-missing {
+  border-color: rgba(234, 179, 8, 0.35);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(234, 179, 8, 0.15);
+}
+
+.featured-spotlight-card.missing-spotlight .featured-spotlight-banner-bg,
+.featured-spotlight-card.is-missing .featured-spotlight-banner-bg {
+  filter: grayscale(100%) brightness(0.35) contrast(90%) !important;
+}
+
+.featured-spotlight-card.missing-spotlight .featured-spotlight-avatar,
+.featured-spotlight-card.is-missing .featured-spotlight-avatar {
+  filter: grayscale(100%) opacity(0.72) contrast(95%) !important;
+  transition: filter 0.35s ease, opacity 0.35s ease;
+}
+
+.featured-spotlight-card.missing-spotlight:hover .featured-spotlight-avatar,
+.featured-spotlight-card.is-missing:hover .featured-spotlight-avatar {
+  filter: grayscale(15%) opacity(0.98) contrast(100%) !important;
+}
+
+/* Performer Profile VIP Header Grayscale Mode */
+.model-vip-header.is-missing .model-vip-backdrop,
+.model-vip-header.is-missing .vip-backdrop-mosaic-col img,
+.model-vip-header.is-missing .vip-backdrop-fit-img,
+.model-vip-header.is-missing .vip-backdrop-focal-img,
+.model-vip-header.is-missing .vip-backdrop-ambient {
+  filter: grayscale(100%) brightness(0.3) blur(24px) !important;
+}
+
+.model-vip-header.is-missing .model-avatar-large img,
+.model-vip-header.is-missing .model-vip-avatar-large img {
+  filter: grayscale(100%) opacity(0.75) contrast(95%) !important;
+  transition: filter 0.35s ease, opacity 0.35s ease;
+}
+
+.model-vip-header.is-missing:hover .model-avatar-large img,
+.model-vip-header.is-missing:hover .model-vip-avatar-large img {
+  filter: grayscale(15%) opacity(0.98) contrast(100%) !important;
+}

@@ -502,19 +502,49 @@ app.post('/api/performers/enrich-all', async (req, res) => {
   }
 });
 
-app.get('/api/models', (req, res) => {
-  const { search, sortBy, country } = req.query;
-  res.json(db.getAllModels({ search, sortBy, country }));
+app.get('/api/models', async (req, res) => {
+  try {
+    const { search, sortBy, country, limit, offset } = req.query;
+    const localModels = db.getAllModels({ search, sortBy, country });
+    if (localModels && localModels.length > 0) {
+      return res.json(localModels);
+    }
+    const catalogModels = await metadataSync.getUnifiedModels({ search, sortBy, country, limit, offset });
+    res.json(catalogModels);
+  } catch (err) {
+    console.error('[API] /api/models error:', err);
+    res.status(500).json({ error: 'Failed to retrieve performers: ' + err.message });
+  }
 });
 
-app.get('/api/countries', (req, res) => {
-  res.json(db.getPerformerCountries());
+app.get('/api/countries', async (req, res) => {
+  try {
+    const localCountries = db.getPerformerCountries();
+    if (localCountries && localCountries.length > 0) {
+      return res.json(localCountries);
+    }
+    const catalogCountries = await metadataSync.getUnifiedCountries();
+    res.json(catalogCountries);
+  } catch (err) {
+    console.error('[API] /api/countries error:', err);
+    res.json([]);
+  }
 });
 
-app.get('/api/models/:slug', (req, res) => {
-  const model = db.getModelBySlug(req.params.slug);
-  if (!model) return res.status(404).json({ error: 'Model not found' });
-  res.json(model);
+app.get('/api/models/:slug', async (req, res) => {
+  try {
+    const model = db.getModelBySlug(req.params.slug);
+    if (model) return res.json(model);
+
+    const catalogModel = await metadataSync.getUnifiedModelBySlug(req.params.slug);
+    if (catalogModel) {
+      return res.json(catalogModel);
+    }
+    res.status(404).json({ error: 'Model not found' });
+  } catch (err) {
+    console.error('[API] /api/models/:slug error:', err);
+    res.status(500).json({ error: 'Failed to retrieve performer: ' + err.message });
+  }
 });
 
 app.post('/api/models/:id/sync-itc', async (req, res) => {
