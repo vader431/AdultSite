@@ -475,8 +475,12 @@ module.exports = {
     const conditions = [];
     const params = [];
     if (search) {
-      conditions.push('(m.name LIKE ? OR m.country LIKE ? OR m.bio LIKE ? OR m.aliases LIKE ?)');
-      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+      const qClean = search.trim();
+      const qStart = qClean + ' %';
+      const qEnd = '% ' + qClean;
+      const qMid = '% ' + qClean + ' %';
+      conditions.push('(m.name = ? OR m.name LIKE ? OR m.name LIKE ? OR m.name LIKE ? OR m.country LIKE ? OR m.bio LIKE ? OR m.aliases LIKE ?)');
+      params.push(qClean, qStart, qEnd, qMid, `%${qClean}%`, `%${qClean}%`, `%${qClean}%`);
     }
     if (country && country !== 'all') {
       conditions.push('LOWER(m.country) = LOWER(?)');
@@ -907,8 +911,32 @@ module.exports = {
     }
 
     if (search) {
-      where += ' AND (s.title LIKE ? OR m.name LIKE ? OR m.aliases LIKE ? OR s.id IN (SELECT set_id FROM set_models sm2 JOIN models m2 ON sm2.model_id = m2.id WHERE m2.name LIKE ? OR m2.aliases LIKE ?))';
-      params.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+      const qClean = search.trim();
+      const qNum = parseInt(qClean.replace(/^#/, ''), 10);
+      const isNum = !isNaN(qNum) && qNum > 0;
+      const qStart = qClean + ' %';
+      const qEnd = '% ' + qClean;
+      const qMid = '% ' + qClean + ' %';
+      const qComma = '% ' + qClean + ',%';
+      const qAmp = '% ' + qClean + ' &%';
+
+      where += ` AND (
+        s.title = ? OR s.title LIKE ? OR s.title LIKE ? OR s.title LIKE ? OR s.title LIKE ? OR s.title LIKE ?
+        ${isNum ? 'OR s.set_number = ? OR s.title LIKE ?' : ''}
+        OR m.name = ? OR m.name LIKE ? OR m.name LIKE ? OR m.name LIKE ?
+        OR m.aliases LIKE ?
+        OR s.id IN (
+          SELECT sm2.set_id FROM set_models sm2 JOIN models m2 ON sm2.model_id = m2.id
+          WHERE m2.name = ? OR m2.name LIKE ? OR m2.name LIKE ? OR m2.name LIKE ? OR m2.aliases LIKE ?
+        )
+      )`;
+
+      params.push(qClean, qStart, qEnd, qMid, qComma, qAmp);
+      if (isNum) {
+        params.push(qNum, `#${qNum}%`);
+      }
+      params.push(qClean, qStart, qEnd, qMid, `%${qClean}%`);
+      params.push(qClean, qStart, qEnd, qMid, `%${qClean}%`);
     }
 
     if (year && year !== 'all') {

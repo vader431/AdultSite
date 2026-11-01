@@ -1151,13 +1151,14 @@ function scanLocalMediaDirectory(options = {}) {
             individualNames = parsePerformerNames(modelName);
           }
 
-          // Cross-check official InTheCrack catalog for multi-performer duo/trio releases
-          if (setNumber && individualNames.length <= 1) {
+          // Cross-check official InTheCrack catalog for authentic performer names and multi-performer releases
+          if (setNumber) {
             try {
               const itcEntry = providers.itc.getCatalogReleaseSync(setNumber);
               if (itcEntry && itcEntry.title) {
                 const itcNames = parsePerformerNames(itcEntry.title);
-                if (itcNames.length > individualNames.length) {
+                const isUnknown = individualNames.length === 0 || individualNames[0] === 'Unknown Performer' || modelName === 'Unknown Performer';
+                if (isUnknown || itcNames.length > individualNames.length) {
                   individualNames = itcNames;
                   modelName = itcNames.join(' & ');
                   setTitle = `#${setNumber} ${modelName}`;

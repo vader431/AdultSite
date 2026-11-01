@@ -1156,26 +1156,85 @@ async function getMissingSets(options = {}) {
     missing = missing.filter(isMultiPerformerItem);
   }
 
-  // Filter by model if requested
+  // Filter by model if requested (strict official performer ID and word boundary matching)
   if (model) {
-    const modelClean = model.toLowerCase().trim();
+    const modelClean = String(model).toLowerCase().trim();
     const modelSlug = slugify(modelClean);
+    const numId = parseInt(modelClean.replace(/^itc-model-|^m-/, ''), 10);
+
+    let targetModelId = null;
+    let targetModelName = modelClean;
+
+    const itcModels = await fetchItcModels();
+    if (Array.isArray(itcModels)) {
+      const found = itcModels.find(m =>
+        (!isNaN(numId) && numId > 0 && m.id === numId) ||
+        slugify(m.name) === modelSlug ||
+        m.name.toLowerCase().trim() === modelClean
+      );
+      if (found) {
+        targetModelId = found.id;
+        targetModelName = found.name.toLowerCase().trim();
+      }
+    }
+
+    const escapedName = targetModelName.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+    const wordBoundaryRegex = new RegExp('(?:^|[^a-zA-Z0-9])' + escapedName + '(?:$|[^a-zA-Z0-9])', 'i');
+
     missing = missing.filter(c => {
-      const titleLower = (c.title || '').toLowerCase();
-      const titleSlug = slugify(c.title || '');
-      return titleLower.includes(modelClean) || titleSlug === modelSlug || titleSlug.includes(modelSlug);
+      // 1. Direct official InTheCrack model ID match in collection models array
+      if (targetModelId && Array.isArray(c.models) && c.models.some(cm => cm.id === targetModelId)) {
+        return true;
+      }
+
+      // 2. Exact match against parsed performer names from collection title
+      const pNames = db.parsePerformerNames ? db.parsePerformerNames(c.title || '') : [(c.title || '')];
+      if (pNames.some(p => {
+        const pClean = p.toLowerCase().trim();
+        return pClean === targetModelName || slugify(pClean) === modelSlug;
+      })) {
+        return true;
+      }
+
+      // 3. Strict token / punctuation boundary match (never substring match like 'lexa' inside 'alexa')
+      return wordBoundaryRegex.test(c.title || '');
     });
   }
 
-  // Filter by search query
+  // Filter by search query (token / word boundary matching for performer names)
   if (search && search.trim()) {
     const q = search.toLowerCase().trim();
-    missing = missing.filter(c => {
-      const title = (c.title || '').toLowerCase();
+    const exactMatches = missing.filter(c => {
+      const titleLower = (c.title || '').toLowerCase();
       const num = String(c.id);
       const loc = (c.shootLocation || '').toLowerCase();
-      return title.includes(q) || num === q || `#${num}` === q || loc.includes(q);
+      if (num === q || `#${num}` === q || loc.includes(q)) return true;
+
+      const words = titleLower.split(/[^a-z0-9]+/);
+      if (q.includes(' ') || q.includes('&') || q.includes('+')) {
+        const qWords = q.split(/[^a-z0-9]+/).filter(Boolean);
+        return qWords.length > 0 && qWords.every(qw => words.some(w => w === qw));
+      }
+      return words.some(w => w === q);
     });
+
+    if (exactMatches.length > 0) {
+      missing = exactMatches;
+    } else {
+      missing = missing.filter(c => {
+        const titleLower = (c.title || '').toLowerCase();
+        const num = String(c.id);
+        const loc = (c.shootLocation || '').toLowerCase();
+        if (num === q || `#${num}` === q || loc.includes(q)) return true;
+
+        const words = titleLower.split(/[^a-z0-9]+/);
+        if (q.includes(' ') || q.includes('&') || q.includes('+')) {
+          const qWords = q.split(/[^a-z0-9]+/).filter(Boolean);
+          return qWords.length > 0 && qWords.every(qw => words.some(w => w === qw || (qw.length >= 3 && w.startsWith(qw))));
+        }
+        return words.some(w => w === q || (q.length >= 3 && w.startsWith(q)));
+      });
+    }
   }
 
   // Filter by year
@@ -2070,11 +2129,38 @@ async function getUnifiedModels(options = {}) {
 
   if (search) {
     const q = search.toLowerCase().trim();
-    list = list.filter(m =>
-      (m.name || '').toLowerCase().includes(q) ||
-      (m.country || '').toLowerCase().includes(q) ||
-      (m.bio || '').toLowerCase().includes(q)
-    );
+    const qSlug = slugify(q);
+
+    const exactMatches = list.filter(m => {
+      const nameLower = (m.name || '').toLowerCase().trim();
+      const nameSlug = slugify(nameLower);
+      if (nameLower === q || nameSlug === qSlug) return true;
+      const words = nameLower.split(/[^a-z0-9]+/);
+      if (q.includes(' ')) {
+        const qWords = q.split(/[^a-z0-9]+/).filter(Boolean);
+        return qWords.length > 0 && qWords.every(qw => words.some(w => w === qw));
+      }
+      return words.some(w => w === q);
+    });
+
+    if (exactMatches.length > 0) {
+      list = exactMatches;
+    } else {
+      list = list.filter(m => {
+        const nameLower = (m.name || '').toLowerCase().trim();
+        const words = nameLower.split(/[^a-z0-9]+/);
+        if (q.includes(' ')) {
+          const qWords = q.split(/[^a-z0-9]+/).filter(Boolean);
+          if (qWords.length > 0 && qWords.every(qw => words.some(w => w === qw || (qw.length >= 3 && w.startsWith(qw))))) {
+            return true;
+          }
+        } else if (words.some(w => w === q || (q.length >= 3 && w.startsWith(q)))) {
+          return true;
+        }
+
+        return (m.country || '').toLowerCase().includes(q) || (m.bio || '').toLowerCase().includes(q);
+      });
+    }
   }
 
   if (country && country !== 'all') {
