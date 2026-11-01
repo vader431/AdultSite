@@ -1229,7 +1229,7 @@ async function handleRoute() {
 async function renderHome(container) {
   container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading Home Vault...</p></div>';
 
-  const [allSets, latestPhotos, latestVideos, stats, upcomingData] = await Promise.all([
+  let [allSets, latestPhotos, latestVideos, stats, upcomingData] = await Promise.all([
     API.getSets({ limit: 16 }),
     API.getSets({ type: 'photo', limit: 5 }),
     API.getSets({ type: 'video', limit: 5 }),
@@ -1240,7 +1240,36 @@ async function renderHome(container) {
     })
   ]);
 
-  if (allSets.length === 0) {
+  const isLibraryEmpty = !allSets || allSets.length === 0;
+
+  if (isLibraryEmpty) {
+    try {
+      const unifiedRes = await API.getUnifiedSets({ limit: 16 });
+      const catalogSets = (unifiedRes && Array.isArray(unifiedRes.sets)) ? unifiedRes.sets : [];
+      if (catalogSets.length > 0) {
+        allSets = catalogSets;
+        latestPhotos = catalogSets.slice(1, 6);
+        latestVideos = catalogSets.slice(6, 11);
+        if (latestVideos.length === 0) {
+          latestVideos = catalogSets.slice(1, 6);
+        }
+
+        if (!stats || !stats.setCount) {
+          stats = {
+            ...stats,
+            modelCount: stats?.modelCount || 679,
+            setCount: unifiedRes.total || catalogSets.length,
+            photoCount: stats?.photoCount || 252604,
+            videoCount: stats?.videoCount || (unifiedRes.total || catalogSets.length)
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('Could not load unified catalog preview:', err);
+    }
+  }
+
+  if (!allSets || allSets.length === 0) {
     container.innerHTML = `
       <div class="loader-container">
         <h2>Your Library is Empty</h2>
@@ -1254,10 +1283,10 @@ async function renderHome(container) {
   const featured = allSets[0];
   const photoSets = (latestPhotos && latestPhotos.length > 0)
     ? latestPhotos.slice(0, 5)
-    : allSets.filter(s => s.type === 'photo').slice(0, 5);
+    : allSets.filter(s => s.type === 'photo' || s.type === 'hybrid' || (s.photo_count || 0) > 0).slice(0, 5);
   const videoSets = (latestVideos && latestVideos.length > 0)
     ? latestVideos.slice(0, 5)
-    : allSets.filter(s => s.type === 'video' || s.type === 'hybrid').slice(0, 5);
+    : allSets.filter(s => s.type === 'video' || s.type === 'hybrid' || (s.video_duration || 0) > 0).slice(0, 5);
   const upcomingConfig = upcomingData?.config || {};
   const isUpcomingEnabled = upcomingConfig.enabled !== false;
   const upcomingReleases = (upcomingData && Array.isArray(upcomingData.releases))
@@ -1268,40 +1297,77 @@ async function renderHome(container) {
   const isFeaturedVideoOrHybrid = featured.type === 'video' || featured.type === 'hybrid';
   const isFeaturedHybrid = featured.type === 'hybrid' || ((featured.photo_count || 0) > 0 && (featured.video_duration || 0) > 0);
 
+  const emptyLibraryBannerHtml = isLibraryEmpty ? `
+    <div class="empty-library-grayscale-banner">
+      <div class="el-icon">📁</div>
+      <div class="el-content">
+        <div class="el-title">
+          <span>Catalog Preview Mode (Grayscale)</span>
+          <span class="badge-type badge-missing" style="font-size:0.7rem; padding:2px 8px;">0 Sets in Vault</span>
+        </div>
+        <div class="el-desc">No local media folder has been mounted yet. All official studio releases are displayed in grayscale preview mode. Mount your media folder in Settings or drop media into the folder to unlock full color, instant 4K playback, and offline browsing.</div>
+      </div>
+      <div class="el-actions">
+        <button onclick="openSettingsModal(); if(window.switchSettingsTab) window.switchSettingsTab('storage');" class="btn-primary btn-sm">📁 Mount Media Folder</button>
+        <button onclick="triggerScan()" class="btn-secondary btn-sm">🔄 Scan Library</button>
+      </div>
+    </div>
+  ` : '';
+
   container.innerHTML = `
+    ${emptyLibraryBannerHtml}
+
     <!-- Hero Banner (Latest Studio Release) -->
-    <section class="hero-banner ${isHeroClassic ? 'hero-mode-classic' : 'hero-mode-showcase'}">
+    <section class="hero-banner ${isHeroClassic ? 'hero-mode-classic' : 'hero-mode-showcase'} ${featured.is_missing ? 'is-missing hero-missing' : ''}">
       <button type="button" class="hero-style-toggle-pill" onclick="toggleHeroBannerStyle()" title="Switch between Uncropped Dual-Layer Showcase and Classic Full-Bleed Cover">
         ${isHeroClassic ? '🏛️ Hero: Classic Cover (Switch to Uncropped)' : '✨ Hero: Uncropped Showcase (Switch to Classic)'}
       </button>
 
       ${isHeroClassic ? `
-        <img src="${featured.cover_image}" alt="${featured.title}" class="hero-backdrop">
+        <img src="${featured.cover_image}" alt="${featured.title}" class="hero-backdrop ${featured.is_missing ? 'itc-missing-thumb' : ''}" onerror="this.onerror=null; this.src='/api/itc/cover/${featured.set_number}';">
         <div class="hero-overlay"></div>
         <div class="hero-content">
-          <span class="hero-tag">★ Latest Studio Release</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <span class="hero-tag" style="margin-bottom:0; ${featured.is_missing ? 'background:rgba(234, 179, 8, 0.2); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : ''}">
+              ${featured.is_missing ? '⚠️ Catalog Release Preview • Set #' + (featured.set_number || 1) : '★ Latest Studio Release'}
+            </span>
+            ${featured.is_missing ? `<span class="badge-type badge-missing" style="padding:4px 10px;">Unindexed (Grayscale)</span>` : ''}
+          </div>
           <h1 class="hero-title">${featured.title}</h1>
           <div class="hero-meta">
-            <span>By ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `<a href="#/models/${m.slug}" style="color:#fff; font-weight:700; text-decoration:none;">${m.name}</a>`).join(' & ')}</span>
+            <span>By ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `<a href="${featured.is_missing ? '#/sets?search=' + encodeURIComponent(m.name) : '#/models/' + m.slug}" style="color:#fff; font-weight:700; text-decoration:none;">${m.name}</a>`).join(' & ')}</span>
             <span>•</span>
             <span>Set #${featured.set_number || 1}</span>
             ${isFeaturedVideoOrHybrid && featured.resolution ? `
               <span>•</span>
               <span>${featured.resolution}</span>
-            ` : `
+            ` : (featured.photo_count ? `
               <span>•</span>
-              <span>${featured.photo_count || 0} Stills</span>
-            `}
+              <span>${featured.photo_count} Stills</span>
+            ` : '')}
+            ${featured.video_duration ? `
+              <span>•</span>
+              <span style="color:var(--accent-cyan); font-weight:600;">🎬 ${formatDuration(featured.video_duration)}</span>
+            ` : ''}
             <span>•</span>
             <span>${formatDate(featured.release_date)}</span>
           </div>
           <div class="hero-actions">
-            <a href="#/sets/${featured.slug}" class="btn-primary">
-              ${featured.type === 'video' ? '▶ Watch Video' : '👁 View Photo Set'}
-            </a>
+            ${featured.is_missing ? `
+              <button class="btn-primary" onclick="openMissingSetModal(${featured.set_number})">
+                👁 View Release Details
+              </button>
+              <button class="btn-secondary" onclick="openSettingsModal(); if(window.switchSettingsTab) window.switchSettingsTab('storage');">
+                📁 Mount Library Folder
+              </button>
+            ` : `
+              <a href="#/sets/${featured.slug}" class="btn-primary">
+                ${featured.type === 'video' ? '▶ Watch Video' : '👁 View Photo Set'}
+              </a>
+            `}
             ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `
-              <a href="#/models/${m.slug}" class="btn-secondary">
-                ${(featured.models && featured.models.length > 1) ? `Profile: ${m.name}` : 'View Performer Profile'}
+              <a href="${featured.is_missing ? '#/sets?search=' + encodeURIComponent(m.name) : '#/models/' + m.slug}" class="btn-secondary">
+                ${(featured.models && featured.models.length > 1) ? 'Profile: ' + m.name : (featured.is_missing ? 'Search Performer' : 'View Performer Profile')}
               </a>
             `).join('')}
             <button class="btn-secondary" onclick="toggleFavorite('${featured.id}', event)">
@@ -1316,12 +1382,15 @@ async function renderHome(container) {
         <div class="hero-showcase-grid">
           <div class="hero-content">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-              <span class="hero-tag" style="margin-bottom:0;">★ Latest Studio Release</span>
+              <span class="hero-tag" style="margin-bottom:0; ${featured.is_missing ? 'background:rgba(234, 179, 8, 0.2); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : ''}">
+                ${featured.is_missing ? '⚠️ Catalog Release Preview • Collection #' + (featured.set_number || 1) : '★ Latest Studio Release'}
+              </span>
+              ${featured.is_missing ? `<span class="badge-type badge-missing" style="padding:4px 10px;">Unindexed (Grayscale)</span>` : ''}
               ${isFeaturedHybrid ? `<span class="badge-type badge-hybrid" style="padding:4px 10px;">⚡ Complete Collection</span>` : ''}
             </div>
             <h1 class="hero-title">${featured.title}</h1>
             <div class="hero-meta" style="flex-wrap:wrap;">
-              <span>By ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `<a href="#/models/${m.slug}" style="color:#fff; font-weight:700; text-decoration:none;">${m.name}</a>`).join(' & ')}</span>
+              <span>By ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `<a href="${featured.is_missing ? '#/sets?search=' + encodeURIComponent(m.name) : '#/models/' + m.slug}" style="color:#fff; font-weight:700; text-decoration:none;">${m.name}</a>`).join(' & ')}</span>
               <span>•</span>
               <span>Collection #${featured.set_number || 1}</span>
               ${featured.photo_count > 0 ? `
@@ -1340,19 +1409,28 @@ async function renderHome(container) {
               <span>${formatDate(featured.release_date)}</span>
             </div>
             <div class="hero-actions" style="flex-wrap:wrap;">
-              ${isFeaturedVideoOrHybrid ? `
-                <a href="#/sets/${featured.slug}?tab=videos" class="btn-primary">
-                  ▶ Watch 4K Feature
-                </a>
-              ` : ''}
-              ${(featured.photo_count || 0) > 0 || featured.type === 'photo' ? `
-                <a href="#/sets/${featured.slug}?tab=photos" class="${isFeaturedVideoOrHybrid ? 'btn-secondary' : 'btn-primary'}">
-                  📸 ${featured.photo_count || ''} Photo Stills
-                </a>
-              ` : ''}
+              ${featured.is_missing ? `
+                <button class="btn-primary" onclick="openMissingSetModal(${featured.set_number})">
+                  👁 View Release Details
+                </button>
+                <button class="btn-secondary" onclick="openSettingsModal(); if(window.switchSettingsTab) window.switchSettingsTab('storage');">
+                  📁 Mount Library Folder
+                </button>
+              ` : `
+                ${isFeaturedVideoOrHybrid ? `
+                  <a href="#/sets/${featured.slug}?tab=videos" class="btn-primary">
+                    ▶ Watch 4K Feature
+                  </a>
+                ` : ''}
+                ${(featured.photo_count || 0) > 0 || featured.type === 'photo' ? `
+                  <a href="#/sets/${featured.slug}?tab=photos" class="${isFeaturedVideoOrHybrid ? 'btn-secondary' : 'btn-primary'}">
+                    📸 ${featured.photo_count || ''} Photo Stills
+                  </a>
+                ` : ''}
+              `}
               ${(featured.models && featured.models.length > 0 ? featured.models : [{ name: featured.model_name, slug: featured.model_slug }]).map(m => `
-                <a href="#/models/${m.slug}" class="btn-secondary">
-                  ${(featured.models && featured.models.length > 1) ? `👑 ${m.name}` : '👑 Performer Profile'}
+                <a href="${featured.is_missing ? '#/sets?search=' + encodeURIComponent(m.name) : '#/models/' + m.slug}" class="btn-secondary">
+                  ${(featured.models && featured.models.length > 1) ? '👑 ' + m.name : (featured.is_missing ? '👑 Search Performer' : '👑 Performer Profile')}
                 </a>
               `).join('')}
               <button class="btn-secondary" onclick="toggleFavorite('${featured.id}', event)">
@@ -1362,25 +1440,35 @@ async function renderHome(container) {
           </div>
 
           <div class="hero-showcase-media-col">
-            <a href="#/sets/${featured.slug}" class="card-media hero-showcase-frame" ${isFeaturedVideoOrHybrid ? `data-has-scrubber="true" data-slug="${featured.slug}" data-id="${featured.id}" data-cover="${featured.cover_image}"` : ''}>
-              <img src="${featured.cover_image}" alt="${featured.title}" class="card-thumb hero-showcase-img">
-              <div class="card-badges">
-                <span class="badge-type ${isFeaturedHybrid ? 'badge-hybrid' : (isFeaturedVideoOrHybrid ? 'badge-video' : 'badge-photo')}">
-                  ${isFeaturedHybrid ? 'Photos + Video' : (isFeaturedVideoOrHybrid ? '4K Video' : 'Photo Set')}
-                </span>
-                ${isFeaturedVideoOrHybrid && featured.resolution ? `<span class="badge-res">${featured.resolution}</span>` : ''}
-              </div>
-              ${isFeaturedVideoOrHybrid && featured.video_duration ? `<span class="card-duration">${formatDuration(featured.video_duration)}</span>` : ''}
-              ${isFeaturedVideoOrHybrid ? `
-                <div class="si-indicator">
-                  <div class="si-segment active"></div>
-                  <div class="si-segment"></div>
-                  <div class="si-segment"></div>
-                  <div class="si-segment"></div>
-                  <div class="si-segment"></div>
+            ${featured.is_missing ? `
+              <a href="javascript:void(0)" onclick="openMissingSetModal(${featured.set_number})" class="card-media hero-showcase-frame hero-showcase-missing" title="View details for missing Set #${featured.set_number}">
+                <img src="${featured.cover_image}" alt="${featured.title}" class="card-thumb hero-showcase-img itc-missing-thumb" onerror="this.onerror=null; this.src='/api/itc/cover/${featured.set_number}';">
+                <div class="card-badges">
+                  <span class="badge-type badge-missing">⚠️ Missing from Vault</span>
+                  ${isFeaturedHybrid ? '<span class="badge-type badge-hybrid">Photos + Video</span>' : ''}
                 </div>
-              ` : ''}
-            </a>
+              </a>
+            ` : `
+              <a href="#/sets/${featured.slug}" class="card-media hero-showcase-frame" ${isFeaturedVideoOrHybrid ? 'data-has-scrubber="true" data-slug="' + featured.slug + '" data-id="' + featured.id + '" data-cover="' + featured.cover_image + '"' : ''}>
+                <img src="${featured.cover_image}" alt="${featured.title}" class="card-thumb hero-showcase-img">
+                <div class="card-badges">
+                  <span class="badge-type ${isFeaturedHybrid ? 'badge-hybrid' : (isFeaturedVideoOrHybrid ? 'badge-video' : 'badge-photo')}">
+                    ${isFeaturedHybrid ? 'Photos + Video' : (isFeaturedVideoOrHybrid ? '4K Video' : 'Photo Set')}
+                  </span>
+                  ${isFeaturedVideoOrHybrid && featured.resolution ? '<span class="badge-res">' + featured.resolution + '</span>' : ''}
+                </div>
+                ${isFeaturedVideoOrHybrid && featured.video_duration ? '<span class="card-duration">' + formatDuration(featured.video_duration) + '</span>' : ''}
+                ${isFeaturedVideoOrHybrid ? `
+                  <div class="si-indicator">
+                    <div class="si-segment active"></div>
+                    <div class="si-segment"></div>
+                    <div class="si-segment"></div>
+                    <div class="si-segment"></div>
+                    <div class="si-segment"></div>
+                  </div>
+                ` : ''}
+              </a>
+            `}
           </div>
         </div>
       `}
@@ -1389,7 +1477,7 @@ async function renderHome(container) {
     <!-- Latest Photo Sets (5 Items) -->
     <section>
       <div class="section-header">
-        <h2 class="section-title">Latest High-Res Photo Sets <span class="section-count">Ultra-HD Stills</span></h2>
+        <h2 class="section-title">Latest High-Res Photo Sets <span class="section-count">${isLibraryEmpty ? 'Catalog Previews (Grayscale)' : 'Ultra-HD Stills'}</span></h2>
         <a href="#/sets?type=photo" class="filter-pill">View All Photo Sets &rarr;</a>
       </div>
       <div class="media-grid">
@@ -1400,7 +1488,7 @@ async function renderHome(container) {
     <!-- Latest 4K Videos (5 Items) -->
     <section>
       <div class="section-header">
-        <h2 class="section-title">Latest 4K 60fps Videos <span class="section-count">Cinema Releases</span></h2>
+        <h2 class="section-title">Latest 4K 60fps Videos <span class="section-count">${isLibraryEmpty ? 'Catalog Previews (Grayscale)' : 'Cinema Releases'}</span></h2>
         <a href="#/sets?type=video" class="filter-pill">View All Videos &rarr;</a>
       </div>
       <div class="media-grid">
@@ -1414,7 +1502,7 @@ async function renderHome(container) {
     <!-- Archive Overview & Explore Shortcuts -->
     <section>
       <div class="section-header">
-        <h2 class="section-title">Archive Overview <span class="section-count">Studio Directory</span></h2>
+        <h2 class="section-title">Archive Overview <span class="section-count">${isLibraryEmpty ? 'Catalog Previews' : 'Studio Directory'}</span></h2>
         <a href="#/featured" class="filter-pill">Featured Stars &rarr;</a>
       </div>
       <div class="home-explore-strip">
@@ -1424,13 +1512,13 @@ async function renderHome(container) {
             <div class="home-explore-card-num">${stats?.modelCount || 0}</div>
             <div class="home-explore-card-lbl">Resident Performers</div>
           </div>
-          <div class="home-explore-card-arrow">View Featured Leaderboard &rarr;</div>
+          <div class="home-explore-card-arrow">${isLibraryEmpty ? 'Explore Performers &rarr;' : 'View Featured Leaderboard &rarr;'}</div>
         </a>
         <a href="#/sets" class="home-explore-card">
           <div class="home-explore-card-icon">🎬</div>
           <div>
             <div class="home-explore-card-num">${stats?.setCount || 0}</div>
-            <div class="home-explore-card-lbl">Studio Releases</div>
+            <div class="home-explore-card-lbl">${isLibraryEmpty ? 'Catalog Releases' : 'Studio Releases'}</div>
           </div>
           <div class="home-explore-card-arrow">Explore Full Catalog &rarr;</div>
         </a>
@@ -1446,7 +1534,7 @@ async function renderHome(container) {
           <div class="home-explore-card-icon">📽️</div>
           <div>
             <div class="home-explore-card-num">${stats?.videoCount || 0}</div>
-            <div class="home-explore-card-lbl">Cinema Video Vault</div>
+            <div class="home-explore-card-lbl">${isLibraryEmpty ? 'Official 4K Releases' : 'Cinema Video Vault'}</div>
           </div>
           <div class="home-explore-card-arrow">Watch 4K Videos &rarr;</div>
         </a>
