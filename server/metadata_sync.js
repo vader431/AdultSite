@@ -124,6 +124,17 @@ async function fetchCatalog(forceRefresh = false) {
 /**
  * Synchronous lookup in already-cached catalog
  */
+function getCatalogSync() {
+  if (memoryCatalog && Array.isArray(memoryCatalog) && memoryCatalog.length > 0) return memoryCatalog;
+  if (fs.existsSync(CACHE_FILE)) {
+    try {
+      memoryCatalog = JSON.parse(fs.readFileSync(CACHE_FILE, 'utf8'));
+      return Array.isArray(memoryCatalog) ? memoryCatalog : [];
+    } catch (_) {}
+  }
+  return [];
+}
+
 function getCatalogReleaseSync(setNumber) {
   if (!setNumber) return null;
   const num = parseInt(setNumber, 10);
@@ -163,6 +174,30 @@ function getCatalogPerformersSync(setNumber) {
     if (names.length > 0) return names;
   }
   return db.parsePerformerNames ? db.parsePerformerNames(release.title || '') : [release.title];
+}
+
+function getCatalogYears(options = {}) {
+  const { type = null, tag = null, lesbian = false } = options;
+  const catalog = getCatalogSync();
+  const isMulti = item => (Array.isArray(item.models) && item.models.length > 1) || /(\s&\s|\sand\s|\s\+\s|,)/i.test(item.title || '');
+  const filterLesbian = Boolean(
+    lesbian === true || lesbian === '1' || lesbian === 'true' ||
+    (tag && ['lesbian', 'duo', 'trio'].includes(String(tag).toLowerCase().trim()))
+  );
+
+  const counts = {};
+  for (const c of catalog) {
+    if (!c.releaseDate || c.releaseDate.length < 4) continue;
+    if (filterLesbian && !isMulti(c)) continue;
+    if (type === 'photo' && !(c.picTotal > 0)) continue;
+    if (type === 'video' && !(c.clipTotal > 0 || c.clipMinutesTotal > 0)) continue;
+    const y = c.releaseDate.slice(0, 4);
+    counts[y] = (counts[y] || 0) + 1;
+  }
+
+  return Object.entries(counts)
+    .map(([year, count]) => ({ year, count }))
+    .sort((a, b) => b.year.localeCompare(a.year));
 }
 
 /**
@@ -2280,9 +2315,11 @@ async function getUnifiedCountries() {
 
 module.exports = {
   fetchCatalog,
+  getCatalogSync,
   getCatalogReleaseSync,
   getItcModelsSync,
   getCatalogPerformersSync,
+  getCatalogYears,
   syncSetReleaseDates,
   syncOfficialCovers,
   fetchItcModels,

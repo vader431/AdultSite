@@ -646,8 +646,39 @@ app.post('/api/models/:id/upload', (req, res) => {
 });
 
 app.get('/api/years', (req, res) => {
-  const { type } = req.query;
-  res.json(db.getReleaseYears({ type }));
+  try {
+    const { type, tag, lesbian, scope = 'all' } = req.query;
+    const localYears = db.getReleaseYears({ type, tag, lesbian });
+    const catalogYears = metadataSync.getCatalogYears ? metadataSync.getCatalogYears({ type, tag, lesbian }) : [];
+
+    if (scope === 'vault' && localYears && localYears.length > 0) {
+      return res.json(localYears);
+    }
+
+    const mergedMap = new Map();
+    for (const cy of catalogYears) {
+      mergedMap.set(cy.year, { year: cy.year, count: 0, catalog_count: cy.count });
+    }
+    for (const ly of localYears) {
+      if (mergedMap.has(ly.year)) {
+        mergedMap.get(ly.year).count = ly.count;
+      } else {
+        mergedMap.set(ly.year, { year: ly.year, count: ly.count, catalog_count: ly.count });
+      }
+    }
+
+    const hasLocal = localYears.some(ly => ly.count > 0);
+    const result = Array.from(mergedMap.values()).map(item => ({
+      year: item.year,
+      count: hasLocal ? item.count : item.catalog_count,
+      catalog_count: item.catalog_count
+    })).sort((a, b) => b.year.localeCompare(a.year));
+
+    res.json(result);
+  } catch (err) {
+    console.error('[API] /api/years error:', err);
+    res.json([]);
+  }
 });
 
 // Dynamic Facet Counting Engine for Discovery Sliders, Range Selectors & Filter Drawer

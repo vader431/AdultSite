@@ -2435,7 +2435,7 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         ...facetQuery
       }),
       API.getTags(),
-      API.getYears(typeFilter),
+      API.getYears({ type: typeFilter, tag: tagFilter, lesbian: (tagFilter && tagFilter.toLowerCase() === 'lesbian'), scope }),
       API.getCountries().catch(() => [])
     ];
 
@@ -2477,7 +2477,7 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         ...facetQuery
       }),
       API.getTags(),
-      API.getYears(typeFilter),
+      API.getYears({ type: typeFilter, tag: tagFilter, lesbian: (tagFilter && tagFilter.toLowerCase() === 'lesbian'), scope }),
       API.getCountries().catch(() => [])
     ];
 
@@ -2519,7 +2519,7 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
         ...facetQuery
       }).catch(() => ({ sets: [], total: 0 })),
       API.getTags(),
-      API.getYears(typeFilter),
+      API.getYears({ type: typeFilter, tag: tagFilter, lesbian: (tagFilter && tagFilter.toLowerCase() === 'lesbian'), scope }),
       API.getCountries().catch(() => [])
     ];
 
@@ -2554,11 +2554,15 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
 
   const topTags = (allTags || []).slice(0, 16);
 
-  // Generate Year Range (2026, 2025, 2024, down to 2020 + any older in DB)
+  // Generate Year Range (from current/latest 2026 all the way back to studio founding year 2001/2003)
   const currentYear = new Date().getFullYear();
   const dbYears = (yearStats || []).map(y => String(y.year)).filter(Boolean);
   const yearSet = new Set(dbYears);
-  for (let y = Math.max(currentYear, 2026); y >= 2020; y--) {
+
+  const isLesbianFilter = Boolean(tagFilter && (tagFilter.toLowerCase() === 'lesbian' || tagFilter.toLowerCase() === 'duo' || tagFilter.toLowerCase() === 'trio'));
+  const earliestFoundingYear = isLesbianFilter ? 2003 : 2001;
+
+  for (let y = Math.max(currentYear, 2026); y >= earliestFoundingYear; y--) {
     yearSet.add(String(y));
   }
   const availableYears = Array.from(yearSet).sort((a, b) => b.localeCompare(a));

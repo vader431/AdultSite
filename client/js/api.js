@@ -117,8 +117,19 @@ const API = {
     return res.json();
   },
 
-  async getYears(type) {
-    const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+  async getYears(optionsOrType) {
+    let qs = '';
+    if (typeof optionsOrType === 'string') {
+      qs = `?type=${encodeURIComponent(optionsOrType)}`;
+    } else if (optionsOrType && typeof optionsOrType === 'object') {
+      const p = new URLSearchParams();
+      if (optionsOrType.type) p.set('type', optionsOrType.type);
+      if (optionsOrType.tag) p.set('tag', optionsOrType.tag);
+      if (optionsOrType.lesbian) p.set('lesbian', 'true');
+      if (optionsOrType.scope) p.set('scope', optionsOrType.scope);
+      const str = p.toString();
+      if (str) qs = `?${str}`;
+    }
     const res = await fetch(`/api/years${qs}`);
     return res.json();
   },

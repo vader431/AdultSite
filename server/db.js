@@ -802,20 +802,26 @@ module.exports = {
   },
 
   // Set queries
-  getReleaseYears({ type = null } = {}) {
+  getReleaseYears({ type = null, tag = null, lesbian = false } = {}) {
     let query = `
-      SELECT substr(release_date, 1, 4) as year, COUNT(*) as count 
-      FROM sets 
-      WHERE release_date IS NOT NULL AND length(release_date) >= 4
+      SELECT substr(s.release_date, 1, 4) as year, COUNT(*) as count 
+      FROM sets s
+      WHERE s.release_date IS NOT NULL AND length(s.release_date) >= 4
     `;
     const params = [];
     if (type === 'photo') {
-      query += ` AND (type IN ('photo', 'hybrid') OR photo_count > 0)`;
+      query += ` AND (s.type IN ('photo', 'hybrid') OR s.photo_count > 0)`;
     } else if (type === 'video') {
-      query += ` AND (type IN ('video', 'hybrid') OR video_duration > 0)`;
-    } else if (type) {
-      query += ` AND type = ?`;
+      query += ` AND (s.type IN ('video', 'hybrid') OR s.video_duration > 0)`;
+    } else if (type && type !== 'all') {
+      query += ` AND s.type = ?`;
       params.push(type);
+    }
+    if (lesbian || (tag && ['lesbian', 'duo', 'trio'].includes(String(tag).toLowerCase().trim()))) {
+      query += ` AND (
+        (SELECT COUNT(DISTINCT sm_l.model_id) FROM set_models sm_l WHERE sm_l.set_id = s.id) > 1
+        OR s.id IN (SELECT st_l.set_id FROM set_tags st_l JOIN tags t_l ON st_l.tag_id = t_l.id WHERE t_l.slug = 'lesbian' OR LOWER(t_l.name) = 'lesbian')
+      )`;
     }
     query += ` GROUP BY year ORDER BY year DESC`;
     return db.prepare(query).all(...params);
