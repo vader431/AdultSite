@@ -26,20 +26,35 @@ const headBlock = `  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
       try {
         var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
         if (gateEnabled !== "false") {
-          var raw = localStorage.getItem("studio_age_verified");
           var verified = false;
-          if (raw) {
-            var data = JSON.parse(raw);
-            if (data && data.verified === true) {
-              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
-                verified = true;
-              }
-            }
+          // 1. Check URL query override (?gate=1, ?agegate, or #agegate)
+          if (location.search.indexOf("gate") !== -1 || location.search.indexOf("agegate") !== -1 || location.hash === "#agegate") {
+            try {
+              localStorage.removeItem("studio_age_verified");
+              sessionStorage.removeItem("studio_age_verified");
+              document.cookie = "studio_age_verified=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+            } catch (_) {}
+            document.documentElement.classList.add("age-gate-locked");
+            return;
           }
+          // 2. Check session storage for current session
+          var sessRaw = sessionStorage.getItem("studio_age_verified");
+          if (sessRaw) {
+            try {
+              var sData = JSON.parse(sessRaw);
+              if (sData && sData.verified === true) verified = true;
+            } catch (e) {}
+          }
+          // 3. Check persistent localStorage with valid future expiration
           if (!verified) {
-            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
-            if (match && match[1] === "true") {
-              verified = true;
+            var raw = localStorage.getItem("studio_age_verified");
+            if (raw) {
+              try {
+                var data = JSON.parse(raw);
+                if (data && data.verified === true && data.expiresAt && Number(data.expiresAt) > Date.now()) {
+                  verified = true;
+                }
+              } catch (e) {}
             }
           }
           if (!verified) {
