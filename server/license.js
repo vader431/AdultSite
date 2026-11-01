@@ -112,10 +112,47 @@ function verifyKey(keyString) {
 }
 
 /**
+ * Check if the instance was installed via installer distribution
+ * (Standalone local workspace / folder runs 100% unlocked by default)
+ */
+function isInstallerEnforced() {
+  if (process.env.ENFORCE_LICENSE === 'true') return true;
+  const flagPath = path.join(DATA_DIR, 'installed.flag');
+  if (fs.existsSync(flagPath)) return true;
+  try {
+    const configPath = path.join(__dirname, '..', 'config.json');
+    if (fs.existsSync(configPath)) {
+      const cfg = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      if (cfg.requireLicense === true) return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+/**
  * Read saved license and verify integrity
  */
 function getLicenseStatus() {
   if (!fs.existsSync(LICENSE_FILE)) {
+    // Standalone local workspace / folder: 100% FULLY UNLOCKED BY DEFAULT!
+    if (!isInstallerEnforced()) {
+      return {
+        activated: true,
+        vaultCode: VAULT_CODE,
+        vaultName: VAULT_NAME,
+        key: 'STANDALONE-FULL-ACCESS',
+        recipient: 'Local Standalone Station',
+        activatedAt: new Date().toISOString(),
+        tier: 'VIP',
+        tierName: 'VIP Standalone Collector',
+        badge: '🌟 VIP STANDALONE',
+        mode: 'STANDALONE_DIRECT_ACCESS',
+        isDevBypass: true,
+        isStandalone: true,
+        expiresAt: null
+      };
+    }
+
     return {
       activated: false,
       vaultCode: VAULT_CODE,
