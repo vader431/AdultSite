@@ -8019,6 +8019,7 @@ async function renderStorageHealth() {
 }
 
 window.renderStorageHealth = renderStorageHealth;
+window.loadLibraryStats = renderStorageHealth;
 
 window.prefillMountPath = function(driveRoot) {
   const locInput = document.getElementById('newPathLocation');
@@ -8134,7 +8135,8 @@ window.confirmRecreateCleanDatabase = async function() {
     const res = await API.recreateCleanDatabase({ clearCache: purgeCache, rescan: true });
     showToast(`Library clean recreated! ${res.scan?.added || res.stats?.setCount || 0} sets indexed. ✓`);
     closeSettingsModal();
-    loadLibraryStats();
+    if (typeof renderStorageHealth === 'function') await renderStorageHealth();
+    if (typeof renderMediaPathsList === 'function') await renderMediaPathsList();
     await handleRoute();
   } catch (err) {
     console.error('Failed to recreate database:', err);
