@@ -232,13 +232,17 @@ async function searchPerformer(name, apiKey = null) {
     const performers = data?.searchPerformers?.performers || [];
     if (performers.length === 0) return null;
 
+    // Filter to female performers (solo glamour site)
+    const femaleCandidates = performers.filter(p => !p.gender || p.gender.toUpperCase() === 'FEMALE');
+    const candidates = femaleCandidates.length > 0 ? femaleCandidates : performers;
+
     // Best match: exact match on name, or exact match on alias, or first result
     const normTarget = cleanName.toLowerCase();
-    let match = performers.find(p => p.name?.toLowerCase() === normTarget);
+    let match = candidates.find(p => p.name?.toLowerCase() === normTarget);
     if (!match) {
-      match = performers.find(p => (p.aliases || []).some(a => a.toLowerCase() === normTarget));
+      match = candidates.find(p => (p.aliases || []).some(a => a.toLowerCase() === normTarget));
     }
-    if (!match) match = performers[0];
+    if (!match) match = candidates[0];
 
     const result = {
       id: match.id,
