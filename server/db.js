@@ -34,6 +34,7 @@ db.exec(`
     country TEXT,
     birthdate TEXT,
     deathdate TEXT,
+    gender TEXT DEFAULT 'female',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -135,6 +136,10 @@ try {
 
 try {
   db.exec(`ALTER TABLE models ADD COLUMN itc_rating REAL;`);
+} catch (e) {}
+
+try {
+  db.exec(`ALTER TABLE models ADD COLUMN gender TEXT DEFAULT 'female';`);
 } catch (e) {}
 
 try {
@@ -762,7 +767,7 @@ module.exports = {
   },
 
   updateModel(id, updates) {
-    const allowed = ['name', 'bio', 'measurements', 'country', 'birthdate', 'deathdate', 'avatar_url', 'banner_url', 'aliases', 'height', 'weight', 'ethnicity', 'itc_model_id', 'itc_rating'];
+    const allowed = ['name', 'bio', 'measurements', 'country', 'birthdate', 'deathdate', 'avatar_url', 'banner_url', 'aliases', 'height', 'weight', 'ethnicity', 'itc_model_id', 'itc_rating', 'gender'];
     const fields = [];
     const values = [];
 

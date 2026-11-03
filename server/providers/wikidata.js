@@ -45,8 +45,11 @@ function httpsGet(url) {
   });
 }
 
+const FEMALE_GENDERS = new Set(['Q6581072', 'Q1052281']); // female, transgender female
+const MALE_GENDERS = new Set(['Q6581097', 'Q2449503']);   // male, transgender male
+
 /**
- * Search Wikidata for a performer and extract birthdate, country, aliases
+ * Search Wikidata for a female performer and extract birthdate, country, aliases
  */
 async function searchPerformer(name) {
   if (!name || !name.trim()) return null;
@@ -58,29 +61,75 @@ async function searchPerformer(name) {
     try {
       const stats = fs.statSync(cacheFile);
       if (Date.now() - stats.mtimeMs < 14 * 24 * 60 * 60 * 1000) { // 14 days
-        return JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+        const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+        const g = (cached.gender || '').toLowerCase();
+        if (g !== 'male' && g !== 'transgender_male') {
+          const targetNorm = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const cNameNorm = (cached.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const cAliasesNorm = (cached.aliases || []).map(a => (a || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+          if (cNameNorm === targetNorm || cAliasesNorm.includes(targetNorm)) {
+            return cached;
+          }
+        }
       }
     } catch (_) {}
   }
 
   try {
-    const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(cleanName)}&language=en&format=json&limit=5`;
+    const searchUrl = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(cleanName)}&language=en&format=json&limit=7`;
     const searchRes = await httpsGet(searchUrl);
     const results = searchRes?.search || [];
     if (results.length === 0) return null;
 
-    // Filter to find adult model / actor / erotic / model description if possible, else take top result
-    const adultKeywords = ['pornographic', 'erotic', 'model', 'glamour', 'actress', 'adult'];
-    let best = results.find(r => {
-      const desc = (r.description || '').toLowerCase();
-      return adultKeywords.some(kw => desc.includes(kw));
-    });
-    if (!best) best = results[0];
+    const ids = results.map(r => r.id).filter(Boolean);
+    if (ids.length === 0) return null;
 
-    const entityUrl = `https://www.wikidata.org/wiki/Special:EntityData/${best.id}.json`;
-    const entityRes = await httpsGet(entityUrl);
-    const entity = entityRes?.entities?.[best.id];
-    if (!entity) return null;
+    const entitiesUrl = `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${ids.join('|')}&props=claims|labels|descriptions|aliases&languages=en&format=json`;
+    const entitiesRes = await httpsGet(entitiesUrl);
+    const entities = entitiesRes?.entities || {};
+
+    const adultKeywords = ['pornographic', 'erotic', 'model', 'glamour', 'actress', 'adult', 'playboy', 'penthouse'];
+    const femaleCandidates = [];
+
+    for (const r of results) {
+      const entity = entities[r.id];
+      if (!entity) continue;
+
+      const p21Claims = (entity.claims?.P21 || []).map(c => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
+      const isMale = p21Claims.some(id => MALE_GENDERS.has(id));
+      if (isMale) continue; // Exclude all males
+
+      const isExplicitFemale = p21Claims.some(id => FEMALE_GENDERS.has(id));
+      const desc = (entity.descriptions?.en?.value || r.description || '').toLowerCase();
+      const label = (entity.labels?.en?.value || r.label || '').toLowerCase();
+      const hasFemaleKeyword = /\b(actress|female model|playmate|glamour girl|camgirl|woman)\b/i.test(desc);
+
+      if (!isExplicitFemale && !hasFemaleKeyword) {
+        continue; // Must be female
+      }
+
+      // Verify name or aliases match the requested performer name
+      const targetNorm = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const labelNorm = (entity.labels?.en?.value || r.label || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const aliasesNorm = (entity.aliases?.en || []).map(a => (a.value || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const isNameMatch = labelNorm === targetNorm || aliasesNorm.includes(targetNorm);
+      if (!isNameMatch) {
+        continue;
+      }
+
+      let score = 0;
+      if (labelNorm === targetNorm) score += 100;
+      if (entity.claims?.P569) score += 30; // Has birthdate
+      if (adultKeywords.some(kw => desc.includes(kw))) score += 50;
+
+      femaleCandidates.push({ id: r.id, entity, label: entity.labels?.en?.value || r.label, desc, score });
+    }
+
+    if (femaleCandidates.length === 0) return null;
+
+    femaleCandidates.sort((a, b) => b.score - a.score);
+    const bestCandidate = femaleCandidates[0];
+    const entity = bestCandidate.entity;
 
     // P569: Date of birth (+1996-09-01T00:00:00Z)
     let birthdate = null;
@@ -116,9 +165,10 @@ async function searchPerformer(name) {
     }
 
     const result = {
-      id: best.id,
-      name: best.label,
-      disambiguation: best.description || null,
+      id: bestCandidate.id,
+      name: bestCandidate.label,
+      disambiguation: bestCandidate.desc || null,
+      gender: 'female',
       birthdate,
       deathdate,
       country,

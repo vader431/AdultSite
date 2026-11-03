@@ -70,24 +70,33 @@ async function lookupPerformer(name, options = {}) {
   if (hasStashKey) {
     try {
       stashMatch = await stashdb.searchPerformer(cleanName, options.apiKey);
+      // Strictly enforce female only
+      if (stashMatch && stashMatch.gender && (stashMatch.gender.toLowerCase() === 'male' || stashMatch.gender.toLowerCase() === 'transgender_male')) {
+        stashMatch = null;
+      }
     } catch (err) {
       stashError = err.message;
     }
   }
 
-  // If StashDB found a solid match with birthdate, return it
+  // If StashDB found a solid female match with birthdate, return it
   if (stashMatch && stashMatch.birthdate) {
     return {
       ...stashMatch,
+      gender: 'female',
       countryName: resolveCountryName(stashMatch.country),
       source: 'stashdb'
     };
   }
 
-  // 2. Fall back to / augment with Wikidata
+  // 2. Fall back to / augment with Wikidata (female only)
   let wikiMatch = null;
   try {
     wikiMatch = await wikidata.searchPerformer(cleanName);
+    // Strictly enforce female only
+    if (wikiMatch && wikiMatch.gender && (wikiMatch.gender.toLowerCase() === 'male' || wikiMatch.gender.toLowerCase() === 'transgender_male')) {
+      wikiMatch = null;
+    }
   } catch (_) {}
 
   // If StashDB had a partial match (e.g. measurements or aliases) but no birthdate, merge them
@@ -96,6 +105,7 @@ async function lookupPerformer(name, options = {}) {
       id: stashMatch.id,
       name: stashMatch.name || wikiMatch?.name || cleanName,
       disambiguation: stashMatch.disambiguation || wikiMatch?.disambiguation || null,
+      gender: 'female',
       birthdate: stashMatch.birthdate || wikiMatch?.birthdate || null,
       deathdate: stashMatch.deathdate || wikiMatch?.deathdate || null,
       country: stashMatch.country || wikiMatch?.country || null,
@@ -115,6 +125,7 @@ async function lookupPerformer(name, options = {}) {
   if (wikiMatch) {
     return {
       ...wikiMatch,
+      gender: 'female',
       countryName: resolveCountryName(wikiMatch.country),
       source: 'wikidata',
       note: !hasStashKey ? 'StashDB API key not configured. Used Wikidata fallback.' : undefined

@@ -53,8 +53,18 @@ async function main() {
         continue;
       }
 
+      if (match.gender && (match.gender.toLowerCase() === 'male' || match.gender.toLowerCase() === 'transgender_male')) {
+        console.log(`⏩ ${prefix}: Skipped non-female performer (${match.gender})`);
+        skippedCount++;
+        continue;
+      }
+
       const updates = {};
       const changes = [];
+
+      if (!m.gender || m.gender !== 'female') {
+        updates.gender = 'female';
+      }
 
       if ((isForce || !hasBirthdate) && match.birthdate) {
         updates.birthdate = match.birthdate;

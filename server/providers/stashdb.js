@@ -193,13 +193,22 @@ async function searchPerformer(name, apiKey = null) {
     try {
       const stats = fs.statSync(cacheFile);
       if (Date.now() - stats.mtimeMs < 7 * 24 * 60 * 60 * 1000) {
-        return JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+        const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+        const g = (cached.gender || '').toUpperCase();
+        if (g !== 'MALE' && g !== 'TRANSGENDER_MALE') {
+          const targetNorm = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const cNameNorm = (cached.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const cAliasesNorm = (cached.aliases || []).map(a => (a || '').toLowerCase().replace(/[^a-z0-9]/g, ''));
+          if (cNameNorm === targetNorm || cAliasesNorm.includes(targetNorm)) {
+            return cached;
+          }
+        }
       }
     } catch (_) {}
   }
 
   const query = `query SearchPerformers($term: String!) {
-    searchPerformers(term: $term, limit: 10) {
+    searchPerformers(term: $term, limit: 25) {
       count
       performers {
         id
@@ -232,22 +241,41 @@ async function searchPerformer(name, apiKey = null) {
     const performers = data?.searchPerformers?.performers || [];
     if (performers.length === 0) return null;
 
-    // Filter to female performers (solo glamour site)
-    const femaleCandidates = performers.filter(p => !p.gender || p.gender.toUpperCase() === 'FEMALE');
-    const candidates = femaleCandidates.length > 0 ? femaleCandidates : performers;
+    // Filter strictly to female performers (solo glamour site)
+    const femaleCandidates = performers.filter(p => {
+      const g = (p.gender || '').toUpperCase();
+      if (g === 'MALE' || g === 'TRANSGENDER_MALE') return false;
+      if (g === 'FEMALE' || g === 'TRANSGENDER_FEMALE') return true;
+      // In absence of explicit gender, require clear female physical indicators
+      return !p.gender && !!(p.cup_size || p.breast_type || p.band_size);
+    });
 
-    // Best match: exact match on name, or exact match on alias, or first result
-    const normTarget = cleanName.toLowerCase();
-    let match = candidates.find(p => p.name?.toLowerCase() === normTarget);
+    if (femaleCandidates.length === 0) return null;
+
+    // Best match: exact match on name, or exact match on alias (female only)
+    const normTarget = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    let match = femaleCandidates.find(p => {
+      const pNorm = (p.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return pNorm === normTarget;
+    });
     if (!match) {
-      match = candidates.find(p => (p.aliases || []).some(a => a.toLowerCase() === normTarget));
+      match = femaleCandidates.find(p => {
+        return (p.aliases || []).some(a => (a || '').toLowerCase().replace(/[^a-z0-9]/g, '') === normTarget);
+      });
     }
-    if (!match) match = candidates[0];
+
+    if (!match) return null;
+
+    const matchGender = (match.gender || '').toUpperCase();
+    if (matchGender === 'MALE' || matchGender === 'TRANSGENDER_MALE') {
+      return null;
+    }
 
     const result = {
       id: match.id,
       name: match.name,
       disambiguation: match.disambiguation || null,
+      gender: 'female',
       birthdate: match.birth_date || null,
       deathdate: match.death_date || null,
       country: match.country || null,
@@ -258,7 +286,7 @@ async function searchPerformer(name, apiKey = null) {
       eye_color: match.eye_color || null,
       height: match.height || null,
       breast_type: match.breast_type || null,
-      candidatesCount: performers.length,
+      candidatesCount: femaleCandidates.length,
       source: 'stashdb'
     };
 

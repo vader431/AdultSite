@@ -465,7 +465,12 @@ app.post('/api/performers/enrich-all', async (req, res) => {
       try {
         const metadata = await providers.performers.lookupPerformer(m.name);
         if (metadata) {
+          if (metadata.gender && (metadata.gender.toLowerCase() === 'male' || metadata.gender.toLowerCase() === 'transgender_male')) {
+            skipped.push({ name: m.name, reason: 'Skipped non-female performer' });
+            continue;
+          }
           const updates = {};
+          if (!m.gender || m.gender !== 'female') updates.gender = 'female';
           if ((overwrite || !hasBirthdate) && metadata.birthdate) updates.birthdate = metadata.birthdate;
           if ((overwrite || !m.deathdate) && metadata.deathdate) updates.deathdate = metadata.deathdate;
           if ((overwrite || !hasMeasurements) && metadata.measurements) updates.measurements = metadata.measurements;
