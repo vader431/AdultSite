@@ -476,6 +476,12 @@ module.exports = {
     else if (sortBy === 'photos') orderClause = 'ORDER BY total_photos DESC, m.name ASC';
     else if (sortBy === 'recent') orderClause = 'ORDER BY m.created_at DESC, m.name ASC';
     else if (sortBy === 'views') orderClause = 'ORDER BY total_views DESC, m.name ASC';
+    else if (sortBy === 'shoot_date' || sortBy === 'shoot_date_desc') {
+      orderClause = "ORDER BY (CASE WHEN latest_shoot_date IS NULL OR TRIM(latest_shoot_date) = '' THEN 1 ELSE 0 END), latest_shoot_date DESC, m.name ASC";
+    }
+    else if (sortBy === 'shoot_date_asc') {
+      orderClause = "ORDER BY (CASE WHEN earliest_shoot_date IS NULL OR TRIM(earliest_shoot_date) = '' THEN 1 ELSE 0 END), earliest_shoot_date ASC, m.name ASC";
+    }
 
     const conditions = [];
     const params = [];
@@ -499,6 +505,8 @@ module.exports = {
         COALESCE(SUM(s.photo_count), 0) as total_photos,
         COALESCE(SUM(s.video_duration), 0) as total_video_duration,
         COALESCE(SUM(s.views), 0) as total_views,
+        MAX(COALESCE(NULLIF(TRIM(s.shoot_date), ''), s.release_date)) as latest_shoot_date,
+        MIN(COALESCE(NULLIF(TRIM(s.shoot_date), ''), s.release_date)) as earliest_shoot_date,
         COALESCE(
           NULLIF(m.avatar_url, '/assets/demo/avatars/default.webp'),
           (SELECT s2.cover_image FROM sets s2 JOIN set_models sm2 ON s2.id = sm2.set_id WHERE sm2.model_id = m.id AND s2.cover_image IS NOT NULL AND s2.cover_image != '' ORDER BY s2.release_date DESC, s2.set_number DESC LIMIT 1),
@@ -1158,6 +1166,10 @@ module.exports = {
     let orderClause = 'ORDER BY s.release_date DESC, s.set_number DESC';
     if (sortBy === 'oldest') {
       orderClause = 'ORDER BY s.release_date ASC, s.set_number ASC';
+    } else if (sortBy === 'shoot_date' || sortBy === 'shoot_date_desc') {
+      orderClause = "ORDER BY (CASE WHEN COALESCE(NULLIF(TRIM(s.shoot_date), ''), NULLIF(TRIM(s.release_date), '')) IS NULL THEN 1 ELSE 0 END), COALESCE(NULLIF(TRIM(s.shoot_date), ''), s.release_date) DESC, s.set_number DESC";
+    } else if (sortBy === 'shoot_date_asc') {
+      orderClause = "ORDER BY (CASE WHEN COALESCE(NULLIF(TRIM(s.shoot_date), ''), NULLIF(TRIM(s.release_date), '')) IS NULL THEN 1 ELSE 0 END), COALESCE(NULLIF(TRIM(s.shoot_date), ''), s.release_date) ASC, s.set_number ASC";
     } else if (sortBy === 'user_rating' || sortBy === 'userRating') {
       orderClause = 'ORDER BY (CASE WHEN s.user_rating IS NOT NULL AND s.user_rating > 0 THEN 0 ELSE 1 END), s.user_rating DESC, s.rating DESC, s.release_date DESC';
     } else if (sortBy === 'rating') {

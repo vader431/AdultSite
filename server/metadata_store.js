@@ -155,6 +155,7 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
     set_number: setRecord.set_number,
     title: setRecord.title,
     release_date: setRecord.release_date || null,
+    shoot_date: setRecord.shoot_date || null,
     description: setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '',
     tags: cleanTags,
     user_rating: numRating !== null ? numRating : (existingEntry.user_rating ?? null),
@@ -179,6 +180,7 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
         set_number: setRecord.set_number,
         title: setRecord.title,
         release_date: setRecord.release_date || null,
+        shoot_date: setRecord.shoot_date || null,
         description: setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '',
         tags: cleanTags,
         user_rating: numRating,
@@ -222,6 +224,7 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
       folderMeta.set_number = setRecord.set_number;
       folderMeta.title = setRecord.title;
       folderMeta.release_date = setRecord.release_date || null;
+      folderMeta.shoot_date = setRecord.shoot_date || null;
       folderMeta.description = setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '';
       folderMeta.tags = cleanTags;
       folderMeta.user_rating = numRating;
@@ -234,6 +237,7 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
           const leg = JSON.parse(fs.readFileSync(legacyMetaPath, 'utf8'));
           leg.title = setRecord.title;
           leg.release_date = setRecord.release_date || null;
+          leg.shoot_date = setRecord.shoot_date || null;
           leg.description = setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '';
           leg.tags = cleanTags.map(t => t.name);
           leg.tag_classifications = cleanTags;
@@ -285,6 +289,17 @@ function saveSetMetadata(dbInstance, setIdentifier, updates = {}) {
       ? null
       : String(updates.release_date).trim();
     fieldsToUpdate.push('release_date = ?');
+    fieldValues.push(cleanDate);
+  }
+
+  if (updates.shoot_date !== undefined) {
+    const cleanShootDate = updates.shoot_date === null || String(updates.shoot_date).trim() === ''
+      ? null
+      : String(updates.shoot_date).trim();
+    fieldsToUpdate.push('shoot_date = ?');
+    fieldValues.push(cleanShootDate);
+  }
+  if (false) {
     fieldValues.push(cleanDate);
   }
 

@@ -1508,12 +1508,20 @@ body.theme-light .header-utility-dock .btn-scan:hover {
 /* InTheCrack Collection Switcher Bar */
 .collections-switch-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 22px;
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   padding-bottom: 6px;
+}
+
+.collections-switch-bar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .collections-switch-pill {
@@ -1646,11 +1654,22 @@ body.theme-light .collections-switch-pill.active {
 .age-jump-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
   overflow-x: auto;
   padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.alphabet-jump-bar::-webkit-scrollbar,
+.year-jump-bar::-webkit-scrollbar,
+.age-jump-bar::-webkit-scrollbar,
+.catalog-tags-subbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .age-jump-bar {
@@ -1746,7 +1765,8 @@ body.theme-light .collections-switch-pill.active {
   padding-top: 10px;
   border-top: 1px dashed rgba(255, 255, 255, 0.06);
   overflow-x: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .catalog-tags-tray {
@@ -3563,12 +3583,20 @@ body.theme-light .model-meta-birth-line .birth-date {
 /* Catalog Filter Bar Tags */
 .catalog-tags-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
   padding: 10px 0;
   margin-bottom: 20px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.catalog-tags-bar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .catalog-tag-filter {
@@ -5742,6 +5770,83 @@ body.theme-light .upcoming-carousel-section {
   100% { transform: scale(0.9); opacity: 1; box-shadow: 0 0 0 0 rgba(255, 42, 95, 0); }
 }
 
+/* Live Ticking Next Release Countdown Pill in Upcoming Header */
+.upcoming-live-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, rgba(255, 42, 95, 0.16) 0%, rgba(18, 22, 36, 0.92) 100%);
+  border: 1px solid rgba(255, 42, 95, 0.45);
+  color: #fff;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  font-size: 11.5px;
+  letter-spacing: 0.3px;
+  box-shadow: 0 0 16px rgba(255, 42, 95, 0.22);
+  cursor: default;
+  transition: all 0.25s ease;
+  user-select: none;
+}
+
+.upcoming-live-timer-pill:hover {
+  border-color: var(--accent-ruby);
+  box-shadow: 0 0 20px rgba(255, 42, 95, 0.4);
+  transform: translateY(-1px);
+}
+
+.upcoming-live-timer-pill.imminent {
+  border-color: #22c55e;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(15, 23, 42, 0.95) 100%);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+}
+
+.upcoming-live-timer-pill .timer-flame {
+  font-size: 13px;
+  display: inline-block;
+  animation: timerFlamePulse 2s infinite ease-in-out;
+}
+
+@keyframes timerFlamePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+
+.upcoming-live-timer-pill .timer-sub {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.upcoming-live-timer-pill .timer-model {
+  font-weight: 700;
+  color: #fff;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upcoming-live-timer-pill .timer-sep {
+  color: rgba(255, 255, 255, 0.3);
+  font-size: 11px;
+}
+
+.upcoming-live-timer-pill .timer-digits {
+  font-family: var(--font-mono, monospace);
+  font-weight: 800;
+  color: var(--accent-cyan);
+  font-size: 12.5px;
+  letter-spacing: 0.8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.upcoming-live-timer-pill.imminent .timer-digits {
+  color: #4ade80;
+}
+
+
 .upcoming-controls {
   display: flex;
   align-items: center;
@@ -6102,12 +6207,15 @@ body.theme-light .upcoming-card:hover {
   color: var(--accent-cyan);
   font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
   padding: 3px 9px;
   border-radius: var(--radius-sm);
   backdrop-filter: blur(8px);
   z-index: 3;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transition: all 0.25s ease;
 }
 
 .upcoming-countdown-badge.today {
@@ -6687,13 +6795,15 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
 /* Collections Switcher Pill Bar */
 .collections-switch-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   overflow-x: auto;
   padding: 12px 0 18px;
   margin-bottom: 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .col-pill {

@@ -1548,6 +1548,105 @@ async function renderHome(container) {
   }
 }
 
+
+/**
+ * Calculates live ticking countdown components for a target release date/timestamp
+ */
+function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
+  let ts = targetTimestamp;
+  if (!ts && releaseDateStr) {
+    const parts = String(releaseDateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (parts) ts = Date.parse(`${parts[1]}-${parts[2]}-${parts[3]}T00:00:00Z`);
+    else ts = new Date(releaseDateStr).getTime();
+  }
+  if (!ts || isNaN(ts)) {
+    return {
+      text: 'Coming Soon',
+      fullText: 'Coming Soon',
+      badgeClass: '',
+      isPast: false,
+      isToday: false,
+      isImminent: false
+    };
+  }
+
+  const now = Date.now();
+  const diffMs = ts - now;
+
+  // If already passed
+  if (diffMs <= 0) {
+    if (diffMs > -86400000) {
+      return {
+        text: '🎉 RELEASING TODAY',
+        fullText: '🎉 Dropped Today',
+        badgeClass: 'today',
+        isPast: false,
+        isToday: true,
+        isImminent: true,
+        days: 0, hours: 0, minutes: 0, seconds: 0
+      };
+    }
+    return {
+      text: '✓ JUST RELEASED',
+      fullText: '✓ Released',
+      badgeClass: 'released',
+      isPast: true,
+      isToday: false,
+      isImminent: false
+    };
+  }
+
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const pad = n => String(n).padStart(2, '0');
+
+  if (days === 0) {
+    return {
+      text: `⚡ ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+      fullText: `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      badgeClass: 'today',
+      isPast: false,
+      isToday: true,
+      isImminent: true,
+      days, hours, minutes, seconds
+    };
+  } else if (days === 1) {
+    return {
+      text: `⚡ 1d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+      fullText: `1d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      badgeClass: 'tomorrow',
+      isPast: false,
+      isToday: false,
+      isImminent: true,
+      days, hours, minutes, seconds
+    };
+  } else if (days <= 5) {
+    return {
+      text: `🔥 ${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+      fullText: `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      badgeClass: 'soon',
+      isPast: false,
+      isToday: false,
+      isImminent: true,
+      days, hours, minutes, seconds
+    };
+  } else {
+    return {
+      text: `🗓️ ${days}d ${pad(hours)}h`,
+      fullText: `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      badgeClass: '',
+      isPast: false,
+      isToday: false,
+      isImminent: false,
+      days, hours, minutes, seconds
+    };
+  }
+}
+
 /**
  * Renders the full Upcoming Releases section wrapper (supports both populated track & Vault-Only empty state)
  */
@@ -2572,7 +2671,7 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
     yearCountMap[String(y.year)] = y.count;
   });
 
-  const isLesbianFilter = Boolean(tagFilter && tagFilter.toLowerCase() === 'lesbian');
+
 
   const pageTitle = search 
     ? `Search results for "${search}"` 
@@ -2678,6 +2777,8 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
             <select class="sets-sort-select" onchange="setSetSort(this.value)">
               <option value="newest" ${sortBy === 'newest' ? 'selected' : ''}>Newest First</option>
               <option value="oldest" ${sortBy === 'oldest' ? 'selected' : ''}>Oldest First</option>
+              <option value="shoot_date" ${sortBy === 'shoot_date' ? 'selected' : ''}>🎬 Production Shoot Date (Newest)</option>
+              <option value="shoot_date_asc" ${sortBy === 'shoot_date_asc' ? 'selected' : ''}>🎬 Production Shoot Date (Oldest)</option>
               <option value="user_rating" ${(sortBy === 'user_rating' || sortBy === 'userRating') ? 'selected' : ''}>★ My Star Rating (Highest First)</option>
               <option value="country" ${sortBy === 'country' ? 'selected' : ''}>🌍 Nationality / Origin</option>
               <option value="rating" ${sortBy === 'rating' ? 'selected' : ''}>Highest Studio Rating</option>
@@ -3246,6 +3347,19 @@ async function renderSetDetail(container, slug, urlParams = null) {
               <input type="date" id="metaFormReleaseDate" class="set-metadata-input" value="${escapeHtml((set.release_date || '').slice(0, 10))}">
               <button type="button" class="btn-meta-quick" onclick="setMetaFormDateToday()" title="Set to Today">Today</button>
               <button type="button" class="btn-meta-quick" onclick="clearMetaFormDate()" title="Clear Release Date">Clear</button>
+            </div>
+          </div>
+
+          <!-- Field 1b: Production Shoot Date -->
+          <div class="set-metadata-field-group">
+            <label for="metaFormShootDate" class="set-metadata-label">
+              <span>🎬 Production Shoot Date</span>
+              <span class="set-metadata-label-hint">YYYY-MM-DD</span>
+            </label>
+            <div class="set-metadata-date-row">
+              <input type="date" id="metaFormShootDate" class="set-metadata-input" value="${escapeHtml((set.shoot_date || '').slice(0, 10))}">
+              <button type="button" class="btn-meta-quick" onclick="const el=document.getElementById('metaFormShootDate'); if(el) el.value=new Date().toISOString().slice(0,10);" title="Set Shoot Date to Today">Today</button>
+              <button type="button" class="btn-meta-quick" onclick="const el=document.getElementById('metaFormShootDate'); if(el) el.value='';" title="Clear Shoot Date">Clear</button>
             </div>
           </div>
 
@@ -4350,6 +4464,8 @@ window.resetSetMetadataForm = function() {
   const newTagInput = document.getElementById('metaFormNewTagName');
 
   if (dateInput) dateInput.value = (set.release_date || '').slice(0, 10);
+  const shootDateInput = document.getElementById('metaFormShootDate');
+  if (shootDateInput) shootDateInput.value = (set.shoot_date || '').slice(0, 10);
   if (descInput) descInput.value = set.description || '';
   if (newTagInput) newTagInput.value = '';
 
@@ -4571,6 +4687,8 @@ window.submitSetMetadataForm = async function(setId, slug) {
   }
 
   const release_date = dateInput ? (dateInput.value.trim() || null) : undefined;
+  const shootDateInput = document.getElementById('metaFormShootDate');
+  const shoot_date = shootDateInput ? (shootDateInput.value.trim() || null) : undefined;
   const description = descInput ? descInput.value.trim() : undefined;
   const tags = Array.isArray(window.stagedMetadataTags) ? window.stagedMetadataTags : [];
 
@@ -4582,6 +4700,7 @@ window.submitSetMetadataForm = async function(setId, slug) {
 
     const res = await API.updateSetMetadata(setId, {
       release_date,
+      shoot_date,
       description,
       tags
     });
@@ -4966,6 +5085,8 @@ async function renderModels(container) {
               <option value="photos" ${state.modelSortBy === 'photos' ? 'selected' : ''}>Most Stills</option>
               <option value="views" ${state.modelSortBy === 'views' ? 'selected' : ''}>Most Viewed</option>
               <option value="recent" ${state.modelSortBy === 'recent' ? 'selected' : ''}>Recently Added</option>
+              <option value="shoot_date" ${state.modelSortBy === 'shoot_date' ? 'selected' : ''}>🎬 Production Shoot Date (Newest)</option>
+              <option value="shoot_date_asc" ${state.modelSortBy === 'shoot_date_asc' ? 'selected' : ''}>🎬 Production Shoot Date (Oldest)</option>
             </select>
           </div>
         </div>
@@ -6476,6 +6597,10 @@ async function renderModelDetail(container, slug, options = {}) {
     portfolioSets.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
   } else if (state.currentModelSetSort === 'oldest') {
     portfolioSets.sort((a, b) => (a.release_date || '').localeCompare(b.release_date || '') || (a.set_number || 0) - (b.set_number || 0));
+  } else if (state.currentModelSetSort === 'shoot_date') {
+    portfolioSets.sort((a, b) => (b.shoot_date || b.release_date || '').localeCompare(a.shoot_date || a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
+  } else if (state.currentModelSetSort === 'shoot_date_asc') {
+    portfolioSets.sort((a, b) => (a.shoot_date || a.release_date || '').localeCompare(b.shoot_date || b.release_date || '') || (a.set_number || 0) - (b.set_number || 0));
   } else if (state.currentModelSetSort === 'rating') {
     portfolioSets.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   } else if (state.currentModelSetSort === 'views') {
@@ -6850,6 +6975,8 @@ async function renderModelDetail(container, slug, options = {}) {
             <select class="models-sort-select" onchange="setModelSetSort(this.value, '${model.slug}')">
               <option value="newest" ${state.currentModelSetSort === 'newest' ? 'selected' : ''}>Newest First</option>
               <option value="oldest" ${state.currentModelSetSort === 'oldest' ? 'selected' : ''}>Oldest First</option>
+              <option value="shoot_date" ${state.currentModelSetSort === 'shoot_date' ? 'selected' : ''}>🎬 Production Shoot Date (Newest)</option>
+              <option value="shoot_date_asc" ${state.currentModelSetSort === 'shoot_date_asc' ? 'selected' : ''}>🎬 Production Shoot Date (Oldest)</option>
               <option value="rating" ${state.currentModelSetSort === 'rating' ? 'selected' : ''}>Highest Rated</option>
               <option value="views" ${state.currentModelSetSort === 'views' ? 'selected' : ''}>Most Views</option>
               <option value="setNumber" ${state.currentModelSetSort === 'setNumber' ? 'selected' : ''}>Set Number (#)</option>
@@ -7736,7 +7863,9 @@ function createSetCardHtml(set, options = {}) {
             || window.currentModelData?.birthdate 
             || (set.models && set.models.find(m => m.birthdate)?.birthdate) 
             || set.model_birthdate;
-          const shootAge = calculateAgeAtShoot(modelBirthdate, set.release_date);
+          const effectiveShootDate = set.shoot_date || set.release_date;
+          const shootAge = calculateAgeAtShoot(modelBirthdate, effectiveShootDate);
+          const isShootDateSort = state.setSortBy === 'shoot_date' || state.setSortBy === 'shoot_date_asc' || state.currentModelSetSort === 'shoot_date' || state.currentModelSetSort === 'shoot_date_asc';
           const mediaSummary = set.type === 'hybrid'
             ? `📷 ${set.photo_count || 0} • 🎬 ${formatDuration(set.video_duration)}`
             : (set.type === 'photo' ? `${set.photo_count} photos` : formatDuration(set.video_duration));
@@ -7744,7 +7873,7 @@ function createSetCardHtml(set, options = {}) {
           if (isProfilePage) {
             return `
               <div class="card-footer card-footer-profile">
-                <span class="card-released-text">${set.release_date ? `Released: <strong>${formatDate(set.release_date)}</strong>` : `Set #${set.set_number || 1}`}</span>
+                <span class="card-released-text">${isShootDateSort && effectiveShootDate ? `🎬 Filmed: <strong>${formatDate(effectiveShootDate)}</strong>` : (set.release_date ? `Released: <strong>${formatDate(set.release_date)}</strong>` : `Set #${set.set_number || 1}`)}</span>
                 ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
                 <span class="card-media-count-text">${mediaSummary}</span>
               </div>
@@ -7753,7 +7882,7 @@ function createSetCardHtml(set, options = {}) {
 
           return `
             <div class="card-footer">
-              <span>Set #${set.set_number || 1}</span>
+              <span>${isShootDateSort && effectiveShootDate ? `🎬 ${formatDate(effectiveShootDate)}` : `Set #${set.set_number || 1}`}</span>
               ${shootAge !== null ? `<span class="card-shoot-age" title="Performer was ${shootAge} when released">Age: <strong>${shootAge}</strong></span>` : ''}
               <span>${mediaSummary}</span>
             </div>

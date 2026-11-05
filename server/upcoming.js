@@ -91,17 +91,23 @@ async function cacheTeaserImage(id) {
  * Calculate countdown and days remaining
  */
 function calculateCountdown(releaseDateStr) {
-  if (!releaseDateStr) return { days: null, countdownText: 'Coming Soon', isToday: false, isPast: false };
+  if (!releaseDateStr) return { days: null, countdownText: 'Coming Soon', isToday: false, isPast: false, targetTimestamp: null, targetIso: null };
 
   const parts = String(releaseDateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  let targetTimestamp = null;
+  let targetIso = null;
   let target;
   if (parts) {
+    targetIso = `${parts[1]}-${parts[2]}-${parts[3]}T00:00:00Z`;
+    targetTimestamp = Date.parse(targetIso);
     target = new Date(parseInt(parts[1], 10), parseInt(parts[2], 10) - 1, parseInt(parts[3], 10));
   } else {
     target = new Date(releaseDateStr);
+    targetTimestamp = isNaN(target.getTime()) ? null : target.getTime();
+    targetIso = targetTimestamp ? new Date(targetTimestamp).toISOString() : null;
   }
   if (isNaN(target.getTime())) {
-    return { days: null, countdownText: 'Coming Soon', isToday: false, isPast: false };
+    return { days: null, countdownText: 'Coming Soon', isToday: false, isPast: false, targetTimestamp: null, targetIso: null };
   }
 
   const now = new Date();
@@ -110,15 +116,15 @@ function calculateCountdown(releaseDateStr) {
   const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
 
   if (diffDays === 0) {
-    return { days: 0, countdownText: 'Releasing Today', isToday: true, isPast: false };
+    return { days: 0, countdownText: 'Releasing Today', isToday: true, isPast: false, targetTimestamp, targetIso };
   } else if (diffDays === 1) {
-    return { days: 1, countdownText: 'Tomorrow', isToday: false, isPast: false };
+    return { days: 1, countdownText: 'Tomorrow', isToday: false, isPast: false, targetTimestamp, targetIso };
   } else if (diffDays > 1) {
-    return { days: diffDays, countdownText: `In ${diffDays} days`, isToday: false, isPast: false };
+    return { days: diffDays, countdownText: `In ${diffDays} days`, isToday: false, isPast: false, targetTimestamp, targetIso };
   } else if (diffDays === -1) {
-    return { days: diffDays, countdownText: 'Released Yesterday', isToday: false, isPast: true };
+    return { days: diffDays, countdownText: 'Released Yesterday', isToday: false, isPast: true, targetTimestamp, targetIso };
   } else {
-    return { days: diffDays, countdownText: 'Recently Released', isToday: false, isPast: true };
+    return { days: diffDays, countdownText: 'Recently Released', isToday: false, isPast: true, targetTimestamp, targetIso };
   }
 }
 
@@ -201,6 +207,8 @@ function enrichRelease(item, allModelsCache = null) {
     set_number: item.id || 0,
     title: cleanTitle || `Release #${item.id || 0}`,
     releaseDate: item.releaseDate || null,
+    targetTimestamp: countdown.targetTimestamp,
+    targetIso: countdown.targetIso,
     imageUrl: `/api/upcoming/image/${item.id || 0}`,
     remoteImageUrl: `https://api.inthecrack.com/FileStore/images/coming_soon/${item.id || 0}.jpg`,
     daysRemaining: countdown.days,
