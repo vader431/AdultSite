@@ -156,6 +156,8 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
     title: setRecord.title,
     release_date: setRecord.release_date || null,
     shoot_date: setRecord.shoot_date || null,
+    shoot_location: setRecord.shoot_location || null,
+    region_id: setRecord.region_id || null,
     description: setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '',
     tags: cleanTags,
     user_rating: numRating !== null ? numRating : (existingEntry.user_rating ?? null),
@@ -181,6 +183,8 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
         title: setRecord.title,
         release_date: setRecord.release_date || null,
         shoot_date: setRecord.shoot_date || null,
+        shoot_location: setRecord.shoot_location || null,
+        region_id: setRecord.region_id || null,
         description: setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '',
         tags: cleanTags,
         user_rating: numRating,
@@ -225,6 +229,8 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
       folderMeta.title = setRecord.title;
       folderMeta.release_date = setRecord.release_date || null;
       folderMeta.shoot_date = setRecord.shoot_date || null;
+      folderMeta.shoot_location = setRecord.shoot_location || null;
+      folderMeta.region_id = setRecord.region_id || null;
       folderMeta.description = setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '';
       folderMeta.tags = cleanTags;
       folderMeta.user_rating = numRating;
@@ -238,6 +244,8 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
           leg.title = setRecord.title;
           leg.release_date = setRecord.release_date || null;
           leg.shoot_date = setRecord.shoot_date || null;
+          leg.shoot_location = setRecord.shoot_location || null;
+          leg.region_id = setRecord.region_id || null;
           leg.description = setRecord.description !== undefined && setRecord.description !== null ? String(setRecord.description) : '';
           leg.tags = cleanTags.map(t => t.name);
           leg.tag_classifications = cleanTags;
@@ -253,7 +261,7 @@ function persistSetSnapshotToFiles(setRecord, tagsList = []) {
 }
 
 /**
- * Synchronizes a set's current database state (release_date, description, tags, user_rating) to metadata.json files
+ * Synchronizes a set's current database state (release_date, shoot_date, shoot_location, description, tags, user_rating) to metadata.json files
  */
 function syncSetToMetadataFiles(dbInstance, setIdentifier) {
   const rawDb = dbInstance.db || dbInstance;
@@ -273,7 +281,168 @@ function syncSetToMetadataFiles(dbInstance, setIdentifier) {
 }
 
 /**
- * Updates a set's metadata (release_date, description, tag classifications, and optional title/user_rating)
+ * Batch synchronizes all sets in SQLite to data/metadata.json, root metadata.json, and existing folder metadata.json / meta.json files.
+ * Invoked automatically during background InTheCrack studio metadata sync so local metadata.json is always kept up-to-date
+ * with remote release dates, shoot dates, and location data without manual intervention.
+ */
+function syncAllSetsToMetadataJson(dbInstance) {
+  const rawDb = dbInstance.db || dbInstance;
+  if (!rawDb) return { syncedSets: 0 };
+
+  try {
+    const allSets = rawDb.prepare(`
+      SELECT id, set_number, slug, title, release_date, shoot_date, shoot_location, region_id, description, user_rating, folder_path
+      FROM sets
+      ORDER BY CAST(set_number AS INTEGER) DESC, id DESC
+    `).all();
+
+    const allTagRows = rawDb.prepare(`
+      SELECT st.set_id, t.id, t.name, t.slug, COALESCE(t.category, 'general') as category
+      FROM set_tags st
+      JOIN tags t ON t.id = st.tag_id
+      ORDER BY st.confidence DESC, t.name ASC
+    `).all();
+
+    const tagsBySetId = new Map();
+    for (const row of allTagRows) {
+      if (!tagsBySetId.has(row.set_id)) {
+        tagsBySetId.set(row.set_id, []);
+      }
+      tagsBySetId.get(row.set_id).push({
+        name: row.name,
+        slug: row.slug || slugifyTag(row.name),
+        category: row.category || 'general'
+      });
+    }
+
+    const nowIso = new Date().toISOString();
+    const globalMeta = loadGlobalMetadata();
+    if (!globalMeta.sets || typeof globalMeta.sets !== 'object') {
+      globalMeta.sets = {};
+    }
+
+    const rootMetaPath = path.resolve(__dirname, '..', 'metadata.json');
+    let rootMeta = null;
+    try {
+      if (fs.existsSync(rootMetaPath)) {
+        rootMeta = JSON.parse(fs.readFileSync(rootMetaPath, 'utf8'));
+        if (!rootMeta.set_metadata || typeof rootMeta.set_metadata !== 'object') {
+          rootMeta.set_metadata = {};
+        }
+      }
+    } catch (_) {
+      rootMeta = null;
+    }
+
+    let syncedSets = 0;
+
+    for (const setRecord of allSets) {
+      const setKey = String(setRecord.id || setRecord.slug || setRecord.set_number);
+      const cleanTags = tagsBySetId.get(setRecord.id) || [];
+      const existingEntry = globalMeta.sets[setKey] || (setRecord.slug ? globalMeta.sets[setRecord.slug] : {}) || {};
+      const numRating = (setRecord.user_rating !== null && setRecord.user_rating !== undefined && Number(setRecord.user_rating) > 0)
+        ? Math.min(5, Math.max(1, Number(setRecord.user_rating)))
+        : (existingEntry.user_rating ?? null);
+
+      const snapshot = {
+        ...existingEntry,
+        id: setRecord.id,
+        slug: setRecord.slug,
+        set_number: setRecord.set_number,
+        title: setRecord.title,
+        release_date: setRecord.release_date || existingEntry.release_date || null,
+        shoot_date: setRecord.shoot_date || existingEntry.shoot_date || null,
+        shoot_location: setRecord.shoot_location || existingEntry.shoot_location || null,
+        region_id: setRecord.region_id || existingEntry.region_id || null,
+        description: setRecord.description !== undefined && setRecord.description !== null
+          ? String(setRecord.description)
+          : (existingEntry.description || ''),
+        tags: cleanTags.length > 0 ? cleanTags : (Array.isArray(existingEntry.tags) ? existingEntry.tags : []),
+        user_rating: numRating,
+        updated_at: nowIso
+      };
+
+      globalMeta.sets[setKey] = snapshot;
+      if (setRecord.slug && setRecord.slug !== setKey) {
+        globalMeta.sets[setRecord.slug] = { ...snapshot };
+      }
+
+      if (rootMeta && rootMeta.set_metadata) {
+        const prevRoot = rootMeta.set_metadata[setKey] || {};
+        rootMeta.set_metadata[setKey] = {
+          ...prevRoot,
+          id: setRecord.id,
+          slug: setRecord.slug,
+          set_number: setRecord.set_number,
+          title: setRecord.title,
+          release_date: snapshot.release_date,
+          shoot_date: snapshot.shoot_date,
+          shoot_location: snapshot.shoot_location,
+          region_id: snapshot.region_id,
+          description: snapshot.description,
+          tags: snapshot.tags,
+          user_rating: snapshot.user_rating,
+          updated_at: nowIso
+        };
+      }
+
+      // Sync existing per-folder metadata.json & meta.json if directory exists
+      try {
+        const diskDir = resolveSetDiskFolder(setRecord);
+        if (diskDir && fs.existsSync(diskDir)) {
+          const folderMetaPath = path.join(diskDir, 'metadata.json');
+          if (fs.existsSync(folderMetaPath)) {
+            const folderMeta = JSON.parse(fs.readFileSync(folderMetaPath, 'utf8'));
+            folderMeta.id = setRecord.id;
+            folderMeta.slug = setRecord.slug;
+            folderMeta.set_number = setRecord.set_number;
+            folderMeta.title = setRecord.title;
+            folderMeta.release_date = snapshot.release_date;
+            folderMeta.shoot_date = snapshot.shoot_date;
+            folderMeta.shoot_location = snapshot.shoot_location;
+            folderMeta.region_id = snapshot.region_id;
+            folderMeta.description = snapshot.description || folderMeta.description || '';
+            folderMeta.tags = snapshot.tags;
+            folderMeta.user_rating = snapshot.user_rating;
+            folderMeta.updated_at = nowIso;
+            fs.writeFileSync(folderMetaPath, JSON.stringify(folderMeta, null, 2), 'utf8');
+          }
+
+          const legacyMetaPath = path.join(diskDir, 'meta.json');
+          if (fs.existsSync(legacyMetaPath)) {
+            const leg = JSON.parse(fs.readFileSync(legacyMetaPath, 'utf8'));
+            leg.title = setRecord.title;
+            leg.release_date = snapshot.release_date;
+            leg.shoot_date = snapshot.shoot_date;
+            leg.shoot_location = snapshot.shoot_location;
+            leg.region_id = snapshot.region_id;
+            leg.description = snapshot.description || leg.description || '';
+            leg.updated_at = nowIso;
+            fs.writeFileSync(legacyMetaPath, JSON.stringify(leg, null, 2), 'utf8');
+          }
+        }
+      } catch (_) {}
+
+      syncedSets++;
+    }
+
+    globalMeta.last_auto_sync = nowIso;
+    saveGlobalMetadata(globalMeta);
+
+    if (rootMeta) {
+      rootMeta.last_metadata_sync = nowIso;
+      fs.writeFileSync(rootMetaPath, JSON.stringify(rootMeta, null, 2), 'utf8');
+    }
+
+    return { syncedSets, timestamp: nowIso };
+  } catch (err) {
+    console.warn('[MetadataStore] Failed to batch sync sets to metadata.json:', err.message);
+    return { syncedSets: 0, error: err.message };
+  }
+}
+
+/**
+ * Updates a set's metadata (release_date, shoot_date, shoot_location, description, tag classifications, and optional title/user_rating)
  * in SQLite and persists all changes to local metadata.json files.
  */
 function saveSetMetadata(dbInstance, setIdentifier, updates = {}) {
@@ -299,8 +468,13 @@ function saveSetMetadata(dbInstance, setIdentifier, updates = {}) {
     fieldsToUpdate.push('shoot_date = ?');
     fieldValues.push(cleanShootDate);
   }
-  if (false) {
-    fieldValues.push(cleanDate);
+
+  if (updates.shoot_location !== undefined) {
+    const cleanLocation = updates.shoot_location === null || String(updates.shoot_location).trim() === ''
+      ? null
+      : String(updates.shoot_location).trim();
+    fieldsToUpdate.push('shoot_location = ?');
+    fieldValues.push(cleanLocation);
   }
 
   if (updates.description !== undefined) {
@@ -379,7 +553,7 @@ function saveSetUserRating(dbInstance, setIdentifier, rating) {
 }
 
 /**
- * Restores custom set metadata (release_date, description, tags, user_rating) from metadata.json into SQLite on startup
+ * Restores custom set metadata (release_date, shoot_date, shoot_location, description, tags, user_rating) from metadata.json into SQLite on startup
  */
 function restoreUserRatingsOnStartup(dbInstance) {
   const globalMeta = loadGlobalMetadata();
@@ -387,7 +561,15 @@ function restoreUserRatingsOnStartup(dbInstance) {
 
   const findSetStmt = rawDb.prepare('SELECT * FROM sets WHERE id = ? OR slug = ?');
   const updateRatingStmt = rawDb.prepare('UPDATE sets SET user_rating = ? WHERE id = ? AND (user_rating IS NULL OR user_rating = 0)');
-  const updateMetaStmt = rawDb.prepare('UPDATE sets SET release_date = COALESCE(?, release_date), description = COALESCE(?, description) WHERE id = ?');
+  const updateMetaStmt = rawDb.prepare(`
+    UPDATE sets
+    SET release_date = COALESCE(?, release_date),
+        shoot_date = COALESCE(?, shoot_date),
+        shoot_location = COALESCE(?, shoot_location),
+        region_id = COALESCE(?, region_id),
+        description = COALESCE(?, description)
+    WHERE id = ?
+  `);
   const insertTagStmt = rawDb.prepare('INSERT OR IGNORE INTO tags (name, slug, category) VALUES (?, ?, ?)');
   const findTagStmt = rawDb.prepare('SELECT * FROM tags WHERE slug = ? OR LOWER(name) = LOWER(?)');
   const updateTagCatStmt = rawDb.prepare('UPDATE tags SET category = ? WHERE id = ?');
@@ -413,11 +595,14 @@ function restoreUserRatingsOnStartup(dbInstance) {
       } catch (_) {}
     }
 
-    if (item.release_date !== undefined || item.description !== undefined) {
+    if (item.release_date !== undefined || item.shoot_date !== undefined || item.shoot_location !== undefined || item.description !== undefined) {
       try {
         const nextDate = item.release_date !== undefined ? item.release_date : null;
+        const nextShootDate = item.shoot_date !== undefined ? item.shoot_date : null;
+        const nextLocation = item.shoot_location !== undefined ? item.shoot_location : null;
+        const nextRegionId = item.region_id !== undefined ? item.region_id : null;
         const nextDesc = item.description !== undefined ? item.description : null;
-        const info = updateMetaStmt.run(nextDate, nextDesc, setRow.id);
+        const info = updateMetaStmt.run(nextDate, nextShootDate, nextLocation, nextRegionId, nextDesc, setRow.id);
         if (info.changes > 0) changed = true;
       } catch (_) {}
     }
@@ -480,6 +665,7 @@ module.exports = {
   saveSetMetadata,
   saveSetUserRating,
   syncSetToMetadataFiles,
+  syncAllSetsToMetadataJson,
   restoreUserRatingsOnStartup,
   resolveSetDiskFolder
 };

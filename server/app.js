@@ -114,6 +114,77 @@ app.get('/api/upcoming/image/:id', async (req, res) => {
   }
 });
 
+// Zero-State Countdown Transition: Trigger automatic background scan of local media directories
+// to check if a newly released set (#id) has been detected on disk
+app.post('/api/upcoming/check-release/:id', async (req, res) => {
+  try {
+    const setNum = parseInt(req.params.id, 10);
+    const rawTitle = (req.body && req.body.title) ? String(req.body.title).trim() : '';
+
+    // 1. Trigger incremental scan of all configured local media directories
+    let scanResult = null;
+    try {
+      scanResult = scanLocalMediaDirectory({ forceRescan: false });
+      const aiCfg = configManager.getConfig().ai;
+      if (aiCfg && aiCfg.enabled && aiCfg.autoTagOnScan && scanResult && scanResult.addedSets > 0) {
+        taggerQueue.enqueueAllUntagged();
+      }
+    } catch (scanErr) {
+      console.warn('[Upcoming] Background media directory scan warning:', scanErr.message);
+    }
+
+    // 2. Query SQLite to see if the new set has been detected in local media directories
+    let detectedSet = null;
+    if (!isNaN(setNum) && setNum > 0 && db.db) {
+      detectedSet = db.db.prepare(`
+        SELECT id, set_number, slug, title, type, photo_count, video_duration, cover_image, release_date, folder_path
+        FROM sets
+        WHERE set_number = ?
+           OR title LIKE ?
+           OR folder_path LIKE ?
+        LIMIT 1
+      `).get(setNum, `#${setNum}%`, `%${setNum}%`);
+    }
+
+    if (!detectedSet && rawTitle && db.db) {
+      detectedSet = db.db.prepare(`
+        SELECT id, set_number, slug, title, type, photo_count, video_duration, cover_image, release_date, folder_path
+        FROM sets
+        WHERE LOWER(title) = LOWER(?) OR LOWER(title) LIKE LOWER(?)
+        LIMIT 1
+      `).get(rawTitle, `%#${setNum}%`);
+    }
+
+    // 3. Refresh enriched upcoming releases state so set_in_vault is updated
+    const upcomingData = await upcomingManager.getUpcomingReleases(false);
+    const matchedRelease = Array.isArray(upcomingData.releases)
+      ? upcomingData.releases.find(r => Number(r.id) === setNum)
+      : null;
+
+    res.json({
+      success: true,
+      scanned: true,
+      setNumber: setNum,
+      detected: Boolean(detectedSet),
+      set: detectedSet || null,
+      release: matchedRelease || null,
+      scanSummary: scanResult ? {
+        scannedFolders: scanResult.scannedFolders || 0,
+        addedSets: scanResult.addedSets || 0,
+        updatedSets: scanResult.updatedSets || 0
+      } : null
+    });
+  } catch (err) {
+    console.error('[API] /api/upcoming/check-release error:', err);
+    res.status(500).json({
+      success: false,
+      scanned: false,
+      detected: false,
+      error: 'Failed to scan local media directories: ' + err.message
+    });
+  }
+});
+
 // InTheCrack Missing Releases & Gap Analysis API
 app.get('/api/catalog/missing', async (req, res) => {
   try {

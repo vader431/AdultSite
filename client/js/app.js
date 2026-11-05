@@ -527,6 +527,41 @@ window.toggleZeroCropOverhaul = function(enabled) {
 };
 
 // Upcoming Releases Scraper & Carousel Settings Handlers
+window.updateUpcomingSettingsPreviewPill = function(cfg = {}) {
+  const pill = document.getElementById('upcomingCountdownPreviewPill');
+  if (!pill) return;
+
+  const countdownEnabled = cfg.countdownEnabled !== false;
+  const format = cfg.countdownFormat || 'units';
+  const tzMode = cfg.dropTimezoneMode === 'local' ? 'local' : 'utc';
+  const dropHour = cfg.dropHourUtc !== undefined ? parseInt(cfg.dropHourUtc, 10) : 0;
+  const dropLabel = tzMode === 'local'
+    ? `${String(isNaN(dropHour) ? 0 : dropHour).padStart(2, '0')}:00 Local`
+    : `${String(isNaN(dropHour) ? 0 : dropHour).padStart(2, '0')}:00 UTC`;
+
+  if (!countdownEnabled) {
+    pill.textContent = `📅 Static Mode (In 4 days • ${dropLabel})`;
+    pill.style.opacity = '0.75';
+    return;
+  }
+
+  pill.style.opacity = '1';
+  let sampleClock = '04d 16h 05m 38s';
+  if (format === 'colons') sampleClock = '04:16:05:38';
+  else if (format === 'short') sampleClock = '04d 16h 05m';
+
+  // If we have an active upcoming release, compute real live preview
+  if (window._upcomingCarouselState && Array.isArray(window._upcomingCarouselState.releases) && window._upcomingCarouselState.releases.length > 0) {
+    const nextRel = pickHeaderCountdownRelease(window._upcomingCarouselState.releases);
+    if (nextRel) {
+      const live = formatLiveCountdown(nextRel.targetTimestamp, nextRel.releaseDate, true, cfg);
+      sampleClock = live.headerClockText || sampleClock;
+    }
+  }
+
+  pill.textContent = `⏱️ ${sampleClock} (${dropLabel})`;
+};
+
 window.syncUpcomingPrefsUI = async function(cfg) {
   let config = cfg;
   if (config && config.upcoming && typeof config.upcoming === 'object') {
@@ -541,20 +576,56 @@ window.syncUpcomingPrefsUI = async function(cfg) {
     }
   }
 
+  window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...config };
+
   const enabledChk = document.getElementById('upcomingEnabledToggleCheckbox');
   const limitSel = document.getElementById('upcomingLimitSelect');
   const refreshSel = document.getElementById('upcomingRefreshHoursSelect');
   const speedSel = document.getElementById('upcomingAutoAdvanceSpeedSelect');
+  const dropHourSel = document.getElementById('upcomingDropHourSelect');
+  const formatSel = document.getElementById('upcomingCountdownFormatSelect');
+  const scopeSel = document.getElementById('upcomingCardCountdownScopeSelect');
+  const countdownEnabledChk = document.getElementById('upcomingCountdownEnabledCheckbox');
+  const headerCountdownChk = document.getElementById('upcomingHeaderCountdownCheckbox');
+  const autoScanZeroChk = document.getElementById('upcomingAutoScanZeroCheckbox');
   const vaultChk = document.getElementById('upcomingVaultOnlyCheckbox');
   const statusLbl = document.getElementById('upcomingConfigStatusLabel');
+
+  const tzMode = config.dropTimezoneMode === 'local' ? 'local' : 'utc';
+  const dropHour = config.dropHourUtc !== undefined ? parseInt(config.dropHourUtc, 10) : 0;
+  const dropKey = `${tzMode}:${isNaN(dropHour) ? 0 : dropHour}`;
+  const countdownEnabled = config.countdownEnabled !== false;
+  const showHeaderCountdown = config.showHeaderCountdown !== false;
+  const autoScanOnZero = config.autoScanOnZero !== false;
+  const countdownFormat = config.countdownFormat || 'units';
+  const cardCountdownScope = config.cardCountdownScope || 'all';
 
   if (enabledChk) enabledChk.checked = config.enabled !== false;
   if (limitSel) limitSel.value = String(config.limit !== undefined ? config.limit : 12);
   if (refreshSel) refreshSel.value = String(config.autoRefreshHours !== undefined ? config.autoRefreshHours : 1);
   if (speedSel) speedSel.value = String(config.autoAdvance === false ? 0 : (config.autoAdvanceSpeed || 5));
+  if (dropHourSel) {
+    if ([...dropHourSel.options].some(o => o.value === dropKey)) {
+      dropHourSel.value = dropKey;
+    } else {
+      dropHourSel.value = 'utc:0';
+    }
+  }
+  if (formatSel) formatSel.value = countdownFormat;
+  if (scopeSel) scopeSel.value = cardCountdownScope;
+  if (countdownEnabledChk) countdownEnabledChk.checked = countdownEnabled;
+  if (headerCountdownChk) headerCountdownChk.checked = showHeaderCountdown;
+  if (autoScanZeroChk) autoScanZeroChk.checked = autoScanOnZero;
   if (vaultChk) vaultChk.checked = Boolean(config.showOnlyVaultPerformers);
+
+  window.updateUpcomingSettingsPreviewPill(config);
+
   if (statusLbl) {
-    statusLbl.textContent = `Live Schedule Scraper • ${config.enabled !== false ? 'Active' : 'Disabled'} • ${config.showOnlyVaultPerformers ? 'Vault Performers Only' : 'All Upcoming Drops'}`;
+    const dropLabel = tzMode === 'local'
+      ? `${String(isNaN(dropHour) ? 0 : dropHour).padStart(2, '0')}:00 Local`
+      : `${String(isNaN(dropHour) ? 0 : dropHour).padStart(2, '0')}:00 UTC`;
+    const tickerLabel = countdownEnabled ? `Live Clock (${countdownFormat.toUpperCase()})` : 'Static Days';
+    statusLbl.textContent = `✓ ${config.enabled !== false ? 'Carousel Active' : 'Carousel Disabled'} • ${tickerLabel} • Drop: ${dropLabel} • ${autoScanOnZero ? '00:00:00 Auto-Scan ON' : 'Auto-Scan OFF'}`;
   }
 };
 
@@ -563,6 +634,12 @@ window.saveUpcomingSettingsFromUI = async function() {
   const limitSel = document.getElementById('upcomingLimitSelect');
   const refreshSel = document.getElementById('upcomingRefreshHoursSelect');
   const speedSel = document.getElementById('upcomingAutoAdvanceSpeedSelect');
+  const dropHourSel = document.getElementById('upcomingDropHourSelect');
+  const formatSel = document.getElementById('upcomingCountdownFormatSelect');
+  const scopeSel = document.getElementById('upcomingCardCountdownScopeSelect');
+  const countdownEnabledChk = document.getElementById('upcomingCountdownEnabledCheckbox');
+  const headerCountdownChk = document.getElementById('upcomingHeaderCountdownCheckbox');
+  const autoScanZeroChk = document.getElementById('upcomingAutoScanZeroCheckbox');
   const vaultChk = document.getElementById('upcomingVaultOnlyCheckbox');
 
   const enabled = enabledChk ? enabledChk.checked : true;
@@ -572,23 +649,82 @@ window.saveUpcomingSettingsFromUI = async function() {
   const autoAdvance = speedVal > 0;
   const autoAdvanceSpeed = speedVal > 0 ? speedVal : 5;
   const showOnlyVaultPerformers = vaultChk ? vaultChk.checked : false;
+  const countdownEnabled = countdownEnabledChk ? countdownEnabledChk.checked : true;
+  const showHeaderCountdown = headerCountdownChk ? headerCountdownChk.checked : true;
+  const autoScanOnZero = autoScanZeroChk ? autoScanZeroChk.checked : true;
+  const countdownFormat = formatSel ? formatSel.value : 'units';
+  const cardCountdownScope = scopeSel ? scopeSel.value : 'all';
+
+  let dropTimezoneMode = 'utc';
+  let dropHourUtc = 0;
+  if (dropHourSel && dropHourSel.value) {
+    const [modePart, hourPart] = String(dropHourSel.value).split(':');
+    dropTimezoneMode = modePart === 'local' ? 'local' : 'utc';
+    const parsedHr = parseInt(hourPart, 10);
+    dropHourUtc = !isNaN(parsedHr) && parsedHr >= 0 && parsedHr <= 23 ? parsedHr : 0;
+  }
+
+  const payload = {
+    enabled,
+    limit,
+    autoRefreshHours,
+    autoAdvance,
+    autoAdvanceSpeed,
+    showOnlyVaultPerformers,
+    countdownEnabled,
+    showHeaderCountdown,
+    cardCountdownScope,
+    countdownFormat,
+    dropHourUtc,
+    dropTimezoneMode,
+    autoScanOnZero
+  };
+
+  window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...payload };
+  window.updateUpcomingSettingsPreviewPill(payload);
 
   try {
-    const res = await API.updateUpcomingConfig({
-      enabled,
-      limit,
-      autoRefreshHours,
-      autoAdvance,
-      autoAdvanceSpeed,
-      showOnlyVaultPerformers
-    });
-    showToast('Upcoming releases preferences saved! ✓');
-    window.syncUpcomingPrefsUI(res.upcoming || res.config?.upcoming || res.config);
-    if (state.currentRoute === '/' || state.currentRoute === '') {
+    const res = await API.updateUpcomingConfig(payload);
+    showToast('Upcoming releases & countdown configuration saved! ✓');
+    window.syncUpcomingPrefsUI(res.upcoming || res.config?.upcoming || payload);
+    if (document.getElementById('upcomingSection')) {
+      const freshData = await API.getUpcoming();
+      if (freshData) updateUpcomingSectionDOM(freshData);
+    } else if (state.currentRoute === '/' || state.currentRoute === '') {
       handleRoute();
     }
   } catch (err) {
     showToast('Failed to save upcoming preferences: ' + err.message);
+  }
+};
+
+window.resetUpcomingCountdownSettings = async function() {
+  const defaults = {
+    enabled: true,
+    limit: 12,
+    autoRefreshHours: 1,
+    autoAdvance: true,
+    autoAdvanceSpeed: 5,
+    showOnlyVaultPerformers: false,
+    countdownEnabled: true,
+    showHeaderCountdown: true,
+    cardCountdownScope: 'all',
+    countdownFormat: 'units',
+    dropHourUtc: 0,
+    dropTimezoneMode: 'utc',
+    autoScanOnZero: true
+  };
+  try {
+    const res = await API.updateUpcomingConfig(defaults);
+    window._activeUpcomingConfig = { ...defaults };
+    await window.syncUpcomingPrefsUI(res.upcoming || defaults);
+    showToast('↺ Upcoming countdown settings reset to studio defaults');
+    if (document.getElementById('upcomingSection')) {
+      const freshData = await API.getUpcoming();
+      if (freshData) updateUpcomingSectionDOM(freshData);
+    }
+  } catch (err) {
+    showToast('Failed to reset countdown settings: ' + err.message);
   }
 };
 
@@ -1551,10 +1687,17 @@ async function renderHome(container) {
 
 /**
  * Calculates live ticking countdown components for a target release date/timestamp
+ * Pairs releaseDate (YYYY-MM-DD) with the configured studio drop hour (default 00:00:00 UTC)
+ * and formats according to countdown configuration (units, colons, short, cardCountdownScope, countdownEnabled).
  */
-function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
-  let ts = targetTimestamp;
-  if (!ts && releaseDateStr) {
+function formatLiveCountdown(targetTimestamp, releaseDateStr = null, isNextImminent = false, customCfg = null) {
+  const cfg = customCfg || window._activeUpcomingConfig || (window._upcomingCarouselState && window._upcomingCarouselState.config) || {};
+  const countdownEnabled = cfg.countdownEnabled !== false;
+  const format = cfg.countdownFormat || 'units';
+  const cardScope = cfg.cardCountdownScope || 'all';
+
+  let ts = typeof targetTimestamp === 'string' ? parseInt(targetTimestamp, 10) : targetTimestamp;
+  if ((!ts || isNaN(ts)) && releaseDateStr) {
     const parts = String(releaseDateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (parts) ts = Date.parse(`${parts[1]}-${parts[2]}-${parts[3]}T00:00:00Z`);
     else ts = new Date(releaseDateStr).getTime();
@@ -1563,9 +1706,12 @@ function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
     return {
       text: 'Coming Soon',
       fullText: 'Coming Soon',
+      headerClockText: 'Coming Soon',
       badgeClass: '',
+      diffMs: null,
       isPast: false,
       isToday: false,
+      isReleasingNow: false,
       isImminent: false
     };
   }
@@ -1573,15 +1719,18 @@ function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
   const now = Date.now();
   const diffMs = ts - now;
 
-  // If already passed
+  // Zero-State Transition: when timer hits 00:00:00 (or is within the 24h drop window)
   if (diffMs <= 0) {
     if (diffMs > -86400000) {
       return {
-        text: '🎉 RELEASING TODAY',
-        fullText: '🎉 Dropped Today',
+        text: '🎉 RELEASING NOW',
+        fullText: '🎉 RELEASING NOW',
+        headerClockText: '🎉 RELEASING NOW',
         badgeClass: 'today',
+        diffMs,
         isPast: false,
         isToday: true,
+        isReleasingNow: true,
         isImminent: true,
         days: 0, hours: 0, minutes: 0, seconds: 0
       };
@@ -1589,10 +1738,14 @@ function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
     return {
       text: '✓ JUST RELEASED',
       fullText: '✓ Released',
+      headerClockText: '✓ Released',
       badgeClass: 'released',
+      diffMs,
       isPast: true,
       isToday: false,
-      isImminent: false
+      isReleasingNow: false,
+      isImminent: false,
+      days: 0, hours: 0, minutes: 0, seconds: 0
     };
   }
 
@@ -1604,43 +1757,135 @@ function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
 
   const pad = n => String(n).padStart(2, '0');
 
+  let clockStr = '';
+  if (format === 'colons') {
+    clockStr = days > 0
+      ? `${pad(days)}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+      : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  } else if (format === 'short') {
+    clockStr = days > 0
+      ? `${pad(days)}d ${pad(hours)}h ${pad(minutes)}m`
+      : `${pad(hours)}h ${pad(minutes)}m`;
+  } else {
+    clockStr = days > 0
+      ? `${pad(days)}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`
+      : `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`;
+  }
+
+  const headerClockText = clockStr;
+
+  // Determine whether this card should display a live ticking clock or static day count
+  const useStaticBadge = !countdownEnabled ||
+    cardScope === 'static' ||
+    (cardScope === 'next_only' && !isNextImminent) ||
+    (cardScope === 'imminent_5d' && days > 5 && !isNextImminent);
+
+  if (useStaticBadge) {
+    const calendarDays = Math.max(1, Math.ceil(diffMs / 86400000));
+    if (days === 0) {
+      return {
+        text: '⚡ RELEASING TODAY',
+        fullText: clockStr,
+        headerClockText,
+        badgeClass: 'today',
+        diffMs,
+        isPast: false,
+        isToday: true,
+        isReleasingNow: false,
+        isImminent: true,
+        days, hours, minutes, seconds
+      };
+    } else if (calendarDays === 1) {
+      return {
+        text: '⚡ TOMORROW',
+        fullText: clockStr,
+        headerClockText,
+        badgeClass: 'tomorrow',
+        diffMs,
+        isPast: false,
+        isToday: false,
+        isReleasingNow: false,
+        isImminent: true,
+        days, hours, minutes, seconds
+      };
+    } else if (calendarDays <= 5) {
+      return {
+        text: `🔥 IN ${calendarDays} DAYS`,
+        fullText: clockStr,
+        headerClockText,
+        badgeClass: 'soon',
+        diffMs,
+        isPast: false,
+        isToday: false,
+        isReleasingNow: false,
+        isImminent: true,
+        days, hours, minutes, seconds
+      };
+    } else {
+      return {
+        text: `🗓️ IN ${calendarDays} DAYS`,
+        fullText: clockStr,
+        headerClockText,
+        badgeClass: '',
+        diffMs,
+        isPast: false,
+        isToday: false,
+        isReleasingNow: false,
+        isImminent: false,
+        days, hours, minutes, seconds
+      };
+    }
+  }
+
   if (days === 0) {
     return {
-      text: `⚡ ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
-      fullText: `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      text: `⏱️ ${clockStr}`,
+      fullText: clockStr,
+      headerClockText,
       badgeClass: 'today',
+      diffMs,
       isPast: false,
       isToday: true,
+      isReleasingNow: false,
       isImminent: true,
       days, hours, minutes, seconds
     };
   } else if (days === 1) {
     return {
-      text: `⚡ 1d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
-      fullText: `1d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      text: `⚡ ${clockStr}`,
+      fullText: clockStr,
+      headerClockText,
       badgeClass: 'tomorrow',
+      diffMs,
       isPast: false,
       isToday: false,
+      isReleasingNow: false,
       isImminent: true,
       days, hours, minutes, seconds
     };
-  } else if (days <= 5) {
+  } else if (days <= 5 || isNextImminent) {
     return {
-      text: `🔥 ${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
-      fullText: `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      text: `⏱️ ${clockStr}`,
+      fullText: clockStr,
+      headerClockText,
       badgeClass: 'soon',
+      diffMs,
       isPast: false,
       isToday: false,
+      isReleasingNow: false,
       isImminent: true,
       days, hours, minutes, seconds
     };
   } else {
     return {
-      text: `🗓️ ${days}d ${pad(hours)}h`,
-      fullText: `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`,
+      text: `🗓️ ${clockStr}`,
+      fullText: clockStr,
+      headerClockText,
       badgeClass: '',
+      diffMs,
       isPast: false,
       isToday: false,
+      isReleasingNow: false,
       isImminent: false,
       days, hours, minutes, seconds
     };
@@ -1648,11 +1893,33 @@ function formatLiveCountdown(targetTimestamp, releaseDateStr = null) {
 }
 
 /**
+ * Selects the primary release for the Header Countdown Pill:
+ * Prioritizes the next imminent future countdown (targetTimestamp > Date.now()),
+ * or falls back to a release dropping today.
+ */
+function pickHeaderCountdownRelease(upcomingReleases = []) {
+  if (!Array.isArray(upcomingReleases) || upcomingReleases.length === 0) return null;
+  const now = Date.now();
+  const nextFuture = upcomingReleases.find(r => {
+    const ts = r.targetTimestamp || (r.releaseDate ? Date.parse(`${r.releaseDate}T00:00:00Z`) : 0);
+    return ts > now;
+  });
+  if (nextFuture) return nextFuture;
+  const releasingToday = upcomingReleases.find(r => {
+    const ts = r.targetTimestamp || (r.releaseDate ? Date.parse(`${r.releaseDate}T00:00:00Z`) : 0);
+    return (ts - now) <= 0 && (ts - now) > -86400000;
+  });
+  return releasingToday || upcomingReleases[0];
+}
+
+/**
  * Renders the full Upcoming Releases section wrapper (supports both populated track & Vault-Only empty state)
  */
 function renderUpcomingSectionHtml(upcomingData = {}) {
   const upcomingReleases = Array.isArray(upcomingData.releases) ? upcomingData.releases : [];
-  const upcomingConfig = upcomingData.config || {};
+  const upcomingConfig = upcomingData.config || window._activeUpcomingConfig || {};
+  window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...upcomingConfig };
+
   const totalScraped = upcomingData.totalScraped || upcomingReleases.length;
   const vaultMatchCount = upcomingData.vaultMatchCount !== undefined
     ? upcomingData.vaultMatchCount
@@ -1660,6 +1927,13 @@ function renderUpcomingSectionHtml(upcomingData = {}) {
   const isVaultOnly = Boolean(upcomingConfig.showOnlyVaultPerformers);
   const isAutoPlay = upcomingConfig.autoAdvance !== false;
   const speedSec = upcomingConfig.autoAdvanceSpeed || 5;
+  const showHeaderCountdown = upcomingConfig.showHeaderCountdown !== false && upcomingConfig.countdownEnabled !== false;
+
+  const headerTargetRelease = pickHeaderCountdownRelease(upcomingReleases);
+  const headerCountdown = headerTargetRelease
+    ? formatLiveCountdown(headerTargetRelease.targetTimestamp, headerTargetRelease.releaseDate, true, upcomingConfig)
+    : null;
+  const nextImminentId = headerTargetRelease ? headerTargetRelease.id : null;
 
   return `
     <section class="upcoming-carousel-section" id="upcomingSection">
@@ -1673,6 +1947,20 @@ function renderUpcomingSectionHtml(upcomingData = {}) {
             Upcoming Releases
             <span class="section-count">${isVaultOnly ? `Vault Performers (${upcomingReleases.length})` : `InTheCrack Schedule (${upcomingReleases.length})`}</span>
           </h2>
+          ${showHeaderCountdown && headerTargetRelease && headerCountdown ? `
+            <div class="upcoming-live-timer-pill" id="upcomingHeaderCountdownPill"
+                 data-target-ts="${headerTargetRelease.targetTimestamp || ''}"
+                 data-release-date="${escapeHtml(headerTargetRelease.releaseDate || '')}"
+                 data-set-id="${escapeHtml(headerTargetRelease.id)}"
+                 data-set-title="${escapeHtml(headerTargetRelease.title || '')}"
+                 title="Live Studio Drop Countdown (${upcomingConfig.dropTimezoneMode === 'local' ? 'Local Drop' : `${String(upcomingConfig.dropHourUtc ?? 0).padStart(2, '0')}:00 UTC`})">
+              <span class="timer-flame">⏱️</span>
+              <span class="timer-sub">Next Release:</span>
+              <span class="timer-model" id="upcomingHeaderTimerModel">${escapeHtml(headerTargetRelease.title)} (#${escapeHtml(headerTargetRelease.id)})</span>
+              <span class="timer-sep" id="upcomingHeaderTimerSep">${headerCountdown.isReleasingNow ? '•' : 'in'}</span>
+              <span class="timer-digits" id="upcomingHeaderTimerDigits">${escapeHtml(headerCountdown.headerClockText)}</span>
+            </div>
+          ` : ''}
         </div>
 
         <div class="upcoming-controls">
@@ -1711,7 +1999,7 @@ function renderUpcomingSectionHtml(upcomingData = {}) {
       ${upcomingReleases.length > 0 ? `
         <div class="upcoming-carousel-viewport" id="upcomingViewport">
           <div class="upcoming-track" id="upcomingTrack">
-            ${upcomingReleases.map((item, idx) => createUpcomingCardHtml(item, idx)).join('')}
+            ${upcomingReleases.map((item, idx) => createUpcomingCardHtml(item, idx, item.id === nextImminentId)).join('')}
           </div>
         </div>
 
@@ -1760,24 +2048,10 @@ function updateUpcomingSectionDOM(upcomingData) {
 /**
  * Creates individual preview card for an upcoming scheduled release
  */
-function createUpcomingCardHtml(item, idx) {
-  let countdownClass = '';
-  let countdownText = item.countdownText || 'Coming Soon';
-  if (item.isToday) {
-    countdownClass = 'today';
-    countdownText = '🎉 RELEASING TODAY';
-  } else if (item.daysRemaining === 1) {
-    countdownClass = 'tomorrow';
-    countdownText = '⚡ TOMORROW';
-  } else if (item.isPast) {
-    countdownClass = 'released';
-    countdownText = '✓ JUST RELEASED';
-  } else if (typeof item.daysRemaining === 'number' && item.daysRemaining <= 5) {
-    countdownClass = 'soon';
-    countdownText = `🔥 IN ${item.daysRemaining} DAYS`;
-  } else if (typeof item.daysRemaining === 'number' && item.daysRemaining > 5) {
-    countdownText = `🗓️ IN ${item.daysRemaining} DAYS`;
-  }
+function createUpcomingCardHtml(item, idx, isNextImminent = false) {
+  const liveState = formatLiveCountdown(item.targetTimestamp, item.releaseDate, isNextImminent);
+  const countdownClass = liveState.badgeClass || '';
+  const countdownText = liveState.text || item.countdownText || 'Coming Soon';
 
   const formattedDate = formatDate(item.releaseDate);
   const safeTitle = escapeHtml(item.title || `Release #${item.id}`);
@@ -1824,7 +2098,15 @@ function createUpcomingCardHtml(item, idx) {
         </div>
         <div class="upcoming-thumb-overlay"></div>
         <div class="upcoming-set-badge">SET #${escapeHtml(item.id)}</div>
-        <div class="upcoming-countdown-badge ${countdownClass}">
+        <div class="upcoming-countdown-badge ${countdownClass}"
+             data-target-ts="${item.targetTimestamp || ''}"
+             data-release-date="${escapeHtml(item.releaseDate || '')}"
+             data-set-id="${escapeHtml(item.id)}"
+             data-set-title="${safeTitle}"
+             data-set-in-vault="${item.set_in_vault ? 'true' : 'false'}"
+             data-imminent="${isNextImminent ? 'true' : 'false'}"
+             data-countdown-state="${liveState.isReleasingNow ? 'releasing_now' : (liveState.isPast ? 'released' : 'counting')}"
+             data-was-future="${liveState.diffMs !== null && liveState.diffMs > 0 ? 'true' : 'false'}">
           ${escapeHtml(countdownText)}
         </div>
       </a>
@@ -1851,7 +2133,7 @@ function createUpcomingCardHtml(item, idx) {
           </div>
         </div>
 
-        <div class="upcoming-card-status">
+        <div class="upcoming-card-status" id="upcomingStatusChip_${escapeHtml(item.id)}">
           ${item.set_in_vault ? `
             <div class="upcoming-archive-chip in-vault">
               <span class="chip-dot"></span>
@@ -1869,7 +2151,7 @@ function createUpcomingCardHtml(item, idx) {
           `}
         </div>
 
-        <div class="upcoming-actions-row">
+        <div class="upcoming-actions-row" id="upcomingActionsRow_${escapeHtml(item.id)}">
           ${item.set_in_vault && item.set_slug ? `
             <a href="#/sets/${encodeURIComponent(item.set_slug)}" class="upcoming-card-btn primary">
               🎬 Open Release
@@ -1896,17 +2178,125 @@ function createUpcomingCardHtml(item, idx) {
 }
 
 /**
+ * Zero-State Transition & Automatic Background Media Scan Mechanism:
+ * Detects when an upcoming release countdown hits 00:00:00, changes badge text to '🎉 RELEASING NOW',
+ * and triggers an automatic background scan of local media directories to see if the new set has been detected.
+ */
+const _zeroStateCheckedIds = new Set();
+const _zeroStateScanningIds = new Set();
+
+window.triggerUpcomingZeroStateScan = async function(setId, setTitle = '', badgeEl = null, manualRetry = false) {
+  const key = String(setId || '');
+  if (!key || _zeroStateScanningIds.has(key)) return;
+  if (!manualRetry && _zeroStateCheckedIds.has(key)) return;
+
+  _zeroStateCheckedIds.add(key);
+  _zeroStateScanningIds.add(key);
+
+  if (badgeEl) {
+    badgeEl.textContent = '🎉 RELEASING NOW';
+    badgeEl.className = 'upcoming-countdown-badge today';
+    badgeEl.setAttribute('data-countdown-state', 'releasing_now');
+  }
+
+  const statusChipEl = document.getElementById(`upcomingStatusChip_${key}`);
+  if (statusChipEl) {
+    statusChipEl.innerHTML = `
+      <div class="upcoming-archive-chip in-vault" style="border-color:rgba(56,189,248,0.45); background:rgba(56,189,248,0.12); color:var(--accent-cyan);">
+        <span class="chip-dot" style="background:var(--accent-cyan); box-shadow:0 0 8px var(--accent-cyan);"></span>
+        <span>🔍 Scanning local media directories for #${escapeHtml(key)}...</span>
+      </div>
+    `;
+  }
+
+  try {
+    if (manualRetry) {
+      showToast(`🔍 Scanning local media directories for Set #${key} (${setTitle || 'New Drop'})...`);
+    } else {
+      showToast(`🎉 Set #${key} (${setTitle || 'New Drop'}) hit 00:00:00! Scanning local media directories...`);
+    }
+
+    const scanRes = await API.checkUpcomingReleaseScan(key, setTitle);
+    const detectedSet = scanRes && scanRes.detected && scanRes.set ? scanRes.set : null;
+    const releaseObj = scanRes && scanRes.release ? scanRes.release : null;
+    const isNowInVault = Boolean(detectedSet || (releaseObj && releaseObj.set_in_vault));
+    const resolvedSlug = (detectedSet && detectedSet.slug) || (releaseObj && releaseObj.set_slug) || null;
+
+    if (isNowInVault) {
+      if (badgeEl) {
+        badgeEl.setAttribute('data-set-in-vault', 'true');
+      }
+      const cardEl = document.querySelector(`.upcoming-card[data-set-id="${CSS.escape(key)}"]`);
+      if (cardEl && resolvedSlug) {
+        const thumbLink = cardEl.querySelector('.upcoming-thumb-container');
+        if (thumbLink) thumbLink.setAttribute('href', `#/sets/${encodeURIComponent(resolvedSlug)}`);
+      }
+      if (statusChipEl) {
+        statusChipEl.innerHTML = `
+          <div class="upcoming-archive-chip in-vault">
+            <span class="chip-dot"></span>
+            <span>✓ Detected in Local Media &amp; Archived in Vault</span>
+          </div>
+        `;
+      }
+      const actionsRowEl = document.getElementById(`upcomingActionsRow_${key}`);
+      if (actionsRowEl && resolvedSlug) {
+        actionsRowEl.innerHTML = `
+          <a href="#/sets/${encodeURIComponent(resolvedSlug)}" class="upcoming-card-btn primary">
+            🎬 Open Release
+          </a>
+          <a href="https://inthecrack.com/collection/${encodeURIComponent(key)}" target="_blank" rel="noopener noreferrer" class="upcoming-card-btn secondary upcoming-ext-btn" title="View Set #${escapeHtml(key)} on InTheCrack.com">
+            ↗
+          </a>
+        `;
+      }
+      if (window._upcomingCarouselState && Array.isArray(window._upcomingCarouselState.releases)) {
+        const memItem = window._upcomingCarouselState.releases.find(r => String(r.id) === key);
+        if (memItem) {
+          memItem.set_in_vault = true;
+          if (resolvedSlug) memItem.set_slug = resolvedSlug;
+        }
+      }
+      showToast(`✓ Set #${key} (${setTitle}) detected in local media directories and indexed!`);
+    } else {
+      // Not yet found in local media folders; show status & allow re-scan or auto-retry
+      if (statusChipEl) {
+        const inArchivePerformer = releaseObj && releaseObj.in_archive;
+        statusChipEl.innerHTML = `
+          <div class="upcoming-archive-chip ${inArchivePerformer ? 'in-vault' : 'new-model'}"
+               style="cursor:pointer;"
+               title="Click to re-scan local media directories for Set #${escapeHtml(key)}"
+               onclick="window.triggerUpcomingZeroStateScan('${escapeHtml(key)}', '${escapeHtml(setTitle)}', null, true)">
+            <span class="chip-dot"></span>
+            <span>📡 Local Media Scanned • Awaiting #${escapeHtml(key)} Folder (Click to Re-Scan)</span>
+          </div>
+        `;
+      }
+    }
+  } catch (err) {
+    console.warn('[Upcoming] Zero-state local media directory scan warning:', err.message);
+  } finally {
+    _zeroStateScanningIds.delete(key);
+  }
+};
+
+/**
  * Interactive controller for Upcoming Releases Carousel
  * Supports responsive visible counts, sliding transitions, drag/touch gestures,
- * navigation buttons, dot indicators, and pause-on-hover auto-advance.
+ * navigation buttons, dot indicators, pause-on-hover auto-advance, and live 1-second countdown ticker.
  */
 let upcomingCarouselTimer = null;
+let upcomingLiveClockTimer = null;
 let upcomingCleanupFns = [];
 
 function cleanupUpcomingCarousel() {
   if (upcomingCarouselTimer) {
     clearInterval(upcomingCarouselTimer);
     upcomingCarouselTimer = null;
+  }
+  if (upcomingLiveClockTimer) {
+    clearInterval(upcomingLiveClockTimer);
+    upcomingLiveClockTimer = null;
   }
   if (upcomingCleanupFns.length > 0) {
     upcomingCleanupFns.forEach(fn => {
@@ -1919,6 +2309,8 @@ function cleanupUpcomingCarousel() {
 function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
   cleanupUpcomingCarousel();
 
+  window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...config };
+
   const viewport = document.getElementById('upcomingViewport');
   const track = document.getElementById('upcomingTrack');
   const prevBtn = document.getElementById('upcomingPrevBtn');
@@ -1927,6 +2319,86 @@ function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
   const dotsContainer = document.getElementById('upcomingDots');
 
   if (!viewport || !track || releases.length === 0) return;
+
+  // Live 1-Second State-Check & Countdown Ticker for Header Countdown Pill & Card Countdown Badges
+  const tickUpcomingCountdowns = () => {
+    if (!document.body.contains(track)) {
+      if (upcomingLiveClockTimer) {
+        clearInterval(upcomingLiveClockTimer);
+        upcomingLiveClockTimer = null;
+      }
+      return;
+    }
+
+    const activeCfg = window._activeUpcomingConfig || config || {};
+    const autoScanOnZero = activeCfg.autoScanOnZero !== false;
+
+    // 1. Evaluate state-check & update all card countdown badges
+    const badges = track.querySelectorAll('.upcoming-countdown-badge[data-target-ts]');
+    badges.forEach(badge => {
+      const ts = parseInt(badge.getAttribute('data-target-ts'), 10);
+      const relDate = badge.getAttribute('data-release-date') || '';
+      const isImminent = badge.getAttribute('data-imminent') === 'true';
+      const wasFuture = badge.getAttribute('data-was-future') === 'true';
+      const prevState = badge.getAttribute('data-countdown-state') || 'counting';
+      const setInVault = badge.getAttribute('data-set-in-vault') === 'true';
+      const setId = badge.getAttribute('data-set-id');
+      const setTitle = badge.getAttribute('data-set-title') || '';
+
+      const live = formatLiveCountdown(ts, relDate, isImminent, activeCfg);
+      const nextState = live.isReleasingNow ? 'releasing_now' : (live.isPast ? 'released' : 'counting');
+
+      // When countdown hits 00:00:00 (or is in Releasing Now zero-state), enforce '🎉 RELEASING NOW'
+      const nextBadgeText = live.isReleasingNow ? '🎉 RELEASING NOW' : live.text;
+      if (badge.textContent.trim() !== nextBadgeText) {
+        badge.textContent = nextBadgeText;
+      }
+      badge.className = `upcoming-countdown-badge ${live.badgeClass || ''}`.trim();
+      badge.setAttribute('data-countdown-state', nextState);
+
+      // State-check trigger:
+      // 1) Countdown just crossed 00:00:00 (from future/counting -> releasing_now), OR
+      // 2) Release is currently in 'releasing_now' state, not yet in vault, and hasn't been background-scanned this session
+      const hitZeroTransition = (wasFuture || prevState === 'counting') && live.isReleasingNow;
+      const needsInitialZeroStateScan = live.isReleasingNow && !setInVault && !_zeroStateCheckedIds.has(String(setId));
+
+      if ((hitZeroTransition || needsInitialZeroStateScan) && autoScanOnZero) {
+        badge.setAttribute('data-was-future', 'false');
+        window.triggerUpcomingZeroStateScan(setId, setTitle, badge, false);
+      }
+    });
+
+    // 2. Update Header Countdown Pill & Settings Preview Pill
+    const headerPill = document.getElementById('upcomingHeaderCountdownPill');
+    if (headerPill) {
+      const targetRel = pickHeaderCountdownRelease(releases);
+      if (targetRel) {
+        const liveHeader = formatLiveCountdown(targetRel.targetTimestamp, targetRel.releaseDate, true, activeCfg);
+        const modelEl = document.getElementById('upcomingHeaderTimerModel');
+        const sepEl = document.getElementById('upcomingHeaderTimerSep');
+        const digitsEl = document.getElementById('upcomingHeaderTimerDigits');
+
+        const expectedModel = `${targetRel.title} (#${targetRel.id})`;
+        if (modelEl && modelEl.textContent !== expectedModel) {
+          modelEl.textContent = expectedModel;
+        }
+        if (sepEl) {
+          sepEl.textContent = liveHeader.isReleasingNow ? '•' : 'in';
+        }
+        const headerText = liveHeader.isReleasingNow ? '🎉 RELEASING NOW' : liveHeader.headerClockText;
+        if (digitsEl && digitsEl.textContent !== headerText) {
+          digitsEl.textContent = headerText;
+        }
+      }
+    }
+
+    if (document.getElementById('upcomingCountdownPreviewPill')) {
+      window.updateUpcomingSettingsPreviewPill(activeCfg);
+    }
+  };
+
+  tickUpcomingCountdowns();
+  upcomingLiveClockTimer = setInterval(tickUpcomingCountdowns, 1000);
 
   let currentIndex = initialIndex || 0;
   let isHovered = false;

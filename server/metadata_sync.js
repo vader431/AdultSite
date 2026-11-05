@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const db = require('./db');
 const configManager = require('./config');
+const metadataStore = require('./metadata_store');
 
 const CACHE_DIR = path.join(__dirname, '..', 'cache', 'metadata');
 const CACHE_FILE = path.join(CACHE_DIR, 'collections.json');
@@ -246,7 +247,20 @@ async function syncSetReleaseDates(options = {}) {
     syncMetadataFiles = true
   } = options;
 
-  const catalog = await fetchCatalog(forceRefresh);
+  const [catalog, regions] = await Promise.all([
+    fetchCatalog(forceRefresh),
+    fetchItcRegions(false).catch(() => [])
+  ]);
+
+  const regionNameById = new Map();
+  if (Array.isArray(regions)) {
+    for (const reg of regions) {
+      if (reg && reg.id && reg.name) {
+        regionNameById.set(Number(reg.id), String(reg.name).trim());
+      }
+    }
+  }
+
   const catalogMap = new Map();
   const catalogByTitle = new Map();
 
@@ -261,7 +275,7 @@ async function syncSetReleaseDates(options = {}) {
 
   // Query all sets from local SQLite DB
   const rawSets = db.db.prepare(`
-    SELECT id, set_number, title, slug, release_date, shoot_date, shoot_location, folder_path 
+    SELECT id, set_number, title, slug, release_date, shoot_date, shoot_location, region_id, folder_path 
     FROM sets
   `).all();
 
@@ -270,14 +284,16 @@ async function syncSetReleaseDates(options = {}) {
     totalVaultSets: rawSets.length,
     updated: [],
     alreadyCurrent: [],
-    unmatched: []
+    unmatched: [],
+    metadataJsonSyncedCount: 0
   };
 
   const updateStmt = dryRun ? null : db.db.prepare(`
     UPDATE sets 
     SET release_date = ?,
         shoot_date = COALESCE(?, shoot_date),
-        shoot_location = COALESCE(?, shoot_location)
+        shoot_location = COALESCE(?, shoot_location),
+        region_id = COALESCE(?, region_id)
     WHERE id = ?
   `);
 
@@ -293,16 +309,36 @@ async function syncSetReleaseDates(options = {}) {
     if (match && match.releaseDate) {
       const oldDate = set.release_date;
       const newDate = match.releaseDate;
-      const shootDate = match.shootDate || null;
-      const shootLocation = match.shootLocation || null;
+      let shootDate = match.shootDate || null;
+      let regionId = match.regionId ? Number(match.regionId) : (set.region_id ? Number(set.region_id) : null);
+      let shootLocation = match.shootLocation || (regionId ? regionNameById.get(regionId) : null) || null;
+
+      // If location or regionId is still missing on local set, check detail endpoint/cache
+      if ((!shootLocation || !regionId) && !set.shoot_location && (setNum || match.id)) {
+        try {
+          const detail = await fetchCollectionDetail(setNum || match.id, false);
+          if (detail) {
+            if (!regionId && detail.regionId) {
+              regionId = Number(detail.regionId);
+            }
+            if (!shootLocation) {
+              shootLocation = detail.shootLocation || detail.location || (regionId ? regionNameById.get(regionId) : null) || null;
+            }
+            if (!shootDate && detail.shootDate) {
+              shootDate = detail.shootDate;
+            }
+          }
+        } catch (_) {}
+      }
 
       const needsDateUpdate = oldDate !== newDate;
-      const needsLocationUpdate = shootLocation && set.shoot_location !== shootLocation;
-      const needsShootDateUpdate = shootDate && set.shoot_date !== shootDate;
+      const needsLocationUpdate = Boolean(shootLocation && set.shoot_location !== shootLocation);
+      const needsRegionUpdate = Boolean(regionId && set.region_id !== regionId);
+      const needsShootDateUpdate = Boolean(shootDate && set.shoot_date !== shootDate);
 
-      if (needsDateUpdate || needsLocationUpdate || needsShootDateUpdate) {
+      if (needsDateUpdate || needsLocationUpdate || needsRegionUpdate || needsShootDateUpdate) {
         if (!dryRun) {
-          updateStmt.run(newDate, shootDate, shootLocation, set.id);
+          updateStmt.run(newDate, shootDate, shootLocation, regionId, set.id);
 
           // Update local meta.json if it exists and option enabled
           if (syncMetadataFiles && set.folder_path && fs.existsSync(set.folder_path)) {
@@ -317,6 +353,7 @@ async function syncSetReleaseDates(options = {}) {
               metaObj.release_date = newDate;
               if (shootDate) metaObj.shoot_date = shootDate;
               if (shootLocation) metaObj.shoot_location = shootLocation;
+              if (regionId) metaObj.region_id = regionId;
               if (match.picTotal) metaObj.pic_total = match.picTotal;
               if (match.clipMinutesTotal) metaObj.clip_minutes_total = match.clipMinutesTotal;
               fs.writeFileSync(metaFile, JSON.stringify(metaObj, null, 2), 'utf8');
@@ -332,8 +369,9 @@ async function syncSetReleaseDates(options = {}) {
           title: set.title,
           oldDate,
           newDate,
-          shootDate,
-          shootLocation
+          shootDate: shootDate || set.shoot_date || null,
+          shootLocation: shootLocation || set.shoot_location || null,
+          regionId: regionId || set.region_id || null
         });
       } else {
         results.alreadyCurrent.push({
@@ -341,7 +379,9 @@ async function syncSetReleaseDates(options = {}) {
           setNumber: setNum || match.id,
           title: set.title,
           releaseDate: newDate,
-          shootLocation: set.shoot_location || shootLocation
+          shootDate: set.shoot_date || shootDate || null,
+          shootLocation: set.shoot_location || shootLocation || null,
+          regionId: set.region_id || regionId || null
         });
       }
     } else {
@@ -354,6 +394,16 @@ async function syncSetReleaseDates(options = {}) {
     }
   }
 
+  // Automatically persist all synchronized release dates, shoot dates, and locations to local metadata.json
+  if (!dryRun && syncMetadataFiles) {
+    try {
+      const batchSync = metadataStore.syncAllSetsToMetadataJson(db);
+      results.metadataJsonSyncedCount = batchSync.syncedSets || 0;
+    } catch (err) {
+      console.warn('[MetadataSync] Could not batch sync metadata.json:', err.message);
+    }
+  }
+
   return {
     success: true,
     dryRun,
@@ -362,6 +412,7 @@ async function syncSetReleaseDates(options = {}) {
     updatedCount: results.updated.length,
     alreadyCurrentCount: results.alreadyCurrent.length,
     unmatchedCount: results.unmatched.length,
+    metadataJsonSyncedCount: results.metadataJsonSyncedCount,
     updated: results.updated,
     alreadyCurrent: results.alreadyCurrent,
     unmatched: results.unmatched
@@ -380,7 +431,7 @@ let nextScheduledSyncTime = null;
  * Execute automatic metadata synchronization
  * - Fetches latest live InTheCrack collection catalog
  * - Updates latest models and filming regions
- * - Automatically syncs dates & locations into vault sets if configured
+ * - Automatically syncs dates & locations into vault sets and local metadata.json
  */
 async function runAutoSync(triggerSource = 'startup') {
   if (isSyncInProgress) {
@@ -411,18 +462,26 @@ async function runAutoSync(triggerSource = 'startup') {
       console.warn('[MetadataSync] Auto-sync regions refresh warning:', e.message);
     }
 
-    // 3. Sync release dates & filming locations into local sets if enabled
+    // 3. Sync release dates, shoot dates & filming locations into local sets and metadata.json
     let datesUpdated = 0;
+    let metadataJsonSyncedCount = 0;
     if (metaConfig.autoSyncDatesAndLocations !== false) {
       try {
         const syncRes = await syncSetReleaseDates({ dryRun: false, forceRefresh: false, syncMetadataFiles: true });
         datesUpdated = (syncRes && syncRes.updated) ? syncRes.updated.length : 0;
-        if (datesUpdated > 0) {
-          console.log(`[MetadataSync] Auto-synced dates/locations for ${datesUpdated} local sets.`);
+        metadataJsonSyncedCount = syncRes?.metadataJsonSyncedCount || 0;
+        if (datesUpdated > 0 || metadataJsonSyncedCount > 0) {
+          console.log(`[MetadataSync] Auto-synced dates/locations (${datesUpdated} DB updates, ${metadataJsonSyncedCount} sets persisted to metadata.json).`);
         }
       } catch (err) {
         console.warn('[MetadataSync] Auto-sync date matching warning:', err.message);
       }
+    } else {
+      // Even if remote date overwrite is toggled off, ensure metadata.json stays in sync with DB
+      try {
+        const batchSync = metadataStore.syncAllSetsToMetadataJson(db);
+        metadataJsonSyncedCount = batchSync.syncedSets || 0;
+      } catch (_) {}
     }
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -435,6 +494,7 @@ async function runAutoSync(triggerSource = 'startup') {
       trigger: triggerSource,
       catalogCount: catalog.length,
       datesUpdated,
+      metadataJsonSyncedCount,
       elapsedSeconds: parseFloat(elapsed)
     };
 

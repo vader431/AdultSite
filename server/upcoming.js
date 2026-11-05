@@ -88,43 +88,125 @@ async function cacheTeaserImage(id) {
 }
 
 /**
- * Calculate countdown and days remaining
+ * Calculate countdown and target timestamp by pairing the scraped releaseDate (YYYY-MM-DD)
+ * with the studio drop hour (default 00:00:00 UTC / midnight studio time, or configurable dropHourUtc)
  */
-function calculateCountdown(releaseDateStr) {
-  if (!releaseDateStr) return { days: null, countdownText: 'Coming Soon', isToday: false, isPast: false, targetTimestamp: null, targetIso: null };
+function calculateCountdown(releaseDateStr, upConfig = {}) {
+  if (!releaseDateStr) {
+    return {
+      days: null,
+      countdownText: 'Coming Soon',
+      isToday: false,
+      isPast: false,
+      targetTimestamp: null,
+      targetIso: null,
+      dropHourUtc: 0,
+      dropTimezoneMode: 'utc'
+    };
+  }
+
+  const rawHour = upConfig && upConfig.dropHourUtc !== undefined ? parseInt(upConfig.dropHourUtc, 10) : 0;
+  const dropHourUtc = !isNaN(rawHour) && rawHour >= 0 && rawHour <= 23 ? rawHour : 0;
+  const dropTimezoneMode = (upConfig && upConfig.dropTimezoneMode === 'local') ? 'local' : 'utc';
+  const paddedHour = String(dropHourUtc).padStart(2, '0');
 
   const parts = String(releaseDateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
   let targetTimestamp = null;
   let targetIso = null;
   let target;
   if (parts) {
-    targetIso = `${parts[1]}-${parts[2]}-${parts[3]}T00:00:00Z`;
-    targetTimestamp = Date.parse(targetIso);
-    target = new Date(parseInt(parts[1], 10), parseInt(parts[2], 10) - 1, parseInt(parts[3], 10));
+    const yr = parseInt(parts[1], 10);
+    const mo = parseInt(parts[2], 10) - 1;
+    const dy = parseInt(parts[3], 10);
+    if (dropTimezoneMode === 'local') {
+      const localTarget = new Date(yr, mo, dy, dropHourUtc, 0, 0, 0);
+      targetTimestamp = localTarget.getTime();
+      targetIso = localTarget.toISOString();
+    } else {
+      targetIso = `${parts[1]}-${parts[2]}-${parts[3]}T${paddedHour}:00:00Z`;
+      targetTimestamp = Date.parse(targetIso);
+    }
+    target = new Date(yr, mo, dy);
   } else {
     target = new Date(releaseDateStr);
     targetTimestamp = isNaN(target.getTime()) ? null : target.getTime();
     targetIso = targetTimestamp ? new Date(targetTimestamp).toISOString() : null;
   }
+
   if (isNaN(target.getTime())) {
-    return { days: null, countdownText: 'Coming Soon', isToday: false, isPast: false, targetTimestamp: null, targetIso: null };
+    return {
+      days: null,
+      countdownText: 'Coming Soon',
+      isToday: false,
+      isPast: false,
+      targetTimestamp: null,
+      targetIso: null,
+      dropHourUtc,
+      dropTimezoneMode
+    };
   }
 
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffMs = target.getTime() - today.getTime();
-  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+  const diffCalendarMs = target.getTime() - today.getTime();
+  const diffDays = Math.round(diffCalendarMs / (1000 * 60 * 60 * 24));
+  const remainingMs = targetTimestamp ? (targetTimestamp - Date.now()) : diffCalendarMs;
 
-  if (diffDays === 0) {
-    return { days: 0, countdownText: 'Releasing Today', isToday: true, isPast: false, targetTimestamp, targetIso };
+  if (diffDays === 0 || (remainingMs <= 0 && remainingMs > -86400000)) {
+    return {
+      days: 0,
+      countdownText: remainingMs <= 0 ? 'Releasing Now' : 'Releasing Today',
+      isToday: true,
+      isPast: false,
+      targetTimestamp,
+      targetIso,
+      dropHourUtc,
+      dropTimezoneMode
+    };
   } else if (diffDays === 1) {
-    return { days: 1, countdownText: 'Tomorrow', isToday: false, isPast: false, targetTimestamp, targetIso };
+    return {
+      days: 1,
+      countdownText: 'Tomorrow',
+      isToday: false,
+      isPast: false,
+      targetTimestamp,
+      targetIso,
+      dropHourUtc,
+      dropTimezoneMode
+    };
   } else if (diffDays > 1) {
-    return { days: diffDays, countdownText: `In ${diffDays} days`, isToday: false, isPast: false, targetTimestamp, targetIso };
+    return {
+      days: diffDays,
+      countdownText: `In ${diffDays} days`,
+      isToday: false,
+      isPast: false,
+      targetTimestamp,
+      targetIso,
+      dropHourUtc,
+      dropTimezoneMode
+    };
   } else if (diffDays === -1) {
-    return { days: diffDays, countdownText: 'Released Yesterday', isToday: false, isPast: true, targetTimestamp, targetIso };
+    return {
+      days: diffDays,
+      countdownText: 'Released Yesterday',
+      isToday: false,
+      isPast: true,
+      targetTimestamp,
+      targetIso,
+      dropHourUtc,
+      dropTimezoneMode
+    };
   } else {
-    return { days: diffDays, countdownText: 'Recently Released', isToday: false, isPast: true, targetTimestamp, targetIso };
+    return {
+      days: diffDays,
+      countdownText: 'Recently Released',
+      isToday: false,
+      isPast: true,
+      targetTimestamp,
+      targetIso,
+      dropHourUtc,
+      dropTimezoneMode
+    };
   }
 }
 
@@ -156,11 +238,11 @@ function findLocalPerformer(performerName, allModelsCache) {
 /**
  * Enrich raw coming soon release with local database performer information
  */
-function enrichRelease(item, allModelsCache = null) {
+function enrichRelease(item, allModelsCache = null, upConfig = {}) {
   if (!item || typeof item !== 'object') {
     item = { id: 0, title: 'Upcoming Release', releaseDate: null };
   }
-  const countdown = calculateCountdown(item.releaseDate);
+  const countdown = calculateCountdown(item.releaseDate, upConfig);
   const cleanTitle = (item.title || '').replace(/^#\d+\s*/, '').trim();
 
   let modelsList = allModelsCache;
@@ -209,6 +291,8 @@ function enrichRelease(item, allModelsCache = null) {
     releaseDate: item.releaseDate || null,
     targetTimestamp: countdown.targetTimestamp,
     targetIso: countdown.targetIso,
+    dropHourUtc: countdown.dropHourUtc,
+    dropTimezoneMode: countdown.dropTimezoneMode,
     imageUrl: `/api/upcoming/image/${item.id || 0}`,
     remoteImageUrl: `https://api.inthecrack.com/FileStore/images/coming_soon/${item.id || 0}.jpg`,
     daysRemaining: countdown.days,
@@ -252,7 +336,7 @@ async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
 
   const now = Date.now();
   if (!forceRefresh && memoryCache && (now - lastFetchTime < cacheTtlMs)) {
-    const allEnriched = memoryCache.raw.map(item => enrichRelease(item, allModelsCache));
+    const allEnriched = memoryCache.raw.map(item => enrichRelease(item, allModelsCache, upConfig));
     const vaultMatchCount = allEnriched.filter(r => r.in_archive).length;
     const filtered = vaultOnly ? allEnriched.filter(r => r.in_archive) : allEnriched;
     const sliced = limit > 0 ? filtered.slice(0, limit) : filtered;
@@ -324,7 +408,7 @@ async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
     timestamp: lastFetchTime || now
   };
 
-  const allEnriched = rawData.map(item => enrichRelease(item, allModelsCache));
+  const allEnriched = rawData.map(item => enrichRelease(item, allModelsCache, upConfig));
   const vaultMatchCount = allEnriched.filter(r => r.in_archive).length;
   const filtered = vaultOnly ? allEnriched.filter(r => r.in_archive) : allEnriched;
   const sliced = limit > 0 ? filtered.slice(0, limit) : filtered;

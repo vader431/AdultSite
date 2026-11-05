@@ -58,6 +58,19 @@ const API = {
     return res.json();
   },
 
+  async checkUpcomingReleaseScan(setNumber, title = '') {
+    const res = await fetch(`/api/upcoming/check-release/${encodeURIComponent(setNumber)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to check upcoming release in local media directories');
+    }
+    return res.json();
+  },
+
   async getModels({ search, sortBy, country } = {}) {
     const params = new URLSearchParams();
     if (search) params.append('search', search);

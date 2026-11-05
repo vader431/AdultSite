@@ -44,7 +44,14 @@ const DEFAULT_CONFIG = {
     autoRefreshHours: 1,
     autoAdvance: true,
     autoAdvanceSpeed: 5,
-    showOnlyVaultPerformers: false
+    showOnlyVaultPerformers: false,
+    countdownEnabled: true,
+    showHeaderCountdown: true,
+    cardCountdownScope: 'all',
+    countdownFormat: 'units',
+    dropHourUtc: 0,
+    dropTimezoneMode: 'utc',
+    autoScanOnZero: true
   },
   metadata: {
     scrapeContactSheets: true,

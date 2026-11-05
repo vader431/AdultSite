@@ -543,14 +543,14 @@
                   </label>
                   <label class="settings-checkbox-label" for="autoSyncDatesCheckbox" style="margin-top:6px;">
                     <input type="checkbox" id="autoSyncDatesCheckbox" checked onchange="saveAutoSyncSettingsFromUI()" style="accent-color:var(--accent-cyan);">
-                    <span>Auto-sync release dates &amp; locations into library</span>
+                    <span>Auto-sync release dates &amp; locations into library and local <code>metadata.json</code></span>
                   </label>
                 </div>
               </div>
 
               <div class="settings-card-footer-row" style="margin-top:14px; border-top:1px solid var(--border-light); padding-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <span id="autoSyncStatusPill" class="age-gate-status-pill verified" style="font-size:12px;">
-                  ✓ Auto-Sync Active • Every 6 Hours
+                  ✓ Auto-Sync Active • Every 6 Hours • Syncing to metadata.json
                 </span>
                 <button type="button" id="btnAutoSyncNow" class="btn-primary" style="padding:6px 14px; font-size:12px;" onclick="triggerManualAutoSyncNow()">
                   <span>⚡ Sync Now</span>
@@ -561,7 +561,7 @@
             <!-- 2x2 Grid of Sync Pipelines -->
             <div class="settings-grid-2">
               <!-- Pipeline 1: Release Dates & Locations -->
-              <div class="settings-card settings-accent-cyan" data-settings-keywords="synchronize release dates shoot locations meta.json">
+              <div class="settings-card settings-accent-cyan" data-settings-keywords="synchronize release dates shoot locations metadata.json meta.json">
                 <div class="settings-card-header">
                   <div>
                     <span class="settings-pipeline-tag cyan">PIPELINE 01</span>
@@ -573,7 +573,7 @@
                 </div>
                 <label class="settings-checkbox-label" for="syncMetaJsonCheckbox" style="margin:6px 0 12px;">
                   <input type="checkbox" id="syncMetaJsonCheckbox" checked style="accent-color:var(--accent-cyan);">
-                  <span>Write dates &amp; locations to local <code>meta.json</code></span>
+                  <span>Write dates &amp; locations to local <code>metadata.json</code> &amp; <code>meta.json</code></span>
                 </label>
                 <div class="settings-pipeline-actions">
                   <button type="button" id="btnSyncDates" class="btn-primary" onclick="triggerMetadataSync(false)">
@@ -1262,19 +1262,20 @@
               </div>
             </div>
 
-            <!-- 7. Upcoming Releases Carousel & Scraper -->
-            <div class="settings-card" data-settings-keywords="upcoming releases carousel scraper scheduled drops slideshow speed limit">
+            <!-- 7. Upcoming Releases Carousel, Live Countdown & Schedule Scraper -->
+            <div class="settings-card" id="upcomingSettingsCard" data-settings-keywords="upcoming releases carousel scraper scheduled drops slideshow speed limit countdown timer clock drop hour utc timezone zero state scan releasing now">
               <div class="settings-card-header">
                 <div>
-                  <div class="settings-card-title">Upcoming Releases Carousel &amp; Schedule Scraper</div>
-                  <div class="settings-card-desc">Control how many scheduled drops are scraped, cached, and auto-advanced on the Home view.</div>
+                  <div class="settings-card-title">⏱️ Upcoming Releases Carousel &amp; Live Countdown Configuration</div>
+                  <div class="settings-card-desc">Control how scheduled studio drops are scraped, auto-advanced, counted down in real time, and scanned when hitting <code>00:00:00</code>.</div>
                 </div>
-                <label class="switch-toggle">
+                <label class="switch-toggle" title="Enable or disable the Upcoming Releases carousel on the Home view">
                   <input type="checkbox" id="upcomingEnabledToggleCheckbox" onchange="toggleUpcomingEnabled(this.checked)" checked>
                   <span class="slider-toggle-round"></span>
                 </label>
               </div>
 
+              <!-- Row 1: Carousel & Scraper Controls -->
               <div class="form-row" style="gap:14px; flex-wrap:wrap; margin-top:4px;">
                 <div class="form-group" style="flex:1; min-width:170px;">
                   <label for="upcomingLimitSelect">Max Scheduled Drops</label>
@@ -1311,13 +1312,103 @@
                 </div>
               </div>
 
-              <div class="settings-card-footer-row" style="margin-top:12px;">
-                <label class="settings-checkbox-label" for="upcomingVaultOnlyCheckbox">
-                  <input type="checkbox" id="upcomingVaultOnlyCheckbox" onchange="saveUpcomingSettingsFromUI()" style="accent-color:var(--accent-gold);">
-                  <span>Filter upcoming drops to performers already indexed in your vault</span>
-                </label>
-                <div style="display:flex; align-items:center; gap:10px;">
-                  <span style="font-size:11px; color:var(--text-dim);" id="upcomingConfigStatusLabel">Live Schedule Active</span>
+              <!-- Row 2: Live Countdown Timer & Studio Drop Time Configuration -->
+              <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border-light);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                  <div>
+                    <div style="font-size:0.86rem; font-weight:700; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+                      <span>⏱️ Live Countdown Timer &amp; Studio Drop Target</span>
+                      <span id="upcomingCountdownPreviewPill" class="badge" style="font-family:var(--font-mono); font-size:0.72rem; padding:3px 9px; border-radius:6px; background:rgba(245,158,11,0.14); color:var(--accent-gold); border:1px solid rgba(245,158,11,0.35);">
+                        ⏱️ Preview: 04d 16h 05m 38s
+                      </span>
+                    </div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+                      Pairs scraped <code>YYYY-MM-DD</code> studio release dates with your target drop hour for 1-second live ticking countdowns.
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-row" style="gap:14px; flex-wrap:wrap;">
+                  <div class="form-group" style="flex:1; min-width:205px;">
+                    <label for="upcomingDropHourSelect">Studio Drop Time (Countdown Target)</label>
+                    <select id="upcomingDropHourSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                      <option value="utc:0" selected>🕛 00:00 UTC (Midnight Studio Drop)</option>
+                      <option value="utc:3">🕒 03:00 UTC</option>
+                      <option value="utc:6">🌅 06:00 UTC (Morning Drop)</option>
+                      <option value="utc:9">🕘 09:00 UTC</option>
+                      <option value="utc:12">☀️ 12:00 UTC (Noon UTC Drop)</option>
+                      <option value="utc:15">🕒 15:00 UTC</option>
+                      <option value="utc:18">🌆 18:00 UTC (Evening Drop)</option>
+                      <option value="utc:21">🕘 21:00 UTC</option>
+                      <option value="local:0">🏠 00:00 Local Midnight</option>
+                      <option value="local:12">🏠 12:00 Local Noon</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:190px;">
+                    <label for="upcomingCountdownFormatSelect">Countdown Display Format</label>
+                    <select id="upcomingCountdownFormatSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                      <option value="units" selected>⏱️ 04d 16h 05m 38s (Labeled Units)</option>
+                      <option value="colons">🔢 04:16:05:38 (Digital Clock)</option>
+                      <option value="short">🗓️ 04d 16h 05m (Compact No Seconds)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group" style="flex:1; min-width:195px;">
+                    <label for="upcomingCardCountdownScopeSelect">Card Countdown Badge Scope</label>
+                    <select id="upcomingCardCountdownScopeSelect" class="models-sort-select settings-select" onchange="saveUpcomingSettingsFromUI()">
+                      <option value="all" selected>🔥 All Scheduled Release Cards</option>
+                      <option value="imminent_5d">⚡ Imminent Drops Only (≤ 5 Days)</option>
+                      <option value="next_only">🎯 Next Imminent Release Card Only</option>
+                      <option value="static">📅 Static Days Only (In X Days)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Countdown Module Toggles (2x2 Grid) -->
+                <div class="silhouette-settings-modules-grid" style="margin-top:12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                  <label class="silhouette-module-toggle-card" for="upcomingCountdownEnabledCheckbox">
+                    <input type="checkbox" id="upcomingCountdownEnabledCheckbox" onchange="saveUpcomingSettingsFromUI()" checked>
+                    <div>
+                      <div class="sil-mod-title">⏱️ Live 1-Second Ticker</div>
+                      <div class="sil-mod-desc">Enable real-time ticking countdown clocks across the Upcoming section.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="upcomingHeaderCountdownCheckbox">
+                    <input type="checkbox" id="upcomingHeaderCountdownCheckbox" onchange="saveUpcomingSettingsFromUI()" checked>
+                    <div>
+                      <div class="sil-mod-title">🏷️ Header Countdown Pill</div>
+                      <div class="sil-mod-desc">Show the <em>Next Release (#ID)</em> live countdown pill in the section header.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="upcomingAutoScanZeroCheckbox">
+                    <input type="checkbox" id="upcomingAutoScanZeroCheckbox" onchange="saveUpcomingSettingsFromUI()" checked>
+                    <div>
+                      <div class="sil-mod-title">🎉 00:00:00 Auto-Scan Media</div>
+                      <div class="sil-mod-desc">Flip to <em>RELEASING NOW</em> at 00:00:00 &amp; auto-scan local media folders.</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="upcomingVaultOnlyCheckbox">
+                    <input type="checkbox" id="upcomingVaultOnlyCheckbox" onchange="saveUpcomingSettingsFromUI()">
+                    <div>
+                      <div class="sil-mod-title">★ Vault Performers Only</div>
+                      <div class="sil-mod-desc">Filter upcoming schedule to performers already indexed in your vault.</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-card-footer-row" style="margin-top:14px; border-top:1px solid var(--border-light); padding-top:10px;">
+                <span style="font-size:11.5px; font-family:var(--font-mono); color:var(--accent-gold); font-weight:700;" id="upcomingConfigStatusLabel">
+                  ✓ Live Schedule &amp; Countdown Active
+                </span>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" onclick="resetUpcomingCountdownSettings()" style="padding:6px 12px; font-size:11.5px;">
+                    ↺ Reset Countdown Defaults
+                  </button>
                   <button type="button" class="btn-primary" onclick="handleRefreshUpcoming(event)" style="padding:6px 14px; font-size:12px;">
                     ⚡ Sync Schedule Now
                   </button>
