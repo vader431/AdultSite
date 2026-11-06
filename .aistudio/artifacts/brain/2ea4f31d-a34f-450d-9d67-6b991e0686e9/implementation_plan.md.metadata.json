@@ -1,0 +1,6 @@
+{
+  "summary": "Comprehensive implementation plan for adding a production-grade REST API v1 suite with API Key authentication, header/bearer security middleware, structured JSON responses, pagination, sorting, field selection, and an interactive API Explorer & Key Management UI in the settings modal.",
+  "updatedAt": "2026-11-06T10:00:48.811018792Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

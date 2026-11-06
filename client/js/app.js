@@ -189,11 +189,13 @@ window.initLazyImages = function(root = document) {
   const lazyImgs = container.querySelectorAll('img.lazy-thumb:not([data-lazy-observed])');
   if (!lazyImgs.length) return;
 
+  const WRAPPER_SELECTOR = '.card-media, .itc-clip-card-thumb-wrap, .photo-thumb-card, .itc-preview-still-card, .model-card-banner-wrap, .model-card-avatar-wrap, .model-filmstrip-thumb, .itc-chapter-cs-thumb-wrap, .timeline-card-thumb-wrap';
+
   const loadImg = (img) => {
     const realSrc = img.getAttribute('data-src');
     if (!realSrc) {
       img.classList.add('loaded');
-      const wrap = img.closest('.card-media, .itc-clip-card-thumb-wrap');
+      const wrap = img.closest(WRAPPER_SELECTOR);
       if (wrap) wrap.classList.remove('lazy-loading');
       return;
     }
@@ -203,13 +205,13 @@ window.initLazyImages = function(root = document) {
     temp.onload = () => {
       img.src = realSrc;
       img.classList.add('loaded');
-      const wrap = img.closest('.card-media, .itc-clip-card-thumb-wrap');
+      const wrap = img.closest(WRAPPER_SELECTOR);
       if (wrap) wrap.classList.remove('lazy-loading');
     };
     temp.onerror = () => {
       img.src = realSrc;
       img.classList.add('loaded');
-      const wrap = img.closest('.card-media, .itc-clip-card-thumb-wrap');
+      const wrap = img.closest(WRAPPER_SELECTOR);
       if (wrap) wrap.classList.remove('lazy-loading');
     };
     temp.src = realSrc;
@@ -226,7 +228,7 @@ window.initLazyImages = function(root = document) {
           }
         });
       }, {
-        rootMargin: '250px 0px 250px 0px',
+        rootMargin: '350px 0px 350px 0px',
         threshold: 0.01
       });
     }
@@ -599,6 +601,9 @@ window.syncUpcomingPrefsUI = async function(cfg) {
   const autoScanOnZero = config.autoScanOnZero !== false;
   const countdownFormat = config.countdownFormat || 'units';
   const cardCountdownScope = config.cardCountdownScope || 'all';
+  const monochromeCovers = Boolean(config.monochromeCovers);
+
+  document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);
 
   if (enabledChk) enabledChk.checked = config.enabled !== false;
   if (limitSel) limitSel.value = String(config.limit !== undefined ? config.limit : 12);
@@ -617,6 +622,8 @@ window.syncUpcomingPrefsUI = async function(cfg) {
   if (headerCountdownChk) headerCountdownChk.checked = showHeaderCountdown;
   if (autoScanZeroChk) autoScanZeroChk.checked = autoScanOnZero;
   if (vaultChk) vaultChk.checked = Boolean(config.showOnlyVaultPerformers);
+  const monochromeChk = document.getElementById('upcomingMonochromeCheckbox');
+  if (monochromeChk) monochromeChk.checked = monochromeCovers;
 
   window.updateUpcomingSettingsPreviewPill(config);
 
@@ -625,7 +632,7 @@ window.syncUpcomingPrefsUI = async function(cfg) {
       ? `${String(isNaN(dropHour) ? 0 : dropHour).padStart(2, '0')}:00 Local`
       : `${String(isNaN(dropHour) ? 0 : dropHour).padStart(2, '0')}:00 UTC`;
     const tickerLabel = countdownEnabled ? `Live Clock (${countdownFormat.toUpperCase()})` : 'Static Days';
-    statusLbl.textContent = `✓ ${config.enabled !== false ? 'Carousel Active' : 'Carousel Disabled'} • ${tickerLabel} • Drop: ${dropLabel} • ${autoScanOnZero ? '00:00:00 Auto-Scan ON' : 'Auto-Scan OFF'}`;
+    statusLbl.textContent = `✓ ${config.enabled !== false ? 'Carousel Active' : 'Carousel Disabled'} • ${tickerLabel} • Drop: ${dropLabel} • ${monochromeCovers ? 'Monochrome Teasers ON' : 'Color Teasers'}`;
   }
 };
 
@@ -641,6 +648,7 @@ window.saveUpcomingSettingsFromUI = async function() {
   const headerCountdownChk = document.getElementById('upcomingHeaderCountdownCheckbox');
   const autoScanZeroChk = document.getElementById('upcomingAutoScanZeroCheckbox');
   const vaultChk = document.getElementById('upcomingVaultOnlyCheckbox');
+  const monochromeChk = document.getElementById('upcomingMonochromeCheckbox');
 
   const enabled = enabledChk ? enabledChk.checked : true;
   const limit = limitSel ? parseInt(limitSel.value, 10) : 12;
@@ -652,6 +660,7 @@ window.saveUpcomingSettingsFromUI = async function() {
   const countdownEnabled = countdownEnabledChk ? countdownEnabledChk.checked : true;
   const showHeaderCountdown = headerCountdownChk ? headerCountdownChk.checked : true;
   const autoScanOnZero = autoScanZeroChk ? autoScanZeroChk.checked : true;
+  const monochromeCovers = monochromeChk ? monochromeChk.checked : false;
   const countdownFormat = formatSel ? formatSel.value : 'units';
   const cardCountdownScope = scopeSel ? scopeSel.value : 'all';
 
@@ -677,7 +686,8 @@ window.saveUpcomingSettingsFromUI = async function() {
     countdownFormat,
     dropHourUtc,
     dropTimezoneMode,
-    autoScanOnZero
+    autoScanOnZero,
+    monochromeCovers
   };
 
   window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...payload };
@@ -685,7 +695,7 @@ window.saveUpcomingSettingsFromUI = async function() {
 
   try {
     const res = await API.updateUpcomingConfig(payload);
-    showToast('Upcoming releases & countdown configuration saved! ✓');
+    showToast('Upcoming releases configuration saved! ✓');
     window.syncUpcomingPrefsUI(res.upcoming || res.config?.upcoming || payload);
     if (document.getElementById('upcomingSection')) {
       const freshData = await API.getUpcoming();
@@ -712,7 +722,8 @@ window.resetUpcomingCountdownSettings = async function() {
     countdownFormat: 'units',
     dropHourUtc: 0,
     dropTimezoneMode: 'utc',
-    autoScanOnZero: true
+    autoScanOnZero: true,
+    monochromeCovers: false
   };
   try {
     const res = await API.updateUpcomingConfig(defaults);
@@ -870,7 +881,6 @@ window.openMissingSetModal = async function(setNumber) {
             <span class="badge-type badge-missing" style="${isMissingVideoOnly || isMissingPhotosOnly ? 'background:rgba(234, 179, 8, 0.22); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : ''}">
               ${isMissingVideoOnly ? '⚠️ MISSING VIDEO (PHOTOS IN VAULT)' : (isMissingPhotosOnly ? '⚠️ MISSING PHOTOS (VIDEO IN VAULT)' : '⚠️ UNARCHIVED RELEASE')}
             </span>
-            <span class="badge-studio" style="background:rgba(56, 189, 248, 0.2); color:var(--accent-cyan); border:1px solid rgba(56, 189, 248, 0.4); border-radius:4px; padding:3px 8px; font-size:0.75rem; font-weight:700;">InTheCrack Official Catalog</span>
             ${isMissingVideoOnly ? `
               <span class="badge-studio" style="background:rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; padding:3px 8px; font-size:0.75rem; font-weight:700;">📷 Photos Archived in Vault</span>
             ` : ''}
@@ -1681,6 +1691,10 @@ async function renderHome(container) {
   // Initialize interactive upcoming carousel
   if (isUpcomingEnabled && upcomingReleases.length > 0) {
     initUpcomingCarousel(upcomingReleases, upcomingConfig);
+  }
+
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
   }
 }
 
@@ -2534,6 +2548,8 @@ function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
 
   if (nextBtn) nextBtn.onclick = () => nextSlide();
   if (prevBtn) prevBtn.onclick = () => prevSlide();
+  window.nextUpcomingSlide = nextSlide;
+  window.prevUpcomingSlide = prevSlide;
 
   // Auto-advance slideshow with configurable speed and pause on hover
   const autoAdvance = config.autoAdvance !== false;
@@ -3392,6 +3408,10 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
   if (window.renderActiveFilterChips) {
     window.renderActiveFilterChips();
   }
+
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
+  }
 }
 
 window.loadMoreSets = async function() {
@@ -4169,8 +4189,8 @@ async function renderSetDetail(container, slug, urlParams = null) {
 
           <div id="photoGrid" class="photo-gallery-grid ${state.gridSize}">
             ${photos.map((p, idx) => `
-              <div class="photo-thumb-card" onclick="openLightboxAt(${idx})">
-                <img src="${p.thumb_path || p.relative_path}" alt="Photo ${idx + 1}" loading="lazy">
+              <div class="photo-thumb-card lazy-loading" onclick="openLightboxAt(${idx})">
+                <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${p.thumb_path || p.relative_path}" alt="Photo ${idx + 1}" class="lazy-thumb" loading="lazy">
                 <span class="photo-index-badge">${idx + 1}</span>
               </div>
             `).join('')}
@@ -4280,6 +4300,10 @@ async function renderSetDetail(container, slug, urlParams = null) {
       window.renderMetaQuickTagsBar();
     }
   }).catch(() => {});
+
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
+  }
 }
 
 /**
@@ -5648,6 +5672,10 @@ async function renderModels(container) {
         renderModels(container);
       }, 300);
     });
+  }
+
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
   }
 }
 
@@ -8175,6 +8203,10 @@ async function renderFavorites(container) {
       `}
     `}
   `;
+
+  if (typeof window.initLazyImages === 'function') {
+    window.initLazyImages(container);
+  }
 }
 
 window.switchFavTab = function(tab) {
@@ -8215,7 +8247,6 @@ function createSetCardHtml(set, options = {}) {
             ${(set.is_lesbian || (set.models && set.models.length > 1)) ? `
               <span class="badge-studio" style="background:rgba(244, 63, 94, 0.22); color:#fb7185; border:1px solid rgba(244, 63, 94, 0.45); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">👭 Lesbian</span>
             ` : ''}
-            <span class="badge-studio" style="background:rgba(56, 189, 248, 0.2); color:var(--accent-cyan); border:1px solid rgba(56, 189, 248, 0.4); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">InTheCrack</span>
           </div>
           ${set.video_duration ? `
             <span class="card-duration">${formatDuration(set.video_duration)}</span>
@@ -8383,8 +8414,8 @@ function createModelCardHtml(m, options = {}) {
   const isMissing = Boolean(m.is_missing);
   return `
     <div class="model-card-luxe ${isMissing ? 'model-card-missing is-missing' : ''}" data-name="${(m.name || '').toLowerCase()}" data-letter="${(m.name || '')[0]?.toUpperCase() || '#'}">
-      <div class="model-card-banner-wrap">
-        <img src="${m.banner_url || avatarUrl}" alt="${m.name} Banner" class="model-card-banner ${isMissing ? 'model-missing-thumb' : ''}" loading="lazy">
+      <div class="model-card-banner-wrap lazy-loading">
+        <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${m.banner_url || avatarUrl}" alt="${m.name} Banner" class="model-card-banner lazy-thumb ${isMissing ? 'model-missing-thumb' : ''}" loading="lazy">
         <div class="model-card-banner-tint"></div>
         ${rankBadge}
         ${m.deathdate ? `<span class="model-card-badge-memorial">🕊️ In Memoriam</span>` : ''}
@@ -8394,9 +8425,9 @@ function createModelCardHtml(m, options = {}) {
         <span class="model-card-badge-vip ${isMissing ? 'badge-missing' : ''}">${isMissing ? 'CATALOG' : 'RESIDENT'}</span>
       </div>
 
-      <div class="model-card-avatar-wrap ${m.deathdate ? 'deceased' : rankAvatarClass}">
+      <div class="model-card-avatar-wrap lazy-loading ${m.deathdate ? 'deceased' : rankAvatarClass}">
         <a href="#/models/${m.slug}" class="model-avatar-link">
-          <img src="${avatarUrl}" alt="${m.name}" class="model-avatar-img ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
+          <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${avatarUrl}" alt="${m.name}" class="model-avatar-img lazy-thumb ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
         </a>
       </div>
 
@@ -8448,8 +8479,8 @@ function createModelCardHtml(m, options = {}) {
         ${recentSets.length > 0 ? `
           <div class="model-card-filmstrip" title="Recent sets by ${m.name}">
             ${recentSets.map(s => `
-              <a href="${s.is_missing ? 'javascript:openMissingSetModal(' + s.set_number + ')' : '#/sets/' + s.slug}" class="model-filmstrip-thumb ${s.is_missing ? 'filmstrip-missing' : ''}" title="${s.title}">
-                <img src="${s.cover_image}" alt="${s.title}" class="${s.is_missing ? 'itc-missing-thumb' : ''}" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number}';">
+              <a href="${s.is_missing ? 'javascript:openMissingSetModal(' + s.set_number + ')' : '#/sets/' + s.slug}" class="model-filmstrip-thumb lazy-loading ${s.is_missing ? 'filmstrip-missing' : ''}" title="${s.title}">
+                <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${s.cover_image}" alt="${s.title}" class="lazy-thumb ${s.is_missing ? 'itc-missing-thumb' : ''}" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number}';">
                 <span class="filmstrip-badge">${s.type === 'video' ? '▶' : '📷'}</span>
               </a>
             `).join('')}
@@ -9009,6 +9040,18 @@ const SETTINGS_TAB_META = {
     title: 'Display, Themes & Motion Preferences',
     badge: 'APPEARANCE',
     desc: 'Customize color palettes, staggered entrance choreography, zero-crop hero stages, and the upcoming releases carousel.'
+  },
+  vaultHealth: {
+    icon: '📊',
+    title: 'Vault Health & Archival Gap Analysis',
+    badge: 'CATALOG METRICS',
+    desc: 'Visualize local media vault coverage against all 2,083 official studio catalog releases, track gaps, and scrape missing metadata.'
+  },
+  api: {
+    icon: '⚡',
+    title: 'Developer REST API v1 & Key Management',
+    badge: 'REST API V1',
+    desc: 'Manage API access tokens, authentication keys, and inspect interactive endpoints for external client integrations.'
   }
 };
 
@@ -9032,13 +9075,17 @@ window.switchSettingsTab = async function(tab) {
   const tabMetadata = document.getElementById('settingsTabMetadata');
   const tabAi = document.getElementById('settingsTabAi');
   const tabPrefs = document.getElementById('settingsTabPrefs');
+  const tabVaultHealth = document.getElementById('settingsTabVaultHealth');
+  const tabApi = document.getElementById('settingsTabApi');
   const btnStorage = document.getElementById('tabStorageBtn');
   const btnMetadata = document.getElementById('tabMetadataBtn');
   const btnAi = document.getElementById('tabAiBtn');
   const btnPrefs = document.getElementById('tabPrefsBtn');
+  const btnVaultHealth = document.getElementById('tabVaultHealthBtn');
+  const btnApi = document.getElementById('tabApiBtn');
 
-  const tabs = [tabStorage, tabMetadata, tabAi, tabPrefs];
-  const btns = [btnStorage, btnMetadata, btnAi, btnPrefs];
+  const tabs = [tabStorage, tabMetadata, tabAi, tabPrefs, tabVaultHealth, tabApi];
+  const btns = [btnStorage, btnMetadata, btnAi, btnPrefs, btnVaultHealth, btnApi];
 
   tabs.forEach(t => { if (t) t.style.display = 'none'; });
   btns.forEach(b => { if (b) b.classList.remove('active'); });
@@ -9077,6 +9124,14 @@ window.switchSettingsTab = async function(tab) {
     if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
     if (typeof window.syncMilestonesSettingsUI === 'function') window.syncMilestonesSettingsUI();
     if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  } else if (tab === 'vaultHealth') {
+    if (tabVaultHealth) tabVaultHealth.style.display = 'block';
+    if (btnVaultHealth) btnVaultHealth.classList.add('active');
+    await renderVaultHealthSettings();
+  } else if (tab === 'api') {
+    if (tabApi) tabApi.style.display = 'block';
+    if (btnApi) btnApi.classList.add('active');
+    if (typeof window.renderApiSettings === 'function') await window.renderApiSettings();
   }
 };
 
@@ -9222,12 +9277,100 @@ window.resetUiPreferencesToDefault = function() {
 
 window.renderMetadataSettings = async function() {
   const box = document.getElementById('metadataStatusBox');
-  if (!box) return;
-  box.innerHTML = '<div class="loader-container" style="padding:15px;"><div class="spinner"></div></div>';
+  if (box) {
+    box.innerHTML = '<div class="loader-container" style="padding:15px;"><div class="spinner"></div></div>';
+  }
 
   try {
     const status = await API.getMetadataStatus();
-    box.innerHTML = `
+
+    // 1. Populate the Visual Status Indicator Header Card (#metaSyncStatusHeaderCard)
+    const lastSyncIso = status.lastSuccessfulSync || status.autoSync?.lastSync || status.cacheLastUpdated;
+    const syncDate = lastSyncIso ? new Date(lastSyncIso) : null;
+    const isValidSyncDate = syncDate && !isNaN(syncDate.getTime());
+
+    const dotWrap = document.getElementById('metaSyncStatusDotWrap');
+    const headlineEl = document.getElementById('metaSyncStatusHeadlineText');
+    const timeValEl = document.getElementById('metaSyncLastTimeVal');
+    const relativeEl = document.getElementById('metaSyncRelativeTimeText');
+    const releasesCountEl = document.getElementById('metaSyncReleasesCount');
+    const cadenceTextEl = document.getElementById('metaSyncCadenceText');
+
+    if (dotWrap) {
+      dotWrap.className = 'meta-sync-status-dot-wrap';
+      if (status.autoSync?.isSyncing) {
+        dotWrap.classList.add('syncing');
+      } else if (!isValidSyncDate) {
+        dotWrap.classList.add('never');
+      } else if (Date.now() - syncDate.getTime() > 24 * 3600 * 1000) {
+        dotWrap.classList.add('stale');
+      }
+    }
+
+    if (headlineEl) {
+      if (status.autoSync?.isSyncing) {
+        headlineEl.textContent = '🔄 Synchronizing Official Catalog...';
+      } else if (isValidSyncDate) {
+        const isFresh = (Date.now() - syncDate.getTime()) <= 24 * 3600 * 1000;
+        headlineEl.textContent = isFresh ? '✓ Official API Synchronized' : '⚠️ API Synchronization Pending';
+      } else {
+        headlineEl.textContent = '⚡ Official API Not Synchronized';
+      }
+    }
+
+    if (timeValEl) {
+      if (isValidSyncDate) {
+        timeValEl.textContent = syncDate.toLocaleString([], {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+      } else {
+        timeValEl.textContent = 'Never Synchronized';
+      }
+    }
+
+    if (relativeEl) {
+      if (isValidSyncDate) {
+        const diffMs = Math.max(0, Date.now() - syncDate.getTime());
+        const diffSecs = Math.floor(diffMs / 1000);
+        let relStr = '· Just now';
+        if (diffSecs >= 60) {
+          const diffMins = Math.floor(diffSecs / 60);
+          if (diffMins < 60) {
+            relStr = `· ${diffMins} min${diffMins === 1 ? '' : 's'} ago`;
+          } else {
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) {
+              relStr = `· ${diffHours} hr${diffHours === 1 ? '' : 's'} ago`;
+            } else {
+              const diffDays = Math.floor(diffHours / 24);
+              relStr = diffDays === 1 ? '· Yesterday' : `· ${diffDays} days ago`;
+            }
+          }
+        }
+        relativeEl.textContent = relStr;
+      } else {
+        relativeEl.textContent = '· Click Sync Now to fetch';
+      }
+    }
+
+    if (releasesCountEl) {
+      const count = status.catalogTotalReleases || 2083;
+      releasesCountEl.textContent = `${count.toLocaleString()} official releases cataloged`;
+    }
+
+    if (cadenceTextEl) {
+      const intervalHours = status.autoSync?.intervalHours || 6;
+      cadenceTextEl.textContent = intervalHours > 0 ? `Auto-sync: Every ${intervalHours}h` : 'Manual sync only';
+    }
+
+    // 2. Populate Telemetry Overview Grid in #metadataStatusBox
+    if (box) {
+      box.innerHTML = `
       <div class="settings-stat-grid">
         <div class="settings-stat-tile">
           <div class="settings-stat-lbl">InTheCrack Official Catalog</div>
@@ -9252,7 +9395,7 @@ window.renderMetadataSettings = async function() {
       </div>
       <div class="settings-stat-meta-bar">
         <span>Catalog Cache Status: <strong>${status.hasCache ? '✓ Active & Valid' : 'Not cached'}</strong></span>
-        <span>Last Checked: <strong>${status.cacheLastUpdated ? new Date(status.cacheLastUpdated).toLocaleString() : 'Live'}</strong></span>
+        <span>Last API Sync: <strong>${isValidSyncDate ? syncDate.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Pending'}</strong></span>
       </div>
       ${status.studios && status.studios.length > 0 ? `
         <div class="settings-studios-strip">
@@ -9265,6 +9408,7 @@ window.renderMetadataSettings = async function() {
         </div>
       ` : ''}
     `;
+    }
 
     // Update StashDB status badge
     const stashBadge = document.getElementById('stashDbStatusBadge');
@@ -9790,7 +9934,9 @@ const THEMES = [
   { key: 'theme-gold', name: 'Gold Luxury', icon: '👑', desc: 'Obsidian & champagne gold' },
   { key: 'theme-light', name: 'Minimal Studio Light', icon: '☀️', desc: 'Porcelain white & amber' },
   { key: 'theme-ruby', name: 'Ruby Velvet', icon: '🍷', desc: 'Burgundy & velvet rose' },
-  { key: 'theme-cyber', name: 'Cyber Obsidian', icon: '⚡', desc: 'Pitch black & laser cyan' }
+  { key: 'theme-cyber', name: 'Cyber Obsidian', icon: '⚡', desc: 'Pitch black & laser cyan' },
+  { key: 'theme-emerald', name: 'Emerald Matrix', icon: '💎', desc: 'Variation 2 · Imperial jade & obsidian' },
+  { key: 'theme-sapphire', name: 'Sapphire Abyss', icon: '🌊', desc: 'Variation 3 · Oceanic midnight & cobalt' }
 ];
 
 function initTheme() {
@@ -9804,7 +9950,16 @@ function initTheme() {
 }
 
 function applyThemeToBody(themeKey) {
-  document.body.classList.remove('theme-nexora', 'theme-gold', 'theme-light', 'theme-ruby', 'theme-cyber', 'dark-theme');
+  document.body.classList.remove(
+    'theme-nexora',
+    'theme-gold',
+    'theme-light',
+    'theme-ruby',
+    'theme-cyber',
+    'theme-emerald',
+    'theme-sapphire',
+    'dark-theme'
+  );
   document.body.classList.add(themeKey);
   if (themeKey !== 'theme-light') {
     document.body.classList.add('dark-theme');
@@ -9847,11 +10002,15 @@ function updateThemePickerState() {
   const optLight = document.getElementById('themeOptLight');
   const optRuby = document.getElementById('themeOptRuby');
   const optCyber = document.getElementById('themeOptCyber');
+  const optEmerald = document.getElementById('themeOptEmerald');
+  const optSapphire = document.getElementById('themeOptSapphire');
 
   if (currentTheme === 'theme-nexora' && optNexora) optNexora.classList.add('active');
   else if (currentTheme === 'theme-light' && optLight) optLight.classList.add('active');
   else if (currentTheme === 'theme-ruby' && optRuby) optRuby.classList.add('active');
   else if (currentTheme === 'theme-cyber' && optCyber) optCyber.classList.add('active');
+  else if (currentTheme === 'theme-emerald' && optEmerald) optEmerald.classList.add('active');
+  else if (currentTheme === 'theme-sapphire' && optSapphire) optSapphire.classList.add('active');
   else if (optGold) optGold.classList.add('active');
 }
 
@@ -10486,12 +10645,218 @@ document.addEventListener('DOMContentLoaded', () => {
   if (settingsCloseBtn) settingsCloseBtn.addEventListener('click', closeSettingsModal);
   if (settingsOverlay) settingsOverlay.addEventListener('click', closeSettingsModal);
 
-  // Close modals on Escape key
+  // ==========================================================================
+  // Keyboard Shortcuts Listener for Navigation & Common Actions ('S', 'M', Arrows, etc.)
+  // ==========================================================================
+  window.openShortcutsModal = function() {
+    const modal = document.getElementById('shortcutsModal');
+    if (modal) {
+      modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+  };
+
+  window.closeShortcutsModal = function() {
+    const modal = document.getElementById('shortcutsModal');
+    if (modal) {
+      modal.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+  };
+
+  function isTypingContext(target) {
+    if (!target) return false;
+    const tag = (target.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (target.isContentEditable || target.getAttribute?.('contenteditable') === 'true') return true;
+    return false;
+  }
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    // 1. Never intercept when user holds modifier keys (Ctrl, Cmd, Alt)
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    const target = e.target;
+    const isTyping = isTypingContext(target);
+
+    // 2. Global Escape handling (works even when typing to unfocus / close modals)
+    if (e.key === 'Escape' || e.key === 'Esc') {
+      // If Lightbox is open, close lightbox
+      const lbModal = document.getElementById('lightboxModal');
+      if (lbModal && lbModal.style.display !== 'none' && lbModal.style.display !== '') {
+        if (window.lightbox && typeof window.lightbox.close === 'function') {
+          e.preventDefault();
+          window.lightbox.close();
+          return;
+        }
+      }
+
+      // If Keyboard Shortcuts modal is open, close it
+      const scModal = document.getElementById('shortcutsModal');
+      if (scModal && scModal.style.display !== 'none') {
+        e.preventDefault();
+        window.closeShortcutsModal();
+        return;
+      }
+
+      // If Settings modal is open, close it
       const sModal = document.getElementById('settingsModal');
       if (sModal && sModal.style.display !== 'none') {
+        e.preventDefault();
         closeSettingsModal();
+        return;
+      }
+
+      // If Missing Set modal is open, close it
+      const msModal = document.getElementById('missingSetModal');
+      if (msModal && msModal.style.display !== 'none') {
+        e.preventDefault();
+        if (typeof window.closeMissingSetModal === 'function') {
+          window.closeMissingSetModal();
+        } else {
+          msModal.style.display = 'none';
+        }
+        return;
+      }
+
+      // If Performer CV modal is open, close it
+      const cvModal = document.getElementById('performerCvModal');
+      if (cvModal && cvModal.style.display !== 'none') {
+        e.preventDefault();
+        cvModal.style.display = 'none';
+        return;
+      }
+
+      // If an input is focused, blur it
+      if (isTyping && target && typeof target.blur === 'function') {
+        target.blur();
+        return;
+      }
+      return;
+    }
+
+    // 3. If typing inside an input/textarea/select, DO NOT trigger navigation shortcuts
+    if (isTyping) return;
+
+    // 4. If Lightbox is open, delegate Left/Right arrows and keys to lightbox
+    const lbModal = document.getElementById('lightboxModal');
+    const isLightboxOpen = lbModal && lbModal.style.display !== 'none' && lbModal.style.display !== '';
+    if (isLightboxOpen) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+        e.preventDefault();
+        if (window.lightbox) {
+          if (e.key === 'ArrowRight' || e.code === 'ArrowRight') window.lightbox.next();
+          else window.lightbox.prev();
+        }
+      }
+      return;
+    }
+
+    // 5. If Any modal dialog is open, do not trigger background page navigation
+    const sModal = document.getElementById('settingsModal');
+    const scModal = document.getElementById('shortcutsModal');
+    const msModal = document.getElementById('missingSetModal');
+    if ((sModal && sModal.style.display !== 'none') || 
+        (scModal && scModal.style.display !== 'none') ||
+        (msModal && msModal.style.display !== 'none')) {
+      return;
+    }
+
+    // 6. Navigation & Common Actions Shortcuts
+    const key = (e.key || '').toLowerCase();
+
+    // 'S' or '/': Search
+    if (key === 's' || e.key === '/') {
+      e.preventDefault();
+      const searchInput = document.getElementById('searchInput');
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.select();
+        showToast('🔍 Search focused — type your query (Esc to exit)');
+      }
+      return;
+    }
+
+    // 'M': Models directory
+    if (key === 'm') {
+      e.preventDefault();
+      if (window.location.hash !== '#/models') {
+        window.location.hash = '#/models';
+        showToast('👑 Navigated to Models Directory');
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // 'H': Home Dashboard
+    if (key === 'h') {
+      e.preventDefault();
+      if (window.location.hash !== '#/' && window.location.hash !== '') {
+        window.location.hash = '#/';
+        showToast('🏠 Navigated to Home');
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // 'R' or 'C': Releases / Sets Catalog
+    if (key === 'r' || key === 'c') {
+      e.preventDefault();
+      if (window.location.hash !== '#/sets') {
+        window.location.hash = '#/sets';
+        showToast('🎬 Navigated to Releases Catalog');
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // 'F': Favorites
+    if (key === 'f') {
+      e.preventDefault();
+      if (window.location.hash !== '#/favorites') {
+        window.location.hash = '#/favorites';
+        showToast('★ Navigated to Favorites');
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // 'T': Cycle Theme
+    if (key === 't') {
+      e.preventDefault();
+      if (typeof window.cycleGalleryTheme === 'function') {
+        window.cycleGalleryTheme();
+      }
+      return;
+    }
+
+    // ',' or '<': Open Settings
+    if (key === ',' || key === '<') {
+      e.preventDefault();
+      if (typeof window.openSettingsModal === 'function') {
+        window.openSettingsModal();
+      }
+      return;
+    }
+
+    // '?' (Shift + /): Open Keyboard Shortcuts Modal
+    if (e.key === '?') {
+      e.preventDefault();
+      window.openShortcutsModal();
+      return;
+    }
+
+    // Left / Right Arrow navigation outside lightbox (e.g. Upcoming carousel)
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const carouselTrack = document.getElementById('upcomingTrack');
+      if (carouselTrack && typeof window.nextUpcomingSlide === 'function') {
+        e.preventDefault();
+        if (e.key === 'ArrowRight') window.nextUpcomingSlide();
+        else window.prevUpcomingSlide();
       }
     }
   });
@@ -10871,11 +11236,14 @@ window.loadSetPreviewStills = async function(setNumber) {
     }
 
     container.innerHTML = data.samples.map(s => `
-      <div class="itc-preview-still-card" onclick="openOfficialSamplesLightbox(${setNumber}, ${s.index - 1})" title="Preview Still #${s.index} - Click to enlarge">
-        <img src="${s.url}" alt="Still #${s.index}" loading="lazy" onerror="this.onerror=null; this.src='${s.cdnUrl}';">
+      <div class="itc-preview-still-card lazy-loading" onclick="openOfficialSamplesLightbox(${setNumber}, ${s.index - 1})" title="Preview Still #${s.index} - Click to enlarge">
+        <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${s.url}" alt="Still #${s.index}" class="lazy-thumb" loading="lazy" onerror="this.onerror=null; this.src='${s.cdnUrl}';">
         <span class="itc-preview-still-badge">#${String(s.index).padStart(2, '0')}</span>
       </div>
     `).join('');
+    if (typeof window.initLazyImages === 'function') {
+      window.initLazyImages(container);
+    }
   } catch (err) {
     container.innerHTML = `<div style="color:var(--text-dim); font-size:12px;">Could not load preview stills: ${err.message}</div>`;
   }
@@ -10945,8 +11313,8 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
               const displayTitle = c.title || displayLabel;
               return `
                 <div class="itc-chapter-drawer-item" onclick="jumpToSceneTimestamp(${c.startSeconds})">
-                  <div class="itc-chapter-cs-thumb-wrap">
-                    <img src="${c.contactSheetUrl}" alt="${displayLabel}" loading="lazy" onerror="this.style.display='none';">
+                  <div class="itc-chapter-cs-thumb-wrap lazy-loading">
+                    <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${c.contactSheetUrl}" alt="${displayLabel}" class="lazy-thumb" loading="lazy" onerror="this.style.display='none';">
                   </div>
                   <div class="itc-chapter-info">
                     <div class="itc-chapter-info-title">
@@ -10964,6 +11332,9 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
           </div>
         </div>
       `;
+      if (typeof window.initLazyImages === 'function') {
+        window.initLazyImages(drawerContainer);
+      }
     }
   } catch (err) {
     console.warn('[Chapters] Could not load chapters for set', setNumber, err.message);
@@ -11201,3 +11572,278 @@ window.initDatabaseRestoreDropzone = function() {
     }
   }, false);
 };
+
+/* ==========================================================================
+   Vault Health & Archival Gap Analysis Dashboard Functions
+   ========================================================================== */
+window.renderVaultHealthSettings = async function() {
+  const container = document.getElementById('vaultHealthContainer');
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="vh-loading-spinner" style="padding:60px 20px; text-align:center; color:var(--text-muted);">
+      <div class="spinner" style="margin: 0 auto 16px auto; width:36px; height:36px; border:3px solid rgba(255,255,255,0.1); border-top-color:var(--accent-cyan); border-radius:50%; animation: spin 0.8s linear infinite;"></div>
+      <p style="font-size:14px; font-weight:600; color:var(--text-main); margin-bottom:4px;">Analyzing Local Vault Health...</p>
+      <p style="font-size:12px; color:var(--text-muted);">Benchmarking local media files against all 2,083 official catalog releases</p>
+    </div>
+  `;
+
+  try {
+    const data = await API.getVaultHealth();
+    if (!data || !data.success) throw new Error(data?.error || 'Failed to fetch vault health report');
+
+    window._vaultHealthData = data;
+    window._vhCurrentFilter = 'all';
+
+    const radius = 48;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference - (data.coveragePct / 100) * circumference;
+
+    const html = `
+      <!-- Top Hero Archival Gauge Card -->
+      <div class="vh-hero-card">
+        <div class="vh-hero-gauge-wrap">
+          <svg class="vh-hero-svg" viewBox="0 0 120 120" width="110" height="110">
+            <circle class="vh-gauge-bg" cx="60" cy="60" r="${radius}" stroke-width="10" />
+            <circle class="vh-gauge-progress" cx="60" cy="60" r="${radius}" stroke-width="10"
+              stroke-dasharray="${circumference}" stroke-dashoffset="${strokeDashoffset}" stroke-linecap="round" />
+          </svg>
+          <div class="vh-hero-gauge-label">
+            <span class="vh-hero-gauge-pct">${data.coveragePct}%</span>
+            <span class="vh-hero-gauge-sub">ARCHIVED</span>
+          </div>
+        </div>
+
+        <div class="vh-hero-info">
+          <div class="vh-hero-tag">AUTHENTIC STUDIO METRICS</div>
+          <h3 class="vh-hero-title">InTheCrack Vault Archival Health</h3>
+          <p class="vh-hero-desc">
+            Your local storage volume contains <strong>${data.vaultSetsCount.toLocaleString()}</strong> out of <strong>${data.officialCatalogCount.toLocaleString()}</strong> official studio catalog releases, representing <strong>${data.coveragePct}%</strong> complete vault coverage.
+          </p>
+          <div class="vh-hero-status-row">
+            <span class="vh-hero-status-pill ${data.totalGapsCount === 0 ? 'perfect' : 'warning'}">
+              ${data.totalGapsCount === 0 ? '✨ Vault 100% Complete & Synchronized' : `⚠️ ${data.totalGapsCount.toLocaleString()} Catalog Release Gaps Identified`}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Metrics Grid -->
+      <div class="vh-kpi-grid">
+        <div class="vh-kpi-card">
+          <div class="vh-kpi-header">
+            <span class="vh-kpi-icon">🏛️</span>
+            <span class="vh-kpi-lbl">Official Catalog</span>
+          </div>
+          <div class="vh-kpi-val">${data.officialCatalogCount.toLocaleString()}</div>
+          <div class="vh-kpi-sub">Total Releases (100% Benchmark)</div>
+        </div>
+
+        <div class="vh-kpi-card">
+          <div class="vh-kpi-header">
+            <span class="vh-kpi-icon">📁</span>
+            <span class="vh-kpi-lbl">Vault Archived</span>
+          </div>
+          <div class="vh-kpi-val" style="color:var(--accent-cyan);">${data.vaultSetsCount.toLocaleString()}</div>
+          <div class="vh-kpi-sub">${data.coveragePct}% Local Library Index</div>
+        </div>
+
+        <div class="vh-kpi-card">
+          <div class="vh-kpi-header">
+            <span class="vh-kpi-icon">⚠️</span>
+            <span class="vh-kpi-lbl">Total Catalog Gaps</span>
+          </div>
+          <div class="vh-kpi-val" style="color:#fb7185;">${data.totalGapsCount.toLocaleString()}</div>
+          <div class="vh-kpi-sub">Missing Sets &amp; Partial Media</div>
+        </div>
+
+        <div class="vh-kpi-card">
+          <div class="vh-kpi-header">
+            <span class="vh-kpi-icon">📽️</span>
+            <span class="vh-kpi-lbl">Media Gap Types</span>
+          </div>
+          <div class="vh-kpi-breakdown">
+            <span title="Unarchived Releases" style="color:#fb7185;"><strong>${data.unarchivedCount}</strong> Unarchived</span>
+            <span title="Missing Video Files" style="color:#facc15;"><strong>${data.videoGapsCount}</strong> Video Gaps</span>
+            <span title="Missing Photo Sets" style="color:#38bdf8;"><strong>${data.photoGapsCount}</strong> Photo Gaps</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Toolbar & Gap Table Section -->
+      <div class="vh-table-section">
+        <div class="vh-table-header">
+          <div>
+            <h4 class="vh-table-title">Catalog Release Gap Breakdown</h4>
+            <p class="vh-table-subtitle">Search, filter, and scrape official metadata for catalog releases missing from your local vault.</p>
+          </div>
+
+          <div class="vh-filter-toolbar">
+            <div class="vh-search-wrap">
+              <span class="vh-search-icon">🔍</span>
+              <input type="text" id="vhSearchInput" placeholder="Filter by Set #, title, model..." oninput="window.filterVaultHealthGapList()">
+            </div>
+
+            <div class="vh-pill-filters">
+              <button class="vh-filter-btn active" data-filter="all" onclick="window.setVaultHealthFilter('all')">
+                All (${data.totalGapsCount})
+              </button>
+              <button class="vh-filter-btn" data-filter="unarchived" onclick="window.setVaultHealthFilter('unarchived')">
+                Unarchived (${data.unarchivedCount})
+              </button>
+              <button class="vh-filter-btn" data-filter="video_gap" onclick="window.setVaultHealthFilter('video_gap')">
+                Video Gaps (${data.videoGapsCount})
+              </button>
+              <button class="vh-filter-btn" data-filter="photo_gap" onclick="window.setVaultHealthFilter('photo_gap')">
+                Photo Gaps (${data.photoGapsCount})
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="vhGapListContainer" class="vh-gap-list-container">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+    window.filterVaultHealthGapList();
+  } catch (err) {
+    console.error('renderVaultHealthSettings error:', err);
+    container.innerHTML = `
+      <div class="settings-card" style="padding:24px; text-align:center; color:#ef4444;">
+        <p style="font-weight:700; margin-bottom:8px;">Failed to load Vault Health data</p>
+        <p style="font-size:13px; color:var(--text-muted);">${err.message}</p>
+        <button type="button" class="btn-primary" onclick="renderVaultHealthSettings()" style="margin-top:16px;">
+          ↻ Retry Analysis
+        </button>
+      </div>
+    `;
+  }
+};
+
+window.setVaultHealthFilter = function(filter) {
+  window._vhCurrentFilter = filter;
+  document.querySelectorAll('.vh-filter-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-filter') === filter);
+  });
+  window.filterVaultHealthGapList();
+};
+
+window.filterVaultHealthGapList = function() {
+  const listContainer = document.getElementById('vhGapListContainer');
+  if (!listContainer || !window._vaultHealthData) return;
+
+  const data = window._vaultHealthData;
+  const filter = window._vhCurrentFilter || 'all';
+  const searchInput = document.getElementById('vhSearchInput');
+  const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+  let items = data.missingSets || [];
+
+  if (filter !== 'all') {
+    items = items.filter(item => item.gap_type === filter);
+  }
+
+  if (query) {
+    items = items.filter(item => {
+      const setStr = `#${item.set_number} set ${item.set_number}`;
+      const title = (item.title || '').toLowerCase();
+      const model = (item.model_name || '').toLowerCase();
+      const date = (item.release_date || '').toLowerCase();
+      return setStr.includes(query) || title.includes(query) || model.includes(query) || date.includes(query);
+    });
+  }
+
+  if (items.length === 0) {
+    listContainer.innerHTML = `
+      <div class="vh-empty-state" style="padding:40px 20px; text-align:center; color:var(--text-muted);">
+        <span style="font-size:32px;">🎉</span>
+        <p style="font-size:14px; font-weight:700; color:var(--text-main); margin-top:8px;">No Catalog Gaps Match Filter</p>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">No releases found matching your search term or active media filter.</p>
+      </div>
+    `;
+    return;
+  }
+
+  const displayItems = items.slice(0, 100);
+
+  let rowsHtml = displayItems.map(item => {
+    let gapBadgeClass = 'vh-gap-unarchived';
+    let gapIcon = '⚠️';
+    if (item.gap_type === 'video_gap') {
+      gapBadgeClass = 'vh-gap-video';
+      gapIcon = '🎬';
+    } else if (item.gap_type === 'photo_gap') {
+      gapBadgeClass = 'vh-gap-photo';
+      gapIcon = '📷';
+    }
+
+    return `
+      <div class="vh-gap-row" data-set-num="${item.set_number}">
+        <div class="vh-gap-thumb-wrap">
+          <img src="${item.cover_image}" alt="Set #${item.set_number}" class="vh-gap-thumb" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${item.set_number}';">
+          <span class="vh-gap-num-badge">#${item.set_number}</span>
+        </div>
+
+        <div class="vh-gap-info">
+          <div class="vh-gap-meta-row">
+            <span class="vh-gap-pill ${gapBadgeClass}">${gapIcon} ${item.gap_label}</span>
+            ${item.release_date ? `<span class="vh-gap-date">📅 ${item.release_date}</span>` : ''}
+          </div>
+          <h5 class="vh-gap-title">${item.title}</h5>
+          <div class="vh-gap-sub">
+            <span>Performer: <strong style="color:var(--text-main);">${item.model_name}</strong></span>
+            ${item.photo_count ? `<span style="margin-left:8px;">• 📷 ${item.photo_count} photos</span>` : ''}
+            ${item.video_duration ? `<span style="margin-left:8px;">• ⏱️ ${Math.round(item.video_duration / 60)} min</span>` : ''}
+          </div>
+        </div>
+
+        <div class="vh-gap-actions">
+          <button type="button" class="btn-primary vh-action-btn" onclick="window.scrapeSingleSetFromHealthTab(${item.set_number}, this)" title="Scrape official InTheCrack metadata & synopses">
+            ⚡ Scrape
+          </button>
+          <a href="${item.official_url}" target="_blank" rel="noopener noreferrer" class="btn-secondary vh-action-btn" title="View official set page on InTheCrack.com">
+            🌐 Official Page
+          </a>
+          <button type="button" class="btn-secondary vh-action-btn" onclick="openMissingSetModal(${item.set_number})" title="View missing set detail dialog">
+            📷 Details
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (items.length > 100) {
+    rowsHtml += `
+      <div style="padding:14px; text-align:center; font-size:12px; color:var(--text-muted); border-top:1px solid var(--border-light);">
+        Showing top 100 of ${items.length} matching gaps. Refine your search query above to pinpoint specific set numbers.
+      </div>
+    `;
+  }
+
+  listContainer.innerHTML = rowsHtml;
+};
+
+window.scrapeSingleSetFromHealthTab = async function(setNum, btnEl) {
+  if (!setNum || !btnEl) return;
+  const originalText = btnEl.innerHTML;
+  btnEl.disabled = true;
+  btnEl.innerHTML = `↻ Scraping...`;
+
+  try {
+    const res = await API.scrapeSetMetadata(setNum);
+    showToast(`Successfully scraped official metadata for Set #${setNum}`);
+    btnEl.innerHTML = `✓ Scraped`;
+    btnEl.style.background = 'rgba(16, 185, 129, 0.2)';
+    btnEl.style.color = '#34d399';
+    btnEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+  } catch (err) {
+    console.error('scrapeSingleSetFromHealthTab error:', err);
+    showToast(`Failed to scrape Set #${setNum}: ` + err.message);
+    btnEl.disabled = false;
+    btnEl.innerHTML = originalText;
+  }
+};
+

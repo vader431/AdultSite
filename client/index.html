@@ -89,7 +89,8 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" placeholder="Search vault..." autocomplete="off">
+          <input type="text" id="searchInput" placeholder="Search vault... (Press 'S')" autocomplete="off">
+          <kbd class="search-shortcut-badge" id="searchShortcutBadge" title="Press 'S' or '/' to search">S</kbd>
           <button id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Clear search">&times;</button>
         </div>
 
@@ -101,12 +102,17 @@
             <span class="header-btn-label">Scan</span>
           </button>
 
-          <button id="themeToggleBtn" class="btn-scan header-icon-btn" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber)">
+          <button id="themeToggleBtn" class="btn-scan header-icon-btn" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber / Emerald / Sapphire)">
             <span id="themeToggleIcon" class="header-btn-emoji">🔮</span>
             <span id="themeToggleText" class="header-btn-label">Nexora</span>
           </button>
 
-          <button id="settingsBtn" class="btn-scan header-settings-btn" title="Open Studio Settings & Control Center">
+          <button id="shortcutsBtn" class="btn-scan header-icon-btn" onclick="openShortcutsModal()" title="Keyboard Shortcuts (Press '?')">
+            <span class="header-btn-emoji">⌨️</span>
+            <span class="header-btn-label">Keys</span>
+          </button>
+
+          <button id="settingsBtn" class="btn-scan header-settings-btn" title="Open Studio Settings & Control Center (Press ',')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px; height:15px; flex-shrink:0;">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -205,6 +211,20 @@
             <span class="settings-tab-text">
               <span class="settings-tab-label">Display &amp; Motion</span>
               <span class="settings-tab-hint">Themes, hero &amp; carousel</span>
+            </span>
+          </button>
+          <button id="tabVaultHealthBtn" class="settings-tab-btn" onclick="switchSettingsTab('vaultHealth')">
+            <span class="settings-tab-icon">📊</span>
+            <span class="settings-tab-text">
+              <span class="settings-tab-label">Vault Health</span>
+              <span class="settings-tab-hint">Coverage &amp; gap analysis</span>
+            </span>
+          </button>
+          <button id="tabApiBtn" class="settings-tab-btn" onclick="switchSettingsTab('api')">
+            <span class="settings-tab-icon">⚡</span>
+            <span class="settings-tab-text">
+              <span class="settings-tab-label">Developer API</span>
+              <span class="settings-tab-hint">REST v1 keys &amp; explorer</span>
             </span>
           </button>
         </nav>
@@ -493,6 +513,37 @@
 
           <!-- Tab 2: Official Metadata & Release Dates -->
           <div id="settingsTabMetadata" class="settings-tab-panel" style="display:none;">
+            <!-- Visual Status Indicator for Last Successful API Synchronization -->
+            <div class="meta-sync-status-card" id="metaSyncStatusHeaderCard" data-settings-keywords="api sync synchronization timestamp status inthecrack live telemetry connection">
+              <div class="meta-sync-status-left">
+                <div class="meta-sync-status-dot-wrap" id="metaSyncStatusDotWrap" title="API Synchronization Status">
+                  <span class="meta-sync-status-dot"></span>
+                </div>
+                <div class="meta-sync-status-info">
+                  <div class="meta-sync-status-headline">
+                    <span id="metaSyncStatusHeadlineText">Official API Synchronized</span>
+                    <span class="meta-sync-status-time-val" id="metaSyncLastTimeVal">Checking...</span>
+                    <span class="meta-sync-status-relative" id="metaSyncRelativeTimeText"></span>
+                  </div>
+                  <div class="meta-sync-status-subtext">
+                    <span id="metaSyncEndpointBadge">api.inthecrack.com/Collection</span>
+                    <span aria-hidden="true">·</span>
+                    <span id="metaSyncReleasesCount">2,083 releases cataloged</span>
+                    <span aria-hidden="true">·</span>
+                    <span id="metaSyncCadenceText">Auto-sync active</span>
+                  </div>
+                </div>
+              </div>
+              <div class="meta-sync-status-actions">
+                <button type="button" class="btn-primary" id="btnHeaderSyncNow" style="padding:7px 14px; font-size:12px;" onclick="triggerFullStudioMetadataSync()">
+                  <span>⚡ Sync Now</span>
+                </button>
+                <button type="button" class="btn-secondary" style="padding:7px 12px; font-size:12px;" onclick="renderMetadataSettings()" title="Refresh synchronization status from server">
+                  <span>🔄 Refresh</span>
+                </button>
+              </div>
+            </div>
+
             <!-- Live Catalog Status Overview -->
             <div class="settings-card" data-settings-keywords="catalog vault synchronization status inthecrack telemetry release count">
               <div class="settings-card-header">
@@ -813,6 +864,32 @@
                   <div class="theme-card-info">
                     <div class="theme-card-title">⚡ Cyber Obsidian</div>
                     <div class="theme-card-desc">Pitch black &amp; laser cyan</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+
+                <!-- Swatch 5: Variation 2 — Emerald Matrix -->
+                <div class="theme-card-option" id="themeOptEmerald" onclick="setGalleryTheme('theme-emerald')">
+                  <div class="theme-swatch-preview swatch-emerald">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">💎 Emerald Matrix (Var 2)</div>
+                    <div class="theme-card-desc">Deep obsidian &amp; imperial jade</div>
+                  </div>
+                  <span class="theme-check-icon">✓</span>
+                </div>
+
+                <!-- Swatch 6: Variation 3 — Sapphire Abyss -->
+                <div class="theme-card-option" id="themeOptSapphire" onclick="setGalleryTheme('theme-sapphire')">
+                  <div class="theme-swatch-preview swatch-sapphire">
+                    <div class="swatch-bar"></div>
+                    <div class="swatch-accent"></div>
+                  </div>
+                  <div class="theme-card-info">
+                    <div class="theme-card-title">🌊 Sapphire Abyss (Var 3)</div>
+                    <div class="theme-card-desc">Oceanic midnight &amp; royal cobalt</div>
                   </div>
                   <span class="theme-check-icon">✓</span>
                 </div>
@@ -1391,6 +1468,14 @@
                     </div>
                   </label>
 
+                  <label class="silhouette-module-toggle-card" for="upcomingMonochromeCheckbox">
+                    <input type="checkbox" id="upcomingMonochromeCheckbox" onchange="saveUpcomingSettingsFromUI()">
+                    <div>
+                      <div class="sil-mod-title">🎨 Monochrome Covers</div>
+                      <div class="sil-mod-desc">Display upcoming covers in grayscale (like catalog gaps) &amp; restore color on hover.</div>
+                    </div>
+                  </label>
+
                   <label class="silhouette-module-toggle-card" for="upcomingVaultOnlyCheckbox">
                     <input type="checkbox" id="upcomingVaultOnlyCheckbox" onchange="saveUpcomingSettingsFromUI()">
                     <div>
@@ -1602,6 +1687,91 @@
             </div>
           </div>
 
+          <!-- Tab 5: Vault Health & Archival Gap Dashboard -->
+          <div id="settingsTabVaultHealth" class="settings-tab-panel" style="display:none;">
+            <div id="vaultHealthContainer" class="vault-health-container">
+              <div class="vh-loading-spinner" style="padding:60px 20px; text-align:center; color:var(--text-muted);">
+                <div class="spinner" style="margin: 0 auto 16px auto; width:36px; height:36px; border:3px solid rgba(255,255,255,0.1); border-top-color:var(--accent-cyan); border-radius:50%; animation: spin 0.8s linear infinite;"></div>
+                <p style="font-size:14px; font-weight:600; color:var(--text-main); margin-bottom:4px;">Analyzing Local Vault Health...</p>
+                <p style="font-size:12px; color:var(--text-muted);">Benchmarking local media files against all 2,083 official catalog releases</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 6: REST API v1 Suite & Key Management -->
+          <div id="settingsTabApi" class="settings-tab-panel" style="display:none;">
+            <div class="settings-card">
+              <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+                <div>
+                  <div class="settings-card-title">⚡ Developer REST API v1 Suite</div>
+                  <div class="settings-card-desc">Programmatic REST JSON access to sets, performers, search, and telemetry with key authentication.</div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn-primary" onclick="window.openCreateApiKeyModal()" style="font-size:12px; padding:6px 14px;">
+                    + Create New API Key
+                  </button>
+                  <button type="button" class="btn-secondary" onclick="window.openApiExplorerModal()" style="font-size:12px; padding:6px 14px;">
+                    🔍 API Explorer
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick API Authentication Documentation Banner -->
+              <div style="background:rgba(0,0,0,0.3); border:1px solid var(--border-light); border-radius:8px; padding:12px 14px; margin-top:12px; font-size:12px; color:var(--text-muted); line-height:1.5;">
+                <span style="color:var(--accent-cyan); font-weight:700;">AUTHENTICATION HEADER:</span> Pass your key via <code style="color:#facc15; font-family:var(--font-mono);">X-API-Key: &lt;your_key&gt;</code> or <code style="color:#facc15; font-family:var(--font-mono);">Authorization: Bearer &lt;your_key&gt;</code>.
+                All endpoints output structured JSON with standard pagination (<code style="color:var(--accent-cyan); font-family:var(--font-mono);">page</code>, <code style="color:var(--accent-cyan); font-family:var(--font-mono);">limit</code>, <code style="color:var(--accent-cyan); font-family:var(--font-mono);">total</code>) and sparse field projections.
+              </div>
+
+              <!-- API Keys Management Table -->
+              <div style="margin-top:16px;">
+                <h4 style="font-size:14px; font-weight:700; color:#fff; margin-bottom:10px;">Active API Keys</h4>
+                <div id="apiKeysTableContainer">
+                  <div style="padding:20px; text-align:center; color:var(--text-muted); font-size:13px;">Loading active API keys...</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- API Endpoints Quick Reference Card -->
+            <div class="settings-card" style="margin-top:16px;">
+              <div class="settings-card-header">
+                <div class="settings-card-title">🌐 API Endpoint Directory</div>
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:10px; margin-top:10px;">
+                <div style="background:rgba(0,0,0,0.3); padding:10px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="background:rgba(16, 185, 129, 0.2); color:#34d399; font-size:10px; font-weight:800; padding:1px 6px; border-radius:3px;">GET</span>
+                    <code style="color:#fff; font-size:12px; font-family:var(--font-mono);">/api/v1/sets</code>
+                  </div>
+                  <div style="font-size:11px; color:var(--text-muted);">Paginated media sets with sorting, type filtering, and search</div>
+                </div>
+
+                <div style="background:rgba(0,0,0,0.3); padding:10px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="background:rgba(16, 185, 129, 0.2); color:#34d399; font-size:10px; font-weight:800; padding:1px 6px; border-radius:3px;">GET</span>
+                    <code style="color:#fff; font-size:12px; font-family:var(--font-mono);">/api/v1/sets/:id</code>
+                  </div>
+                  <div style="font-size:11px; color:var(--text-muted);">Full detail for single set by UUID or official Set #</div>
+                </div>
+
+                <div style="background:rgba(0,0,0,0.3); padding:10px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="background:rgba(16, 185, 129, 0.2); color:#34d399; font-size:10px; font-weight:800; padding:1px 6px; border-radius:3px;">GET</span>
+                    <code style="color:#fff; font-size:12px; font-family:var(--font-mono);">/api/v1/performers</code>
+                  </div>
+                  <div style="font-size:11px; color:var(--text-muted);">Paginated performer catalog with country &amp; biometric filters</div>
+                </div>
+
+                <div style="background:rgba(0,0,0,0.3); padding:10px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                    <span style="background:rgba(16, 185, 129, 0.2); color:#34d399; font-size:10px; font-weight:800; padding:1px 6px; border-radius:3px;">GET</span>
+                    <code style="color:#fff; font-size:12px; font-family:var(--font-mono);">/api/v1/search</code>
+                  </div>
+                  <div style="font-size:11px; color:var(--text-muted);">Multi-attribute search across sets, models, and locations</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
         <!-- Sticky Footer -->
         <div class="settings-pane-footer">
           <div class="settings-footer-status">
@@ -1774,6 +1944,96 @@
     </div>
   </div>
 
+  <!-- Keyboard Shortcuts Cheat Sheet Modal -->
+  <div id="shortcutsModal" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="modal-overlay" id="shortcutsModalOverlay" onclick="closeShortcutsModal()"></div>
+    <div class="settings-dialog shortcuts-dialog" style="max-width: 580px;">
+      <div class="settings-dialog-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">⌨️</span>
+          <div>
+            <h2 id="shortcutsModalTitle" style="font-size:16px; font-weight:700; margin:0;">Keyboard Shortcuts</h2>
+            <p style="font-size:12px; color:var(--text-muted); margin:0;">Quick keyboard controls for studio navigation and playback</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close-settings" onclick="closeShortcutsModal()" title="Close (Esc)">&times;</button>
+      </div>
+      <div class="settings-dialog-body" style="padding:18px 24px 24px;">
+        <div class="shortcuts-section-group">
+          <div class="shortcuts-group-title">Navigation</div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Focus Search Bar</span>
+            <div class="shortcuts-keys"><kbd>S</kbd> <span class="shortcuts-sep">or</span> <kbd>/</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Models Directory</span>
+            <div class="shortcuts-keys"><kbd>M</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Home Dashboard</span>
+            <div class="shortcuts-keys"><kbd>H</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Releases &amp; Sets Catalog</span>
+            <div class="shortcuts-keys"><kbd>R</kbd> <span class="shortcuts-sep">or</span> <kbd>C</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">My Favorites</span>
+            <div class="shortcuts-keys"><kbd>F</kbd></div>
+          </div>
+        </div>
+
+        <div class="shortcuts-section-group" style="margin-top:16px;">
+          <div class="shortcuts-group-title">Lightbox &amp; Media Viewer</div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Next Photo</span>
+            <div class="shortcuts-keys"><kbd>→</kbd> <span class="shortcuts-sep">or</span> <kbd>D</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Previous Photo</span>
+            <div class="shortcuts-keys"><kbd>←</kbd> <span class="shortcuts-sep">or</span> <kbd>A</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Play / Pause Slideshow</span>
+            <div class="shortcuts-keys"><kbd>Space</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Zoom In / Zoom Out</span>
+            <div class="shortcuts-keys"><kbd>+</kbd> <kbd>-</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Reset Zoom &amp; Pan</span>
+            <div class="shortcuts-keys"><kbd>0</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Toggle Fullscreen Lightbox</span>
+            <div class="shortcuts-keys"><kbd>F</kbd></div>
+          </div>
+        </div>
+
+        <div class="shortcuts-section-group" style="margin-top:16px;">
+          <div class="shortcuts-group-title">Studio &amp; System Controls</div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Cycle Theme Palette</span>
+            <div class="shortcuts-keys"><kbd>T</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Open Settings Modal</span>
+            <div class="shortcuts-keys"><kbd>,</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Close Active Modal / Exit Search</span>
+            <div class="shortcuts-keys"><kbd>Esc</kbd></div>
+          </div>
+          <div class="shortcuts-row">
+            <span class="shortcuts-desc">Show This Shortcuts Menu</span>
+            <div class="shortcuts-keys"><kbd>?</kbd></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Notification Toast -->
   <div id="toastNotification" class="toast-notification"></div>
 
@@ -1787,6 +2047,7 @@
   <script src="/js/map_explorer.js?v=3.6"></script>
   <script src="/js/cv_generator.js?v=1.4"></script>
   <script src="/js/activation_gate.js?v=1.0"></script>
+  <script src="/js/api_explorer.js?v=1.0"></script>
   <script src="/js/app.js?v=4.3"></script>
 </body>
 </html>

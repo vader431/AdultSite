@@ -18,6 +18,7 @@ const providers = require('./providers');
 const metadataStore = require('./metadata_store');
 const storage = require('./storage');
 const licenseManager = require('./license');
+const apiV1Router = require('./routes/api_v1');
 
 const app = express();
 
@@ -28,6 +29,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
+// REST API v1 Suite Mount
+app.use('/api/v1', apiV1Router);
+
 // Seed demo catalog, restore user ratings from metadata.json, start live watcher, and initialize metadata auto-sync scheduler
 seedDemoDataIfEmpty();
 metadataStore.restoreUserRatingsOnStartup(db);
@@ -37,6 +41,122 @@ metadataSync.initAutoSyncScheduler();
 // 1. API Routes
 app.get('/api/stats', (req, res) => {
   res.json(db.getStats());
+});
+
+// Vault Health Dashboard & Gap Analysis API
+app.get('/api/stats/vault-health', async (req, res) => {
+  try {
+    const catalog = await metadataSync.fetchCatalog();
+    const localSets = db.db.prepare('SELECT id, set_number, title, slug, release_date, type, photo_count, video_duration FROM sets').all();
+
+    const localSetMap = new Map();
+    localSets.forEach(s => {
+      if (s.set_number) localSetMap.set(s.set_number, s);
+    });
+
+    const hasLocalVideo = (s) => Boolean(s && (s.type === 'video' || s.type === 'hybrid' || (s.video_duration && s.video_duration > 0)));
+    const hasLocalPhotos = (s) => Boolean(s && (s.type === 'photo' || s.type === 'hybrid' || (s.photo_count && s.photo_count > 0)));
+
+    const officialCatalogCount = (catalog && catalog.length) ? catalog.length : 2083;
+    const vaultSetsCount = localSetMap.size;
+    const coveragePct = Math.round((vaultSetsCount / officialCatalogCount) * 1000) / 10;
+
+    let unarchivedCount = 0;
+    let videoGapsCount = 0;
+    let photoGapsCount = 0;
+    const missingSets = [];
+
+    (catalog || []).forEach(item => {
+      const setNum = item.id || item.set_number;
+      if (!setNum) return;
+      const local = localSetMap.get(setNum);
+
+      if (!local) {
+        unarchivedCount++;
+        missingSets.push({
+          set_number: setNum,
+          title: item.title || `Set #${setNum}`,
+          model_name: item.model_name || (Array.isArray(item.models) && item.models[0] ? item.models[0].name : 'InTheCrack Performer'),
+          release_date: item.release_date || item.releaseDate || '',
+          cover_image: item.cover_image || `/api/itc/cover/${setNum}`,
+          official_url: `https://inthecrack.com/collection/${setNum}`,
+          gap_type: 'unarchived',
+          gap_label: 'Unarchived Release',
+          photo_count: item.photo_count || 0,
+          video_duration: item.video_duration || 0
+        });
+      } else {
+        const videoOk = hasLocalVideo(local);
+        const photoOk = hasLocalPhotos(local);
+
+        if (!videoOk && photoOk) {
+          videoGapsCount++;
+          missingSets.push({
+            set_number: setNum,
+            title: local.title || item.title || `Set #${setNum}`,
+            model_name: item.model_name || (Array.isArray(item.models) && item.models[0] ? item.models[0].name : 'InTheCrack Performer'),
+            release_date: local.release_date || item.release_date || '',
+            cover_image: `/api/itc/cover/${setNum}`,
+            official_url: `https://inthecrack.com/collection/${setNum}`,
+            gap_type: 'video_gap',
+            gap_label: 'Missing Video Media',
+            photo_count: local.photo_count || item.photo_count || 0,
+            video_duration: item.video_duration || 0
+          });
+        } else if (videoOk && !photoOk) {
+          photoGapsCount++;
+          missingSets.push({
+            set_number: setNum,
+            title: local.title || item.title || `Set #${setNum}`,
+            model_name: item.model_name || (Array.isArray(item.models) && item.models[0] ? item.models[0].name : 'InTheCrack Performer'),
+            release_date: local.release_date || item.release_date || '',
+            cover_image: `/api/itc/cover/${setNum}`,
+            official_url: `https://inthecrack.com/collection/${setNum}`,
+            gap_type: 'photo_gap',
+            gap_label: 'Missing Photo Set',
+            photo_count: item.photo_count || 0,
+            video_duration: local.video_duration || 0
+          });
+        }
+      }
+    });
+
+    res.json({
+      success: true,
+      officialCatalogCount,
+      vaultSetsCount,
+      coveragePct,
+      unarchivedCount,
+      videoGapsCount,
+      photoGapsCount,
+      totalGapsCount: missingSets.length,
+      missingSets
+    });
+  } catch (err) {
+    console.error('[API] /api/stats/vault-health error:', err);
+    res.status(500).json({ success: false, error: 'Failed to generate vault health report: ' + err.message });
+  }
+});
+
+// Single Set Scraper API
+app.post('/api/itc/scrape/:id', async (req, res) => {
+  try {
+    const setId = parseInt(req.params.id, 10);
+    if (isNaN(setId)) return res.status(400).json({ success: false, error: 'Invalid set ID' });
+
+    const detail = await metadataSync.fetchCollectionDetail(setId, true);
+    await metadataSync.syncSetEditorialSynopses({ setId, forceRefresh: true });
+
+    res.json({
+      success: true,
+      set_number: setId,
+      message: `Successfully scraped official metadata for Set #${setId}`,
+      detail
+    });
+  } catch (err) {
+    console.error(`[API] /api/itc/scrape/${req.params.id} error:`, err);
+    res.status(500).json({ success: false, error: 'Failed to scrape set metadata: ' + err.message });
+  }
 });
 
 // Multi-Drive Storage Health & Volume Allocation API

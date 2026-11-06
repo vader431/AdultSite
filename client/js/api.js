@@ -753,6 +753,24 @@ const API = {
     });
     if (!res.ok) throw new Error('Failed to deactivate license');
     return res.json();
+  },
+
+  async getVaultHealth() {
+    const res = await fetch('/api/stats/vault-health');
+    if (!res.ok) throw new Error('Failed to fetch vault health report');
+    return res.json();
+  },
+
+  async scrapeSetMetadata(setNum) {
+    const res = await fetch(`/api/itc/scrape/${encodeURIComponent(setNum)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || `Failed to scrape metadata for Set #${setNum}`);
+    }
+    return res.json();
   }
 
 };

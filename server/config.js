@@ -51,7 +51,8 @@ const DEFAULT_CONFIG = {
     countdownFormat: 'units',
     dropHourUtc: 0,
     dropTimezoneMode: 'utc',
-    autoScanOnZero: true
+    autoScanOnZero: true,
+    monochromeCovers: false
   },
   metadata: {
     scrapeContactSheets: true,

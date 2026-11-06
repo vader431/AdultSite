@@ -98,6 +98,7 @@ async function fetchCatalog(forceRefresh = false) {
       lastFetchTime = now;
       try {
         fs.writeFileSync(CACHE_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+        configManager.updateMetadataConfig({ lastSuccessfulSyncTime: new Date().toISOString() });
       } catch (e) {
         console.warn('[MetadataSync] Could not write cache file:', e.message);
       }
@@ -404,6 +405,10 @@ async function syncSetReleaseDates(options = {}) {
     }
   }
 
+  if (!dryRun) {
+    configManager.updateMetadataConfig({ lastSuccessfulSyncTime: new Date().toISOString() });
+  }
+
   return {
     success: true,
     dryRun,
@@ -596,10 +601,12 @@ async function getStatus() {
   `).get();
 
   const metaConfig = configManager.getConfig().metadata || {};
+  const lastSuccessfulSync = metaConfig.lastSuccessfulSyncTime || metaConfig.lastAutoSyncTime || (cacheDate ? cacheDate.toISOString() : null) || (lastAutoSyncResult ? lastAutoSyncResult.timestamp : null);
 
   return {
     hasCache,
     cacheLastUpdated: cacheDate ? cacheDate.toISOString() : null,
+    lastSuccessfulSync,
     catalogTotalReleases: catalogCount,
     vaultTotalSets: vaultStats.total_sets || 0,
     vaultSetsWithLocation: vaultStats.with_location || 0,
@@ -608,7 +615,7 @@ async function getStatus() {
       onStartup: metaConfig.autoSyncOnStartup !== false,
       intervalHours: metaConfig.autoSyncIntervalHours !== undefined ? parseFloat(metaConfig.autoSyncIntervalHours) : 6,
       syncDates: metaConfig.autoSyncDatesAndLocations !== false,
-      lastSync: metaConfig.lastAutoSyncTime || (lastAutoSyncResult ? lastAutoSyncResult.timestamp : null),
+      lastSync: lastSuccessfulSync,
       nextSync: nextScheduledSyncTime,
       isSyncing: isSyncInProgress,
       lastResult: lastAutoSyncResult

@@ -112,27 +112,42 @@ class Lightbox {
 
     // Keyboard controls
     window.addEventListener('keydown', (e) => {
-      if (this.modal.style.display === 'none') return;
+      if (!this.isOpen()) return;
 
-      if (e.key === 'ArrowRight' || e.key === 'KeyD') {
+      if (e.key === 'ArrowRight' || e.key === 'KeyD' || e.code === 'ArrowRight') {
+        e.preventDefault();
+        e.stopPropagation();
         this.next();
-      } else if (e.key === 'ArrowLeft' || e.key === 'KeyA') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'KeyA' || e.code === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
         this.prev();
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' || e.key === 'Esc') {
+        e.preventDefault();
+        e.stopPropagation();
         this.close();
       } else if (e.key === ' ' || e.code === 'Space') {
         e.preventDefault();
+        e.stopPropagation();
         this.toggleSlideshow();
       } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
         this.zoom(0.3);
       } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
         this.zoom(-0.3);
       } else if (e.key === '0') {
+        e.preventDefault();
         this.resetTransform();
       } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
         this.toggleFullscreen();
       }
     });
+  }
+
+  isOpen() {
+    return Boolean(this.modal && this.modal.style.display !== 'none' && this.modal.style.display !== '');
   }
 
   open(photos, startIndex = 0, title = 'Photo Set') {
@@ -141,6 +156,8 @@ class Lightbox {
     this.setTitle.textContent = title;
     this.resetTransform();
     this.modal.style.display = 'flex';
+    this.modal.setAttribute('tabindex', '-1');
+    try { this.modal.focus(); } catch (_) {}
     document.body.style.overflow = 'hidden';
 
     this.renderFilmstrip();
