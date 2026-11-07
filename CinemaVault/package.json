@@ -1,0 +1,34 @@
+{
+  "name": "cinemavault",
+  "version": "1.0.0",
+  "description": "CinemaVault — Feature Films & Multi-Scene Theatrical Archive",
+  "main": "server/app.js",
+  "scripts": {
+    "dev": "node server/app.js",
+    "build": "node -e \"console.log('Build complete')\"",
+    "start": "node server/app.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm start",
+    "scan": "node -e \"require('./server/scanner').scanAllMedia()\"",
+    "docker:build": "docker build -t cinemavault:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "cinemavault",
+    "theatrical",
+    "feature-films",
+    "chapters",
+    "3d-box-art",
+    "cinema",
+    "streaming"
+  ],
+  "author": "Studio Archive Ecosystem",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

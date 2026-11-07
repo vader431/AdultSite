@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetArt & MetArtX Atelier — Fine-Art & 4K Cinema Vault</title>
+  <meta name="description" content="MetArt & MetArtX Dual-Brand Fine-Art Atelier Vault for 4K cinema and fine-art figure photography.">
+  <meta property="og:title" content="MetArt & MetArtX Atelier — Fine-Art & 4K Cinema Vault">
+  <meta property="og:description" content="MetArt & MetArtX Dual-Brand Fine-Art Atelier Vault for 4K cinema and fine-art figure photography.">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/silhouette.css">
+  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <script>
+    (function() {
+      try {
+        var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
+        if (gateEnabled !== "false") {
+          var raw = localStorage.getItem("studio_age_verified");
+          var verified = false;
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.verified === true) {
+              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
+                verified = true;
+              }
+            }
+          }
+          if (!verified) {
+            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
+            if (match && match[1] === "true") {
+              verified = true;
+            }
+          }
+          if (!verified) {
+            document.documentElement.classList.add("age-gate-locked");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/cv_generator.css?v=1.3">
+</head>
+<body class="theme-metart">
+
+  <!-- Curatorial Top Navigation Bar -->
+  <header class="atelier-header">
+    <div class="header-inner">
+      <!-- Zone 1: Brand Identity & EditionSwitch -->
+      <div class="header-left">
+        <a href="#/" class="brand-zone" onclick="loadCatalog()">
+          <div class="brand-monogram" aria-hidden="true">MA</div>
+          <div class="brand-text-group">
+            <div class="brand-title">METART <span>ATELIER</span></div>
+            <div class="brand-tagline">Archival Figure Studies &amp; 4K Cinema</div>
+          </div>
+        </a>
+
+        <div class="header-divider" aria-hidden="true"></div>
+
+        <!-- 1-Click Brand Selector -->
+        <div class="brand-pills" role="group" aria-label="Brand Filter">
+          <button class="brand-pill active" id="btn-all" onclick="setBrand('both')">
+            <span>All Atelier</span>
+            <span class="pill-count" id="count-all">7</span>
+          </button>
+          <button class="brand-pill metart-pill" id="btn-metart" onclick="setBrand('metart')">
+            <span>MetArt</span>
+            <span class="pill-count" id="count-metart">4</span>
+          </button>
+          <button class="brand-pill metartx-pill" id="btn-metartx" onclick="setBrand('metartx')">
+            <span>MetArtX 4K</span>
+            <span class="pill-count" id="count-metartx">3</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zone 2: Primary Curatorial Navigation -->
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#/" id="nav-exhibitions" class="nav-item active" onclick="loadCatalog()">
+          <span>Exhibitions</span>
+          <span class="nav-count" id="nav-count-sets">0</span>
+        </a>
+        <a href="#/artists" id="nav-artists" class="nav-item" onclick="loadArtists()">
+          <span>Photographers</span>
+          <span class="nav-count" id="nav-count-artists">0</span>
+        </a>
+        <a href="#/models" id="nav-models" class="nav-item" onclick="loadModels()">
+          <span>Muses</span>
+          <span class="nav-count" id="nav-count-models">0</span>
+        </a>
+      </nav>
+
+      <!-- Zone 3: Global Actions & Utilities -->
+      <div class="header-actions">
+        <button class="btn-theme-toggle" id="btn-theme-toggle" onclick="toggleTheme()" aria-pressed="false" title="Switch between Dark Atelier and Light Gallery Theme">
+          <svg class="icon-svg" id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+          </svg>
+          <span id="theme-toggle-label">Light</span>
+        </button>
+
+        <button class="btn-rescan" id="btn-rescan" onclick="triggerScan()" title="Re-Scan Media Volumes">
+          <svg class="icon-svg scan-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span id="rescan-label">Re-Scan</span>
+        </button>
+
+        <button class="btn-settings" id="btn-settings" onclick="openSettings()" title="Atelier Vault Settings (,)">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Spotlight -->
+  <section class="hero-strip">
+    <div class="hero-content">
+      <h1 id="hero-title">The Classical Fine-Art &amp; Cinema Vault</h1>
+      <p id="hero-sub">Museum-grade natural studies, architectural figure photography, and director-driven 4K cinematic art scenes.</p>
+      <div class="stat-badges">
+        <span class="badge" id="stat-sets">0 Exhibits</span>
+        <span class="stat-sep" aria-hidden="true">·</span>
+        <span class="badge" id="stat-models">0 Resident Muses</span>
+        <span class="stat-sep" aria-hidden="true">·</span>
+        <span class="badge" id="stat-artists">0 Artists</span>
+        <span class="stat-sep" id="stat-gaps-sep" aria-hidden="true" style="display:none;">·</span>
+        <span class="badge" id="stat-gaps" style="display:none;">0 Gaps</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Grid -->
+  <main class="main-container">
+    <div class="toolbar" id="catalog-toolbar">
+      <div class="filter-tabs" role="group" aria-label="Media Format Filter">
+        <button class="filter-btn active" id="filter-all" onclick="filterType('all')">All Masterworks</button>
+        <button class="filter-btn" id="filter-photos" onclick="filterType('photos')">Fine-Art Photo Sets</button>
+        <button class="filter-btn" id="filter-video" onclick="filterType('video')">4K Cinema Scenes</button>
+      </div>
+
+      <!-- Scope Switcher / Gap Analysis -->
+      <!-- Scope Switcher / Gap Analysis -->
+      <div class="scope-tabs" id="scope-tabs-group" role="group" aria-label="Archive Scope">
+        <button class="scope-btn active" id="scope-vault" onclick="setScope('vault')">
+          <span>🏛️ Vault Sets</span>
+          <span class="scope-count" id="count-scope-vault">0</span>
+        </button>
+        <button class="scope-btn" id="scope-gaps" onclick="setScope('gaps')">
+          <span>🌫️ Missing Gaps</span>
+          <span class="scope-count" id="count-scope-gaps">0</span>
+        </button>
+        <button class="scope-btn" id="scope-all" onclick="setScope('all')">
+          <span>🌐 Unified Catalog</span>
+          <span class="scope-count" id="count-scope-all">0</span>
+        </button>
+      </div>
+
+      <!-- 1-Click Pill Button Toggle for Missing Sets -->
+      <button class="missing-pill-toggle active" id="btnMissingToggle" onclick="toggleMissingSetsPill()" title="Toggle display of missing official releases">
+        <span class="toggle-icon">🌫️</span>
+        <span class="toggle-label">Missing Sets:</span>
+        <span class="toggle-state" id="lblMissingToggleState">ON</span>
+        <span class="toggle-badge" id="badgeMissingCount">0</span>
+      </button>
+
+      <div class="search-box-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="text" id="search-input" placeholder="Search muses, artists, locations... (/)" oninput="handleSearch(this.value)">
+      </div>
+    </div>
+
+    <!-- Active View Container -->
+    <div class="grid" id="catalog-grid">
+      <div class="loading">Curating gallery exhibits...</div>
+    </div>
+
+    <!-- Pagination & Infinite Scroll Controls -->
+    <div id="catalog-pagination" class="catalog-pagination" style="display: none;">
+      <div class="pagination-status" id="pagination-status">
+        <span class="pagination-count" id="pagination-count">Showing 0 of 0 Exhibits</span>
+        <div class="pagination-bar-wrap" aria-hidden="true">
+          <div class="pagination-bar" id="pagination-bar" style="width: 0%;"></div>
+        </div>
+      </div>
+      
+      <div class="pagination-actions" id="pagination-actions">
+        <button type="button" class="btn-load-more" id="btn-load-more" onclick="loadMoreCatalog()">
+          <span class="load-more-spinner" id="load-more-spinner" aria-hidden="true"></span>
+          <span id="load-more-text">Load More Exhibits</span>
+          <span class="load-more-remaining" id="load-more-remaining">+0</span>
+        </button>
+
+        <label class="infinite-scroll-toggle" title="Automatically load more exhibits when reaching the bottom of the page">
+          <input type="checkbox" id="chk-infinite-scroll" onchange="toggleInfiniteScroll(this.checked)">
+          <span class="infinite-scroll-slider"></span>
+          <span class="infinite-scroll-label">Infinite Scroll</span>
+        </label>
+      </div>
+
+      <div class="pagination-end" id="pagination-end" style="display: none;">
+        <span class="pagination-end-icon">🏛️</span>
+        <span>All masterwork exhibits displayed · End of catalog</span>
+      </div>
+
+      <!-- Sentinel element for IntersectionObserver -->
+      <div id="infinite-scroll-sentinel" class="infinite-scroll-sentinel"></div>
+    </div>
+  </main>
+
+  <!-- Exhibition Showcase / Detail Modal -->
+  <div class="modal-backdrop" id="exhibit-modal" style="display: none;" onclick="if(event.target===this) closeModal()">
+    <div class="modal-content exhibit-showcase">
+      <button class="modal-close" onclick="closeModal()" aria-label="Close Showcase">✕</button>
+      <div id="modal-body">
+        <!-- Dynamic Exhibition Content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Photo Lightbox with Master Loupe -->
+  <div class="lightbox-overlay" id="lightbox-modal" style="display: none;">
+    <button class="lightbox-close" onclick="closeLightbox()" aria-label="Close Lightbox">✕</button>
+    <button class="lightbox-nav prev" onclick="prevLightboxPhoto()" aria-label="Previous Still">‹</button>
+    <button class="lightbox-nav next" onclick="nextLightboxPhoto()" aria-label="Next Still">›</button>
+
+    <div class="lightbox-stage">
+      <div class="lightbox-img-wrapper" id="loupe-wrapper">
+        <img id="lightbox-img" src="" alt="Master Still" />
+        <div id="master-loupe" class="loupe-glass"></div>
+      </div>
+    </div>
+
+    <div class="lightbox-bar">
+      <div class="lightbox-caption">
+        <span id="lightbox-title">Exhibition Still</span>
+        <span id="lightbox-counter">1 / 1</span>
+      </div>
+      <div class="lightbox-tools">
+        <button class="tool-btn" id="btn-loupe" onclick="toggleLoupe()">🔍 Master Loupe (3x)</button>
+        <div class="exif-badge" id="lightbox-exif">Sony A7R V · 85mm f/1.4 GM</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atelier Settings Modal (Comprehensive 4-Tab Studio) -->
+  <div class="modal-backdrop" id="settingsModal" data-alt-id="settings-modal" style="display: none;" onclick="if(event.target===this) closeSettings()">
+    <div class="modal-content settings-card" role="dialog" aria-labelledby="settings-modal-title">
+      <div class="settings-header">
+        <div>
+          <div class="settings-eyebrow">Curatorial Configuration</div>
+          <h2 id="settings-modal-title">Atelier Vault Settings</h2>
+        </div>
+        <button class="modal-close" onclick="closeSettings()" aria-label="Close Settings">✕</button>
+      </div>
+      
+      <div class="settings-layout">
+        <!-- Left Navigation Rail for Settings Tabs -->
+        <div class="settings-tabs" role="tablist">
+          <button class="tab-btn active" id="tab-btn-storage" role="tab" aria-selected="true" onclick="switchSettingsTab('storage')">
+            <span class="tab-title">Storage &amp; Database</span>
+            <span class="tab-sub">Volumes, paths &amp; SQLite WAL</span>
+          </button>
+          <button class="tab-btn" id="tab-btn-metadata" role="tab" aria-selected="false" onclick="switchSettingsTab('metadata')">
+            <span class="tab-title">Official API &amp; EXIF</span>
+            <span class="tab-sub">MetArt sync &amp; camera specs</span>
+          </button>
+          <button class="tab-btn" id="tab-btn-display" role="tab" aria-selected="false" onclick="switchSettingsTab('display')">
+            <span class="tab-title">Display &amp; Aesthetics</span>
+            <span class="tab-sub">Themes, density &amp; Loupe</span>
+          </button>
+          <button class="tab-btn" id="tab-btn-ai" role="tab" aria-selected="false" onclick="switchSettingsTab('ai')">
+            <span class="tab-title">AI &amp; Hardware</span>
+            <span class="tab-sub">ONNX, WD14 &amp; Vision LLM</span>
+          </button>
+        </div>
+
+        <!-- Right Tab Content Area -->
+        <div class="settings-body">
+          <!-- Tab 1: Storage & DB -->
+          <div class="tab-pane active" id="pane-storage" role="tabpanel">
+            <div class="settings-section-head">
+              <h3>Local Storage Volume Mounts</h3>
+              <p class="section-desc">Configure directories scanned for high-resolution MetArt photo sets and MetArtX 4K cinema releases.</p>
+            </div>
+
+            <div class="path-list" id="storage-paths-list">
+              <!-- Dynamically populated -->
+            </div>
+
+            <!-- Inline Add Volume Form -->
+            <div class="add-volume-box">
+              <div class="add-volume-title">Mount Additional Media Directory</div>
+              <div class="add-volume-grid">
+                <input type="text" id="new-path-name" placeholder="Volume label (e.g. Archive Drive F)">
+                <input type="text" id="new-path-dir" placeholder="Directory path (e.g. ./media/metart)">
+                <select id="new-path-brand">
+                  <option value="both">Unified (Both)</option>
+                  <option value="metart">MetArt Only</option>
+                  <option value="metartx">MetArtX Only</option>
+                </select>
+                <button type="button" class="btn-secondary" onclick="addStoragePath()">+ Mount</button>
+              </div>
+            </div>
+
+            <hr class="divider"/>
+
+            <div class="settings-section-head">
+              <h3>SQLite WAL Library Diagnostics</h3>
+              <p class="section-desc">Inspect active database records or rebuild a clean curatorial index.</p>
+            </div>
+
+            <div class="db-metrics-row">
+              <div class="db-metric-cell">
+                <span class="db-metric-val" id="cfg-stat-sets">0</span>
+                <span class="db-metric-lbl">Vault Exhibits</span>
+              </div>
+              <div class="db-metric-cell">
+                <span class="db-metric-val" id="cfg-stat-models">0</span>
+                <span class="db-metric-lbl">Resident Muses</span>
+              </div>
+              <div class="db-metric-cell">
+                <span class="db-metric-val" id="cfg-stat-artists">0</span>
+                <span class="db-metric-lbl">Artists</span>
+              </div>
+              <div class="db-metric-cell">
+                <span class="db-metric-val" id="cfg-stat-gaps">0</span>
+                <span class="db-metric-lbl">Catalog Gaps</span>
+              </div>
+            </div>
+
+            <div class="db-actions-bar">
+              <button type="button" class="btn-secondary" onclick="triggerScan()">↻ Run Library Scan</button>
+              <button type="button" class="btn-danger" id="btn-recreate-db" onclick="recreateDatabase()">Recreate Clean Database</button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Metadata & Sync -->
+          <div class="tab-pane" id="pane-metadata" role="tabpanel">
+            <div class="settings-section-head">
+              <h3>Official MetArt &amp; StashDB Synchronization</h3>
+              <p class="section-desc">Enrich local folders with official release dates, muse biographies, measurements, and photographer credits.</p>
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Official MetArt &amp; MetArtX Open JSON API</span>
+                  <span class="toggle-desc">Query www.metart.com/api &amp; www.metartx.com/api for official release dates and headshots</span>
+                </div>
+                <input type="checkbox" id="cfg-sync-metart" checked>
+              </label>
+
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">StashDB GraphQL Performer Fallback</span>
+                  <span class="toggle-desc">Cross-reference performer aliases, nationalities, and studio disambiguation</span>
+                </div>
+                <input type="checkbox" id="cfg-sync-stashdb" checked>
+              </label>
+
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">EXIF Optical &amp; Camera Header Extraction</span>
+                  <span class="toggle-desc">Extract camera body, lens model, focal length, aperture, and ISO from master stills</span>
+                </div>
+                <input type="checkbox" id="cfg-exif-extract" checked>
+              </label>
+            </div>
+
+            <div class="form-row-2col" style="margin-top: 18px;">
+              <div class="form-group">
+                <label for="cfg-stashdb-url">StashDB GraphQL Endpoint</label>
+                <input type="text" id="cfg-stashdb-url" value="https://stashdb.org/graphql">
+              </div>
+              <div class="form-group">
+                <label for="cfg-metadata-lang">Preferred Catalog Locale</label>
+                <select id="cfg-metadata-lang">
+                  <option value="en-US">English (International)</option>
+                  <option value="fr-FR">Français (Paris Atelier)</option>
+                  <option value="de-DE">Deutsch</option>
+                  <option value="it-IT">Italiano</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sync-action-box">
+              <div>
+                <div class="sync-status-title" id="sync-status-title">Catalog Metadata Ready</div>
+                <div class="sync-status-sub" id="sync-status-sub">All resident muses and photographer credits are synchronized.</div>
+              </div>
+              <button type="button" class="btn-primary" id="btn-sync-now" onclick="triggerMetadataSync()">Sync Official Metadata</button>
+            </div>
+          </div>
+
+          <!-- Tab 3: Display Preferences -->
+          <div class="tab-pane" id="pane-display" role="tabpanel">
+            <div class="settings-section-head">
+              <h3>Atelier Theme &amp; Colorway</h3>
+              <p class="section-desc">Select the active visual environment or switch to Museum Ivory Light for well-lit rooms.</p>
+            </div>
+
+            <div class="theme-selector-grid">
+              <button type="button" class="theme-option-card active" id="theme-card-metart" onclick="selectSettingsTheme('theme-metart')">
+                <span class="theme-swatch swatch-metart"></span>
+                <span class="theme-card-name">Obsidian Bronze</span>
+                <span class="theme-card-meta">MetArt Default Dark</span>
+              </button>
+              <button type="button" class="theme-option-card" id="theme-card-metartx" onclick="selectSettingsTheme('theme-metartx')">
+                <span class="theme-swatch swatch-metartx"></span>
+                <span class="theme-card-name">Noir Violet</span>
+                <span class="theme-card-meta">MetArtX 4K Cinema</span>
+              </button>
+              <button type="button" class="theme-option-card" id="theme-card-light" onclick="selectSettingsTheme('theme-light')">
+                <span class="theme-swatch swatch-light"></span>
+                <span class="theme-card-name">Museum Ivory</span>
+                <span class="theme-card-meta">Daylight Archival Paper</span>
+              </button>
+            </div>
+
+            <div class="form-row-2col" style="margin-top: 20px;">
+              <div class="form-group">
+                <label for="cfg-default-brand">Default Startup Collection</label>
+                <select id="cfg-default-brand">
+                  <option value="both">Combined Atelier (All)</option>
+                  <option value="metart">MetArt Classical (Art Nude)</option>
+                  <option value="metartx">MetArtX (4K Cinema)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cfg-grid-density">Gallery Grid Density</label>
+                <select id="cfg-grid-density" onchange="applyGridDensity(this.value)">
+                  <option value="320px">Standard Curatorial (3–4 Columns)</option>
+                  <option value="250px">Compact Archive (5 Columns)</option>
+                  <option value="420px">Large Monograph (2–3 Columns)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2col">
+              <div class="form-group">
+                <label for="cfg-loupe-zoom">Master Loupe Magnification</label>
+                <select id="cfg-loupe-zoom">
+                  <option value="2">2x Optical Inspection</option>
+                  <option value="3" selected>3x Master Loupe</option>
+                  <option value="4">4x Fine Grain Zoom</option>
+                  <option value="5">5x 100% Pixel Loupe</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cfg-date-format">Release Date Format</label>
+                <select id="cfg-date-format">
+                  <option value="iso">ISO Standard (YYYY-MM-DD)</option>
+                  <option value="editorial">Editorial (June 3, 2024)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2col">
+              <div class="form-group">
+                <label for="cfg-page-size">Exhibits Per Page / Batch</label>
+                <select id="cfg-page-size" onchange="updatePageSizePreference(this.value)">
+                  <option value="6" selected>6 Exhibits (Fast / Recommended)</option>
+                  <option value="9">9 Exhibits</option>
+                  <option value="12">12 Exhibits</option>
+                  <option value="18">18 Exhibits</option>
+                  <option value="24">24 Exhibits</option>
+                </select>
+              </div>
+              <div class="form-group" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                <label style="font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 8px;">Paging Behavior</label>
+                <div style="font-size: 0.8rem; color: var(--muted); line-height: 1.4;">
+                  Load more on demand or seamless infinite scroll.
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Default to Infinite Scrolling</span>
+                  <span class="toggle-desc">Automatically fetch next exhibit batch when scrolling to the bottom</span>
+                </div>
+                <input type="checkbox" id="cfg-default-infinite-scroll" onchange="toggleInfiniteScroll(this.checked)">
+              </label>
+
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Enable Gap Analysis (Missing Releases)</span>
+                  <span class="toggle-desc">Show the Missing Gaps scope switcher to compare local vault against official catalog</span>
+                </div>
+                <input type="checkbox" id="cfg-show-gaps" checked onchange="toggleGapControls(this.checked)">
+              </label>
+
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Display EXIF Camera Specs on Cards</span>
+                  <span class="toggle-desc">Show camera body and focal length metadata directly on catalog cards</span>
+                </div>
+                <input type="checkbox" id="cfg-card-exif" checked>
+              </label>
+            </div>
+          
+            <!-- Parametric Silhouette Spline Generator & Bust Size Visualizer -->
+            <div class="settings-card" id="silhouetteSettingsCard" style="margin-top:16px;">
+              <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div>
+                  <div class="settings-card-title" style="font-size:14px; font-weight:800; color:var(--text-main);">💃 Parametric Silhouette Spline Generator &amp; Bust Size Visualizer</div>
+                  <div class="settings-card-desc" style="font-size:12px; color:var(--text-muted);">
+                    Customize proportional SVG body contour splines, lateral cup projection visualizer, and duo chemistry matcher.
+                  </div>
+                </div>
+                <label class="switch-toggle">
+                  <input type="checkbox" id="silhouetteMasterEnableCheckbox" onchange="updateSilhouetteSettingFromUI('enabled', this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div id="silhouetteSubSettingsWrap" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+                  <label class="silhouette-module-toggle-card" for="silShowSplineCheckbox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:10px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" id="silShowSplineCheckbox" onchange="updateSilhouetteSettingFromUI('showSpline', this.checked)" checked>
+                    <div>
+                      <div style="font-size:12px; font-weight:700; color:var(--text-main);">📐 Body Contour Spline</div>
+                      <div style="font-size:11px; color:var(--text-muted);">Frontal &amp; lateral Bézier body curves</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowBustVisualizerCheckbox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:10px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" id="silShowBustVisualizerCheckbox" onchange="updateSilhouetteSettingFromUI('showBustVisualizer', this.checked)" checked>
+                    <div>
+                      <div style="font-size:12px; font-weight:700; color:var(--text-main);">👙 Bust Size &amp; Cup Visualizer</div>
+                      <div style="font-size:11px; color:var(--text-muted);">Lateral projection &amp; volume displacement</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowChemistryCheckbox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:10px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" id="silShowChemistryCheckbox" onchange="updateSilhouetteSettingFromUI('showChemistry', this.checked)" checked>
+                    <div>
+                      <div style="font-size:12px; font-weight:700; color:var(--text-main);">👭 Duo Chemistry Matcher</div>
+                      <div style="font-size:11px; color:var(--text-muted);">Co-star baseline &amp; contour comparison</div>
+                    </div>
+                  </label>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px;">
+                  <div>
+                    <label style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Measurement Units:</label>
+                    <select id="silDefaultUnitSelect" class="models-select" onchange="updateSilhouetteSettingFromUI('unit', this.value)" style="width:100%; padding:6px 10px;">
+                      <option value="metric" selected>📏 Metric (cm / kg)</option>
+                      <option value="imperial">📐 Imperial (ft-in / lbs)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Laser Contour Accent:</label>
+                    <select id="silColorThemeSelect" class="models-select" onchange="updateSilhouetteSettingFromUI('colorTheme', this.value)" style="width:100%; padding:6px 10px;">
+                      <option value="cyan" selected>⚡ Cyber Cyan</option>
+                      <option value="gold">👑 Champagne Gold</option>
+                      <option value="rose">🍷 Velvet Rose</option>
+                      <option value="emerald">🟢 Emerald Matrix</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Age-Verification Gate & Compliance -->
+            <div class="settings-card" id="ageGateSettingsCard" style="margin-top:16px;">
+              <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div>
+                  <div class="settings-card-title" style="font-size:14px; font-weight:800; color:var(--text-main);">🔞 18+ Adult Age-Verification Gate &amp; Compliance</div>
+                  <div class="settings-card-desc" style="font-size:12px; color:var(--text-muted);">
+                    Configure the luxury glassmorphism age gate modal, consent expiration TTL, and zero-flicker blocking pipeline.
+                  </div>
+                </div>
+                <label class="switch-toggle" title="Enable or disable the 18+ adult age-verification gate">
+                  <input type="checkbox" id="ageGateEnableToggle" onchange="toggleAgeGateEnabled(this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px;">
+                <div>
+                  <label for="ageGateSettingsDurationSelect" style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Consent Expiration TTL:</label>
+                  <select id="ageGateSettingsDurationSelect" class="models-select" onchange="setAgeGateDefaultDuration(this.value)" style="width:100%; padding:6px 10px;">
+                    <option value="session">Session Only (Clears on Tab Close)</option>
+                    <option value="1">24 Hours (Daily Consent)</option>
+                    <option value="7">7 Days (Weekly)</option>
+                    <option value="30" selected>30 Days (Standard Industry TTL)</option>
+                    <option value="90">90 Days (Quarterly)</option>
+                    <option value="permanent">Permanent (Remembered on Device)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="ageGateStrictDobToggle" style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Strict Validation Mode:</label>
+                  <div style="display:flex; align-items:center; height:32px; gap:8px;">
+                    <label class="switch-toggle">
+                      <input type="checkbox" id="ageGateStrictDobToggle" onchange="toggleAgeGateStrictDob(this.checked)">
+                      <span class="slider-toggle-round"></span>
+                    </label>
+                    <span style="font-size:12px; color:var(--text-muted);">Require Birth Year Selection</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; border-top:1px solid rgba(255,255,255,0.08); padding-top:10px;">
+                <span id="ageGateStatusPill" class="age-gate-status-pill verified">
+                  ✓ Verified (30 days remaining)
+                </span>
+                <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:11.5px;" onclick="revokeAgeVerification()">
+                  ↺ Revoke &amp; Test Age Gate
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: AI & Hardware -->
+          <div class="tab-pane" id="pane-ai" role="tabpanel">
+            <div class="settings-section-head">
+              <h3>ONNX Runtime &amp; Aesthetic Tagging</h3>
+              <p class="section-desc">Configure local hardware acceleration for automated keyframe extraction, aesthetic classification, and muse recognition.</p>
+            </div>
+
+            <div class="form-row-2col">
+              <div class="form-group">
+                <label for="cfg-execution-provider">Hardware Execution Provider</label>
+                <select id="cfg-execution-provider">
+                  <option value="auto">Auto-Detect Optimal Accelerator</option>
+                  <option value="cuda">NVIDIA CUDA / TensorRT</option>
+                  <option value="directml">DirectML (Windows GPU)</option>
+                  <option value="cpu">CPU Multi-Thread (AVX2)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="cfg-tagger-model">Aesthetic Tagger Model</label>
+                <select id="cfg-tagger-model">
+                  <option value="wd-v1-4-convnext-tagger-v2">WD14 ConvNeXt V2 (Fine-Art Tuned)</option>
+                  <option value="wd-v1-4-swinv2-tagger-v2">WD14 SwinV2 (High Precision)</option>
+                  <option value="wd-eva02-large-tagger-v3">WD EVA02 Large V3</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <label for="cfg-ai-threshold" style="margin-bottom: 0;">Tagging Confidence Threshold</label>
+                <span class="mono-val" id="cfg-threshold-val">0.35</span>
+              </div>
+              <input type="range" id="cfg-ai-threshold" min="0.15" max="0.85" step="0.05" value="0.35" oninput="document.getElementById('cfg-threshold-val').textContent = Number(this.value).toFixed(2)">
+            </div>
+
+            <div class="form-row-2col">
+              <div class="form-group">
+                <label for="cfg-ollama-url">Local Vision LLM Endpoint (Ollama)</label>
+                <input type="text" id="cfg-ollama-url" value="http://localhost:11434">
+              </div>
+              <div class="form-group">
+                <label for="cfg-ollama-model">Vision Model Identifier</label>
+                <input type="text" id="cfg-ollama-model" value="llama3.2-vision">
+              </div>
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <div class="toggle-info">
+                  <span class="toggle-title">Auto-Generate 5-Point Hover Scrubbers on Scan</span>
+                  <span class="toggle-desc">Extract WebP keyframes at 10%, 25%, 50%, 75%, and 90% timestamps for 4K films</span>
+                </div>
+                <input type="checkbox" id="cfg-auto-scrub" checked>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <span class="settings-footer-hint" id="settings-save-status">Changes apply immediately and persist to config.json</span>
+        <div class="settings-footer-btns">
+          <button type="button" class="btn-secondary" onclick="closeSettings()">Close</button>
+          <button type="button" class="btn-primary" onclick="saveSettings()">Save Configuration</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Missing Release Details Modal (Gap Analysis) -->
+  <div id="missingSetModal" class="modal-backdrop" style="display: none;" onclick="if(event.target===this) closeMissingModal()">
+    <div class="modal-content missing-modal-card">
+      <div class="settings-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:22px;">🌫️</span>
+          <div>
+            <div class="settings-eyebrow">Atelier Gap Analysis</div>
+            <h2 id="missingModalTitle" style="font-size:20px; font-family:'Cinzel', serif; margin:0; color:var(--text-main);">Official Exhibition Gap</h2>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeMissingModal()" aria-label="Close Missing Modal">&times;</button>
+      </div>
+
+      <div class="modal-body" style="padding:24px;">
+        <div class="missing-modal-grid">
+          <!-- Left: Grayscale Cover preview -->
+          <div class="missing-cover-column">
+            <div class="missing-cover-wrap">
+              <img id="missingModalCover" src="" alt="Missing Release Cover" class="missing-modal-cover">
+              <div class="missing-cover-badge" id="missingModalBadge">METART OFFICIAL</div>
+            </div>
+            <div class="missing-status-pill">
+              <span class="status-dot-amber"></span>
+              <span>Uncollected in Vault</span>
+            </div>
+          </div>
+
+          <!-- Right: Metadata & Actions -->
+          <div class="missing-info-column">
+            <div class="missing-brand-badge" id="missingModalBrand">MetArt Classical</div>
+            <h1 class="missing-exhibit-name" id="missingModalName">Exhibition Title</h1>
+            
+            <div class="missing-meta-grid">
+              <div class="missing-meta-item">
+                <span class="meta-label">Release Date</span>
+                <span class="meta-val" id="missingModalDate">—</span>
+              </div>
+              <div class="missing-meta-item">
+                <span class="meta-label">Format / Medium</span>
+                <span class="meta-val" id="missingModalType">Fine-Art Photo Series</span>
+              </div>
+              <div class="missing-meta-item">
+                <span class="meta-label">Stills / Runtime</span>
+                <span class="meta-val" id="missingModalCount">—</span>
+              </div>
+              <div class="missing-meta-item">
+                <span class="meta-label">Archival Setting</span>
+                <span class="meta-val" id="missingModalSetting">Parisian Studio</span>
+              </div>
+            </div>
+
+            <!-- Credited Muse & Photographer -->
+            <div class="missing-credits-row" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px;">
+              <div class="missing-credit-col">
+                <span class="meta-label" style="font-size:11px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Featured Muse</span>
+                <div id="missingModalMuse" style="font-weight:700; color:var(--text-main);">Elena Koshka</div>
+              </div>
+              <div class="missing-credit-col">
+                <span class="meta-label" style="font-size:11px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Artist / Photographer</span>
+                <div id="missingModalArtist" style="font-weight:700; color:var(--text-main);">Leonardo</div>
+              </div>
+            </div>
+
+            <!-- Official Synopsis -->
+            <div style="margin-top:16px;">
+              <span class="meta-label" style="font-size:11px; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:4px;">Curatorial Synopsis</span>
+              <p id="missingModalDesc" style="font-size:13px; line-height:1.6; color:var(--text-muted); margin:0;"></p>
+            </div>
+
+            <!-- Action shortcuts -->
+            <div class="missing-actions-row" style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
+              <button type="button" id="btnCopyTitleShortcut" class="btn-primary" onclick="copyMissingSetShortcut()" style="display:flex; align-items:center; gap:8px;">
+                <span>📋</span>
+                <span id="txtCopyShortcut">Copy Title Shortcut</span>
+              </button>
+              <a id="btnMetArtOfficialLink" href="https://www.metart.com" target="_blank" rel="noopener" class="btn-secondary" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
+                <span>🌐</span>
+                <span id="txtOfficialLink">Official MetArt</span>
+              </a>
+              <a id="btnStashDbLink" href="https://stashdb.org" target="_blank" rel="noopener" class="btn-secondary" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none;">
+                <span>🏛️</span>
+                <span>StashDB</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Intrusive Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/js/silhouette.js"></script>
+  <script src="/js/age_gate.js?v=3.4"></script>
+  <script src="/js/cv_generator.js?v=1.3"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/api_explorer.js"></script>
+  <script src="/js/ecosystem_bar.js"></script>
+</body>
+</html>

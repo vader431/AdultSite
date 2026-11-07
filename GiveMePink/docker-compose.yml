@@ -1,0 +1,27 @@
+services:
+  givemepink:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: givemepink:latest
+    container_name: givemepink-vault
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3004}:3004"
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+      - HOST=0.0.0.0
+    volumes:
+      - D:/GiveMePink/V:/media/gmp-v:ro
+      - "D:/GiveMePink HD:/media/gmp-hd:ro"
+      - D:/GiveMePink.com:/media/gmp-web:ro
+      - ./data:/app/data
+      - ./cache:/app/cache
+      - ./config.json:/app/config.json
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:3004/api/stats').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

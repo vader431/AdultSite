@@ -1,0 +1,28 @@
+{
+  "server": {
+    "port": 3004,
+    "host": "0.0.0.0"
+  },
+  "mediaPaths": [
+    {
+      "id": "gmp-v",
+      "name": "GiveMePink Classic Releases (V)",
+      "path": "./media/V",
+      "watch": true,
+      "enabled": true
+    },
+    {
+      "id": "gmp-hd",
+      "name": "GiveMePink HD Episodes",
+      "path": "./media/HD",
+      "watch": true,
+      "enabled": true
+    }
+  ],
+  "gallery": {
+    "name": "GIVEMEPINK CINEMA",
+    "tagline": "Solo Cinema & High-Definition Macro Visuals",
+    "theme": "neon-noir-pink"
+  }
+}
+

@@ -1,0 +1,868 @@
+/**
+ * STUDIO ARCHIVE — Universal 18+ Adult Age-Verification Gate Modal
+ * Dynamic Theme-Adaptive Design System
+ * 
+ * Automatically synchronizes with host site branding, typography, color palettes,
+ * and active themes (Nexora, Atelier Gold, Theatrical Gold, Mauve, Miami Cyan, Neon Pink, etc.)
+ */
+
+/* ==========================================================================
+   1. Zero-Flicker Instant Blocking Pipeline
+   ========================================================================== */
+html.age-gate-locked,
+html.age-gate-locked body {
+  overflow: hidden !important;
+  height: 100vh !important;
+  width: 100vw !important;
+  touch-action: none !important;
+}
+
+html.age-gate-locked body > *:not(#ageGateModal):not(#toastNotification):not(#toast-container) {
+  filter: blur(36px) brightness(0.18) saturate(0.25) !important;
+  -webkit-filter: blur(36px) brightness(0.18) saturate(0.25) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  opacity: 0.08 !important;
+  transition: none !important;
+}
+
+/* ==========================================================================
+   2. Theme Tokens & Smart CSS Variable Cascades
+   ========================================================================== */
+:root {
+  /* Dynamic Fallbacks Inheriting from Host Site Tokens */
+  --ag-primary: var(--accent-ruby, var(--accent-magenta, var(--accent-mauve, var(--accent-gold, var(--accent-cyan, var(--pink, #e11d48))))));
+  --ag-primary-glow: var(--accent-ruby-glow, var(--accent-glow, var(--shadow-glow, var(--shadow-gold, var(--shadow-cyan, var(--glow, rgba(225, 29, 72, 0.4)))))));
+  --ag-secondary: var(--accent-gold, var(--accent-lavender, var(--accent-coral, var(--accent-fuchsia, #f59e0b))));
+  
+  --ag-backdrop-glow: rgba(225, 29, 72, 0.16);
+  --ag-backdrop-base: rgba(12, 13, 18, 0.94);
+  --ag-backdrop-deep: rgba(5, 6, 9, 0.98);
+
+  --ag-dialog-bg: rgba(17, 19, 27, 0.94);
+  --ag-dialog-border: rgba(255, 255, 255, 0.11);
+  --ag-dialog-radius: 22px;
+
+  --ag-font-heading: var(--font-title, var(--font-editorial, var(--font-serif, var(--font-brand, var(--font-display, var(--font-heading, 'Outfit', sans-serif))))));
+  --ag-font-subheading: var(--font-sub, var(--font-body, var(--font-sans, var(--font-ui, 'Plus Jakarta Sans', sans-serif))));
+  --ag-font-body: var(--font-body, var(--font-sans, var(--font-ui, 'Plus Jakarta Sans', sans-serif)));
+  --ag-font-mono: var(--font-mono, 'JetBrains Mono', monospace);
+
+  --ag-heading-letter-spacing: -0.5px;
+  --ag-heading-transform: none;
+
+  --ag-halo-start: rgba(225, 29, 72, 0.32);
+  --ag-halo-end: rgba(190, 18, 60, 0.12);
+  --ag-halo-border: rgba(225, 29, 72, 0.45);
+
+  --ag-pill-bg: rgba(225, 29, 72, 0.14);
+  --ag-pill-border: rgba(225, 29, 72, 0.35);
+  --ag-pill-color: #fda4af;
+
+  --ag-statement-bg: rgba(10, 11, 16, 0.65);
+  --ag-statement-border: rgba(255, 255, 255, 0.08);
+  --ag-statement-color: rgba(226, 232, 240, 0.88);
+  --ag-statement-highlight: #ffffff;
+
+  --ag-btn-bg: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
+  --ag-btn-color: #ffffff;
+  --ag-btn-glow: rgba(225, 29, 72, 0.5);
+  --ag-btn-glow-hover: rgba(225, 29, 72, 0.75);
+
+  --ag-exit-bg: rgba(255, 255, 255, 0.04);
+  --ag-exit-border: rgba(255, 255, 255, 0.12);
+  --ag-exit-color: rgba(255, 255, 255, 0.75);
+  --ag-exit-hover-bg: rgba(239, 68, 68, 0.14);
+  --ag-exit-hover-border: rgba(239, 68, 68, 0.38);
+  --ag-exit-hover-color: #fca5a5;
+
+  --ag-input-bg: rgba(10, 11, 16, 0.8);
+  --ag-input-border: rgba(255, 255, 255, 0.15);
+  --ag-input-color: #ffffff;
+}
+
+/* ==========================================================================
+   3. Studio-Specific & Theme-Specific Precision Overrides
+   ========================================================================== */
+
+/* --- 1. InTheCrack (AdultSite) / Nexora Dark Default --- */
+[data-studio="inthecrack"],
+body.theme-nexora {
+  --ag-primary: #9333ea;
+  --ag-primary-glow: rgba(168, 85, 247, 0.45);
+  --ag-secondary: #c084fc;
+  --ag-backdrop-glow: rgba(147, 51, 234, 0.2);
+  --ag-backdrop-base: rgba(11, 10, 19, 0.95);
+  --ag-backdrop-deep: rgba(6, 5, 11, 0.99);
+  --ag-dialog-bg: rgba(18, 17, 31, 0.94);
+  --ag-halo-start: rgba(168, 85, 247, 0.35);
+  --ag-halo-end: rgba(147, 51, 234, 0.15);
+  --ag-halo-border: rgba(192, 132, 252, 0.45);
+  --ag-pill-bg: rgba(147, 51, 234, 0.16);
+  --ag-pill-border: rgba(168, 85, 247, 0.4);
+  --ag-pill-color: #e9d5ff;
+  --ag-btn-bg: linear-gradient(135deg, #a855f7 0%, #9333ea 50%, #7e22ce 100%);
+  --ag-btn-glow: rgba(147, 51, 234, 0.55);
+  --ag-btn-glow-hover: rgba(168, 85, 247, 0.75);
+}
+
+/* InTheCrack — 24K Gold Theme */
+body.theme-gold,
+[data-studio="inthecrack"][data-theme="gold"] {
+  --ag-primary: #f59e0b;
+  --ag-primary-glow: rgba(245, 158, 11, 0.45);
+  --ag-secondary: #fbbf24;
+  --ag-backdrop-glow: rgba(245, 158, 11, 0.18);
+  --ag-halo-start: rgba(251, 191, 36, 0.35);
+  --ag-halo-end: rgba(245, 158, 11, 0.12);
+  --ag-halo-border: rgba(245, 158, 11, 0.5);
+  --ag-pill-bg: rgba(245, 158, 11, 0.16);
+  --ag-pill-border: rgba(245, 158, 11, 0.4);
+  --ag-pill-color: #fde68a;
+  --ag-btn-bg: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
+  --ag-btn-color: #0b0a13;
+  --ag-btn-glow: rgba(245, 158, 11, 0.55);
+  --ag-btn-glow-hover: rgba(245, 158, 11, 0.8);
+}
+
+/* InTheCrack — Ruby Rose Theme */
+body.theme-ruby,
+[data-studio="inthecrack"][data-theme="ruby"] {
+  --ag-primary: #e11d48;
+  --ag-primary-glow: rgba(225, 29, 72, 0.48);
+  --ag-secondary: #fda4af;
+  --ag-backdrop-glow: rgba(225, 29, 72, 0.2);
+  --ag-btn-bg: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
+  --ag-btn-color: #ffffff;
+}
+
+/* InTheCrack — Cyberpunk Neon Cyan Theme */
+body.theme-cyber,
+[data-studio="inthecrack"][data-theme="cyber"] {
+  --ag-primary: #06b6d4;
+  --ag-primary-glow: rgba(6, 182, 212, 0.45);
+  --ag-secondary: #22d3ee;
+  --ag-backdrop-glow: rgba(6, 182, 212, 0.2);
+  --ag-halo-start: rgba(34, 211, 238, 0.35);
+  --ag-halo-end: rgba(6, 182, 212, 0.12);
+  --ag-halo-border: rgba(6, 182, 212, 0.5);
+  --ag-pill-bg: rgba(6, 182, 212, 0.15);
+  --ag-pill-border: rgba(6, 182, 212, 0.4);
+  --ag-pill-color: #a5f3fc;
+  --ag-btn-bg: linear-gradient(135deg, #22d3ee 0%, #06b6d4 50%, #0891b2 100%);
+  --ag-btn-glow: rgba(6, 182, 212, 0.55);
+  --ag-btn-glow-hover: rgba(6, 182, 212, 0.8);
+}
+
+/* --- 2. TwistysArchive (Pop Glamour & Awards Hall of Fame) --- */
+[data-studio="twistys"] {
+  --ag-primary: #8b5cf6;
+  --ag-primary-glow: rgba(139, 92, 246, 0.42);
+  --ag-secondary: #f59e0b;
+  --ag-backdrop-glow: rgba(139, 92, 246, 0.18);
+  --ag-backdrop-base: rgba(11, 13, 20, 0.95);
+  --ag-backdrop-deep: rgba(7, 8, 14, 0.99);
+  --ag-dialog-bg: rgba(17, 20, 32, 0.94);
+  --ag-halo-start: rgba(167, 139, 250, 0.35);
+  --ag-halo-end: rgba(139, 92, 246, 0.12);
+  --ag-halo-border: rgba(139, 92, 246, 0.45);
+  --ag-pill-bg: rgba(139, 92, 246, 0.16);
+  --ag-pill-border: rgba(139, 92, 246, 0.38);
+  --ag-pill-color: #ddd6fe;
+  --ag-btn-bg: linear-gradient(135deg, #a78bfa 0%, #8b5cf6 50%, #6d28d9 100%);
+  --ag-btn-glow: rgba(139, 92, 246, 0.55);
+  --ag-btn-glow-hover: rgba(139, 92, 246, 0.8);
+}
+
+body.theme-plum {
+  --ag-primary: #f43f5e;
+  --ag-primary-glow: rgba(244, 63, 94, 0.45);
+  --ag-secondary: #fb7185;
+  --ag-backdrop-glow: rgba(244, 63, 94, 0.2);
+  --ag-dialog-bg: rgba(26, 15, 24, 0.95);
+  --ag-btn-bg: linear-gradient(135deg, #fb7185 0%, #f43f5e 50%, #e11d48 100%);
+}
+
+/* --- 3. DigitalDesire (Haute Couture Glamour & Editorial Archive) --- */
+[data-studio="digitaldesire"],
+body.theme-noir-platinum {
+  --ag-primary: #e11d48;
+  --ag-primary-glow: rgba(225, 29, 72, 0.4);
+  --ag-secondary: #fbbf24;
+  --ag-backdrop-glow: rgba(225, 29, 72, 0.18);
+  --ag-backdrop-base: rgba(11, 13, 18, 0.95);
+  --ag-backdrop-deep: rgba(7, 8, 10, 0.99);
+  --ag-dialog-bg: rgba(18, 21, 29, 0.94);
+  --ag-font-heading: 'Playfair Display', 'Cinzel', Georgia, serif;
+  --ag-heading-letter-spacing: 0.8px;
+  --ag-halo-start: rgba(244, 63, 94, 0.35);
+  --ag-halo-end: rgba(225, 29, 72, 0.12);
+  --ag-halo-border: rgba(225, 29, 72, 0.45);
+  --ag-pill-bg: rgba(225, 29, 72, 0.15);
+  --ag-pill-border: rgba(225, 29, 72, 0.35);
+  --ag-pill-color: #fda4af;
+  --ag-btn-bg: linear-gradient(135deg, #f43f5e 0%, #e11d48 50%, #be123c 100%);
+  --ag-btn-glow: rgba(225, 29, 72, 0.55);
+}
+
+/* --- 4. GiveMePink (Neon Noir & High-Definition Macro Vault) --- */
+[data-studio="givemepink"] {
+  --ag-primary: #ff2a85;
+  --ag-primary-glow: rgba(255, 42, 133, 0.48);
+  --ag-secondary: #f472b6;
+  --ag-backdrop-glow: rgba(255, 42, 133, 0.22);
+  --ag-backdrop-base: rgba(16, 17, 23, 0.95);
+  --ag-backdrop-deep: rgba(8, 9, 13, 0.99);
+  --ag-dialog-bg: rgba(24, 22, 34, 0.94);
+  --ag-halo-start: rgba(255, 42, 133, 0.4);
+  --ag-halo-end: rgba(255, 42, 133, 0.15);
+  --ag-halo-border: rgba(255, 42, 133, 0.55);
+  --ag-pill-bg: rgba(255, 42, 133, 0.18);
+  --ag-pill-border: rgba(255, 42, 133, 0.45);
+  --ag-pill-color: #fbcfe8;
+  --ag-btn-bg: linear-gradient(135deg, #ff5c9f 0%, #ff2a85 50%, #d91b6a 100%);
+  --ag-btn-glow: rgba(255, 42, 133, 0.6);
+  --ag-btn-glow-hover: rgba(255, 42, 133, 0.85);
+}
+
+/* --- 5. MetArtArchive (Fine-Art & 4K Cinema Atelier) --- */
+[data-studio="metart"],
+body.theme-metart {
+  --ag-primary: #c29b62;
+  --ag-primary-glow: rgba(194, 155, 98, 0.45);
+  --ag-secondary: #e6ca65;
+  --ag-backdrop-glow: rgba(194, 155, 98, 0.18);
+  --ag-backdrop-base: rgba(14, 13, 12, 0.96);
+  --ag-backdrop-deep: rgba(10, 9, 8, 0.99);
+  --ag-dialog-bg: rgba(19, 17, 16, 0.96);
+  --ag-dialog-border: rgba(194, 155, 98, 0.32);
+  --ag-font-heading: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --ag-heading-letter-spacing: 2px;
+  --ag-heading-transform: uppercase;
+  --ag-font-subheading: 'Cormorant Garamond', Georgia, serif;
+  --ag-halo-start: rgba(230, 202, 101, 0.35);
+  --ag-halo-end: rgba(194, 155, 98, 0.15);
+  --ag-halo-border: rgba(194, 155, 98, 0.5);
+  --ag-pill-bg: rgba(194, 155, 98, 0.16);
+  --ag-pill-border: rgba(194, 155, 98, 0.4);
+  --ag-pill-color: #f5f3ef;
+  --ag-btn-bg: linear-gradient(135deg, #e6ca65 0%, #c29b62 50%, #9e7b42 100%);
+  --ag-btn-color: #0a0908;
+  --ag-btn-glow: rgba(194, 155, 98, 0.5);
+  --ag-btn-glow-hover: rgba(230, 202, 101, 0.75);
+}
+
+body.theme-metartx {
+  --ag-primary: #a855f7;
+  --ag-primary-glow: rgba(168, 85, 247, 0.45);
+  --ag-secondary: #c084fc;
+  --ag-backdrop-glow: rgba(168, 85, 247, 0.2);
+  --ag-backdrop-base: rgba(14, 12, 20, 0.96);
+  --ag-backdrop-deep: rgba(9, 8, 11, 0.99);
+  --ag-dialog-bg: rgba(20, 16, 28, 0.96);
+  --ag-dialog-border: rgba(168, 85, 247, 0.35);
+  --ag-btn-bg: linear-gradient(135deg, #c084fc 0%, #a855f7 50%, #7e22ce 100%);
+  --ag-btn-color: #ffffff;
+  --ag-btn-glow: rgba(168, 85, 247, 0.55);
+}
+
+/* --- 6. Girlsway (Twilight Mauve & Velvet Romance) --- */
+[data-studio="girlsway"],
+body.theme-mauve {
+  --ag-primary: #9333ea;
+  --ag-primary-glow: rgba(147, 51, 234, 0.42);
+  --ag-secondary: #c084fc;
+  --ag-backdrop-glow: rgba(147, 51, 234, 0.18);
+  --ag-backdrop-base: rgba(19, 15, 36, 0.95);
+  --ag-backdrop-deep: rgba(10, 8, 18, 0.99);
+  --ag-dialog-bg: rgba(24, 19, 45, 0.94);
+  --ag-dialog-border: rgba(192, 132, 252, 0.28);
+  --ag-font-heading: 'Playfair Display', Georgia, serif;
+  --ag-heading-letter-spacing: 0.6px;
+  --ag-halo-start: rgba(192, 132, 252, 0.35);
+  --ag-halo-end: rgba(147, 51, 234, 0.12);
+  --ag-halo-border: rgba(192, 132, 252, 0.45);
+  --ag-pill-bg: rgba(147, 51, 234, 0.16);
+  --ag-pill-border: rgba(192, 132, 252, 0.4);
+  --ag-pill-color: #f3e8ff;
+  --ag-btn-bg: linear-gradient(135deg, #c084fc 0%, #9333ea 50%, #7e22ce 100%);
+  --ag-btn-glow: rgba(147, 51, 234, 0.55);
+}
+
+/* --- 7. CinemaVault (Golden Age Theatrical Archive) --- */
+[data-studio="cinemavault"],
+body.theme-gold {
+  --ag-primary: #f59e0b;
+  --ag-primary-glow: rgba(245, 158, 11, 0.42);
+  --ag-secondary: #fbbf24;
+  --ag-backdrop-glow: rgba(245, 158, 11, 0.18);
+  --ag-backdrop-base: rgba(17, 19, 26, 0.95);
+  --ag-backdrop-deep: rgba(8, 9, 12, 0.99);
+  --ag-dialog-bg: rgba(22, 25, 34, 0.94);
+  --ag-dialog-border: rgba(245, 158, 11, 0.3);
+  --ag-font-heading: 'Cinzel', serif;
+  --ag-heading-letter-spacing: 2.2px;
+  --ag-heading-transform: uppercase;
+  --ag-halo-start: rgba(251, 191, 36, 0.35);
+  --ag-halo-end: rgba(245, 158, 11, 0.12);
+  --ag-halo-border: rgba(245, 158, 11, 0.5);
+  --ag-pill-bg: rgba(245, 158, 11, 0.16);
+  --ag-pill-border: rgba(245, 158, 11, 0.42);
+  --ag-pill-color: #fbbf24;
+  --ag-btn-bg: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
+  --ag-btn-color: #08090c;
+  --ag-btn-glow: rgba(245, 158, 11, 0.55);
+  --ag-btn-glow-hover: rgba(245, 158, 11, 0.8);
+}
+
+body.theme-burgundy {
+  --ag-primary: #9f1239;
+  --ag-primary-glow: rgba(159, 18, 57, 0.45);
+  --ag-secondary: #f43f5e;
+  --ag-backdrop-glow: rgba(159, 18, 57, 0.2);
+  --ag-btn-bg: linear-gradient(135deg, #be123c 0%, #9f1239 50%, #881337 100%);
+  --ag-btn-color: #ffffff;
+}
+
+body.theme-obsidian {
+  --ag-primary: #e2e8f0;
+  --ag-primary-glow: rgba(226, 232, 240, 0.3);
+  --ag-secondary: #94a3b8;
+  --ag-btn-bg: linear-gradient(135deg, #f1f5f9 0%, #cbd5e1 50%, #94a3b8 100%);
+  --ag-btn-color: #0f172a;
+}
+
+/* --- 8. WeLiveTogether (Miami Reality Loft) --- */
+[data-studio="welivetogether"],
+body.theme-cyan-coral {
+  --ag-primary: #06b6d4;
+  --ag-primary-glow: rgba(6, 182, 212, 0.45);
+  --ag-secondary: #f43f5e;
+  --ag-backdrop-glow: rgba(6, 182, 212, 0.2);
+  --ag-backdrop-base: rgba(19, 25, 36, 0.95);
+  --ag-backdrop-deep: rgba(12, 16, 23, 0.99);
+  --ag-dialog-bg: rgba(24, 32, 46, 0.94);
+  --ag-dialog-border: rgba(6, 182, 212, 0.32);
+  --ag-font-heading: 'Montserrat', system-ui, sans-serif;
+  --ag-heading-letter-spacing: 1px;
+  --ag-heading-transform: uppercase;
+  --ag-halo-start: rgba(34, 211, 238, 0.35);
+  --ag-halo-end: rgba(6, 182, 212, 0.12);
+  --ag-halo-border: rgba(6, 182, 212, 0.5);
+  --ag-pill-bg: rgba(6, 182, 212, 0.16);
+  --ag-pill-border: rgba(6, 182, 212, 0.42);
+  --ag-pill-color: #67e8f9;
+  --ag-btn-bg: linear-gradient(135deg, #22d3ee 0%, #06b6d4 50%, #0891b2 100%);
+  --ag-btn-glow: rgba(6, 182, 212, 0.55);
+  --ag-btn-glow-hover: rgba(6, 182, 212, 0.8);
+}
+
+/* --- 9. PenthouseArchive (Penthouse Gold Atelier) --- */
+[data-studio="penthouse"],
+body.theme-penthouse-gold {
+  --ag-primary: #d4af37;
+  --ag-primary-glow: rgba(212, 175, 55, 0.45);
+  --ag-secondary: #fde047;
+  --ag-backdrop-glow: rgba(212, 175, 55, 0.2);
+  --ag-backdrop-base: rgba(18, 18, 23, 0.96);
+  --ag-backdrop-deep: rgba(8, 8, 10, 0.99);
+  --ag-dialog-bg: rgba(24, 24, 32, 0.95);
+  --ag-dialog-border: rgba(212, 175, 55, 0.35);
+  --ag-font-heading: 'Playfair Display', Georgia, serif;
+  --ag-heading-letter-spacing: 1.2px;
+  --ag-halo-start: rgba(253, 224, 71, 0.35);
+  --ag-halo-end: rgba(212, 175, 55, 0.15);
+  --ag-halo-border: rgba(212, 175, 55, 0.55);
+  --ag-pill-bg: rgba(212, 175, 55, 0.16);
+  --ag-pill-border: rgba(212, 175, 55, 0.45);
+  --ag-pill-color: #fef08a;
+  --ag-btn-bg: linear-gradient(135deg, #fde047 0%, #d4af37 50%, #b8860b 100%);
+  --ag-btn-color: #08080a;
+  --ag-btn-glow: rgba(212, 175, 55, 0.55);
+  --ag-btn-glow-hover: rgba(253, 224, 71, 0.8);
+}
+
+body.theme-crimson-velvet {
+  --ag-primary: #be123c;
+  --ag-primary-glow: rgba(190, 18, 60, 0.48);
+  --ag-secondary: #f43f5e;
+  --ag-backdrop-glow: rgba(190, 18, 60, 0.22);
+  --ag-dialog-bg: rgba(34, 15, 23, 0.95);
+  --ag-btn-bg: linear-gradient(135deg, #f43f5e 0%, #be123c 50%, #9f1239 100%);
+  --ag-btn-color: #ffffff;
+}
+
+body.theme-champagne-noir {
+  --ag-primary: #fef08a;
+  --ag-primary-glow: rgba(254, 240, 138, 0.38);
+  --ag-secondary: #d4af37;
+  --ag-btn-bg: linear-gradient(135deg, #fef08a 0%, #eab308 50%, #ca8a04 100%);
+  --ag-btn-color: #08080a;
+}
+
+/* --- 10. StudioGateway (Central Hub) --- */
+[data-studio="studiogateway"] {
+  --ag-primary: #8b5cf6;
+  --ag-primary-glow: rgba(139, 92, 246, 0.45);
+  --ag-secondary: #06b6d4;
+  --ag-backdrop-glow: rgba(139, 92, 246, 0.18);
+  --ag-btn-bg: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 50%, #6d28d9 100%);
+}
+
+/* --- 11. Light Theme Precision Adaptive Support --- */
+body.theme-light {
+  --ag-backdrop-base: rgba(241, 245, 249, 0.94);
+  --ag-backdrop-deep: rgba(226, 232, 240, 0.98);
+  --ag-dialog-bg: rgba(255, 255, 255, 0.96);
+  --ag-dialog-border: rgba(0, 0, 0, 0.12);
+  --ag-statement-bg: rgba(241, 245, 249, 0.85);
+  --ag-statement-border: rgba(0, 0, 0, 0.08);
+  --ag-statement-color: #334155;
+  --ag-statement-highlight: #0f172a;
+  --ag-input-bg: #ffffff;
+  --ag-input-border: rgba(0, 0, 0, 0.16);
+  --ag-input-color: #0f172a;
+  --ag-exit-bg: rgba(0, 0, 0, 0.04);
+  --ag-exit-border: rgba(0, 0, 0, 0.12);
+  --ag-exit-color: #475569;
+  --ag-exit-hover-bg: rgba(239, 68, 68, 0.1);
+  --ag-exit-hover-border: rgba(239, 68, 68, 0.3);
+  --ag-exit-hover-color: #dc2626;
+}
+
+body.theme-light .age-gate-title {
+  color: #0f172a !important;
+}
+
+body.theme-light .age-gate-duration-row {
+  color: #334155 !important;
+}
+
+body.theme-light .age-gate-footer-note {
+  color: rgba(0, 0, 0, 0.48) !important;
+}
+
+/* ==========================================================================
+   4. Age Gate Modal Overlay Backdrop
+   ========================================================================== */
+.age-gate-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 28%, var(--ag-backdrop-glow) 0%, var(--ag-backdrop-base) 60%, var(--ag-backdrop-deep) 100%);
+  backdrop-filter: blur(32px) saturate(190%);
+  -webkit-backdrop-filter: blur(32px) saturate(190%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s;
+}
+
+.age-gate-modal.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Ambient dynamic theme aura */
+.age-gate-modal::before {
+  content: '';
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 540px;
+  height: 270px;
+  background: radial-gradient(ellipse at center, var(--ag-primary-glow) 0%, transparent 70%);
+  filter: blur(55px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ==========================================================================
+   5. Luxury Glassmorphic Dialog Card
+   ========================================================================== */
+.age-gate-dialog {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 580px;
+  background: var(--ag-dialog-bg);
+  border: 1px solid var(--ag-dialog-border);
+  border-top: 2.5px solid var(--ag-primary);
+  border-radius: var(--ag-dialog-radius);
+  padding: 40px 36px 32px;
+  box-shadow: 
+    0 30px 80px -15px rgba(0, 0, 0, 0.88),
+    0 0 60px -10px var(--ag-primary-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+  box-sizing: border-box;
+  animation: ageGateCardPop 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ageGateCardPop {
+  0% {
+    transform: scale(0.92) translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Shield Badge Header */
+.age-gate-badge-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.age-gate-icon-halo {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--ag-halo-start), var(--ag-halo-end));
+  border: 1px solid var(--ag-halo-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 35px var(--ag-primary-glow);
+  animation: ageGatePulse 3.2s infinite ease-in-out;
+}
+
+@keyframes ageGatePulse {
+  0%, 100% {
+    box-shadow: 0 0 25px var(--ag-primary-glow);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 45px var(--ag-primary-glow);
+    transform: scale(1.04);
+  }
+}
+
+.age-gate-icon-text {
+  font-family: var(--ag-font-heading, 'Outfit', sans-serif);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.age-gate-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 100px;
+  background: var(--ag-pill-bg);
+  border: 1px solid var(--ag-pill-border);
+  font-family: var(--ag-font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--ag-pill-color);
+  margin-bottom: 14px;
+}
+
+.age-gate-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ag-primary);
+  box-shadow: 0 0 8px var(--ag-primary);
+}
+
+/* Titles */
+.age-gate-title {
+  font-family: var(--ag-font-heading, 'Outfit', sans-serif);
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: var(--ag-heading-letter-spacing);
+  text-transform: var(--ag-heading-transform);
+  margin: 0 0 6px;
+  line-height: 1.25;
+}
+
+.age-gate-subtitle {
+  font-family: var(--ag-font-subheading, var(--ag-font-body));
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ag-secondary);
+  letter-spacing: 0.3px;
+  margin: 0 0 16px;
+  text-transform: uppercase;
+}
+
+/* Warning Advisory Statement */
+.age-gate-statement {
+  background: var(--ag-statement-bg);
+  border: 1px solid var(--ag-statement-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  font-family: var(--ag-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--ag-statement-color);
+  text-align: left;
+}
+
+.age-gate-statement p {
+  margin: 0 0 8px;
+}
+
+.age-gate-statement p:last-child {
+  margin-bottom: 0;
+}
+
+.age-gate-statement strong {
+  color: var(--ag-statement-highlight);
+  font-weight: 700;
+}
+
+/* Interactive Verification Options */
+.age-gate-options-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+}
+
+.age-gate-duration-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.age-gate-duration-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.age-gate-duration-label input[type="checkbox"] {
+  accent-color: var(--ag-primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.age-gate-duration-select {
+  background: var(--ag-input-bg);
+  border: 1px solid var(--ag-input-border);
+  color: var(--ag-input-color);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 5px 10px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.age-gate-duration-select:hover,
+.age-gate-duration-select:focus {
+  border-color: var(--ag-primary);
+  box-shadow: 0 0 10px var(--ag-primary-glow);
+}
+
+/* Birth Year Row */
+.age-gate-dob-row {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.age-gate-dob-row.active {
+  display: flex;
+}
+
+.age-gate-dob-select {
+  background: var(--ag-input-bg);
+  border: 1px solid var(--ag-input-border);
+  color: var(--ag-input-color);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 4px 10px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   6. Action Buttons (Primary Affirmative vs Safe Exit)
+   ========================================================================== */
+.age-gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.age-gate-btn-enter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 15px 24px;
+  border: none;
+  border-radius: 12px;
+  background: var(--ag-btn-bg);
+  color: var(--ag-btn-color);
+  font-family: var(--ag-font-heading, 'Outfit', sans-serif);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 10px 25px -4px var(--ag-btn-glow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  outline: none;
+}
+
+.age-gate-btn-enter:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px -4px var(--ag-btn-glow-hover);
+  filter: brightness(1.08);
+}
+
+.age-gate-btn-enter:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 16px -2px var(--ag-btn-glow);
+}
+
+.age-gate-btn-enter:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.8);
+  outline-offset: 2px;
+}
+
+.age-gate-btn-exit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 1px solid var(--ag-exit-border);
+  border-radius: 12px;
+  background: var(--ag-exit-bg);
+  color: var(--ag-exit-color);
+  font-family: var(--ag-font-body, 'Plus Jakarta Sans', sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  outline: none;
+}
+
+.age-gate-btn-exit:hover {
+  background: var(--ag-exit-hover-bg);
+  border-color: var(--ag-exit-hover-border);
+  color: var(--ag-exit-hover-color);
+}
+
+.age-gate-btn-exit:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline-offset: 2px;
+}
+
+/* Compliance Notice Footer */
+.age-gate-footer-note {
+  font-family: var(--ag-font-mono, monospace);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.42);
+  letter-spacing: 0.3px;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   7. Settings Modal Integration Card (#ageGateSettingsCard)
+   ========================================================================== */
+#ageGateSettingsCard .settings-card-header {
+  margin-bottom: 12px;
+}
+
+.age-gate-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-family: var(--ag-font-mono, monospace);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.age-gate-status-pill.verified {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+
+.age-gate-status-pill.locked {
+  background: var(--ag-pill-bg);
+  border: 1px solid var(--ag-pill-border);
+  color: var(--ag-primary);
+}
+
+.age-gate-status-pill.disabled {
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #94a3b8;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  .age-gate-dialog {
+    padding: 28px 20px 24px;
+    border-radius: 16px;
+  }
+  .age-gate-title {
+    font-size: 22px;
+  }
+  .age-gate-icon-halo {
+    width: 64px;
+    height: 64px;
+  }
+  .age-gate-icon-text {
+    font-size: 22px;
+  }
+  .age-gate-duration-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .age-gate-duration-select {
+    width: 100%;
+  }
+}

@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CinemaVault — Feature Films & Multi-Scene Theatrical Archive</title>
+  <meta name="description" content="Feature Films & Multi-Scene Theatrical Archive">
+  <meta property="og:title" content="CinemaVault">
+  <meta property="og:description" content="Feature Films & Multi-Scene Theatrical Archive">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎬</text></svg>">
+  <link rel="stylesheet" href="/css/silhouette.css">
+  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <script>
+    (function() {
+      try {
+        var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
+        if (gateEnabled !== "false") {
+          var raw = localStorage.getItem("studio_age_verified");
+          var verified = false;
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.verified === true) {
+              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
+                verified = true;
+              }
+            }
+          }
+          if (!verified) {
+            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
+            if (match && match[1] === "true") {
+              verified = true;
+            }
+          }
+          if (!verified) {
+            document.documentElement.classList.add("age-gate-locked");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/cv_generator.css?v=1.3">
+</head>
+<body class="theme-gold">
+  <div id="app">
+    <!-- Theatrical Header -->
+    <header class="vault-header">
+      <div class="header-inner">
+        <a href="#/" class="vault-brand">
+          <span class="brand-crest">CV</span>
+          <div class="brand-text">
+            <span class="brand-title">CINEMAVAULT</span>
+            <span class="brand-subtitle">THEATRICAL ARCHIVE</span>
+          </div>
+        </a>
+
+        <nav class="vault-nav">
+          <a href="#/" class="nav-item active" data-route="home">Premiers</a>
+          <a href="#/movies" class="nav-item" data-route="movies">Feature Films</a>
+          <a href="#/cast" class="nav-item" data-route="cast">Cast & Stars</a>
+          <a href="#/directors" class="nav-item" data-route="directors">Auteurs & Directors</a>
+          <a href="#/studios" class="nav-item" data-route="studios">Studios</a>
+          <a href="#/favorites" class="nav-item" data-route="favorites">★ Watchlist</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="missing-toggle-btn active" id="toggleMissingBtn" title="Toggle Missing Filmography Gaps (Grayscale Posters)">
+            Missing Movies: <span id="missingToggleState">ON</span>
+          </button>
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="globalSearch" placeholder="Search films, actors, directors..." autocomplete="off">
+          </div>
+          <button class="icon-btn" id="openSettingsBtn" title="Cinema Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Theatrical Container -->
+    <main id="mainContent" class="vault-main">
+      <div id="viewContainer" class="view-container">
+        <!-- Rendered dynamically by app.js router -->
+      </div>
+    </main>
+
+    <!-- Theatrical Movie Player & Chapter Drawer Modal -->
+    <div id="cinemaModal" class="modal-overlay hidden">
+      <div class="modal-card cinema-card">
+        <button class="modal-close" id="closeCinemaBtn">&times;</button>
+        
+        <div class="cinema-player-wrapper">
+          <video id="cinemaVideo" controls preload="metadata"></video>
+        </div>
+
+        <!-- Segmented Chapter Bar -->
+        <div class="chapter-bar-container" id="chapterBar"></div>
+
+        <div class="cinema-info-bar">
+          <div class="cinema-meta">
+            <span class="badge-gold" id="cinemaResBadge">4K UHD</span>
+            <span class="cinema-year" id="cinemaYearBadge">2024</span>
+            <h2 id="cinemaTitle" class="cinema-title"></h2>
+            <div id="cinemaCredits" class="cinema-credits"></div>
+          </div>
+          <div class="cinema-controls-extra">
+            <button id="toggleChaptersBtn" class="btn btn-secondary">Chapters (<span id="chapterCountDisplay">6</span>)</button>
+            <button id="cinemaFavBtn" class="btn btn-secondary">★ Watchlist</button>
+          </div>
+        </div>
+
+        <!-- Slide-out Chapter Drawer -->
+        <div id="chapterDrawer" class="chapter-drawer hidden">
+          <div class="drawer-header">
+            <h3>Theatrical Chapters & Scenes</h3>
+            <span class="drawer-close" id="closeDrawerBtn">&times;</span>
+          </div>
+          <div id="drawerScenesList" class="drawer-scenes-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D Box-Art Flip Modal -->
+    <div id="boxArtModal" class="modal-overlay hidden">
+      <div class="modal-card box-art-card">
+        <button class="modal-close" id="closeBoxArtBtn">&times;</button>
+        <div class="box-art-header">
+          <h2 id="boxArtTitle">Theatrical Presentation</h2>
+          <div class="box-view-switcher">
+            <button class="box-tab active" data-side="front">Front Poster</button>
+            <button class="box-tab" data-side="back">Back Box Art</button>
+            <button class="box-tab" data-side="wrap">Full Jacket</button>
+          </div>
+        </div>
+
+        <div class="box-3d-scene">
+          <div class="box-3d-flipper" id="boxFlipper">
+            <!-- Front Face -->
+            <div class="box-face box-face-front">
+              <img id="boxFrontImg" src="" alt="Front Poster">
+            </div>
+            <!-- Back Face -->
+            <div class="box-face box-face-back">
+              <div class="back-card-content">
+                <h3 id="backBoxMovieTitle"></h3>
+                <div class="back-specs">
+                  <span id="backBoxRating"></span>
+                  <span id="backBoxRuntime"></span>
+                  <span id="backBoxStudio"></span>
+                </div>
+                <p id="backBoxSynopsis" class="back-synopsis"></p>
+                <div class="back-cast-list">
+                  <strong>Starring:</strong> <span id="backBoxCast"></span>
+                </div>
+                <div class="back-chapters-list" id="backBoxChapters"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="box-art-footer">
+          <button id="boxPlayNowBtn" class="btn btn-primary">▶ Stream Feature Film</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Missing Movie Details Modal (Filmography Gap Inspector) -->
+    <div id="missingMovieModal" class="modal-overlay hidden">
+      <div class="modal-card missing-modal-card">
+        <button class="modal-close" id="closeMissingModalBtn">&times;</button>
+        <div class="missing-modal-grid">
+          <div class="missing-poster-col">
+            <div class="poster-wrapper is-missing-preview">
+              <img id="missingModalPoster" class="poster-img" src="" alt="Missing Movie Poster">
+              <div class="badge-missing">MISSING FROM VAULT</div>
+            </div>
+          </div>
+          <div class="missing-info-col">
+            <div class="missing-provider-kicker" id="missingModalProvider">OFFICIAL CATALOG • GAP DETECTED</div>
+            <h2 id="missingModalTitle" class="missing-modal-title"></h2>
+            <p id="missingModalTagline" class="missing-modal-tagline"></p>
+
+            <div class="missing-specs-row">
+              <span id="missingModalYear"></span>
+              <span>·</span>
+              <span id="missingModalRuntime"></span>
+              <span>·</span>
+              <span id="missingModalRes"></span>
+              <span>·</span>
+              <span id="missingModalRating"></span>
+            </div>
+
+            <div class="missing-credits-grid">
+              <div>
+                <span class="credit-label">Director</span>
+                <strong id="missingModalDirector"></strong>
+              </div>
+              <div>
+                <span class="credit-label">Studio Imprint</span>
+                <strong id="missingModalStudio"></strong>
+              </div>
+              <div>
+                <span class="credit-label">Awards & Honors</span>
+                <strong id="missingModalAwards"></strong>
+              </div>
+            </div>
+
+            <p id="missingModalSynopsis" class="missing-modal-synopsis"></p>
+
+            <div class="missing-cast-section">
+              <span class="credit-label">Ensemble Cast</span>
+              <div id="missingModalCast" class="missing-cast-tags"></div>
+            </div>
+
+            <div class="missing-modal-actions">
+              <button id="copyMissingTitleBtn" class="btn btn-secondary">Copy Title</button>
+              <a id="missingTmdbLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary">TMDB Entry</a>
+              <a id="missingStashLink" href="#" target="_blank" rel="noopener" class="btn btn-secondary">StashDB GraphQL</a>
+              <button id="importGapMovieBtn" class="btn btn-primary">Archive Metadata to Vault</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-Tab Settings Modal -->
+    <div id="settingsModal" class="modal-overlay hidden">
+      <div class="modal-card settings-card">
+        <div class="settings-header">
+          <div class="settings-title-group">
+            <h3>CinemaVault Configuration &amp; System Settings</h3>
+            <p>Manage multi-drive storage volumes, NFO &amp; catalog providers, theatrical atmosphere, and hardware workers.</p>
+          </div>
+          <button class="modal-close" id="closeSettingsBtn">&times;</button>
+        </div>
+
+        <div class="settings-tabs">
+          <button class="tab-btn active" data-tab="tab-storage">Storage &amp; Database</button>
+          <button class="tab-btn" data-tab="tab-metadata">Metadata &amp; Providers</button>
+          <button class="tab-btn" data-tab="tab-display">Display &amp; Branding</button>
+          <button class="tab-btn" data-tab="tab-ai">Hardware &amp; Workers</button>
+        </div>
+
+        <div class="settings-body">
+          <!-- Tab 1: Storage & Clean Database -->
+          <div class="tab-panel active" id="tab-storage">
+            <div id="settingsVaultSummary" class="settings-summary-strip">
+              <div><span class="credit-label">Archived Films</span><strong id="statVaultMovies">0</strong></div>
+              <div><span class="credit-label">Catalog Gaps</span><strong id="statMissingMovies">0</strong></div>
+              <div><span class="credit-label">Indexed Chapters</span><strong id="statTotalScenes">0</strong></div>
+              <div><span class="credit-label">Credited Cast</span><strong id="statTotalPerformers">0</strong></div>
+              <div><span class="credit-label">Worker Queue</span><strong id="statWorkerQueue">Idle</strong></div>
+            </div>
+
+            <div class="form-group">
+              <label>Configured Feature Film Storage Volumes</label>
+              <div id="storagePathsList" class="paths-list"></div>
+              <div class="add-path-bar">
+                <input type="text" id="newPathLabel" class="form-control" placeholder="Volume Label (e.g. UHD Vault)" autocomplete="off">
+                <input type="text" id="newPathDir" class="form-control" placeholder="Directory Path (e.g. E:\FILMY_4K or ./media/uhd)" autocomplete="off">
+                <button type="button" id="addPathBtn" class="btn btn-secondary">Add Volume</button>
+              </div>
+              <small class="form-help">Scans MKV/MP4/WebM feature files recursively with automatic chapter splitting and 5-point scrubber generation.</small>
+            </div>
+
+            <div class="form-actions-split">
+              <div class="scan-action-wrap">
+                <button id="triggerScanBtn" class="btn btn-primary">Scan Movie Folders Now</button>
+                <span id="scanStatusIndicator" class="status-indicator">Ready to scan</span>
+              </div>
+              <div>
+                <button id="recreateDbBtn" class="btn btn-danger">Recreate Clean Database</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Official Metadata & Dates -->
+          <div class="tab-panel" id="tab-metadata">
+            <div class="settings-grid-2">
+              <div class="form-group">
+                <label for="settingDateFormat">Theatrical Release Date Format</label>
+                <select id="settingDateFormat" class="form-control">
+                  <option value="YYYY">Release Year Only (e.g. 2019)</option>
+                  <option value="YYYY-MM-DD">Full ISO Premiere Date (e.g. 2019-10-15)</option>
+                  <option value="MARQUEE">Marquee Premiere Format (e.g. Oct 2019)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="settingChapterCount">Default Auto-Segmented Chapters</label>
+                <select id="settingChapterCount" class="form-control">
+                  <option value="4">4 Acts per Feature Film</option>
+                  <option value="6" selected>6 Acts per Feature Film (Default)</option>
+                  <option value="8">8 Acts per Feature Film</option>
+                  <option value="10">10 Acts per Feature Film</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Local NFO &amp; Chapter Ingestion Rules</label>
+              <div class="settings-check-stack">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingParseNfo" checked>
+                  Auto-parse &lt;title&gt;, &lt;originaltitle&gt;, &lt;plot&gt;, &lt;director&gt;, &lt;studio&gt;, &lt;actor&gt;, and &lt;rating&gt; from Kodi / tinyMediaManager .nfo files
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingAutoChapters" checked>
+                  Auto-generate discrete chapter scenes across feature runtime when internal MKV/MP4 markers are absent
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Official Feature Film Catalog &amp; Gap Analysis Providers</label>
+              <div class="settings-check-stack">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingProviderAlgolia" checked>
+                  Gamma Entertainment Algolia Live Index (TSMKFA364Q-dsn.algolia.net — 70,617+ releases)
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingProviderProject1" checked>
+                  Project1Service Feature Film API (/v2/releases?type=movie — Digital Playground &amp; Imprints)
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingProviderStash" checked>
+                  StashDB Movie GraphQL &amp; TMDB Box-Art / Cast Cross-Reference
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group provider-test-box">
+              <label for="providerTestInput">Test Live Provider Catalog Lookup</label>
+              <div class="add-path-bar">
+                <input type="text" id="providerTestInput" class="form-control" placeholder="Enter film title, director, or studio (e.g. Axel Braun, Pirates, Deeper)..." value="Axel Braun">
+                <button type="button" id="providerTestBtn" class="btn btn-secondary">Query Providers</button>
+              </div>
+              <div id="providerTestResult" class="provider-test-result">Click "Query Providers" to verify live catalog response.</div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Display Preferences -->
+          <div class="tab-panel" id="tab-display">
+            <div class="settings-grid-2">
+              <div class="form-group">
+                <label for="settingBrandName">Archive Marquee Title</label>
+                <input type="text" id="settingBrandName" class="form-control" value="CINEMAVAULT" placeholder="CINEMAVAULT">
+              </div>
+              <div class="form-group">
+                <label for="settingBrandTagline">Archive Marquee Subtitle</label>
+                <input type="text" id="settingBrandTagline" class="form-control" value="THEATRICAL ARCHIVE" placeholder="THEATRICAL ARCHIVE">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Theatrical Theme Atmosphere</label>
+              <div class="theme-preview-grid" id="themeCardsContainer">
+                <button type="button" class="theme-option-card active" data-theme-val="theme-gold">
+                  <span class="theme-swatch swatch-gold"></span>
+                  <strong>Cinema Gold</strong>
+                  <small>Golden Age Theatrical Noir</small>
+                </button>
+                <button type="button" class="theme-option-card" data-theme-val="theme-burgundy">
+                  <span class="theme-swatch swatch-burgundy"></span>
+                  <strong>Velvet Burgundy</strong>
+                  <small>Royal Curtain &amp; Crimson</small>
+                </button>
+                <button type="button" class="theme-option-card" data-theme-val="theme-obsidian">
+                  <span class="theme-swatch swatch-obsidian"></span>
+                  <strong>IMAX Obsidian</strong>
+                  <small>Platinum Monochrome Noir</small>
+                </button>
+              </div>
+              <select id="settingTheme" class="form-control hidden">
+                <option value="theme-gold" selected>Golden Age Theatrical &amp; Cinema Gold (Default)</option>
+                <option value="theme-burgundy">Velvet Burgundy &amp; Royal Drama</option>
+                <option value="theme-obsidian">IMAX Obsidian &amp; Platinum Noir</option>
+              </select>
+            </div>
+
+            <div class="settings-grid-2">
+              <div class="form-group">
+                <label for="settingDefaultBoxView">Default 3D Box-Art Opening Side</label>
+                <select id="settingDefaultBoxView" class="form-control">
+                  <option value="front" selected>Front One-Sheet Poster</option>
+                  <option value="back">Back Box Art &amp; Technical Specs</option>
+                  <option value="wrap">Full Jacket Wrap</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="settingDefaultSort">Default Catalog Sort Order</label>
+                <select id="settingDefaultSort" class="form-control">
+                  <option value="recently_added">Recently Added</option>
+                  <option value="release_date" selected>Release Date (Newest First)</option>
+                  <option value="title">Alphabetical (A-Z)</option>
+                  <option value="duration">Runtime (Longest First)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Interactive Gallery Features</label>
+              <div class="settings-check-stack">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingShowMissing" checked>
+                  Display missing feature films with grayscale theatrical 2:3 one-sheet posters
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingHoverScrubber" checked>
+                  Enable 5-point frame scrubbing when hovering over vertical movie posters
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: AI & Hardware Preferences -->
+          <div class="tab-panel" id="tab-ai">
+            <div class="settings-grid-2">
+              <div class="form-group">
+                <label for="settingAiProvider">Hardware Acceleration &amp; ONNX Execution Provider</label>
+                <select id="settingAiProvider" class="form-control">
+                  <option value="directml" selected>DirectML (Windows GPU Accelerated)</option>
+                  <option value="cuda">NVIDIA CUDA / TensorRT</option>
+                  <option value="coreml">Apple CoreML / Metal</option>
+                  <option value="cpu">CPU Multi-Threaded Native</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="settingMaxWorkers">Concurrent FFmpeg Scrubber Workers</label>
+                <select id="settingMaxWorkers" class="form-control">
+                  <option value="2">2 Worker Threads (Low Power)</option>
+                  <option value="4" selected>4 Worker Threads (Balanced)</option>
+                  <option value="6">6 Worker Threads (High Throughput)</option>
+                  <option value="8">8 Worker Threads (Max NVMe Speed)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="settingFfmpegQuality">WebP Keyframe &amp; Scrubber Compression Preset</label>
+              <select id="settingFfmpegQuality" class="form-control">
+                <option value="90">Archival Master Quality (90% WebP • Larger Cache)</option>
+                <option value="80" selected>Theatrical Standard Quality (80% WebP • Recommended)</option>
+                <option value="65">Rapid Trickplay Scrubbing (65% WebP • Minimal Disk Usage)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Automated Media Analysis Workers</label>
+              <div class="settings-check-stack">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingAiCast" checked>
+                  Scene-Level Cast Face Recognition — index principal performers per individual movie chapter
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="settingFaststart" checked>
+                  Faststart MOOV Atom Validation — verify immediate HTTP 206 byte-range streaming readiness
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <button type="button" id="resetSettingsBtn" class="btn btn-secondary">Reset Defaults</button>
+          <div class="settings-footer-right">
+            <button type="button" id="cancelSettingsBtn" class="btn btn-secondary">Cancel</button>
+            <button type="button" id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="/js/silhouette.js"></script>
+  <script src="/js/age_gate.js?v=3.4"></script>
+  <script src="/js/cv_generator.js?v=1.3"></script>
+  <script src="/js/api_explorer.js"></script>
+  <script src="/js/ecosystem_bar.js"></script>
+</body>
+</html>

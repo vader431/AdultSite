@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Girlsway Cinema Vault</title>
+  <meta name="description" content="Narrative romance and cinema vault media browser and streaming manager.">
+  <meta property="og:title" content="Girlsway Cinema Vault">
+  <meta property="og:description" content="Narrative romance and cinema vault media browser and streaming manager.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💋</text></svg>">
+  <link rel="stylesheet" href="/css/silhouette.css">
+  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <script>
+    (function() {
+      try {
+        var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
+        if (gateEnabled !== "false") {
+          var raw = localStorage.getItem("studio_age_verified");
+          var verified = false;
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.verified === true) {
+              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
+                verified = true;
+              }
+            }
+          }
+          if (!verified) {
+            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
+            if (match && match[1] === "true") {
+              verified = true;
+            }
+          }
+          if (!verified) {
+            document.documentElement.classList.add("age-gate-locked");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/cv_generator.css?v=1.3">
+</head>
+<body class="theme-mauve">
+  <div id="app">
+    <!-- Navigation Header -->
+    <header class="vault-header">
+      <div class="header-inner">
+        <a href="#/" class="vault-brand">
+          <span class="brand-crest">G</span>
+          <div class="brand-text">
+            <span class="brand-title">GIRLSWAY</span>
+            <span class="brand-subtitle">CINEMA VAULT</span>
+          </div>
+        </a>
+
+        <nav class="vault-nav">
+          <a href="#/" class="nav-item active" data-route="home">Home</a>
+          <a href="#/sets" class="nav-item" data-route="sets">Releases</a>
+          <a href="#/pairings" class="nav-item" data-route="pairings">Chemistry Matrix</a>
+          <a href="#/series" class="nav-item" data-route="series">Series & Arcs</a>
+          <a href="#/models" class="nav-item" data-route="models">Starlets</a>
+          <a href="#/favorites" class="nav-item" data-route="favorites">★ Favorites</a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="globalSearch" placeholder="Search stars, films, stories..." autocomplete="off">
+          </div>
+          <button class="icon-btn" id="openSettingsBtn" title="Vault Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="mainContent" class="vault-main">
+      <div id="viewContainer" class="view-container">
+        <!-- Rendered dynamically by app.js router -->
+      </div>
+    </main>
+
+    <!-- Cinema Video Player & Binge Mode Modal -->
+    <div id="cinemaModal" class="modal-overlay hidden">
+      <div class="modal-card cinema-card">
+        <button class="modal-close" id="closeCinemaBtn">&times;</button>
+        <div class="cinema-player-wrapper">
+          <video id="cinemaVideo" controls preload="metadata"></video>
+        </div>
+        <div class="cinema-info">
+          <div class="cinema-meta">
+            <span class="cinema-badge" id="cinemaResBadge">4K UHD</span>
+            <span class="cinema-series" id="cinemaSeriesBadge"></span>
+            <h2 id="cinemaTitle" class="cinema-title"></h2>
+            <div id="cinemaCast" class="cinema-cast"></div>
+          </div>
+          <div class="cinema-controls-extra">
+            <button id="cinemaFavBtn" class="btn btn-secondary">★ Favorite</button>
+            <button id="cinemaNextEpisodeBtn" class="btn btn-primary hidden">Next Episode &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4-Tab Settings Modal -->
+    <div id="settingsModal" class="modal-overlay hidden">
+      <div class="modal-card settings-card">
+        <div class="settings-header">
+          <div class="settings-title-group">
+            <h3>Vault Configuration & System Settings</h3>
+            <p>Customize storage paths, scanner rules, aesthetics, and chemistry metrics.</p>
+          </div>
+          <button class="modal-close" id="closeSettingsBtn">&times;</button>
+        </div>
+
+        <div class="settings-tabs">
+          <button class="tab-btn active" data-tab="tab-storage">Storage & Clean Database</button>
+          <button class="tab-btn" data-tab="tab-metadata">Official Metadata & Dates</button>
+          <button class="tab-btn" data-tab="tab-display">Display Preferences</button>
+          <button class="tab-btn" data-tab="tab-ai">AI Preferences</button>
+        </div>
+
+        <div class="settings-body">
+          <!-- Tab 1: Storage & Clean Database -->
+          <div class="tab-panel active" id="tab-storage">
+            <div class="form-group">
+              <label>Configured Media Root Paths</label>
+              <div id="storagePathsList" class="paths-list"></div>
+              <small class="form-help">Scans 4K/1080p MP4 files in GirlsWay & Sweetheart Video collections.</small>
+            </div>
+            <div class="form-actions-split">
+              <div>
+                <button id="triggerScanBtn" class="btn btn-primary">Scan Media Folders Now</button>
+                <span id="scanStatusIndicator" class="status-indicator"></span>
+              </div>
+              <div>
+                <button id="recreateDbBtn" class="btn btn-danger">Recreate Clean Database</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: Official Metadata & Dates -->
+          <div class="tab-panel" id="tab-metadata">
+            <div class="form-group">
+              <label>Default Studio Auteur / Director</label>
+              <input type="text" id="settingDirector" class="form-control" value="Bree Mills">
+              <small class="form-help">Default director attribution assigned to cinematic romance stories.</small>
+            </div>
+            <div class="form-group">
+              <label>Release Date Extraction</label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="settingParseDates" checked>
+                Auto-extract YYYY.MM.DD or DD.MM.YYYY dates from release filenames
+              </label>
+            </div>
+            <div class="form-group">
+              <label>Resolution Tagging</label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="settingTag4k" checked>
+                Auto-tag 2160p / 4K Ultra HD badges
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 3: Display Preferences -->
+          <div class="tab-panel" id="tab-display">
+            <div class="form-group">
+              <label>Accent Atmosphere</label>
+              <select id="settingTheme" class="form-control">
+                <option value="theme-mauve">Twilight Mauve & Velvet Rose (Default)</option>
+                <option value="theme-midnight">Midnight Violet & Amethyst</option>
+                <option value="theme-noir">Pure Cinema Noir & Champagne</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Interactive 5-Point Hover Scrubber</label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="settingHoverScrubber" checked>
+                Enable 5-point frame scrubbing when hovering over movie posters
+              </label>
+            </div>
+            <div class="form-group">
+              <label>Card Grid Density</label>
+              <select id="settingGridDensity" class="form-control">
+                <option value="compact">Compact (Dense Grid)</option>
+                <option value="comfortable" selected>Comfortable (Cinema Posters)</option>
+                <option value="spacious">Spacious (Cinematographic)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tab 4: AI Preferences -->
+          <div class="tab-panel" id="tab-ai">
+            <div class="form-group">
+              <label>Duo Chemistry Matrix Minimum Co-Stars</label>
+              <input type="number" id="settingMinPairings" class="form-control" value="1" min="1" max="10">
+              <small class="form-help">Minimum number of scenes shared together to rank in Chemistry Matrix.</small>
+            </div>
+            <div class="form-group">
+              <label>Story Arc & Performer Suggestions</label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="settingAiSuggestions" checked>
+                Suggest next romantic scene based on shared performers and director arcs
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-footer">
+          <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script src="/js/silhouette.js"></script>
+  <script src="/js/age_gate.js?v=3.4"></script>
+  <script src="/js/cv_generator.js?v=1.3"></script>
+  <script src="/js/api_explorer.js"></script>
+  <script src="/js/ecosystem_bar.js"></script>
+</body>
+</html>

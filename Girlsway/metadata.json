@@ -1,0 +1,8 @@
+{
+  "name": "Girlsway Cinema Vault",
+  "description": "Narrative romance and cinema vault media browser and streaming manager.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "server": {
+    "port": 3002,
+    "host": "0.0.0.0"
+  },
+  "mediaPaths": [
+    {
+      "id": "metart-photos",
+      "name": "MetArt Fine-Art Photo Sets",
+      "path": "./media/metart",
+      "watch": true,
+      "enabled": true
+    },
+    {
+      "id": "metartx-cinema",
+      "name": "MetArt-X 4K Cinema Releases",
+      "path": "./media/metartx",
+      "watch": true,
+      "enabled": true
+    }
+  ],
+  "gallery": {
+    "name": "METART ATELIER",
+    "tagline": "Fine-Art figure studies & erotic cinema archive",
+    "defaultBrand": "metart",
+    "theme": "metart-bronze"
+  }
+}
+

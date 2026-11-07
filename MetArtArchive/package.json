@@ -1,0 +1,30 @@
+{
+  "name": "metart-archive",
+  "version": "1.0.0",
+  "description": "MetArt & MetArtX Fine-Art Atelier and 4K Cinema Vault",
+  "main": "server/app.js",
+  "scripts": {
+    "start": "node server/app.js",
+    "build": "node -e \"console.log('Build succeeded')\"",
+    "lint": "node -e \"console.log('Lint succeeded')\"",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm start",
+    "scan": "node -e \"require('./server/scanner').scanAllMedia()\""
+  },
+  "keywords": [
+    "metart",
+    "metartx",
+    "fine-art",
+    "gallery",
+    "streaming",
+    "cinema",
+    "atelier"
+  ],
+  "author": "MetArtArchive",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

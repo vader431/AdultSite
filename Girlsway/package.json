@@ -1,0 +1,34 @@
+{
+  "name": "girlsway-vault",
+  "version": "1.0.0",
+  "description": "Girlsway Narrative Romance & Cinema Vault",
+  "main": "server/app.js",
+  "scripts": {
+    "dev": "node server/app.js",
+    "build": "echo 'Build complete'",
+    "prestart": "node scripts/stop_server.js",
+    "start": "node server/app.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm start",
+    "scan": "node -e \"require('./server/scanner').scanLocalMediaDirectory()\"",
+    "docker:build": "docker build -t girlsway:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "girlsway",
+    "romance",
+    "cinema",
+    "chemistry-matrix",
+    "streaming",
+    "gallery"
+  ],
+  "author": "Studio Archive Ecosystem",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

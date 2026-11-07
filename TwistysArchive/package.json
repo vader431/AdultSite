@@ -1,0 +1,34 @@
+{
+  "name": "twistysarchive",
+  "version": "1.0.0",
+  "description": "Twistys Pop Glamour & Awards Hall of Fame Local Media Vault",
+  "main": "server/app.js",
+  "scripts": {
+    "dev": "node server/app.js",
+    "build": "node -e \"process.exit(0)\"",
+    "lint": "node --check server/app.js server/config.js server/db.js server/scanner.js server/providers/index.js client/js/api.js client/js/silhouette.js client/js/app.js",
+    "start": "node server/app.js",
+    "prestart": "node scripts/stop_server.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm start",
+    "scan": "node -e \"require('./server/scanner').scanLocalMediaDirectory()\"",
+    "docker:build": "docker build -t twistysarchive:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "twistys",
+    "gallery",
+    "streaming",
+    "hall-of-fame",
+    "totm"
+  ],
+  "author": "TwistysArchive",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

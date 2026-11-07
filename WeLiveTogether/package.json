@@ -1,0 +1,35 @@
+{
+  "name": "welivetogether-vault",
+  "version": "1.0.0",
+  "description": "We Live Together — Reality Kings All-Girl Loft Archive",
+  "main": "server/app.js",
+  "scripts": {
+    "build": "node -e \"console.log('Build ready')\"",
+    "dev": "node server/app.js",
+    "start": "node server/app.js",
+    "prestart": "node scripts/stop_server.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "node server/app.js",
+    "scan": "node -e \"require('./server/scanner').scanAllMedia()\"",
+    "docker:build": "docker build -t welivetogether:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "welivetogether",
+    "wlt",
+    "reality-kings",
+    "loft",
+    "roommates",
+    "streaming",
+    "gallery"
+  ],
+  "author": "Studio Archive Ecosystem",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

@@ -1,0 +1,19 @@
+services:
+  penthousearchive:
+    build: .
+    image: penthousearchive:latest
+    container_name: vault-penthouse
+    restart: unless-stopped
+    ports:
+      - "3010:3010"
+    environment:
+      - PORT=3010
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+    volumes:
+      - ./data:/app/data
+      - ./cache:/app/cache
+      - ./config.json:/app/config.json
+      - ./media:/app/media:ro
+      - F:/Penthouse.com:/media/penthouse:ro
+      - "F:/Nikki Benz:/media/nikki:ro"

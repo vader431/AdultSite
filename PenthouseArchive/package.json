@@ -1,0 +1,33 @@
+{
+  "name": "penthouse-archive",
+  "version": "1.0.0",
+  "description": "Penthouse Gold — Legacy Pet of the Year & Editorial Atelier Archive",
+  "main": "server/app.js",
+  "scripts": {
+    "dev": "node server/app.js",
+    "build": "echo \"Build complete\"",
+    "start": "node server/app.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm start",
+    "scan": "node -e \"require('./server/scanner').scanAllMedia()\"",
+    "docker:build": "docker build -t penthousearchive:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "penthouse",
+    "penthouse-gold",
+    "pet-of-the-month",
+    "magazine-reader",
+    "centerfold",
+    "editorial"
+  ],
+  "author": "Studio Archive Ecosystem",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

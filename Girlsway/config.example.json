@@ -1,0 +1,27 @@
+{
+  "server": {
+    "port": 3000,
+    "host": "0.0.0.0"
+  },
+  "mediaPaths": [
+    {
+      "id": "primary",
+      "name": "Default Media Folder",
+      "path": "./media",
+      "watch": true,
+      "enabled": true
+    }
+  ],
+  "gallery": {
+    "name": "GIRLSWAY CINEMA",
+    "tagline": "Narrative Romance, Chemistry Matrix & Episodic Series",
+    "theme": "theme-mauve",
+    "dateFormat": "MMM D, YYYY"
+  },
+  "scanner": {
+    "autoWatch": true,
+    "generateThumbnails": true,
+    "thumbnailWidth": 600,
+    "thumbnailQuality": 82
+  }
+}

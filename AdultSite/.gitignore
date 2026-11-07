@@ -1,0 +1,69 @@
+# Node dependencies & package manager logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# Environment & runtime configurations
+.env
+.env.*
+!.env.example
+config.json
+
+# Cryptographic licensing & installation state
+license.json
+installed.flag
+*.lic
+*.key
+*.pem
+*.cert
+*.crt
+
+# Local SQLite databases, WAL journals & backups
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite.bak
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.backup
+*.old
+
+# Generated thumbnails, metadata caches & AI model weights
+cache/
+*.onnx
+*.bin
+
+# Local media archives & staging
+media/
+
+# Temporary directories & build outputs
+dist/
+build/
+tmp/
+temp/
+coverage/
+.nyc_output/
+
+# Scratch & development experiments
+scratch/
+
+# IDE, editor & workspace metadata
+.vscode/
+.idea/
+.continue/
+*.sublime-project
+*.sublime-workspace
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
+[Dd]esktop.ini
+$RECYCLE.BIN/

@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GiveMePink — Solo Cinema & Macro Visual Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/silhouette.css">
+  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <script>
+    (function() {
+      try {
+        var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
+        if (gateEnabled !== "false") {
+          var raw = localStorage.getItem("studio_age_verified");
+          var verified = false;
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.verified === true) {
+              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
+                verified = true;
+              }
+            }
+          }
+          if (!verified) {
+            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
+            if (match && match[1] === "true") {
+              verified = true;
+            }
+          }
+          if (!verified) {
+            document.documentElement.classList.add("age-gate-locked");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/cv_generator.css?v=1.3">
+</head>
+<body class="theme-nexora">
+
+  <!-- ================= TOP HEADER & BRANDING ================= -->
+  <header class="gmp-header">
+    <div class="header-inner">
+      <div class="brand" onclick="navigateTo('cinema', event)" style="cursor:pointer;" title="Return to Vault Grid">
+        <div class="logo-heart">💖</div>
+        <div>
+          <div class="brand-title">GIVEME<span>PINK</span></div>
+          <div class="brand-tagline">Solo Cinema • High-Definition Macro Theatre</div>
+        </div>
+      </div>
+
+      <!-- Top Navigation Menu -->
+      <nav class="gmp-nav" id="top-nav-bar">
+        <a href="#/" class="top-nav-link active" id="nav-cinema" onclick="navigateTo('cinema', event)">
+          <span>🎬 Vault Releases</span>
+          <span class="nav-count" id="nav-stat-vault">30 4K Releases</span>
+        </a>
+        <a href="#/performers" class="top-nav-link" id="nav-performers" onclick="navigateTo('performers', event)">
+          <span>💃 Solo Performers</span>
+          <span class="nav-count" id="nav-stat-performers">20 Solo Artists</span>
+        </a>
+        <a href="#/sapphix" class="top-nav-link" id="nav-sapphix" onclick="navigateTo('sapphix', event)">
+          <span>✨ Sapphix Network</span>
+        </a>
+        <a href="#/favorites" class="top-nav-link" id="nav-favorites" onclick="navigateTo('favorites', event)">
+          <span>❤️ Favorites</span>
+          <span class="nav-count" id="fav-count">0</span>
+        </a>
+        <a href="#/gaps" class="top-nav-link" id="nav-gaps" onclick="navigateTo('gaps', event)">
+          <span>🔍 Gap Analysis</span>
+        </a>
+      </nav>
+
+      <div class="header-controls">
+        <span class="port-chip" id="port-chip">PORT 3004</span>
+        <button class="btn-rescan" onclick="triggerScan()">↻ Re-Scan</button>
+        <button class="btn-settings" id="settingsBtn" onclick="openSettingsModal()" title="Open GiveMePink Settings">⚙ Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= HERO STRIP BANNER ================= -->
+  <section class="hero-strip">
+    <div class="hero-inner">
+      <h1 id="hero-heading">The High-Definition Solo Cinema Theatre</h1>
+      <p id="hero-subheading">Continuous progressive 4K streaming, 5-zone card hover scrubbers, and close-up macro visual studies.</p>
+      <div class="stats-pills">
+        <span class="pill" id="stat-sets">30 Cinema Releases</span>
+        <span class="pill" id="stat-models">20 Solo Performers</span>
+        <span class="pill active-pill">⚡ 5-Zone Hover Scrubbing Active</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CATALOG TOOLBAR ================= -->
+  <div class="catalog-toolbar">
+    <div class="toolbar-inner">
+      <div class="search-box">
+        <input type="text" id="catalog-search" placeholder="Search episode code, model name, scene setting, or solo release..." oninput="handleSearchInput(this.value)">
+      </div>
+      <div class="toolbar-filters">
+        <div class="button-group scope-group">
+          <button type="button" class="scope-btn active" id="scope-vault" onclick="setScope('vault')">Vault Storage</button>
+          <button type="button" class="scope-btn" id="scope-gaps" onclick="setScope('gaps')">Missing Gaps</button>
+          <button type="button" class="scope-btn" id="scope-all" onclick="setScope('all')">All Releases</button>
+        </div>
+        <div class="button-group quality-group">
+          <button type="button" class="filter-btn active" id="q-all" onclick="setQualityFilter('all', this)">All Res</button>
+          <button type="button" class="filter-btn" id="q-4k" onclick="setQualityFilter('4K', this)">4K UHD</button>
+          <button type="button" class="filter-btn" id="q-1080p" onclick="setQualityFilter('1080p', this)">1080p HD</button>
+        </div>
+        <div class="sort-box">
+          <select id="catalog-sort" class="sort-select" onchange="handleSortChange(this.value)">
+            <option value="rating">Top Macro Rating</option>
+            <option value="newest">Newest Releases</option>
+            <option value="shoot_date">Shoot Date (Newest)</option>
+            <option value="shoot_date_asc">Shoot Date (Oldest)</option>
+            <option value="duration">Longest Duration</option>
+          </select>
+        </div>
+        <button type="button" class="btn-filter-drawer" id="btn-toggle-filters" onclick="toggleFilterDrawer()">
+          <span>⚡ Anatomy Matrix</span>
+          <span class="filter-badge" id="active-filter-badge" style="display:none;">0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ACTIVE CHIPS BAR ================= -->
+  <div class="active-chips-bar" id="active-chips-bar" style="display:none;">
+    <div class="active-chips-inner">
+      <span class="chips-label">Active Filters:</span>
+      <div class="chips-list" id="active-chips-list"></div>
+      <button type="button" class="btn-clear-filters" onclick="resetAllFilters()">Clear All ✕</button>
+    </div>
+  </div>
+
+  <!-- ================= TAXONOMY DRAWER ================= -->
+  <div class="taxonomy-drawer" id="taxonomy-drawer" style="display:none;">
+    <div class="taxonomy-drawer-inner">
+      <div class="taxonomy-grid">
+        <div class="taxonomy-col">
+          <div class="tax-col-title">Labia Anatomy</div>
+          <div class="tax-btn-group">
+            <button type="button" class="taxonomy-pill-btn active" data-tax="labia" data-val="" onclick="setTaxonomyFilter('labia', '', this)">Any</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="labia" data-val="tight" onclick="setTaxonomyFilter('labia', 'tight', this)">Tight / Innie</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="labia" data-val="prominent" onclick="setTaxonomyFilter('labia', 'prominent', this)">Prominent / Petals</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="labia" data-val="medium" onclick="setTaxonomyFilter('labia', 'medium', this)">Balanced / Medium</button>
+          </div>
+        </div>
+        <div class="taxonomy-col">
+          <div class="tax-col-title">Pubic Styling</div>
+          <div class="tax-btn-group">
+            <button type="button" class="taxonomy-pill-btn active" data-tax="pubic" data-val="" onclick="setTaxonomyFilter('pubic', '', this)">Any</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="pubic" data-val="smooth" onclick="setTaxonomyFilter('pubic', 'smooth', this)">Smooth Bare</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="pubic" data-val="trimmed strip" onclick="setTaxonomyFilter('pubic', 'trimmed strip', this)">Trimmed Strip</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="pubic" data-val="natural" onclick="setTaxonomyFilter('pubic', 'natural', this)">Natural Bush</button>
+          </div>
+        </div>
+        <div class="taxonomy-col">
+          <div class="tax-col-title">Scene Setting</div>
+          <div class="tax-btn-group">
+            <button type="button" class="taxonomy-pill-btn active" data-tax="setting" data-val="" onclick="setTaxonomyFilter('setting', '', this)">Any</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="setting" data-val="Studio Draped" onclick="setTaxonomyFilter('setting', 'Studio Draped', this)">Studio Draped</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="setting" data-val="Silk Boudoir" onclick="setTaxonomyFilter('setting', 'Silk Boudoir', this)">Silk Boudoir</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="setting" data-val="Sunlit Balcony" onclick="setTaxonomyFilter('setting', 'Sunlit Balcony', this)">Sunlit Balcony</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="setting" data-val="Luxury Bath" onclick="setTaxonomyFilter('setting', 'Luxury Bath', this)">Luxury Bath</button>
+          </div>
+        </div>
+        <div class="taxonomy-col">
+          <div class="tax-col-title">Breast Silhouette</div>
+          <div class="tax-btn-group">
+            <button type="button" class="taxonomy-pill-btn active" data-tax="breast" data-val="" onclick="setTaxonomyFilter('breast', '', this)">Any</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="breast" data-val="natural" onclick="setTaxonomyFilter('breast', 'natural', this)">Natural</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="breast" data-val="c-cup" onclick="setTaxonomyFilter('breast', 'c-cup', this)">C-Cup</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="breast" data-val="b-cup" onclick="setTaxonomyFilter('breast', 'b-cup', this)">B-Cup</button>
+            <button type="button" class="taxonomy-pill-btn" data-tax="breast" data-val="slender" onclick="setTaxonomyFilter('breast', 'slender', this)">Slender</button>
+          </div>
+        </div>
+        <div class="taxonomy-col slider-col">
+          <div class="tax-col-title">Macro Close-Up Rating</div>
+          <div class="slider-wrap">
+            <input type="range" id="filter-min-rating" min="4.00" max="5.00" step="0.05" value="4.00" oninput="handleRatingSlider(this.value)">
+            <div class="slider-val-badge" id="rating-slider-val">❤️ 4.00+</div>
+          </div>
+          <div class="drawer-match-count" id="drawer-match-count">Matching releases: 30 sets found</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SPA VIEWS CONTAINER ================= -->
+  <main class="main-container">
+
+    <!-- VIEW 1: CINEMA RELEASES GRID (Default) -->
+    <div id="view-cinema" class="app-view">
+      <div class="grid" id="video-grid">
+        <div class="loading">Loading GiveMePink cinema archive...</div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: SOLO PERFORMERS DIRECTORY -->
+    <div id="view-performers" class="app-view" style="display:none;">
+      <div class="view-header">
+        <div>
+          <h2>Solo Performers Directory &amp; Dossiers</h2>
+          <p>Comprehensive roster of intimate European solo cinema artists, physical profiles, and filmography counts.</p>
+        </div>
+        <span class="pill active-pill" id="performers-count-pill">20 Artists</span>
+      </div>
+      <div class="performers-grid" id="performers-grid">
+        <div class="loading">Loading performer directory...</div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: BOOKMARKED FAVORITES -->
+    <div id="view-favorites" class="app-view" style="display:none;">
+      <div class="view-header">
+        <div>
+          <h2>Your Bookmarked Cinema Favorites</h2>
+          <p>Starred releases saved in local persistent storage for instant cinema replay.</p>
+        </div>
+      </div>
+      <div class="grid" id="favorites-grid">
+        <div class="empty">No favorites bookmarked yet. Click the heart icon on any release to save it here.</div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: GAP ANALYSIS -->
+    <div id="view-gaps" class="app-view" style="display:none;">
+      <div class="view-header">
+        <div>
+          <h2>Vault Gap Analysis &amp; Catalog Audit</h2>
+          <p>Cross-referencing local SQLite library against the official GiveMePink discography &amp; StashDB records.</p>
+        </div>
+      </div>
+      <div class="grid" id="gaps-grid">
+        <div class="empty">Scanning for library gaps...</div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: DEDICATED CINEMA EPISODE PLAYER (#/episodes/:slug) -->
+    <div id="view-episode" class="app-view" style="display:none;">
+      <div class="ep-nav-bar">
+        <div class="ep-breadcrumbs">
+          <a href="#/" onclick="navigateTo('cinema', event)">Vault Releases</a>
+          <span class="crumb-sep">/</span>
+          <span id="ep-crumb-title">Episode Title</span>
+        </div>
+        <button class="btn-back-vault" onclick="navigateTo('cinema')">✕ Close Cinema</button>
+      </div>
+
+      <div class="ep-header-row">
+        <div>
+          <span class="modal-ep" id="ep-badge-code">E013</span>
+          <h1 class="ep-title" id="ep-top-title">Episode Title</h1>
+        </div>
+        <span class="badge-res" id="ep-top-res">4K UHD 60fps</span>
+      </div>
+
+      <!-- Checkpoint Prompt -->
+      <div id="checkpoint-prompt" class="checkpoint-banner" style="display:none;">
+        <div>
+          <strong>⚡ Saved Checkpoint Detected:</strong> You left off at <span id="checkpoint-timecode">00:00</span>.
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" class="btn-checkpoint-resume" onclick="resumeCheckpointPlayback()">Resume Playback</button>
+          <button type="button" class="btn-checkpoint-dismiss" onclick="dismissCheckpointPrompt()">Start from Beginning</button>
+        </div>
+      </div>
+
+      <!-- Cinema Viewport -->
+      <div class="cinema-viewport" id="cinema-viewport">
+        <div class="player-canvas-wrapper" id="player-screen">
+          <img id="cinema-video-img" src="" alt="Cinema Stream Preview" onclick="toggleCinemaPlay()">
+          <div class="cinema-center-wrapper">
+            <button type="button" id="cinema-center-play" class="btn-center-play" onclick="toggleCinemaPlay()">▶</button>
+          </div>
+        </div>
+
+        <!-- Scrubber Timeline -->
+        <div class="cinema-timeline" id="cinema-timeline" onclick="handleTimelineClick(event)" onmousemove="handleTimelineHover(event)" onmouseleave="hideTimelineHover()">
+          <div class="cinema-play-track" id="cinema-play-track" style="width: 0%;"></div>
+          <div class="cinema-scrub-handle" id="cinema-scrub-handle" style="left: 0%;"></div>
+          <div class="timeline-hover-preview" id="timeline-hover-preview" style="display:none;">
+            <img id="timeline-hover-img" src="" alt="Seek Preview">
+            <div id="timeline-hover-time">00:00</div>
+          </div>
+        </div>
+
+        <!-- Cinema Controls Bar -->
+        <div class="cinema-controls-bar">
+          <div class="ctrl-left">
+            <button type="button" class="ctrl-btn play-btn" id="btn-cinema-play" onclick="toggleCinemaPlay()" title="Play / Pause (Space / K)">▶</button>
+            <button type="button" class="ctrl-btn" onclick="seekCinema(-10)" title="Rewind 10s (J)">↺ 10s</button>
+            <button type="button" class="ctrl-btn" onclick="seekCinema(10)" title="Fast-Forward 10s (L)">↻ 10s</button>
+            <span class="ctrl-timecode" id="cinema-timecode">00:00 / 43:00</span>
+          </div>
+          <div class="ctrl-right">
+            <button type="button" class="ctrl-btn" id="btn-cinema-mute" onclick="toggleCinemaMute()" title="Mute (M)">🔊</button>
+            <input type="range" class="volume-slider" min="0" max="100" value="80" oninput="handleVolumeChange(this.value)" title="Volume">
+            <select class="speed-select" onchange="handleSpeedChange(this.value)" title="Playback Speed">
+              <option value="0.75">0.75x</option>
+              <option value="1.0" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+            <button type="button" class="ctrl-btn" onclick="toggleCinemaFullscreen()" title="Fullscreen (F)">⛶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Companion 4K Photo Strip -->
+      <section class="companion-section">
+        <h3 class="section-title">Companion 4K Keyframe Photo Strip</h3>
+        <p class="section-sub">Progressive high-definition stills taken directly from the master cinema negative.</p>
+        <div class="companion-photos" id="companion-photos"></div>
+      </section>
+
+      <!-- Episode Technical Dossier & Silhouette Visualizer -->
+      <div class="episode-details-split">
+        <div class="dossier-card">
+          <h3 class="section-title">Episode Technical Dossier</h3>
+          <div class="dossier-specs" id="dossier-specs"></div>
+        </div>
+        <div class="silhouette-card">
+          <h3 class="section-title">Macro Silhouette Visualizer</h3>
+          <p class="section-sub">Anatomical measurements and natural silhouette verification.</p>
+          <div class="silhouette-display">
+            <div class="silhouette-figure">
+              <div class="silhouette-glow"></div>
+              <div class="silhouette-art">
+                <svg viewBox="0 0 120 280" class="svg-silhouette">
+                  <path d="M60 20 C68 20 74 26 74 34 C74 42 68 48 60 48 C52 48 46 42 46 34 C46 26 52 20 60 20 Z" fill="rgba(255,42,133,0.3)" stroke="#ff2a85" stroke-width="2"/>
+                  <path d="M50 48 C40 60 30 75 32 95 C34 115 48 118 42 140 C36 160 32 170 30 195 C28 220 34 250 38 270 L52 270 C54 240 56 210 58 175 L62 175 C64 210 66 240 68 270 L82 270 C86 250 92 220 90 195 C88 170 84 160 78 140 C72 118 86 115 88 95 C90 75 80 60 70 48 Z" fill="rgba(255,42,133,0.15)" stroke="#ff2a85" stroke-width="2"/>
+                </svg>
+              </div>
+            </div>
+            <div class="silhouette-callouts">
+              <div class="callout-box">
+                <div class="callout-label">Breast Classification:</div>
+                <div class="callout-val" id="callout-breast-val">Natural Slender</div>
+              </div>
+              <div class="callout-box">
+                <div class="callout-label">Waist &amp; Hip Proportions:</div>
+                <div class="callout-val" id="callout-waist-val">34-24-35</div>
+              </div>
+              <div class="callout-box">
+                <div class="callout-label">Pubic Aesthetic:</div>
+                <div class="callout-val" id="callout-pubic-val">Smooth Bare</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 6: COMPREHENSIVE PERFORMER PROFILE (#/performers/:slug) -->
+    <div id="view-performer-profile" class="app-view" style="display:none;">
+      <div class="ep-nav-bar">
+        <div class="ep-breadcrumbs">
+          <a href="#/performers" onclick="navigateTo('performers', event)">Solo Performers</a>
+          <span class="crumb-sep">/</span>
+          <span id="prof-crumb-name">Performer Dossier</span>
+        </div>
+        <button class="btn-back-vault" onclick="navigateTo('performers')">✕ Back to Performers</button>
+      </div>
+
+      <!-- Performer Hero Banner -->
+      <div class="prof-hero-card">
+        <div class="prof-hero-bg" id="prof-hero-bg"></div>
+        <div class="prof-hero-overlay"></div>
+        <div class="prof-hero-content">
+          <div class="prof-avatar-wrap">
+            <img id="prof-avatar-img" class="prof-avatar-img" src="" alt="Performer Avatar">
+          </div>
+          <div class="prof-main-meta">
+            <h1 class="prof-name" id="prof-name">Performer Name</h1>
+            <div class="prof-subtitle" id="prof-subtitle">Intimate Solo Cinema Artist</div>
+            <div class="prof-meta-strip">
+              <span class="prof-meta-item" id="prof-meta-country">🌍 European Cinema</span>
+              <span class="prof-meta-item" id="prof-meta-birth">🎂 Born 1990</span>
+              <span class="prof-meta-item" id="prof-meta-measurements">📏 34-24-35</span>
+              <span class="prof-meta-item" id="prof-meta-aliases">🏷️ Aliases: Solo</span>
+              <span class="prof-meta-item" id="prof-meta-rating">❤️ 4.95 Macro Avg</span>
+            </div>
+          </div>
+          <div class="prof-actions">
+            <button type="button" class="settings-btn-secondary btn-cv-studio" onclick="openPerformerCvModal(currentPerformerProfile?.slug || currentPerformerProfile?.id, 'comp-card')" title="Generate Performer Talent CV & Comp Card" style="padding:10px 14px; font-size:12px; font-weight:700; border-radius:8px; cursor:pointer;">
+              📄 CV / Comp Card
+            </button>
+            <button type="button" class="settings-btn-secondary btn-cv-studio" onclick="openPerformerIdCardModal(currentPerformerProfile?.slug || currentPerformerProfile?.id)" title="Generate Studio VIP ID Card & Work Pass" style="padding:10px 14px; font-size:12px; font-weight:700; border-radius:8px; cursor:pointer; border-color:rgba(0,229,255,0.35); color:#38bdf8;">
+              🪪 Studio ID Card
+            </button>
+            <button type="button" class="settings-btn-secondary btn-cv-studio" onclick="openPerformerCertificateModal(currentPerformerProfile?.slug || currentPerformerProfile?.id)" title="Generate Top Featured Hall of Fame Certificate" style="padding:10px 14px; font-size:12px; font-weight:700; border-radius:8px; cursor:pointer; border-color:rgba(245,158,11,0.45); color:#fbbf24;">
+              🏆 Certificate
+            </button>
+            <button type="button" class="settings-btn-secondary btn-cv-studio" onclick="openPerformerMagazineModal(currentPerformerProfile?.slug || currentPerformerProfile?.id)" title="Generate Luxury Editorial Magazine Cover & Spread" style="padding:10px 14px; font-size:12px; font-weight:700; border-radius:8px; cursor:pointer; border-color:rgba(244,63,94,0.45); color:#fb7185;">
+              📰 Magazine Cover
+            </button>
+            <button type="button" class="btn-prof-fav" id="btn-prof-toggle-fav" onclick="togglePerformerFavorite()">
+              <span id="prof-fav-heart">🤍</span> Bookmark Artist
+            </button>
+            <button type="button" class="btn-action btn-prof-stream" onclick="streamPerformerLatest()">▶ Stream Latest 4K</button>
+            <button type="button" class="btn-action" onclick="filterPerformerInVault()">🔍 View in Vault Grid</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completion Progress Bar -->
+      <div class="prof-completion-card">
+        <div class="completion-bar-wrap">
+          <div class="completion-bar-label">
+            <span id="prof-completion-text">1 of 1 Sets in Vault (100% Complete)</span>
+            <span id="prof-completion-percent-label">100%</span>
+          </div>
+          <div class="completion-track">
+            <div class="completion-fill" id="prof-completion-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technical Anatomy Specs & Silhouette Callouts -->
+      <div class="episode-details-split" style="margin-top:24px;">
+        <div class="dossier-card">
+          <h3 class="section-title">Signature Anatomical Profile &amp; Bio</h3>
+          <div class="dossier-specs">
+            <div class="dossier-row">
+              <span>Labia Classification:</span>
+              <span id="prof-spec-labia" style="color:var(--pink);">Tight / Innie</span>
+            </div>
+            <div class="dossier-row">
+              <span>Pubic Styling:</span>
+              <span id="prof-spec-pubic">Smooth Bare Shaved</span>
+            </div>
+            <div class="dossier-row">
+              <span>Breast Silhouette:</span>
+              <span id="prof-spec-breast">Natural C-Cup</span>
+            </div>
+            <div class="dossier-row">
+              <span>Official Measurements:</span>
+              <span id="prof-spec-measurements">34-24-35</span>
+            </div>
+            <div class="dossier-row">
+              <span>Primary Atmosphere:</span>
+              <span id="prof-spec-setting">Studio Draped</span>
+            </div>
+            <div class="dossier-row">
+              <span>Average Macro Rating:</span>
+              <span id="prof-spec-rating" style="color:var(--pink);">❤️ 4.95 / 5.00</span>
+            </div>
+            <div class="dossier-row">
+              <span>Vault Footage Duration:</span>
+              <span id="prof-spec-duration">43 mins continuous (4K UHD)</span>
+            </div>
+          </div>
+          <div style="margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="font-size:0.8rem; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Biography &amp; Cinema Notes:</div>
+            <p id="prof-bio-text" style="color:var(--text); font-size:0.95rem; line-height:1.6;"></p>
+          </div>
+        </div>
+
+        <div class="silhouette-card">
+          <h3 class="section-title">Physical Silhouette Callouts</h3>
+          <p class="section-sub">Verified body contour aesthetics and intimate proportions.</p>
+          <div class="silhouette-display">
+            <div class="silhouette-figure">
+              <div class="silhouette-glow"></div>
+              <div class="silhouette-art">
+                <svg viewBox="0 0 120 280" class="svg-silhouette">
+                  <path d="M60 20 C68 20 74 26 74 34 C74 42 68 48 60 48 C52 48 46 42 46 34 C46 26 52 20 60 20 Z" fill="rgba(255,42,133,0.3)" stroke="#ff2a85" stroke-width="2"/>
+                  <path d="M50 48 C40 60 30 75 32 95 C34 115 48 118 42 140 C36 160 32 170 30 195 C28 220 34 250 38 270 L52 270 C54 240 56 210 58 175 L62 175 C64 210 66 240 68 270 L82 270 C86 250 92 220 90 195 C88 170 84 160 78 140 C72 118 86 115 88 95 C90 75 80 60 70 48 Z" fill="rgba(255,42,133,0.15)" stroke="#ff2a85" stroke-width="2"/>
+                </svg>
+              </div>
+            </div>
+            <div class="silhouette-callouts">
+              <div class="callout-box">
+                <div class="callout-label">Bust Silhouette:</div>
+                <div class="callout-val" id="prof-callout-breast-val">Natural C-Cup</div>
+              </div>
+              <div class="callout-box">
+                <div class="callout-label">Waist Contour:</div>
+                <div class="callout-val" id="prof-callout-waist-val">24" Tapered</div>
+              </div>
+              <div class="callout-box">
+                <div class="callout-label">Pubic Aesthetic:</div>
+                <div class="callout-val" id="prof-callout-pubic-val">Smooth Bare</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performer Stills Gallery -->
+      <section class="companion-section" style="margin-top:32px;">
+        <h3 class="section-title">Keyframe Stills Gallery (<span id="prof-gallery-count">0</span>)</h3>
+        <p class="section-sub">High-resolution solo cinema stills from indexed releases.</p>
+        <div class="companion-photos" id="prof-stills-grid"></div>
+      </section>
+
+      <!-- Performer Filmography -->
+      <section style="margin-top:36px;">
+        <div class="view-header" style="margin-bottom:16px;">
+          <h2>Solo Cinema Filmography</h2>
+          <div class="button-group scope-group" id="prof-film-scope">
+            <button type="button" class="scope-btn active" id="prof-scope-all" onclick="setProfileScope('all')">All Releases (<span id="prof-scope-count-all">0</span>)</button>
+            <button type="button" class="scope-btn" id="prof-scope-vault" onclick="setProfileScope('vault')">In Vault (<span id="prof-scope-count-vault">0</span>)</button>
+            <button type="button" class="scope-btn" id="prof-scope-gaps" onclick="setProfileScope('gaps')">Missing Gaps (<span id="prof-scope-count-gaps">0</span>)</button>
+          </div>
+        </div>
+        <div class="grid" id="prof-filmography-grid"></div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ================= PHOTO LIGHTBOX MODAL ================= -->
+  <div id="photo-lightbox" class="modal-backdrop" style="display:none;" onclick="if(event.target===this)closeLightbox()">
+    <div class="lightbox-dialog">
+      <button type="button" class="modal-close lightbox-close" onclick="closeLightbox()">✕</button>
+      <div class="lightbox-body">
+        <button type="button" class="lightbox-nav-btn prev" onclick="prevLightboxPhoto()">‹</button>
+        <div class="lightbox-img-wrap">
+          <img id="lightbox-img" src="" alt="Cinema Keyframe">
+        </div>
+        <button type="button" class="lightbox-nav-btn next" onclick="nextLightboxPhoto()">›</button>
+      </div>
+      <div class="lightbox-footer">
+        <div class="lightbox-caption" id="lightbox-caption">Keyframe Still</div>
+        <div class="lightbox-counter" id="lightbox-counter">1 of 5 stills</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LEGACY PLAYER MODAL (Fallback) ================= -->
+  <div id="player-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this)closePlayer()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <span class="modal-ep" id="modal-ep">E013</span>
+          <h2 class="modal-title" id="modal-title">Episode Title</h2>
+          <div class="modal-sub" id="modal-sub">Solo Performer</div>
+        </div>
+        <button class="modal-close" onclick="closePlayer()">✕</button>
+      </div>
+      <div class="modal-player-container">
+        <div class="player-canvas-wrapper">
+          <img id="player-preview-img" src="" alt="Cinema Preview" style="width:100%;height:100%;object-fit:cover;">
+          <div class="playback-overlay">
+            <button class="btn-play-pause" id="btn-toggle-play" onclick="toggleSimulatedPlay()">▶ Play 4K Stream</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-scrub-strip" id="modal-scrub-strip"></div>
+      <div class="modal-meta-grid" id="modal-meta"></div>
+    </div>
+  </div>
+
+  <!-- ================= STANDARDIZED 4-TAB SETTINGS MODAL ================= -->
+  <div id="settingsModal" class="settings-modal" style="display: none;">
+    <div class="settings-overlay" id="settingsOverlay"></div>
+    <div class="settings-dialog settings-dialog-wide">
+      <div class="settings-dialog-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h2 style="font-size:19px; font-weight:800; color:var(--text-main);">⚙ GiveMePink Solo Cinema Preferences &amp; Settings</h2>
+          <span class="logo-badge" id="settingsActiveTabBadge">STORAGE</span>
+        </div>
+        <button id="settingsCloseBtn" class="lb-btn lb-btn-close">&times;</button>
+      </div>
+
+      <!-- Settings 4-Tab Navigation Bar -->
+      <div class="settings-tab-nav" id="settingsTabNav">
+        <button type="button" class="settings-tab-btn active" data-tab="storage">
+          <span>📁</span><span>Storage &amp; Paths</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="metadata">
+          <span>🌐</span><span>Metadata &amp; Sync</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="display">
+          <span>🎨</span><span>Display Preferences</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="ai">
+          <span>🤖</span><span>AI &amp; Performance</span>
+        </button>
+      </div>
+
+      <div class="settings-dialog-body">
+        <!-- Tab 1: Storage & Database -->
+        <div id="settingsTabStorage" class="settings-tab-content active">
+          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+            Configure local hard drive directories or external SSD paths to scan for GiveMePink Solo, Hardcore, and When Girls Play releases.
+          </p>
+
+          <div style="margin-bottom:18px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Mounted Storage Locations:</label>
+            <div id="settingsMediaPathsList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="newMediaPathInput" placeholder="C:\Media\GiveMePink or D:\Releases" style="flex:1; background:var(--bg-tertiary); border:1px solid var(--border-light); padding:8px 12px; border-radius:6px; color:var(--text-main); font-size:13px; outline:none;">
+              <button type="button" id="addMediaPathBtn" class="btn-action" style="background:var(--accent-ruby); color:#fff; border:none;">+ Add Path</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;">
+            <label class="settings-toggle-card">
+              <div>
+                <div class="toggle-card-title">Auto-Scan on Startup</div>
+                <div class="toggle-card-desc">Scan mounted paths automatically on application launch</div>
+              </div>
+              <input type="checkbox" id="cfgAutoScan" class="settings-checkbox" checked>
+            </label>
+            <label class="settings-toggle-card">
+              <div>
+                <div class="toggle-card-title">Realtime Path Watcher</div>
+                <div class="toggle-card-desc">Automatically index newly added video files in background</div>
+              </div>
+              <input type="checkbox" id="cfgWatchPaths" class="settings-checkbox" checked>
+            </label>
+          </div>
+
+          <div style="border-top:1px solid var(--border-light); padding-top:16px; margin-top:16px;">
+            <div style="font-size:13px; font-weight:800; color:var(--text-main); margin-bottom:4px;">Database Maintenance</div>
+            <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+              Re-index media files or wipe database clean to rebuild index from scratch.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="tabScanNowBtn" class="btn-action" onclick="triggerScan()" style="background:var(--bg-tertiary); color:var(--accent-lavender); border-color:var(--border-accent);">
+                ⚡ Trigger Full Scan Now
+              </button>
+              <button type="button" onclick="recreateDatabase()" class="btn-action" style="background:#ef4444; color:#fff; border:none; padding:8px 14px;">
+                ⚠️ Recreate Database
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Official Metadata & Sync -->
+        <div id="settingsTabMetadata" class="settings-tab-content" style="display:none;">
+          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+            Configure official zero-key metadata feed and third-party StashDB GraphQL API options.
+          </p>
+
+          <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
+            <label class="settings-toggle-card">
+              <div>
+                <div class="toggle-card-title">Official GiveMePink Zero-Key Sync</div>
+                <div class="toggle-card-desc">Fetch model bios, award dates, and sub-brand taxonomy automatically</div>
+              </div>
+              <input type="checkbox" id="cfgOfficialSync" class="settings-checkbox" checked>
+            </label>
+
+            <label class="settings-toggle-card">
+              <div>
+                <div class="toggle-card-title">Embedded EXIF &amp; Media Tags</div>
+                <div class="toggle-card-desc">Read embedded video ID3 and photo EXIF metadata during library scans</div>
+              </div>
+              <input type="checkbox" id="cfgReadExif" class="settings-checkbox" checked>
+            </label>
+          </div>
+
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="font-size:13.5px; font-weight:800; color:var(--text-main);">🔌 StashDB GraphQL API Integration</div>
+              <span id="stashdbStatusBadge" class="logo-badge" style="background:var(--bg-input); color:var(--text-muted);">DISCONNECTED</span>
+            </div>
+            
+            <div style="margin-bottom:12px;">
+              <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">StashDB GraphQL Endpoint:</label>
+              <input type="text" id="cfgStashEndpoint" value="https://stashdb.org/graphql" placeholder="https://stashdb.org/graphql" style="width:100%; background:var(--bg-input); border:1px solid var(--border-light); padding:8px 12px; border-radius:6px; color:var(--text-main); font-size:12.5px; outline:none;">
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">API Key / Personal Access Token:</label>
+              <input type="password" id="cfgStashApiKey" placeholder="Paste StashDB API Key..." style="width:100%; background:var(--bg-input); border:1px solid var(--border-light); padding:8px 12px; border-radius:6px; color:var(--text-main); font-size:12.5px; outline:none;">
+            </div>
+
+            <button type="button" id="testStashDbBtn" class="btn-action" style="background:var(--bg-surface); border-color:var(--border-accent); color:var(--accent-lavender);">
+              🔍 Test Connection &amp; Auth
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Display Preferences -->
+        <div id="settingsTabDisplay" class="settings-tab-content" style="display:none;">
+          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+            Customize interface visual theme, date formats, gap analysis options, and hero banner framing.
+          </p>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+            <div>
+              <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Active Interface Theme:</label>
+              <select id="cfgThemeSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                <option value="theme-nexora">🌌 Nexora Dark (Obsidian &amp; Electric Violet)</option>
+                <option value="theme-plum">🌙 Midnight Plum (Velvet Plum &amp; Ruby Rose)</option>
+                <option value="theme-light">☀️ Signature Light (Glossy Ivory &amp; Rose Pop)</option>
+              </select>
+            </div>
+
+            <div>
+              <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Date Format Display:</label>
+              <select id="cfgDateFormatSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                <option value="YYYY-MM-DD">YYYY-MM-DD (ISO Standard e.g. 2025-10-15)</option>
+                <option value="MM/DD/YYYY">MM/DD/YYYY (US Format e.g. 10/15/2025)</option>
+                <option value="MMM D, YYYY">MMM D, YYYY (Expanded e.g. Oct 15, 2025)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
+            <label class="settings-toggle-card">
+              <div>
+                <div class="toggle-card-title">Show Missing Sets / Gap Analysis</div>
+                <div class="toggle-card-desc">Highlight un-indexed missing releases in performer discography timelines and TOTM calendar matrix</div>
+              </div>
+              <input type="checkbox" id="cfgShowMissingSets" class="settings-checkbox">
+            </label>
+
+            <label class="settings-toggle-card">
+              <div>
+                <div class="toggle-card-title">Zero-Crop Full Framing Hero Mode</div>
+                <div class="toggle-card-desc">Display full height hero backdrop graphics without aggressive center cropping</div>
+              </div>
+              <input type="checkbox" id="cfgZeroCropHero" class="settings-checkbox">
+            </label>
+          </div>
+        
+            <!-- Parametric Silhouette Spline Generator & Bust Size Visualizer -->
+            <div class="settings-card" id="silhouetteSettingsCard" style="margin-top:16px;">
+              <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div>
+                  <div class="settings-card-title" style="font-size:14px; font-weight:800; color:var(--text-main);">💃 Parametric Silhouette Spline Generator &amp; Bust Size Visualizer</div>
+                  <div class="settings-card-desc" style="font-size:12px; color:var(--text-muted);">
+                    Customize proportional SVG body contour splines, lateral cup projection visualizer, and duo chemistry matcher.
+                  </div>
+                </div>
+                <label class="switch-toggle">
+                  <input type="checkbox" id="silhouetteMasterEnableCheckbox" onchange="updateSilhouetteSettingFromUI('enabled', this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div id="silhouetteSubSettingsWrap" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+                  <label class="silhouette-module-toggle-card" for="silShowSplineCheckbox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:10px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" id="silShowSplineCheckbox" onchange="updateSilhouetteSettingFromUI('showSpline', this.checked)" checked>
+                    <div>
+                      <div style="font-size:12px; font-weight:700; color:var(--text-main);">📐 Body Contour Spline</div>
+                      <div style="font-size:11px; color:var(--text-muted);">Frontal &amp; lateral Bézier body curves</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowBustVisualizerCheckbox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:10px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" id="silShowBustVisualizerCheckbox" onchange="updateSilhouetteSettingFromUI('showBustVisualizer', this.checked)" checked>
+                    <div>
+                      <div style="font-size:12px; font-weight:700; color:var(--text-main);">👙 Bust Size &amp; Cup Visualizer</div>
+                      <div style="font-size:11px; color:var(--text-muted);">Lateral projection &amp; volume displacement</div>
+                    </div>
+                  </label>
+
+                  <label class="silhouette-module-toggle-card" for="silShowChemistryCheckbox" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:10px; border-radius:8px; cursor:pointer;">
+                    <input type="checkbox" id="silShowChemistryCheckbox" onchange="updateSilhouetteSettingFromUI('showChemistry', this.checked)" checked>
+                    <div>
+                      <div style="font-size:12px; font-weight:700; color:var(--text-main);">👭 Duo Chemistry Matcher</div>
+                      <div style="font-size:11px; color:var(--text-muted);">Co-star baseline &amp; contour comparison</div>
+                    </div>
+                  </label>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:6px;">
+                  <div>
+                    <label style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Measurement Units:</label>
+                    <select id="silDefaultUnitSelect" class="models-select" onchange="updateSilhouetteSettingFromUI('unit', this.value)" style="width:100%; padding:6px 10px;">
+                      <option value="metric" selected>📏 Metric (cm / kg)</option>
+                      <option value="imperial">📐 Imperial (ft-in / lbs)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Laser Contour Accent:</label>
+                    <select id="silColorThemeSelect" class="models-select" onchange="updateSilhouetteSettingFromUI('colorTheme', this.value)" style="width:100%; padding:6px 10px;">
+                      <option value="cyan" selected>⚡ Cyber Cyan</option>
+                      <option value="gold">👑 Champagne Gold</option>
+                      <option value="rose">🍷 Velvet Rose</option>
+                      <option value="emerald">🟢 Emerald Matrix</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Age-Verification Gate & Compliance -->
+            <div class="settings-card" id="ageGateSettingsCard" style="margin-top:16px;">
+              <div class="settings-card-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <div>
+                  <div class="settings-card-title" style="font-size:14px; font-weight:800; color:var(--text-main);">🔞 18+ Adult Age-Verification Gate &amp; Compliance</div>
+                  <div class="settings-card-desc" style="font-size:12px; color:var(--text-muted);">
+                    Configure the luxury glassmorphism age gate modal, consent expiration TTL, and zero-flicker blocking pipeline.
+                  </div>
+                </div>
+                <label class="switch-toggle" title="Enable or disable the 18+ adult age-verification gate">
+                  <input type="checkbox" id="ageGateEnableToggle" onchange="toggleAgeGateEnabled(this.checked)" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:8px;">
+                <div>
+                  <label for="ageGateSettingsDurationSelect" style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Consent Expiration TTL:</label>
+                  <select id="ageGateSettingsDurationSelect" class="models-select" onchange="setAgeGateDefaultDuration(this.value)" style="width:100%; padding:6px 10px;">
+                    <option value="session">Session Only (Clears on Tab Close)</option>
+                    <option value="1">24 Hours (Daily Consent)</option>
+                    <option value="7">7 Days (Weekly)</option>
+                    <option value="30" selected>30 Days (Standard Industry TTL)</option>
+                    <option value="90">90 Days (Quarterly)</option>
+                    <option value="permanent">Permanent (Remembered on Device)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="ageGateStrictDobToggle" style="font-size:11.5px; font-weight:700; color:var(--text-main); display:block; margin-bottom:4px;">Strict Validation Mode:</label>
+                  <div style="display:flex; align-items:center; height:32px; gap:8px;">
+                    <label class="switch-toggle">
+                      <input type="checkbox" id="ageGateStrictDobToggle" onchange="toggleAgeGateStrictDob(this.checked)">
+                      <span class="slider-toggle-round"></span>
+                    </label>
+                    <span style="font-size:12px; color:var(--text-muted);">Require Birth Year Selection</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; border-top:1px solid rgba(255,255,255,0.08); padding-top:10px;">
+                <span id="ageGateStatusPill" class="age-gate-status-pill verified">
+                  ✓ Verified (30 days remaining)
+                </span>
+                <button type="button" class="btn-secondary" style="padding:5px 12px; font-size:11.5px;" onclick="revokeAgeVerification()">
+                  ↺ Revoke &amp; Test Age Gate
+                </button>
+              </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: AI & Performance -->
+        <div id="settingsTabAI" class="settings-tab-content" style="display:none;">
+          <p style="color:var(--text-muted); font-size:13px; margin-bottom:16px;">
+            Configure AI face enrollment engine, hardware acceleration providers, and batch worker options.
+          </p>
+
+          <div style="margin-bottom:18px;">
+            <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Execution Provider (Hardware Acceleration):</label>
+            <select id="cfgExecutionProviderSelect" class="models-select" style="width:100%; padding:9px 12px;">
+              <option value="DirectML">DirectML (NVIDIA / AMD / Intel GPU Acceleration)</option>
+              <option value="CUDA">CUDA (NVIDIA CUDA &amp; Tensor Cores)</option>
+              <option value="CPU">CPU (OpenMP Multi-Threaded Host Fallback)</option>
+            </select>
+            <div style="margin-top:8px;">
+              <button type="button" id="runBenchmarkBtn" class="btn-action" style="font-size:12px;">
+                🚀 Benchmark Hardware Acceleration
+              </button>
+              <span id="benchmarkStatusText" style="font-size:12px; color:var(--accent-lavender); margin-left:10px; font-weight:700;"></span>
+            </div>
+          </div>
+
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:12px;">👤 Performer Face Enrollment Batch Controls</div>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:14px;">
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Max Worker Threads:</label>
+                <select id="cfgWorkerThreadsSelect" class="models-select" style="width:100%;">
+                  <option value="2">2 Concurrent Threads</option>
+                  <option value="4" selected>4 Concurrent Threads (Recommended)</option>
+                  <option value="8">8 Concurrent Threads</option>
+                  <option value="16">16 Concurrent Threads (High End)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Detection Confidence Threshold:</label>
+                <select id="cfgFaceConfidenceSelect" class="models-select" style="width:100%;">
+                  <option value="0.65">0.65 (High Sensitivity)</option>
+                  <option value="0.75" selected>0.75 (Balanced Standard)</option>
+                  <option value="0.85">0.85 (Strict Verification)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" id="startFaceScanBtn" class="btn-action" onclick="runFaceEnrollment()" style="background:linear-gradient(135deg, var(--accent-ruby), var(--accent-fuchsia)); color:#fff; border:none; padding:8px 16px;">
+              ⚡ Start Performer Face Enrollment Scan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Dialog Footer -->
+      <div style="border-top:1px solid var(--border-light); padding-top:16px; margin-top:20px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:var(--text-dim);" id="settingsStatusNotice">GiveMePink Vault v2.4</span>
+        <div style="display:flex; gap:10px;">
+          <button type="button" id="cancelSettingsBtn" class="btn-action" onclick="closeSettings()">Cancel</button>
+          <button type="button" id="saveSettingsBtn" class="btn-primary" style="padding:8px 24px;">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TOAST NOTIFICATION ================= -->
+  <div id="toast" class="toast" style="display:none;"></div>
+
+  <!-- Client Application Controller -->
+  <script src="/js/cv_generator.js?v=1.3"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/silhouette.js"></script>
+  <script src="/js/age_gate.js?v=3.4"></script>
+  <script src="/js/api_explorer.js"></script>
+  <script src="/js/ecosystem_bar.js"></script>
+</body>
+</html>

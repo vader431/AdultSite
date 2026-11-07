@@ -1,0 +1,33 @@
+# Node dependencies & logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.log
+
+# Environment & local runtime configuration
+.env
+.env.*
+!.env.example
+config.json
+
+# Local SQLite databases & WAL journals
+data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# Generated thumbnails, metadata caches & AI models
+cache/
+*.onnx
+
+# Local media archives
+media/
+
+# Scratch & editor directories
+scratch/
+.continue/
+.DS_Store
+Thumbs.db

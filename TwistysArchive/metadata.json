@@ -1,0 +1,8 @@
+{
+  "name": "TwistysArchive",
+  "description": "Private local video cinema and photo gallery vault for Twistys pop glamour sets, Treat of the Month awards, and Hall of Fame stars.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

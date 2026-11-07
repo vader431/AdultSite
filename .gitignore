@@ -67,3 +67,11 @@ ehthumbs.db
 ehthumbs_vista.db
 [Dd]esktop.ini
 $RECYCLE.BIN/
+
+# StudioSites Monorepo Rules
+**/node_modules/
+**/cache/
+**/data/*.sqlite*
+**/media/
+Shortcuts/
+*.lnk

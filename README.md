@@ -1,53 +1,26 @@
-# Studio Archive — Local 4K Cinema & Photo Vault
+# 🏛️ Studio Sites Archive Ecosystem
 
-High-performance local media gallery, 4K 60fps HTTP 206 streaming server, and multi-studio catalog manager powered by Node.js, native SQLite WAL (`node:sqlite`), and ONNX Runtime computer vision.
+Unified directory consolidating all 9 flagship studio vault portals into a single managed workspace with 1-click lifecycle scripts.
 
----
+## 🎬 Studio Roster & Port Allocations
 
-## ✨ Key Features
+| Studio Portal | Directory | Port | Hostname / URL | Category |
+| :--- | :--- | :---: | :--- | :--- |
+| **InTheCrack** | `AdultSite/` | `:3000` | `inthecrack.localhost`<br>`http://localhost:3000` | Erotic Solos & Duos |
+| **DigitalDesire** | `DigitalDesire/` | `:3001` | `digitaldesire.localhost`<br>`http://localhost:3001` | Haute Couture & Glamour |
+| **MetArt & MetArtX** | `MetArtArchive/` | `:3002` | `metart.localhost`<br>`http://localhost:3002` | Fine-Art Atelier |
+| **TwistysArchive** | `TwistysArchive/` | `:3003` | `twistys.localhost`<br>`http://localhost:3003` | Pop Glamour & TOTM |
+| **GiveMePink** | `GiveMePink/` | `:3004` | `givemepink.localhost`<br>`http://localhost:3004` | Sensual Sapphic Romance |
+| **Girlsway Vault** | `Girlsway/` | `:3005` | `girlsway.localhost`<br>`http://localhost:3005` | Narrative Sapphic Cinema |
+| **CinemaVault** | `CinemaVault/` | `:3006` | `cinemavault.localhost`<br>`http://localhost:3006` | Feature Film Cinema |
+| **WeLiveTogether** | `WeLiveTogether/` | `:3007` | `welivetogether.localhost`<br>`http://localhost:3007` | Loft Roommates Reality |
+| **Penthouse Gold** | `PenthouseArchive/` | `:3010` | `penthouse.localhost`<br>`http://localhost:3010` | Golden-Age Magazine |
 
-- **Native SQLite WAL Database**: Zero-dependency SQLite catalog (`node:sqlite`) with multi-performer relational linking (`set_models`), tag taxonomy (`set_tags`), and facial vector storage (`performer_faces`).
-- **High-Speed Async Media Scanner**:
-  - Preloaded in-memory index with fast-skip for unchanged folders (`~14 ms` incremental library scans).
-  - Automatic hybrid collection merging across split `Pictures` and `Videos` storage directories.
-  - Non-blocking multi-core `ffmpeg` background worker pool for WebP photo thumbnails and 5-point video hover scrubbers.
-- **Official Studio Metadata & Gap Analysis**:
-  - Synchronizes official release dates, filming locations, 24 global regions, multi-scene breakdowns, performer biometrics, and 9-category Studio Ratings (`itc_rating`).
-  - **Missing Sets & Gap Analysis**: Cross-references local vault holdings against the complete official catalog with grayscale cover previews and 3-way scope switching (*Vault Sets* / *Missing Gaps* / *Unified Catalog*).
-- **Zero-Crop Showcase UI & Multi-Theme Engine**:
-  - Configurable **Uncropped Dual-Layer Showcase** Hero Banner and 4 **Performer VIP Backdrop** modes (*Mosaic*, *Full Fit*, *Focal Y%*, *Classic*).
-  - 4 curated themes (*Gold Luxury*, *Ruby Velvet*, *Cyber Obsidian*, *Minimal Studio Light*).
-- **Local AI Computer Vision**:
-  - Hardware-accelerated ONNX Runtime (`DirectML` / `CUDA` / `CPU`) running WD14 auto-tagging and UltraFace + ArcFace performer co-star recognition.
+## 🚀 Lifecycle Scripts
 
----
+- `start_all.bat`: Concurrently launches all 9 studio vault servers on their assigned ports (`3000`–`3010`).
+- `stop_all.bat`: Cleanly terminates all running studio processes across ports `3000`–`3010`.
+- `restart_all.bat`: Clean stop and re-launch of all studio portals.
+- `scripts/status.js`: Checks live HTTP status and catalog counts across all 9 studio ports.
+- `finalize_adultsite_move.bat`: Run once when `AdultSite` is not open as the root workspace in your IDE to replace the `Desktop\AdultSite` folder with a clean physical folder inside `StudioSites\AdultSite`.
 
-## 🚀 Quick Start
-
-### 1. Local Node.js Startup
-
-```bash
-npm install
-npm start
-```
-
-Or use the one-click Windows lifecycle scripts:
-- `start.bat` — Terminates any stale port-3000 processes, starts the server, and opens `http://localhost:3000`
-- `stop.bat` — Cleanly stops the running server
-- `restart.bat` — Restarts the server
-
-### 2. Docker Deployment
-
-See [DOCKER.md](./DOCKER.md) for full containerization details:
-
-```bash
-docker compose up -d --build
-```
-
----
-
-## 🗺️ Roadmap & Documentation
-
-- **[TODO.md](./TODO.md)** — Master Studio Archive Ecosystem Index
-- **[TODO_INTHETRACK.md](./TODO_INTHETRACK.md)** — InTheCrack Vault Roadmap (Port 3000)
-- **[CHANGELOG.md](./CHANGELOG.md)** — Detailed Release History & Changelog

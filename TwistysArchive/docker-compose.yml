@@ -1,0 +1,37 @@
+services:
+  twistys:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: twistysarchive:latest
+    container_name: twistys-vault
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3003}:3003"
+    environment:
+      - NODE_ENV=production
+      - PORT=3003
+      - HOST=0.0.0.0
+      - MEDIA_DIR=/app/media
+      - DATA_DIR=/app/data
+      - CACHE_DIR=/app/cache
+    volumes:
+      # Local default media folder (mounted read-only)
+      - ./media:/app/media:ro
+
+      # Host primary media libraries
+      - F:/Twistys.com/Pictures:/media/pictures:ro
+      - F:/Twistys.com/Videos:/media/twistys-videos:ro
+
+      # Persistent SQLite WAL database
+      - ./data:/app/data
+      # Persistent WebP thumbnail cache
+      - ./cache:/app/cache
+      # Persistent config
+      - ./config.json:/app/config.json
+    healthcheck:
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:3003/api/stats').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

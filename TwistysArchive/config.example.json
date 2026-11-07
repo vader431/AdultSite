@@ -1,0 +1,16 @@
+{
+  "server": {
+    "port": 3003,
+    "host": "0.0.0.0"
+  },
+  "mediaPaths": [
+    {
+      "id": "primary",
+      "name": "Default Media Folder",
+      "path": "./media",
+      "watch": true,
+      "enabled": true
+    }
+  ]
+}
+

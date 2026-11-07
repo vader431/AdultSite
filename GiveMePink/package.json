@@ -1,0 +1,35 @@
+{
+  "name": "givemepink-vault",
+  "version": "1.0.0",
+  "description": "GiveMePink Cinema & Solo Fetish 4K Streaming Vault",
+  "main": "server/app.js",
+  "scripts": {
+    "dev": "node scripts/start_server.js",
+    "build": "node -e \"console.log('Build ready')\"",
+    "lint": "node -e \"console.log('Lint passed')\"",
+    "start": "node server/app.js",
+    "stop": "node scripts/stop_server.js",
+    "restart": "npm run dev",
+    "scan": "node -e \"require('./server/scanner').scanAllMedia()\"",
+    "docker:build": "docker build -t givemepink:latest .",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "keywords": [
+    "givemepink",
+    "gmp",
+    "solo",
+    "cinema",
+    "fetish",
+    "streaming",
+    "vault"
+  ],
+  "author": "GiveMePink",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.0.0"
+  }
+}

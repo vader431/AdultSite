@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TWISTYS ARCHIVE — Pop Glamour & Awards Hall of Fame</title>
+  <meta name="description" content="Private local 4K video cinema and ultra-high-definition photo gallery for Twistys, Treat of the Month, and Hall of Fame stars.">
+  <meta property="og:title" content="TWISTYS ARCHIVE — Pop Glamour & Awards Hall of Fame">
+  <meta property="og:description" content="Private local 4K video cinema and ultra-high-definition photo gallery for Twistys, Treat of the Month, and Hall of Fame stars.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script>
+    (function() {
+      var valid = ['theme-nexora', 'theme-plum', 'theme-light'];
+      var saved = localStorage.getItem('twistys_theme_v2');
+      var resolved = valid.indexOf(saved) !== -1 ? saved : 'theme-nexora';
+      document.documentElement.className = resolved;
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/silhouette.css">
+  <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
+  <script>
+    (function() {
+      try {
+        var gateEnabled = localStorage.getItem("vault_age_gate_enabled");
+        if (gateEnabled !== "false") {
+          var raw = localStorage.getItem("studio_age_verified");
+          var verified = false;
+          if (raw) {
+            var data = JSON.parse(raw);
+            if (data && data.verified === true) {
+              if (!data.expiresAt || Number(data.expiresAt) > Date.now()) {
+                verified = true;
+              }
+            }
+          }
+          if (!verified) {
+            var match = document.cookie.match(/(?:^|; )studio_age_verified=([^;]*)/);
+            if (match && match[1] === "true") {
+              verified = true;
+            }
+          }
+          if (!verified) {
+            document.documentElement.classList.add("age-gate-locked");
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/cv_generator.css?v=1.3">
+</head>
+<body class="theme-nexora">
+  <!-- Top Navigation Header (Tri-Theme Architecture) -->
+  <header class="app-header" id="appHeader">
+    <div class="header-top-bar">
+      <div class="header-inner">
+        <div class="brand-group">
+          <a href="#/" class="brand-logo" id="brandLogo">
+            <span class="brand-emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </span>
+            <span class="brand-text-wrap">
+              <span class="brand-title-row">
+                <span class="logo-accent">TWISTYS</span><span class="logo-light">VAULT</span>
+                <span class="logo-badge" id="logoBadge">NEXORA</span>
+              </span>
+              <span class="brand-subtitle">4K Cinema &amp; Glamour Archive</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="header-actions">
+          <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search models, awards, sets..." autocomplete="off">
+            <button id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Clear search">&times;</button>
+            <button id="searchSubmitBtn" class="search-submit-btn" title="Search" aria-label="Search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
+          </div>
+
+          <button id="scanBtn" class="btn-action" title="Scan local media directory">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon">
+              <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+            </svg>
+            <span>Scan</span>
+          </button>
+
+          <div id="themeToggleBtn" class="theme-switcher-group" role="group" aria-label="Theme Switcher">
+            <button type="button" class="theme-seg-btn active" data-theme="theme-nexora" title="Nexora Dark (Obsidian &amp; Electric Violet)">
+              <span>🌌</span><span>Nexora</span>
+            </button>
+            <button type="button" class="theme-seg-btn" data-theme="theme-plum" title="Midnight Plum (Velvet Plum &amp; Ruby Rose)">
+              <span>🌙</span><span>Plum</span>
+            </button>
+            <button type="button" class="theme-seg-btn" data-theme="theme-light" title="Signature Light (Glossy Ivory &amp; Rose Pop)">
+              <span>☀️</span><span>Light</span>
+            </button>
+          </div>
+
+          <button id="settingsBtn" class="btn-action btn-icon-only" title="Storage & Media Paths Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-sub-bar">
+      <div class="header-inner">
+        <nav class="nav-links">
+          <a href="#/" class="nav-item active" data-nav="home">Home</a>
+          <a href="#/sets" class="nav-item" data-nav="sets">🌐 All Releases</a>
+          <a href="#/awards/matrix" class="nav-item" data-nav="matrix">👑 TOTM Matrix</a>
+          <a href="#/hall-of-fame" class="nav-item" data-nav="hof">🏆 Hall of Fame</a>
+          <a href="#/sets?type=video" class="nav-item" data-nav="videos">🎬 Videos</a>
+          <a href="#/sets?type=photo" class="nav-item" data-nav="photos">📸 Pictures</a>
+          <a href="#/sets?subBrand=solo" class="nav-item" data-nav="solo">🌸 Solo</a>
+          <a href="#/sets?subBrand=hardcore" class="nav-item" data-nav="hardcore">💥 Hardcore</a>
+          <a href="#/sets?subBrand=when_girls_play" class="nav-item" data-nav="wgp">💋 When Girls Play</a>
+          <a href="#/models" class="nav-item" data-nav="models">Models</a>
+          <a href="#/silhouette" class="nav-item" data-nav="silhouette">💃 Silhouette Lab</a>
+          <a href="#/tier-list" class="nav-item" data-nav="tierlist">⭐ Tier List</a>
+          <a href="#/favorites" class="nav-item" data-nav="favorites">★ Favorites</a>
+        </nav>
+        <div class="header-breadcrumb" id="headerBreadcrumb">
+          <span class="breadcrumb-dot"></span>
+          <span id="breadcrumbCurrent">Archive Index</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Way Catalog Scope Switcher & Missing Sets Toggle -->
+    <div class="availability-filter-bar" id="availabilityFilterBar">
+      <div class="filter-bar-inner">
+        <div class="filter-bar-label">
+          <span class="filter-bar-icon">🏛️</span>
+          <span class="filter-bar-title">Catalog Scope:</span>
+        </div>
+        <div class="segmented-filter-group" id="availabilityFilterGroup" role="group" aria-label="3-Way Catalog Scope Switcher">
+          <button type="button" class="filter-seg-btn" data-filter="available" onclick="setCatalogScope('available')" title="🏛️ Vault Sets: View releases verified and stored in local vault">
+            <span class="status-dot-emerald" aria-hidden="true"></span>
+            <span>🏛️ Vault Sets</span>
+            <span class="filter-count-badge" id="countAvailableReleases">0</span>
+          </button>
+          <button type="button" class="filter-seg-btn" data-filter="missing" onclick="setCatalogScope('missing')" title="🌫️ Missing Gaps: View official Twistys catalog releases not yet in vault">
+            <span class="status-dot-amber" aria-hidden="true"></span>
+            <span>🌫️ Missing Gaps</span>
+            <span class="filter-count-badge" id="countMissingReleases">0</span>
+          </button>
+          <button type="button" class="filter-seg-btn active" data-filter="all" onclick="setCatalogScope('all')" title="🌐 Unified Catalog: Combined vault and gap analysis catalog">
+            <span class="status-dot-violet" aria-hidden="true"></span>
+            <span>🌐 Unified Catalog</span>
+            <span class="filter-count-badge" id="countAllReleases">0</span>
+          </button>
+        </div>
+
+        <!-- 1-Click Pill Button Toggle for Missing Sets -->
+        <div class="missing-toggle-wrap">
+          <button type="button" class="missing-pill-toggle active" id="btnMissingToggle" onclick="toggleMissingSetsPill()" title="1-Click Toggle for Missing Sets Visibility">
+            <span class="toggle-icon">🌫️</span>
+            <span class="toggle-text">Missing Sets:</span>
+            <span class="toggle-state" id="txtMissingToggleState">ON</span>
+            <span class="toggle-badge" id="badgeMissingCount">0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main class="app-main" id="appMain">
+    <div class="loader-container">
+      <div class="spinner"></div>
+      <p>Loading Twistys Archive...</p>
+    </div>
+  </main>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightboxModal" class="lightbox-modal" style="display: none;">
+    <div class="lightbox-overlay" id="lightboxOverlay"></div>
+    <div class="lightbox-header">
+      <div class="lightbox-meta">
+        <span id="lbSetTitle" class="lb-title"></span>
+        <span id="lbCounter" class="lb-counter">1 / 1</span>
+      </div>
+      <div class="lightbox-actions">
+        <button id="lbSlideshowBtn" class="lb-btn" title="Toggle Slideshow (Space)">▶ Play</button>
+        <button id="lbZoomInBtn" class="lb-btn" title="Zoom In (+)">🔍+</button>
+        <button id="lbZoomOutBtn" class="lb-btn" title="Zoom Out (-)">🔍-</button>
+        <button id="lbFullscreenBtn" class="lb-btn" title="Fullscreen (F)">⛶</button>
+        <button id="lbCloseBtn" class="lb-btn lb-btn-close" title="Close (Esc)">&times;</button>
+      </div>
+    </div>
+    <div class="lightbox-stage" id="lightboxStage">
+      <button id="lbPrevBtn" class="lb-nav-btn lb-prev">&#10094;</button>
+      <div class="lightbox-image-wrapper" id="lbImageWrapper">
+        <img id="lbMainImage" src="" alt="Twistys Photo Preview">
+      </div>
+      <button id="lbNextBtn" class="lb-nav-btn lb-next">&#10095;</button>
+    </div>
+    <div class="lightbox-filmstrip-tray">
+      <div class="filmstrip-scroll" id="lbFilmstrip"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (4-Tab Expansion) -->
+  <div id="settingsModal" class="settings-modal" style="display: none;">
+    <div class="settings-overlay" id="settingsOverlay"></div>
+    <div class="settings-dialog settings-dialog-wide">
+      <div class="settings-dialog-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <h2 style="font-size:19px; font-weight:800; color:var(--text-main);">⚙ Twistys Vault Preferences &amp; Settings</h2>
+          <span class="logo-badge" id="settingsActiveTabBadge">STORAGE &amp; PATHS</span>
+        </div>
+        <button id="settingsCloseBtn" class="lb-btn lb-btn-close">&times;</button>
+      </div>
+
+      <!-- Settings 4-Tab Navigation Bar -->
+      <div class="settings-tab-nav" id="settingsTabNav">
+        <button type="button" class="settings-tab-btn active" data-tab="storage">
+          <span>📁</span><span>Storage &amp; Paths</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="metadata">
+          <span>🌐</span><span>Metadata &amp; Sync</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="display">
+          <span>🎨</span><span>Display Preferences</span>
+        </button>
+        <button type="button" class="settings-tab-btn" data-tab="ai">
+          <span>🤖</span><span>AI &amp; Performance</span>
+        </button>
+      </div>
+
+      <div class="settings-dialog-body">
+        <!-- Tab 1: Storage & Paths -->
+        <div id="settingsTabStorage" class="settings-tab-content active">
+          <!-- Card 1: Storage Locations -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:4px;">📁 Mounted Storage Locations</div>
+            <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+              Configure local hard drive directories or external SSD paths containing Twistys Solo, Hardcore, and When Girls Play releases.
+            </p>
+            <div id="settingsMediaPathsList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="newMediaPathInput" placeholder="C:\Media\Twistys or D:\Releases" style="flex:1; background:var(--bg-input); border:1px solid var(--border-light); padding:8px 12px; border-radius:6px; color:var(--text-main); font-size:13px; outline:none;">
+              <button type="button" id="addMediaPathBtn" class="btn-action" style="background:var(--accent-ruby); color:#fff; border:none; padding:8px 16px; font-weight:600;">+ Add Path</button>
+            </div>
+          </div>
+
+          <!-- Card 2: Automatic Indexing & Background Watching -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:12px;">🔄 Automatic Scanner Behavior</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+              <label class="settings-toggle-card">
+                <div>
+                  <div class="toggle-card-title">Auto-Scan on Startup</div>
+                  <div class="toggle-card-desc">Scan mounted paths automatically when the application starts</div>
+                </div>
+                <input type="checkbox" id="cfgAutoScan" class="settings-checkbox" checked>
+              </label>
+              <label class="settings-toggle-card">
+                <div>
+                  <div class="toggle-card-title">Realtime Path Watcher</div>
+                  <div class="toggle-card-desc">Automatically index new video &amp; photo files added in background</div>
+                </div>
+                <input type="checkbox" id="cfgWatchPaths" class="settings-checkbox" checked>
+              </label>
+            </div>
+          </div>
+
+          <!-- Card 3: Database Maintenance -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md);">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:4px;">🛠 Database Maintenance</div>
+            <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+              Trigger an immediate full library check or reset SQLite database index cleanly.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="tabScanNowBtn" class="btn-action" style="background:var(--bg-surface); color:var(--accent-lavender); border-color:var(--border-accent); padding:8px 16px; font-weight:600;">
+                ⚡ Trigger Full Scan Now
+              </button>
+              <button type="button" onclick="recreateDatabase()" class="btn-action" style="background:#ef4444; color:#fff; border:none; padding:8px 16px; font-weight:600;">
+                ⚠️ Recreate Database
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Metadata & Sync -->
+        <div id="settingsTabMetadata" class="settings-tab-content" style="display:none;">
+          <!-- Card 1: Zero-Key & EXIF Extraction Options -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:12px;">📡 Primary Metadata Feeds</div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <label class="settings-toggle-card">
+                <div>
+                  <div class="toggle-card-title">Official Twistys Zero-Key Sync</div>
+                  <div class="toggle-card-desc">Fetch model bios, award dates, and sub-brand taxonomy automatically without needing external API keys</div>
+                </div>
+                <input type="checkbox" id="cfgOfficialSync" class="settings-checkbox" checked>
+              </label>
+
+              <label class="settings-toggle-card">
+                <div>
+                  <div class="toggle-card-title">Embedded EXIF &amp; Media Tags</div>
+                  <div class="toggle-card-desc">Read embedded video ID3 tags and photo EXIF metadata during library scans</div>
+                </div>
+                <input type="checkbox" id="cfgReadExif" class="settings-checkbox" checked>
+              </label>
+            </div>
+          </div>
+
+          <!-- Card 2: StashDB Integration -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+              <div style="font-size:13.5px; font-weight:800; color:var(--text-main);">🔌 StashDB GraphQL API Integration</div>
+              <span id="stashdbStatusBadge" class="logo-badge" style="background:var(--bg-input); color:var(--text-muted);">ZERO-KEY FEED ONLY</span>
+            </div>
+            <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+              Connect your StashDB account for additional performer aliases, high-resolution original covers, and performer tag matching.
+            </p>
+            
+            <div style="margin-bottom:12px;">
+              <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">StashDB GraphQL Endpoint:</label>
+              <input type="text" id="cfgStashEndpoint" value="https://stashdb.org/graphql" placeholder="https://stashdb.org/graphql" style="width:100%; background:var(--bg-input); border:1px solid var(--border-light); padding:8px 12px; border-radius:6px; color:var(--text-main); font-size:12.5px; outline:none;">
+            </div>
+
+            <div style="margin-bottom:14px;">
+              <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">API Key / Personal Access Token:</label>
+              <input type="password" id="cfgStashApiKey" placeholder="Paste StashDB API Key..." style="width:100%; background:var(--bg-input); border:1px solid var(--border-light); padding:8px 12px; border-radius:6px; color:var(--text-main); font-size:12.5px; outline:none;">
+            </div>
+
+            <button type="button" id="testStashDbBtn" class="btn-action" style="background:var(--bg-surface); border-color:var(--border-accent); color:var(--accent-lavender); padding:8px 16px; font-weight:600;">
+              🔍 Test Connection &amp; Auth
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Display Preferences -->
+        <div id="settingsTabDisplay" class="settings-tab-content" style="display:none;">
+          <!-- Card 1: Visual Theme & Format Controls -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:12px;">🎨 Visual Styling &amp; Media Scrubbing</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:16px;">
+              <div>
+                <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Active Interface Theme:</label>
+                <select id="cfgThemeSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                  <option value="theme-nexora">🌌 Nexora Dark (Obsidian &amp; Electric Violet)</option>
+                  <option value="theme-plum">🌙 Midnight Plum (Velvet Plum &amp; Ruby Rose)</option>
+                  <option value="theme-light">☀️ Signature Light (Glossy Ivory &amp; Rose Pop)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Date Format Display:</label>
+                <select id="cfgDateFormatSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                  <option value="YYYY-MM-DD">YYYY-MM-DD (ISO Standard e.g. 2025-10-15)</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY (US Format e.g. 10/15/2025)</option>
+                  <option value="MMM D, YYYY">MMM D, YYYY (Expanded e.g. Oct 15, 2025)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Card Hover Scrubber Mode:</label>
+                <select id="cfgScrubberModeSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                  <option value="both">Both Photos &amp; Videos (Default)</option>
+                  <option value="videos">Videos Only</option>
+                  <option value="photos">Photos Only</option>
+                  <option value="disabled">Disabled (Static Covers)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Gallery & Hero Framing Options -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:12px;">🖼 Gallery Framing &amp; Gap Analysis</div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <label class="settings-toggle-card">
+                <div>
+                  <div class="toggle-card-title">Show Missing Sets / Gap Analysis</div>
+                  <div class="toggle-card-desc">Highlight un-indexed missing releases in performer discography timelines and TOTM calendar matrix</div>
+                </div>
+                <input type="checkbox" id="cfgShowMissingSets" class="settings-checkbox">
+              </label>
+
+              <label class="settings-toggle-card">
+                <div>
+                  <div class="toggle-card-title">Zero-Crop Full Framing Hero Mode</div>
+                  <div class="toggle-card-desc">Display full height hero backdrop graphics without aggressive center cropping</div>
+                </div>
+                <input type="checkbox" id="cfgZeroCropHero" class="settings-checkbox">
+              </label>
+            </div>
+          </div>
+
+          <!-- Card 3: Parametric Silhouette Spline Generator & Bust Visualizer -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-accent); padding:16px; border-radius:var(--radius-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div>
+                <div style="font-size:13.5px; font-weight:800; color:var(--text-main);">💃 Parametric Silhouette Spline Generator &amp; Bust Visualizer</div>
+                <div style="font-size:11.5px; color:var(--text-muted);">Customize cubic Bézier curve tension, cup projection scaling, and hourglass geometry or enable/disable the engine</div>
+              </div>
+              <button type="button" id="resetSplineDefaultsBtn" class="btn-action" style="font-size:11px; padding:4px 10px;">↺ Reset Spline Defaults</button>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:14px;">
+              <div>
+                <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Silhouette Engine Status &amp; Scope:</label>
+                <select id="cfgSilhouetteModeSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                  <option value="enabled_all">✅ Enabled Everywhere (Lab, Models &amp; Releases)</option>
+                  <option value="lab_and_models">💃 Silhouette Lab &amp; Model Profiles Only</option>
+                  <option value="lab_only">🔬 Silhouette Lab (#/silhouette) Only</option>
+                  <option value="disabled">🚫 Disabled (Hide Silhouette &amp; Spline Engine)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Upper-Pole Contour Physics:</label>
+                <select id="cfgUpperPoleModeSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                  <option value="auto">Auto (Follow Model Natural / Enhanced Spec)</option>
+                  <option value="natural">🌸 Force Natural Teardrop Slope</option>
+                  <option value="enhanced">💥 Force Enhanced High-Pole Lift</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Spline Render &amp; Node Overlay:</label>
+                <select id="cfgSplineRenderStyleSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                  <option value="filled_glow">Glossy Candy Pop &amp; Gold Gradient Fill</option>
+                  <option value="bezier_nodes">Show Parametric Bézier Control Nodes &amp; Tangents</option>
+                  <option value="wireframe_mesh">Biometric Wireframe Mesh &amp; Spline Vectors</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+              <label class="settings-toggle-card" style="background:var(--bg-secondary);">
+                <div>
+                  <div class="toggle-card-title">💃 Enable Glamour Silhouette Figure</div>
+                  <div class="toggle-card-desc">Render calibrated cubic Bézier full-body height ruler, calipers, and awards badges</div>
+                </div>
+                <input type="checkbox" id="cfgSilhouetteEnabled" class="settings-checkbox" checked>
+              </label>
+
+              <label class="settings-toggle-card" style="background:var(--bg-secondary);">
+                <div>
+                  <div class="toggle-card-title">👙 Enable Interactive Bust Size &amp; Cup Projection Cross-Section</div>
+                  <div class="toggle-card-desc">Render anatomical side-profile cup splines (A–H spectrum), cc volume estimates, sister sizes, and front torso span</div>
+                </div>
+                <input type="checkbox" id="cfgBustVisualizerEnabled" class="settings-checkbox" checked>
+              </label>
+
+              <label class="settings-toggle-card" style="background:var(--bg-secondary);">
+                <div>
+                  <div class="toggle-card-title">🕸️ Enable Curve Proportions Spider Radar</div>
+                  <div class="toggle-card-desc">Render 6-axis biometric spider radar chart calculating WHR, cup projection delta, and hourglass symmetry</div>
+                </div>
+                <input type="checkbox" id="cfgSpiderRadarEnabled" class="settings-checkbox" checked>
+              </label>
+            </div>
+
+            <!-- Parametric Sliders + Live Spline Preview -->
+            <div id="splineSlidersContainer" class="spline-settings-grid">
+              <div class="spline-sliders-col">
+                <div class="spline-slider-row">
+                  <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+                    <span style="color:var(--text-main);">Bézier Spline Tension (Curve Smoothness)</span>
+                    <span id="valSplineTension" style="color:var(--accent-lavender);">1.00</span>
+                  </div>
+                  <input type="range" id="cfgSplineTension" min="0.50" max="1.50" step="0.05" value="1.00" class="spline-range-input">
+                </div>
+
+                <div class="spline-slider-row">
+                  <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+                    <span style="color:var(--text-main);">Bust Cup Projection Multiplier (A–H Scale)</span>
+                    <span id="valCupProjectionScale" style="color:var(--accent-lavender);">1.00x</span>
+                  </div>
+                  <input type="range" id="cfgCupProjectionScale" min="0.75" max="1.50" step="0.05" value="1.00" class="spline-range-input">
+                </div>
+
+                <div class="spline-slider-row">
+                  <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; margin-bottom:4px;">
+                    <span style="color:var(--text-main);">Waist-to-Hip Hourglass Curvature</span>
+                    <span id="valHourglassScale" style="color:var(--accent-lavender);">1.00x</span>
+                  </div>
+                  <input type="range" id="cfgHourglassScale" min="0.75" max="1.45" step="0.05" value="1.00" class="spline-range-input">
+                </div>
+              </div>
+
+              <div class="spline-preview-box">
+                <div style="font-size:10.5px; font-weight:800; color:var(--text-muted); text-align:center; margin-bottom:4px;">LIVE PARAMETRIC SPLINE PREVIEW</div>
+                <div id="settingsSplinePreviewMount"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: AI & Performance -->
+        <div id="settingsTabAI" class="settings-tab-content" style="display:none;">
+          <!-- Card 1: Hardware Acceleration -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md); margin-bottom:16px;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:4px;">⚡ Hardware Acceleration Engine</div>
+            <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+              Configure ONNX Runtime backend provider for AI thumbnail generation and facial recognition embedding.
+            </p>
+            <div style="margin-bottom:12px;">
+              <label style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Execution Provider:</label>
+              <select id="cfgExecutionProviderSelect" class="models-select" style="width:100%; padding:9px 12px;">
+                <option value="DirectML">DirectML (NVIDIA / AMD / Intel GPU Acceleration)</option>
+                <option value="CUDA">CUDA (NVIDIA CUDA &amp; Tensor Cores)</option>
+                <option value="CPU">CPU (OpenMP Multi-Threaded Host Fallback)</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <button type="button" id="runBenchmarkBtn" class="btn-action" style="padding:8px 16px; font-weight:600;">
+                🚀 Benchmark Hardware Acceleration
+              </button>
+              <span id="benchmarkStatusText" style="font-size:12.5px; color:var(--accent-lavender); font-weight:700;"></span>
+            </div>
+          </div>
+
+          <!-- Card 2: Performer Face Enrollment -->
+          <div style="background:var(--bg-tertiary); border:1px solid var(--border-light); padding:16px; border-radius:var(--radius-md);">
+            <div style="font-size:13.5px; font-weight:800; color:var(--text-main); margin-bottom:4px;">👤 Performer Face Enrollment Batch Controls</div>
+            <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+              Automatically generate facial vector embeddings across indexed releases for cross-matching models.
+            </p>
+            
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:14px;">
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Max Worker Threads:</label>
+                <select id="cfgWorkerThreadsSelect" class="models-select" style="width:100%;">
+                  <option value="2">2 Concurrent Threads</option>
+                  <option value="4" selected>4 Concurrent Threads (Recommended)</option>
+                  <option value="8">8 Concurrent Threads</option>
+                  <option value="16">16 Concurrent Threads (High End)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">Detection Confidence Threshold:</label>
+                <select id="cfgFaceConfidenceSelect" class="models-select" style="width:100%;">
+                  <option value="0.65">0.65 (High Sensitivity)</option>
+                  <option value="0.75" selected>0.75 (Balanced Standard)</option>
+                  <option value="0.85">0.85 (Strict Verification)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" id="startFaceScanBtn" class="btn-action" style="background:linear-gradient(135deg, var(--accent-ruby), var(--accent-fuchsia)); color:#fff; border:none; padding:8px 18px; font-weight:600;">
+              ⚡ Start Performer Face Enrollment Scan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Dialog Footer -->
+      <div style="border-top:1px solid var(--border-light); padding-top:16px; margin-top:20px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:var(--text-dim);" id="settingsStatusNotice">Twistys Vault v2.4</span>
+        <div style="display:flex; gap:10px;">
+          <button type="button" id="cancelSettingsBtn" class="btn-action">Cancel</button>
+          <button type="button" id="saveSettingsBtn" class="btn-primary" style="padding:8px 24px;">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- Missing Release Details Modal (Gap Analysis) -->
+  <div id="missingSetModal" class="missing-modal" style="display: none;">
+    <div class="missing-overlay" id="missingSetOverlay"></div>
+    <div class="missing-dialog">
+      <div class="missing-dialog-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">🌫️</span>
+          <h2 style="font-size:18px; font-weight:800; color:var(--text-main); margin:0;">Twistys Gap Analysis — Missing Release</h2>
+        </div>
+        <button id="missingSetCloseBtn" class="lb-btn lb-btn-close">&times;</button>
+      </div>
+
+      <div class="missing-dialog-body">
+        <div class="missing-modal-grid">
+          <!-- Left: Cover preview -->
+          <div class="missing-cover-column">
+            <div class="missing-cover-wrap">
+              <img id="missingModalCover" src="" alt="Missing Release Cover" class="missing-modal-cover">
+              <div id="missingModalLaurels" class="missing-gold-laurels-badge" style="display:none;">
+                <span class="laurel-icon">👑</span>
+                <span class="laurel-text" id="missingModalLaurelText">TREAT OF THE MONTH</span>
+              </div>
+            </div>
+            <div class="missing-status-pill">
+              <span class="status-dot-amber"></span>
+              <span>Un-indexed in Local Storage</span>
+            </div>
+          </div>
+
+          <!-- Right: Metadata & Actions -->
+          <div class="missing-info-column">
+            <div class="missing-brand-badge" id="missingModalBrand">Twistys Solo</div>
+            <h1 class="missing-modal-title" id="missingModalTitle">Release Title</h1>
+            
+            <div class="missing-meta-row">
+              <div class="missing-meta-item">
+                <span class="meta-label">📅 Release Date:</span>
+                <span class="meta-val" id="missingModalDate">2024-10-19</span>
+              </div>
+              <div class="missing-meta-item">
+                <span class="meta-label">🎞️ Type:</span>
+                <span class="meta-val" id="missingModalType">4K UHD Video</span>
+              </div>
+              <div class="missing-meta-item">
+                <span class="meta-label">👑 Award Status:</span>
+                <span class="meta-val" id="missingModalAward">None</span>
+              </div>
+            </div>
+
+            <!-- Credited Models -->
+            <div style="margin-bottom:14px;">
+              <span class="meta-label" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700; color:var(--text-muted);">💃 Credited Performer(s):</span>
+              <div id="missingModalPerformers" class="missing-performers-list"></div>
+            </div>
+
+            <!-- Official Description -->
+            <div style="margin-bottom:18px;">
+              <span class="meta-label" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700; color:var(--text-muted);">📝 Official Synopsis:</span>
+              <p id="missingModalDesc" class="missing-modal-desc"></p>
+            </div>
+
+            <!-- Tags -->
+            <div id="missingModalTagsWrap" style="margin-bottom:18px; display:none;">
+              <span class="meta-label" style="display:block; margin-bottom:6px; font-size:12px; font-weight:700; color:var(--text-muted);">🏷️ Scene Tags:</span>
+              <div id="missingModalTags" class="missing-tags-list"></div>
+            </div>
+
+            <!-- Action shortcuts -->
+            <div class="missing-actions-row">
+              <button type="button" id="btnCopyTitleShortcut" class="btn-primary" style="display:flex; align-items:center; gap:8px;">
+                <span>📋</span>
+                <span>Copy Title Shortcut</span>
+              </button>
+              <a id="btnTwistysOfficialLink" href="https://www.twistys.com" target="_blank" rel="noopener" class="btn-action" style="display:flex; align-items:center; gap:6px;">
+                <span>🌐</span>
+                <span>Twistys Official</span>
+              </a>
+              <a id="btnStashDbSearchLink" href="https://stashdb.org" target="_blank" rel="noopener" class="btn-action" style="display:flex; align-items:center; gap:6px;">
+                <span>🔍</span>
+                <span>StashDB Search</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastNotification" class="toast-notification"></div>
+
+  <script src="/js/countries.js"></script>
+  <script src="/js/api.js?v=2.0"></script>
+  <script src="/js/lightbox.js"></script>
+  <script src="/js/silhouette.js"></script>
+  <script src="/js/age_gate.js?v=3.4"></script>
+  <script src="/js/cv_generator.js?v=1.3"></script>
+  <script src="/js/app.js?v=2.0"></script>
+  <script src="/js/api_explorer.js"></script>
+  <script src="/js/ecosystem_bar.js"></script>
+</body>
+</html>
+
