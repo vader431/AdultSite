@@ -9,8 +9,7 @@
     "restart": "npm run stop && npm start",
     "status": "node scripts/status.js",
     "sync": "node scripts/git_sync_all.js",
-    "audit": "node scripts/audit_all.js",
-    "shortcuts": "node scripts/create_shortcuts.js"
+    "audit": "node scripts/audit_all.js"
   },
   "keywords": [
     "studio",

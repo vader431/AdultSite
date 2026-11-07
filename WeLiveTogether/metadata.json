@@ -1,7 +1,0 @@
-{
-  "name": "We Live Together Vault",
-  "description": "Miami Reality Loft & Sapphic Cinema Vault Archive",
-  "capabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}
