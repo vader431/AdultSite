@@ -142,7 +142,7 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
   - **Active Filter Chips & Instant Dismissal**: Floating horizontal chip bar with individual `[ Tag: Value × ]` removal and 1-click `Clear All` reset.
   - **Smart Collections / Saved Filter Presets**: Named filter presets saved to `localStorage` and SQLite `user_presets` table for 1-click recall.
   - **StudioGateway Cross-Studio Federated Search Hub**: Asynchronous fan-out search dispatcher querying all 9 studio APIs concurrently and aggregating unified result cards.
-- [ ] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
+- [x] **Standardized Supported Local LLM & Multimodal Vision Models Matrix (Ollama / Local OpenAI Endpoint)**:
   - **Tier 1 (Ultra-Fast Lightweight Editorial & Summary Chips — 1B to 4B Parameters)**:
     - `llama3.2:3b` / `llama3.2:1b`: Primary low-latency models (<2.2 GB VRAM, 80+ tok/s real-time generation on CPU/DirectML/CUDA for gallery card synopses, quick tags, and instant query parsing).
     - `qwen2.5:3b` / `qwen2.5:1.5b`: High-density edge multilingual models for international performer alias resolution and foreign title translation.

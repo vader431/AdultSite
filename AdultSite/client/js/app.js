@@ -2500,9 +2500,9 @@ function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
     }
 
     const { visible, gap, cardWidth } = getCardMetrics();
-    const offset = currentIndex * (cardWidth + gap);
+    const offset = Math.round(currentIndex * (cardWidth + gap));
 
-    track.style.transform = `translate3d(-${offset.toFixed(2)}px, 0, 0)`;
+    track.style.transform = `translate3d(-${offset}px, 0, 0)`;
 
     // Update counter
     if (counter) {
@@ -7241,8 +7241,8 @@ async function renderModelDetail(container, slug, options = {}) {
 
       <!-- Content Row: Vertical Portrait Avatar, Name, Actions -->
       <div class="model-vip-content-row">
-        <div class="model-vip-avatar-box clickable-avatar ${model.deathdate ? 'deceased' : rankRingClass}" onclick="openPerformerPortraitLightbox()" title="Click to view ${escapeHtml(model.name)} vertical portrait &amp; release cover gallery in Fullscreen Lightbox">
-          <img id="modelVipAvatarImg" src="${model.portrait_url || model.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${model.name}" class="model-vip-avatar-img ${model.deathdate ? 'deceased-monochrome' : ''}">
+        <div class="model-vip-avatar-box clickable-avatar ${isModelDetailEmpty ? 'missing-avatar is-missing' : ''} ${model.deathdate ? 'deceased' : rankRingClass}" onclick="openPerformerPortraitLightbox()" title="Click to view ${escapeHtml(model.name)} vertical portrait &amp; release cover gallery in Fullscreen Lightbox">
+          <img id="modelVipAvatarImg" src="${model.portrait_url || model.avatar_url || '/assets/demo/avatars/default.webp'}" alt="${model.name}" class="model-vip-avatar-img ${isModelDetailEmpty ? 'model-missing-avatar' : ''} ${model.deathdate ? 'deceased-monochrome' : ''}">
           <span class="vip-avatar-zoom-badge">🔍</span>
         </div>
 
@@ -7775,7 +7775,7 @@ function renderModelSignatureSpotlightHtml(model, sigSet, mode = 'flagship', has
         ` : ''}
       </div>
 
-      <div class="sig-spotlight-card">
+      <div class="sig-spotlight-card ${sigSet.is_missing ? 'is-missing sig-spotlight-missing' : ''}">
         <div class="sig-spotlight-ambient" style="background-image: url('${sigSet.cover_image}');"></div>
 
         <!-- Left: 16:9 Interactive Preview with Configurable Contact Sheet / Frame Scrubber -->
@@ -8427,7 +8427,7 @@ function createModelCardHtml(m, options = {}) {
 
       <div class="model-card-avatar-wrap lazy-loading ${m.deathdate ? 'deceased' : rankAvatarClass}">
         <a href="#/models/${m.slug}" class="model-avatar-link">
-          <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${avatarUrl}" alt="${m.name}" class="model-avatar-img lazy-thumb ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
+          <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${avatarUrl}" alt="${m.name}" class="model-avatar-img lazy-thumb ${isMissing ? 'model-missing-avatar' : ''} ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
         </a>
       </div>
 
@@ -8480,7 +8480,7 @@ function createModelCardHtml(m, options = {}) {
           <div class="model-card-filmstrip" title="Recent sets by ${m.name}">
             ${recentSets.map(s => `
               <a href="${s.is_missing ? 'javascript:openMissingSetModal(' + s.set_number + ')' : '#/sets/' + s.slug}" class="model-filmstrip-thumb lazy-loading ${s.is_missing ? 'filmstrip-missing' : ''}" title="${s.title}">
-                <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${s.cover_image}" alt="${s.title}" class="lazy-thumb ${s.is_missing ? 'itc-missing-thumb' : ''}" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number}';">
+                <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${s.cover_image}" alt="${s.title}" class="lazy-thumb ${s.is_missing ? 'itc-missing-thumb' : ''}" loading="lazy" onload="this.classList.add('loaded'); var wrap=this.closest('.model-filmstrip-thumb'); if(wrap) wrap.classList.remove('lazy-loading');" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number}'; this.classList.add('loaded'); var wrap=this.closest('.model-filmstrip-thumb'); if(wrap) wrap.classList.remove('lazy-loading');">
                 <span class="filmstrip-badge">${s.type === 'video' ? '▶' : '📷'}</span>
               </a>
             `).join('')}
@@ -10036,20 +10036,23 @@ const OLLAMA_TIER2_EDITORIAL_MODELS = [
   { id: 'qwen2.5:7b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (7B • Foreign Performer Aliases, Trivia & Fan Notes)' },
   { id: 'qwen2.5:14b-instruct', label: 'Tier 2: Qwen 2.5 Instruct (14B • In-Depth Multilingual Studio Writing)' },
   { id: 'phi4:14b', label: 'Tier 2: Phi 4 (14B • Flagship Reasoning & Elevated Editorial Prose)' },
-  { id: 'deepseek-r1:8b', label: 'Tier 2: DeepSeek R1 (8B • Reasoning & Chemistry Graphs)' }
+  { id: 'deepseek-r1:8b', label: 'Tier 2: DeepSeek R1 (8B • Reasoning & Chemistry Graphs)' },
+  { id: 'deepseek-r1:14b', label: 'Tier 2: DeepSeek R1 (14B • Extended Chain-of-Thought Multi-Vault Analysis)' }
 ];
 
 const OLLAMA_TIER3_VISION_MODELS = [
   { id: 'llama3.2-vision:11b', label: 'Tier 3: Llama 3.2 Vision (11B • Direct Cover & Contact Sheet Analysis)' },
   { id: 'qwen3-vl:8b', label: 'Tier 3: Qwen 3-VL (8B • High-Precision Contact Sheet Inspection & Spatial Reasoning)' },
   { id: 'qwen3-vl:4b', label: 'Tier 3: Qwen 3-VL (4B • Lightweight Edge Vision & Keyframe Detection)' },
+  { id: 'minicpm-v:8b', label: 'Tier 3: MiniCPM-V (8B • Direct Contact Sheet Visual Comprehension)' },
   { id: 'llava:7b', label: 'Tier 3: LLaVA (7B • Keyframe, Attire, Camera Angle & Setting Analysis)' },
-  { id: 'minicpm-v:8b', label: 'Tier 3: MiniCPM-V (8B • Direct Contact Sheet Visual Comprehension)' }
+  { id: 'llava:13b', label: 'Tier 3: LLaVA (13B • High-Capacity Multimodal Cover & Keyframe Inspection)' }
 ];
 
 const OLLAMA_TIER4_EMBEDDING_MODELS = [
   { id: 'nomic-embed-text', label: 'Tier 4: Nomic Embed Text (8192 Context • Natural Language Catalog Queries)' },
-  { id: 'bge-m3', label: 'Tier 4: BGE-M3 (Dense Vector Indexing & Multi-Lingual Semantic Search)' }
+  { id: 'bge-m3', label: 'Tier 4: BGE-M3 (Dense Vector Indexing & Multi-Lingual Semantic Search)' },
+  { id: 'all-minilm-l6-v2', label: 'Tier 4: All-MiniLM-L6-v2 (Ultra-Compact 384-D CPU Semantic Embeddings)' }
 ];
 
 function isOllamaModelInstalled(modelId, installedModels = []) {
@@ -10369,9 +10372,14 @@ window.renderAiSettings = async function() {
             <div class="form-group" style="flex:1; min-width:280px;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <label for="aiOllamaModelSelect" style="margin-bottom:0;">Ollama Editorial Vision / LLM Model</label>
-                <button type="button" id="btnRefreshOllamaModels" class="btn-secondary" style="font-size:11px; padding:3px 10px; font-weight:600;" onclick="refreshOllamaModelsDropdown()">
-                  🔄 Refresh Models
-                </button>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" id="btnRefreshOllamaModels" class="btn-secondary" style="font-size:11px; padding:3px 10px; font-weight:600;" onclick="refreshOllamaModelsDropdown()">
+                    🔄 Refresh Models
+                  </button>
+                  <button type="button" class="btn-secondary" style="font-size:11px; padding:3px 10px; font-weight:600; border-color:rgba(168,85,247,0.45); color:#e9d5ff;" onclick="if(window.openAiVisionStudioModal) window.openAiVisionStudioModal()">
+                    🤖 Vision &amp; Persona Studio
+                  </button>
+                </div>
               </div>
               <select id="aiOllamaModelSelect" class="models-sort-select settings-select" onchange="onOllamaModelSelectChange()">
                 ${buildOllamaModelOptionsHtml(selectedOllamaModel, ollama)}
@@ -10884,22 +10892,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Search input
   const searchInput = document.getElementById('searchInput');
-  const searchClearBtn = document.getElementById('searchClearBtn');
-
-  let debounceTimer;
-  searchInput.addEventListener('input', (e) => {
-    const val = e.target.value.trim();
-    searchClearBtn.style.display = val ? 'block' : 'none';
-
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      if (val) {
-        window.location.hash = `#/sets?search=${encodeURIComponent(val)}`;
-      } else {
-        window.location.hash = '#/sets';
-      }
-    }, 400);
-  });
+  const searchClearBtn
 
   searchClearBtn.addEventListener('click', () => {
     searchInput.value = '';

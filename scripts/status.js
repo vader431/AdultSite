@@ -21,8 +21,8 @@ const STUDIOS = [
       const res = await fetch(`http://127.0.0.1:${s.port}/api/stats`, { signal: AbortSignal.timeout(1500) });
       if (res.ok) {
         const data = await res.json();
-        const sets = data.setCount ?? data.totalSets ?? data.total_sets ?? data.sceneCount ?? 0;
-        const models = data.modelCount ?? data.totalModels ?? data.total_models ?? data.roommateCount ?? 0;
+        const sets = data.setCount ?? data.totalSets ?? data.total_sets ?? data.sceneCount ?? data.movieCount ?? data.photosetCount ?? 0;
+        const models = data.modelCount ?? data.totalModels ?? data.total_models ?? data.roommateCount ?? data.performerCount ?? data.petCount ?? 0;
         console.log(`  [ONLINE]  :${s.port}  ${s.name.padEnd(18)} (${s.folder}) — ${sets} releases, ${models} performers`);
       } else {
         console.log(`  [ERROR]   :${s.port}  ${s.name.padEnd(18)} (${s.folder}) — HTTP ${res.status}`);

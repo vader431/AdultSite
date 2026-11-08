@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const net = require('node:net');
 const { DatabaseSync } = require('node:sqlite');
+const llmVision = require('./llm_vision_engine');
 
 const STUDIO_SITES_ROOT = path.resolve(__dirname, '..');
 const DESKTOP_ROOT = path.resolve(STUDIO_SITES_ROOT, '..');
@@ -352,6 +353,133 @@ function getUnifiedPerformersIndex() {
   return list;
 }
 
+function getStudioMeta(folder) {
+  return STUDIOS.find(s => s.folder === folder) || STUDIOS[0];
+}
+
+function getStudioReleasesSample(folder, limit = 60) {
+  const st = getStudioMeta(folder);
+  const dbPath = getStudioSqlitePath(st);
+  return withReadOnlyDb(dbPath, (db) => {
+    let rows = [];
+    try {
+      rows = db.prepare(`SELECT * FROM ${st.releaseTable} ORDER BY COALESCE(shoot_date, release_date, id) DESC LIMIT ?`).all(limit);
+    } catch (_) {
+      try { rows = db.prepare(`SELECT * FROM ${st.releaseTable} LIMIT ?`).all(limit); } catch (__) {}
+    }
+
+    let perfMap = new Map();
+    try {
+      const perfs = db.prepare(`SELECT id, name, slug FROM ${st.performerTable}`).all();
+      for (const p of perfs) perfMap.set(p.id, p.name);
+    } catch (_) {}
+
+    return rows.map(r => {
+      const perfId = r.model_id || r.pet_id || r.performer_id || r.roommate_id;
+      const performerName = r.model_name || r.pet_name || r.performer_name || perfMap.get(perfId) || st.shortName + ' Performer';
+      return {
+        id: r.id,
+        slug: r.slug || String(r.id),
+        title: r.title || `Release #${r.id}`,
+        performer: performerName,
+        date: r.shoot_date || r.release_date || '',
+        resolution: r.resolution || '4K UHD',
+        duration: r.video_duration || r.duration || 0,
+        cover: r.cover_image || r.poster_image || r.cover_path || r.thumb_path || '',
+        description: r.description || r.synopsis || ''
+      };
+    });
+  }) || [];
+}
+
+function lookupStudioReleaseRecord(folder, releaseIdOrSlug) {
+  const st = getStudioMeta(folder);
+  const dbPath = getStudioSqlitePath(st);
+  return withReadOnlyDb(dbPath, (db) => {
+    let row = null;
+    try {
+      row = db.prepare(`SELECT * FROM ${st.releaseTable} WHERE id = ? OR slug = ? LIMIT 1`).get(releaseIdOrSlug, releaseIdOrSlug);
+    } catch (_) {}
+    if (!row) {
+      try {
+        row = db.prepare(`SELECT * FROM ${st.releaseTable} LIMIT 1`).get();
+      } catch (_) {}
+    }
+    if (!row) return null;
+
+    let performerName = row.model_name || row.pet_name || row.performer_name || '';
+    if (!performerName) {
+      const perfId = row.model_id || row.pet_id;
+      if (perfId) {
+        try {
+          const p = db.prepare(`SELECT name FROM ${st.performerTable} WHERE id = ?`).get(perfId);
+          if (p?.name) performerName = p.name;
+        } catch (_) {}
+      }
+    }
+
+    let tags = [];
+    try {
+      tags = db.prepare(`
+        SELECT t.name, COALESCE(t.category, 'general') as category
+        FROM tags t
+        JOIN set_tags st ON t.id = st.tag_id
+        WHERE st.set_id = ?
+      `).all(row.id);
+    } catch (_) {}
+
+    return {
+      studioMeta: st,
+      row,
+      performerName: performerName || 'Featured Performer',
+      tags
+    };
+  });
+}
+
+function saveReleaseDescriptionToStudioDb(folder, releaseId, newText) {
+  const st = getStudioMeta(folder);
+  const dbPath = getStudioSqlitePath(st);
+  if (!dbPath || !fs.existsSync(dbPath) || !releaseId || !newText) return false;
+  let db = null;
+  try {
+    db = new DatabaseSync(dbPath);
+    const descCol = st.id === 'cv' ? 'synopsis' : 'description';
+    db.prepare(`UPDATE ${st.releaseTable} SET ${descCol} = ? WHERE id = ? OR slug = ?`).run(newText, releaseId, releaseId);
+    return true;
+  } catch (_) {
+    return false;
+  } finally {
+    try { if (db) db.close(); } catch (_) {}
+  }
+}
+
+function readStudioAiConfig(folder) {
+  try {
+    const cfgPath = path.join(STUDIO_SITES_ROOT, folder, 'config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      return parsed.ai || {};
+    }
+  } catch (_) {}
+  return {};
+}
+
+function writeStudioAiConfig(folder, partialAi = {}) {
+  try {
+    const cfgPath = path.join(STUDIO_SITES_ROOT, folder, 'config.json');
+    let parsed = {};
+    if (fs.existsSync(cfgPath)) {
+      parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    }
+    parsed.ai = { ...(parsed.ai || {}), ...partialAi };
+    fs.writeFileSync(cfgPath, JSON.stringify(parsed, null, 2), 'utf8');
+    return parsed.ai;
+  } catch (_) {
+    return partialAi;
+  }
+}
+
 function attachEcosystemBridge(app, options = {}) {
   const currentFolder = options.folder || path.basename(path.resolve(__dirname, '..'));
 
@@ -400,6 +528,182 @@ function attachEcosystemBridge(app, options = {}) {
       res.json({ performers: getUnifiedPerformersIndex() });
     } catch (err) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // UNIFIED LOCAL LLM & MULTIMODAL VISION ROUTES (ALL 9 STUDIOS)
+  // =========================================================================
+  const handleModelDiscovery = async (req, res) => {
+    try {
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const targetUrl = String(req.query.url || aiCfg.ollamaUrl || 'http://localhost:11434').trim();
+      const discovery = await llmVision.discoverLocalModels(targetUrl);
+      const persona = llmVision.resolveStudioPersona(req.query.persona || aiCfg.personaId || currentFolder);
+      res.json({
+        success: true,
+        studio: currentFolder,
+        url: targetUrl,
+        currentModel: aiCfg.ollamaModel || 'llama3.2-vision:11b',
+        modelTiers: llmVision.MODEL_TIERS,
+        personaPreset: persona,
+        allPersonas: llmVision.STUDIO_PERSONA_PRESETS,
+        ...discovery
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, online: false, models: [], modelDetails: [], error: err.message });
+    }
+  };
+
+  app.get('/api/ai/models', handleModelDiscovery);
+  app.get('/api/config/ai/ollama-models', handleModelDiscovery);
+
+  app.get('/api/ai/personas', (req, res) => {
+    const aiCfg = readStudioAiConfig(currentFolder);
+    const activePersona = llmVision.resolveStudioPersona(req.query.persona || aiCfg.personaId || currentFolder);
+    res.json({
+      success: true,
+      currentStudio: currentFolder,
+      activePersona,
+      personas: llmVision.STUDIO_PERSONA_PRESETS
+    });
+  });
+
+  app.post('/api/ai/config', (req, res) => {
+    try {
+      const { ollamaUrl, ollamaModel, personaId } = req.body || {};
+      const updated = writeStudioAiConfig(currentFolder, {
+        ...(ollamaUrl ? { ollamaUrl: String(ollamaUrl).trim() } : {}),
+        ...(ollamaModel ? { ollamaModel: String(ollamaModel).trim() } : {}),
+        ...(personaId ? { personaId: String(personaId).trim() } : {})
+      });
+      res.json({ success: true, ai: updated });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/ai/releases-sample', (req, res) => {
+    try {
+      const limit = Math.min(120, Math.max(5, parseInt(req.query.limit || '50', 10) || 50));
+      const releases = getStudioReleasesSample(currentFolder, limit);
+      res.json({ success: true, studio: currentFolder, count: releases.length, releases });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/ai/vision-inspect', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const endpointUrl = body.endpointUrl || body.ollamaUrl || aiCfg.ollamaUrl || 'http://localhost:11434';
+      const model = body.model || body.ollamaModel || aiCfg.ollamaModel || 'llama3.2-vision:11b';
+      const personaId = body.personaId || aiCfg.personaId || currentFolder;
+
+      const lookup = lookupStudioReleaseRecord(currentFolder, body.releaseId || body.slug || '');
+      const releaseRow = lookup?.row || {
+        id: body.releaseId || 'preview',
+        title: body.title || 'Studio Feature Release',
+        resolution: '4K UHD'
+      };
+      const performerName = body.performerName || lookup?.performerName || 'Featured Performer';
+      const tags = lookup?.tags || [];
+      const imagePathOrUrl = body.imageUrl || releaseRow.cover_image || releaseRow.poster_image || '';
+
+      const report = await llmVision.inspectReleaseVision({
+        studioFolder: currentFolder,
+        personaId,
+        release: releaseRow,
+        performerName,
+        tags,
+        imagePathOrUrl,
+        endpointUrl,
+        model
+      });
+
+      let savedToDb = false;
+      if (body.saveToDb && releaseRow.id && report.visionAnalysis?.editorialSynopsis) {
+        savedToDb = saveReleaseDescriptionToStudioDb(
+          currentFolder,
+          releaseRow.id,
+          report.visionAnalysis.editorialSynopsis
+        );
+      }
+
+      res.json({ ...report, savedToDb });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/ai/generate-editorial', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const endpointUrl = body.endpointUrl || body.ollamaUrl || aiCfg.ollamaUrl || 'http://localhost:11434';
+      const model = body.model || body.ollamaModel || aiCfg.ollamaModel || 'llama3.2-vision:11b';
+      const personaId = body.personaId || aiCfg.personaId || currentFolder;
+
+      const lookup = lookupStudioReleaseRecord(currentFolder, body.releaseId || body.slug || '');
+      const releaseRow = lookup?.row || {
+        id: body.releaseId || 'preview',
+        title: body.title || 'Studio Feature Release',
+        resolution: '4K UHD'
+      };
+      const performerName = body.performerName || lookup?.performerName || 'Featured Performer';
+      const tags = lookup?.tags || [];
+
+      const description = await llmVision.generateDescription({
+        set: releaseRow,
+        performerName,
+        tags,
+        videoDuration: releaseRow.video_duration || releaseRow.duration || 0,
+        resolution: releaseRow.resolution || '4K UHD',
+        studio: currentFolder,
+        personaId,
+        config: { ollamaUrl: endpointUrl, ollamaModel: model }
+      });
+
+      let savedToDb = false;
+      if (body.saveToDb !== false && releaseRow.id) {
+        savedToDb = saveReleaseDescriptionToStudioDb(currentFolder, releaseRow.id, description);
+      }
+
+      res.json({
+        success: true,
+        studio: currentFolder,
+        releaseId: releaseRow.id,
+        title: releaseRow.title,
+        performerName,
+        persona: llmVision.resolveStudioPersona(personaId),
+        description,
+        savedToDb
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/ai/embeddings', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const endpointUrl = body.endpointUrl || aiCfg.ollamaUrl || 'http://localhost:11434';
+      const model = body.model || 'nomic-embed-text';
+      const embedding = await llmVision.generateEmbeddings({
+        ollamaUrl: endpointUrl,
+        model,
+        text: body.text || ''
+      });
+      res.json({
+        success: true,
+        model,
+        dimensions: embedding.length,
+        embedding
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
     }
   });
 

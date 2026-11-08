@@ -22,5 +22,5 @@ Unified directory consolidating all 9 flagship studio vault portals into a singl
 - `stop_all.bat`: Cleanly terminates all running studio processes across ports `3000`–`3010`.
 - `restart_all.bat`: Clean stop and re-launch of all studio portals.
 - `scripts/status.js`: Checks live HTTP status and catalog counts across all 9 studio ports.
-- `finalize_adultsite_move.bat`: Run once when `AdultSite` is not open as the root workspace in your IDE to replace the `Desktop\AdultSite` folder with a clean physical folder inside `StudioSites\AdultSite`.
+- `scripts/audit_all.js`: Validates JS syntax, SQLite schema parity, and shared `node_modules` resolution across all 9 studio vaults.
 

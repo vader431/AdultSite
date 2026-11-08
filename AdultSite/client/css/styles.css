@@ -1080,6 +1080,11 @@ body.theme-light .header-utility-dock .btn-scan:hover {
   line-height: 0;
   border: none;
   outline: none;
+  contain: paint;
+  isolation: isolate;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 .card-thumb {
@@ -1089,9 +1094,13 @@ body.theme-light .header-utility-dock .btn-scan:hover {
   display: block;
   vertical-align: bottom;
   margin: 0;
+  margin-bottom: -1px;
   padding: 0;
   border: none;
   outline: none;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
   transition: transform 0.5s ease;
 }
 
@@ -1176,30 +1185,37 @@ body.theme-light .header-utility-dock .btn-scan:hover {
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 4px;
+  height: 3px;
   display: flex;
   gap: 2px;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.75);
   opacity: 0;
   transition: opacity 0.2s ease;
   z-index: 5;
   pointer-events: none;
+  contain: paint;
 }
 
-.set-card:hover .si-indicator {
+.set-card:hover .si-indicator,
+.sig-spotlight-media:hover .si-indicator {
   opacity: 1;
 }
 
 .si-segment {
   flex: 1;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 1px;
   transition: background 0.15s ease;
 }
 
 .si-segment.active {
-  background: var(--accent-primary, #ff0055);
-  box-shadow: 0 0 8px rgba(255, 0, 85, 0.8);
+  background: var(--accent-ruby, #ff2a5f);
+  box-shadow: 0 0 6px var(--accent-ruby-glow, rgba(255, 42, 95, 0.6));
+}
+
+.set-card.is-missing .si-indicator,
+.set-card.gap-card .si-indicator {
+  display: none !important;
 }
 
 .btn-fav {
@@ -2220,12 +2236,18 @@ body.theme-light .model-meta-birth-line .birth-date {
   transition: transform 0.2s ease, border-color 0.2s ease;
   font-size: 0;
   line-height: 0;
+  contain: paint;
+  isolation: isolate;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 .model-filmstrip-thumb:hover {
   transform: scale(1.08);
   border-color: var(--accent-ruby);
   z-index: 2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
 }
 
 .model-filmstrip-thumb img {
@@ -6193,6 +6215,9 @@ body.theme-light .upcoming-refresh-btn {
   gap: 16px;
   transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 /* Card Styling */
@@ -6206,6 +6231,9 @@ body.theme-light .upcoming-refresh-btn {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
   position: relative;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .upcoming-card:hover {
@@ -6243,6 +6271,10 @@ body.theme-light .upcoming-card:hover {
   line-height: 0;
   border: none;
   outline: none;
+  isolation: isolate;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .upcoming-thumb-container:hover,
@@ -6258,12 +6290,19 @@ body.theme-light .upcoming-card:hover {
   inset: -14px;
   background-size: cover;
   background-position: center 20%;
-  filter: blur(18px) saturate(135%) brightness(0.48);
-  transform: scale(1.1);
-  opacity: 0.85;
+  filter: blur(20px) saturate(135%) brightness(0.48);
+  transform: scale(1.1) translateZ(0);
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   z-index: 0;
-  transition: filter 0.35s ease, opacity 0.35s ease;
+  transition: filter 0.35s ease, opacity 0.35s ease, visibility 0.35s ease;
+}
+
+/* Ambient glow only shown on portrait teasers to fill pillarbox gaps */
+.upcoming-thumb-container.is-portrait .upcoming-thumb-ambient {
+  opacity: 0.85;
+  visibility: visible;
 }
 
 .upcoming-thumb {
@@ -6279,6 +6318,9 @@ body.theme-light .upcoming-card:hover {
   padding: 0;
   border: none;
   outline: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease, opacity 0.35s ease;
 }
 
@@ -6292,15 +6334,26 @@ body.theme-light .upcoming-card:hover {
   transform: scale(1.045);
 }
 
-/* Monochrome Effect for Upcoming Releases (Configurable, Consistent with Missing Catalog Sets) */
-body.upcoming-monochrome-active .upcoming-card .upcoming-thumb,
-body.upcoming-monochrome-active .upcoming-card .upcoming-thumb-ambient {
-  filter: grayscale(100%) opacity(0.68) contrast(95%);
+/* Monochrome Effect for Upcoming Releases (Crisp, Ghost-Free Noir Teasers) */
+body.upcoming-monochrome-active .upcoming-card .upcoming-thumb {
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
+  opacity: 1;
 }
 
-body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb,
-body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb-ambient {
-  filter: grayscale(0%) opacity(1) contrast(100%);
+body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb {
+  filter: grayscale(0%) contrast(100%) brightness(1);
+  opacity: 1;
+}
+
+/* Portrait Ambient Background retains blur in monochrome mode without unblurred ghosting */
+body.upcoming-monochrome-active .upcoming-thumb-container.is-portrait .upcoming-thumb-ambient {
+  filter: blur(20px) grayscale(100%) brightness(0.32);
+  opacity: 0.65;
+}
+
+body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb-container.is-portrait .upcoming-thumb-ambient {
+  filter: blur(20px) grayscale(0%) saturate(135%) brightness(0.48);
+  opacity: 0.85;
 }
 
 .upcoming-thumb-fallback {
@@ -9009,6 +9062,22 @@ img.lazy-thumb.loaded {
 .itc-chapter-cs-thumb-wrap:has(.lazy-thumb.loaded)::before,
 .timeline-card-thumb-wrap:has(.lazy-thumb.loaded)::before {
   display: none !important;
+}
+
+/* Instantly suppress shimmer upon hover so no white sweep bar glitches across */
+.card-media:hover::before,
+.itc-clip-card-thumb-wrap:hover::before,
+.photo-thumb-card:hover::before,
+.itc-preview-still-card:hover::before,
+.model-card-banner-wrap:hover::before,
+.model-card-avatar-wrap:hover::before,
+.model-filmstrip-thumb:hover::before,
+.itc-chapter-cs-thumb-wrap:hover::before,
+.timeline-card-thumb-wrap:hover::before,
+.sig-spotlight-media:hover::before {
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
 }
 
 body.theme-light .card-media.lazy-loading,
@@ -12519,23 +12588,54 @@ input:focus-visible {
   filter: grayscale(15%) opacity(0.98) contrast(100%) !important;
 }
 
-/* Performer Profile VIP Header Grayscale Mode */
-.model-vip-header.is-missing .model-vip-backdrop,
-.model-vip-header.is-missing .vip-backdrop-mosaic-col img,
-.model-vip-header.is-missing .vip-backdrop-fit-img,
-.model-vip-header.is-missing .vip-backdrop-focal-img,
-.model-vip-header.is-missing .vip-backdrop-ambient {
-  filter: grayscale(100%) brightness(0.3) blur(24px) !important;
+/* Performer Profile VIP Header Grayscale Mode (Missing Models) */
+.model-vip-header.is-missing .model-vip-banner-backdrop img,
+.model-vip-header.is-missing .model-vip-banner-img,
+.model-vip-header.is-missing .vip-banner-uncropped-img,
+.model-vip-header.is-missing .vip-mosaic-img,
+.model-vip-header.is-missing #vipFocalBannerImg {
+  filter: grayscale(100%) contrast(95%) brightness(0.38) !important;
+  transition: filter 0.35s ease;
 }
 
-.model-vip-header.is-missing .model-avatar-large img,
-.model-vip-header.is-missing .model-vip-avatar-large img {
-  filter: grayscale(100%) opacity(0.75) contrast(95%) !important;
+.model-vip-header.is-missing .vip-banner-ambient-bg {
+  filter: blur(28px) grayscale(100%) brightness(0.22) !important;
+  transition: filter 0.35s ease;
+}
+
+.model-vip-header.is-missing .model-vip-avatar-img,
+.model-vip-avatar-img.model-missing-avatar {
+  filter: grayscale(100%) opacity(0.85) contrast(95%) !important;
+  transition: filter 0.35s ease, opacity 0.35s ease, transform 0.4s ease;
+}
+
+.model-vip-header.is-missing:hover .model-vip-avatar-img,
+.model-vip-header.is-missing .model-vip-avatar-box:hover .model-vip-avatar-img,
+.model-vip-avatar-box.missing-avatar:hover .model-vip-avatar-img,
+.model-vip-avatar-img.model-missing-avatar:hover {
+  filter: grayscale(15%) opacity(0.98) contrast(100%) !important;
+}
+
+.model-vip-header.is-missing .model-vip-avatar-box,
+.model-vip-avatar-box.missing-avatar {
+  border-color: rgba(234, 179, 8, 0.45) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.8), 0 0 14px rgba(234, 179, 8, 0.18) !important;
+}
+
+/* Performer Profile Signature Spotlight Grayscale Mode (Missing Spotlight) */
+.sig-spotlight-card.is-missing .sig-spotlight-thumb,
+.sig-spotlight-card.sig-spotlight-missing .sig-spotlight-thumb {
+  filter: grayscale(100%) opacity(0.72) contrast(95%) !important;
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
 
-.model-vip-header.is-missing:hover .model-avatar-large img,
-.model-vip-header.is-missing:hover .model-vip-avatar-large img {
+.sig-spotlight-card.is-missing .sig-spotlight-ambient,
+.sig-spotlight-card.sig-spotlight-missing .sig-spotlight-ambient {
+  filter: blur(30px) grayscale(100%) brightness(0.22) !important;
+}
+
+.sig-spotlight-card.is-missing:hover .sig-spotlight-thumb,
+.sig-spotlight-card.sig-spotlight-missing:hover .sig-spotlight-thumb {
   filter: grayscale(15%) opacity(0.98) contrast(100%) !important;
 }
 

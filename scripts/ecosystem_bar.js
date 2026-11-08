@@ -193,6 +193,9 @@
         <select id="ssSoloPortalsSelect" class="ss-eco-select" title="Jump to SinglePerformer Dedicated Portal (:3020–:3039)">
           <option value="">👑 Solo Portals (20)...</option>
         </select>
+        <button type="button" class="ss-eco-btn" id="ssBtnAiVisionStudio" title="Local LLM & Multimodal Vision Keyframe/Cover Inspector + Studio Persona Presets (Alt+V)" style="border-color:rgba(168,85,247,0.45); color:#e9d5ff;">
+          🤖 AI Vision &amp; Persona
+        </button>
         <button type="button" class="ss-eco-btn" id="ssBtnBiometricCompare" title="Compare 2 Performers' Biometric Silhouettes Side-by-Side (Alt+C)">
           💃 Compare Biometrics
         </button>
@@ -206,6 +209,7 @@
     `;
     document.body.insertBefore(bar, document.body.firstChild);
 
+    document.getElementById('ssBtnAiVisionStudio')?.addEventListener('click', () => window.openAiVisionStudioModal());
     document.getElementById('ssBtnBiometricCompare')?.addEventListener('click', () => window.openBiometricCompareModal());
     document.getElementById('ssBtnApiExplorer')?.addEventListener('click', () => {
       if (typeof window.openApiExplorerModal === 'function') {
@@ -547,6 +551,342 @@
   };
 
   // =========================================================================
+  // LOCAL LLM & MULTIMODAL VISION STUDIO MODAL (ALL 9 STUDIOS)
+  // =========================================================================
+  window.openAiVisionStudioModal = async function (initialReleaseId = '') {
+    let existing = document.getElementById('ssAiVisionStudioModal');
+    if (existing) existing.remove();
+
+    // Auto-detect release slug/id from URL hash if on a set/movie/scene page
+    if (!initialReleaseId) {
+      const hash = window.location.hash || '';
+      const m = hash.match(/^#\/(sets|movies|scenes|photosets|releases)\/([^/?#]+)/i);
+      if (m) initialReleaseId = decodeURIComponent(m[2]);
+    }
+
+    let modelsPayload = null;
+    let releasesSample = [];
+    try {
+      const [mRes, rRes] = await Promise.all([
+        fetch('/api/ai/models'),
+        fetch('/api/ai/releases-sample?limit=60')
+      ]);
+      if (mRes.ok) modelsPayload = await mRes.json();
+      if (rRes.ok) {
+        const rData = await rRes.json();
+        releasesSample = rData.releases || [];
+      }
+    } catch (_) {}
+
+    const activeStudio = modelsPayload?.studio || 'AdultSite';
+    const allPersonas = modelsPayload?.allPersonas || {};
+    const defaultPersona = modelsPayload?.personaPreset || Object.values(allPersonas)[0] || {
+      id: 'itc',
+      folder: activeStudio,
+      studioName: activeStudio,
+      name: `${activeStudio} Editorial Persona`,
+      shortDesc: 'Studio-specific aesthetic persona preset',
+      options: { temperature: 0.70 }
+    };
+    const tiers = modelsPayload?.modelTiers || { tier1: [], tier2: [], tier3: [], tier4: [] };
+
+    const modal = document.createElement('div');
+    modal.id = 'ssAiVisionStudioModal';
+    modal.className = 'ss-modal-backdrop';
+
+    function renderModelOptionsHtml(selectedModel, installedModels = []) {
+      const instSet = new Set(installedModels);
+      let html = `<option value="auto" ${selectedModel === 'auto' ? 'selected' : ''}>✨ Auto-Select Best Available Vision / Editorial Model</option>`;
+      if (installedModels.length > 0) {
+        html += `<optgroup label="🟢 Installed on Local Endpoint (${installedModels.length})">`;
+        for (const m of installedModels) {
+          html += `<option value="${m}" ${selectedModel === m ? 'selected' : ''}>🟢 ${m} (Installed)</option>`;
+        }
+        html += `</optgroup>`;
+      }
+      const groupDefs = [
+        ['tier3', '👁️ Tier 3: Multimodal Vision — Keyframe & Cover Inspection'],
+        ['tier2', '✍️ Tier 2: Flagship Editorial Prose & Deep Biographies (7B–14B)'],
+        ['tier1', '⚡ Tier 1: Ultra-Fast Lightweight Editorial & Summary Chips (1B–4B)'],
+        ['tier4', '🧭 Tier 4: Vector Embedding Models for Semantic Search']
+      ];
+      for (const [key, label] of groupDefs) {
+        const list = tiers[key] || [];
+        if (list.length === 0) continue;
+        html += `<optgroup label="${label}">`;
+        for (const item of list) {
+          const isInst = instSet.has(item.id) || installedModels.some(x => x.startsWith(item.id.split(':')[0]));
+          html += `<option value="${item.id}" ${selectedModel === item.id ? 'selected' : ''}>${isInst ? '🟢 ' : ''}${item.name} — ${item.id} (${item.vram})</option>`;
+        }
+        html += `</optgroup>`;
+      }
+      html += `<optgroup label="🏛️ Deterministic Offline Mode">`;
+      html += `<option value="synthesizer" ${selectedModel === 'synthesizer' ? 'selected' : ''}>🏛️ Studio Deterministic Vision & Editorial Synthesizer (0 VRAM)</option>`;
+      html += `</optgroup>`;
+      return html;
+    }
+
+    const personaEntries = Object.values(allPersonas);
+    const selectedRelIdx = Math.max(0, releasesSample.findIndex(r => String(r.id) === String(initialReleaseId) || String(r.slug) === String(initialReleaseId)));
+
+    modal.innerHTML = `
+      <div class="ss-modal-card" style="max-width:1040px;" onclick="event.stopPropagation()">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:12px;">
+          <div>
+            <h3 style="margin:0; font-size:19px; font-weight:800; color:#fff;">🤖 Local LLM &amp; Multimodal Vision Keyframe/Cover Studio</h3>
+            <p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Dynamic Ollama &amp; OpenAI-Compatible Model Auto-Discovery • 9 Studio Aesthetic Personas • Base64 Cover &amp; Keyframe Inspection</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span id="ssAiOnlineBadge" style="padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:${modelsPayload?.online ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)'}; color:${modelsPayload?.online ? '#34d399' : '#fbbf24'}; border:1px solid ${modelsPayload?.online ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'};">
+              ${modelsPayload?.online ? `🟢 ${modelsPayload.provider === 'openai-compatible' ? 'OpenAI Endpoint' : 'Ollama'} Online (${(modelsPayload.models || []).length} models)` : '✨ Smart Studio Synthesizer Active (Endpoint Offline)'}
+            </span>
+            <button type="button" class="ss-eco-btn" onclick="document.getElementById('ssAiVisionStudioModal').remove()">✕ Close</button>
+          </div>
+        </div>
+
+        <!-- 1. Endpoint & Dynamic Model Auto-Discovery -->
+        <div style="display:grid; grid-template-columns: 1.15fr 1.35fr; gap:14px; margin-bottom:14px;">
+          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label style="font-size:11px; font-weight:800; text-transform:uppercase; color:#38bdf8;">1. Local LLM Endpoint (Ollama / OpenAI v1)</label>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="ss-eco-btn" style="padding:2px 7px; font-size:10px;" data-ep="http://localhost:11434">Ollama :11434</button>
+                <button type="button" class="ss-eco-btn" style="padding:2px 7px; font-size:10px;" data-ep="http://localhost:1234/v1">LM Studio :1234</button>
+                <button type="button" class="ss-eco-btn" style="padding:2px 7px; font-size:10px;" data-ep="http://localhost:8000/v1">vLLM :8000</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="ssAiEndpointInput" value="${modelsPayload?.url || 'http://localhost:11434'}" style="flex:1; padding:7px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:12.5px; font-family:monospace;"/>
+              <button type="button" class="ss-eco-btn" id="ssAiProbeBtn" style="padding:7px 12px; background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.45); color:#38bdf8;">🔄 Auto-Discover</button>
+            </div>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:12px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label style="font-size:11px; font-weight:800; text-transform:uppercase; color:#c084fc;">2. Standardized Tier 1–4 Vision / LLM Model</label>
+              <button type="button" class="ss-eco-btn" id="ssAiCopyPullBtn" style="padding:2px 8px; font-size:10px;">📋 Copy ollama pull</button>
+            </div>
+            <select id="ssAiModelSelect" style="width:100%; padding:7px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:12.5px;">
+              ${renderModelOptionsHtml(modelsPayload?.currentModel || 'llama3.2-vision:11b', modelsPayload?.models || [])}
+            </select>
+          </div>
+        </div>
+
+        <!-- 2. Studio Aesthetic Persona Preset Switcher -->
+        <div style="background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.28); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#e9d5ff;">3. Studio-Specific Aesthetic Persona Preset</span>
+              <span id="ssAiPersonaMetaBadge" style="margin-left:8px; font-size:11px; color:#c084fc; font-family:monospace;">temp: ${defaultPersona.options?.temperature || 0.70}</span>
+            </div>
+            <button type="button" class="ss-eco-btn" id="ssAiSaveConfigBtn" style="padding:3px 10px; font-size:11px; border-color:rgba(16,185,129,0.45); color:#34d399;">💾 Save Default AI Config for Vault</button>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1.6fr; gap:12px; align-items:center;">
+            <select id="ssAiPersonaSelect" style="width:100%; padding:8px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.18); border-radius:8px; font-size:12.5px; font-weight:600;">
+              ${personaEntries.map(p => `
+                <option value="${p.folder}" ${p.folder === defaultPersona.folder ? 'selected' : ''}>
+                  🏛️ ${p.studioName} — ${p.shortDesc.slice(0, 48)} (temp: ${p.options?.temperature})
+                </option>
+              `).join('')}
+            </select>
+            <div id="ssAiPersonaToneBox" style="font-size:12px; color:#cbd5e1; background:rgba(0,0,0,0.35); padding:8px 12px; border-radius:8px; border-left:3px solid #c084fc;">
+              <strong>${defaultPersona.name}:</strong> ${defaultPersona.tone || defaultPersona.shortDesc}
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Vision Keyframe & Cover Inspection Workbench -->
+        <div style="background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div style="flex:1; min-width:260px;">
+              <label style="font-size:11px; font-weight:800; text-transform:uppercase; color:#fbbf24; display:block; margin-bottom:5px;">4. Target Release for Vision Cover &amp; Keyframe Inspection</label>
+              <select id="ssAiReleaseSelect" style="width:100%; padding:8px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:13px;">
+                ${releasesSample.map((r, idx) => `
+                  <option value="${idx}" ${idx === selectedRelIdx ? 'selected' : ''}>
+                    ${r.title} — ${r.performer} (${r.date || 'Vault Release'} • ${r.resolution || '4K UHD'})
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-end;">
+              <button type="button" class="ss-eco-btn" id="ssAiRunVisionBtn" style="padding:9px 16px; font-size:12.5px; font-weight:800; background:linear-gradient(135deg, rgba(56,189,248,0.25), rgba(168,85,247,0.28)); border-color:#38bdf8; color:#fff;">
+                🔍 Inspect Cover &amp; Keyframes
+              </button>
+              <button type="button" class="ss-eco-btn" id="ssAiSaveToDbBtn" style="padding:9px 14px; font-size:12px; font-weight:700; border-color:rgba(16,185,129,0.5); color:#34d399;">
+                💾 Inspect &amp; Save Synopsis to Vault DB
+              </button>
+            </div>
+          </div>
+
+          <div id="ssAiVisionResultStage" style="min-height:180px;"></div>
+        </div>
+      </div>
+    `;
+
+    modal.addEventListener('click', () => modal.remove());
+    document.body.appendChild(modal);
+
+    // Preset endpoint buttons
+    modal.querySelectorAll('[data-ep]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const epInput = document.getElementById('ssAiEndpointInput');
+        if (epInput) {
+          epInput.value = btn.getAttribute('data-ep');
+          document.getElementById('ssAiProbeBtn')?.click();
+        }
+      });
+    });
+
+    // Copy ollama pull button
+    document.getElementById('ssAiCopyPullBtn')?.addEventListener('click', () => {
+      const sel = document.getElementById('ssAiModelSelect');
+      const modelId = (sel?.value && sel.value !== 'auto' && sel.value !== 'synthesizer') ? sel.value : 'llama3.2-vision:11b';
+      const cmd = `ollama pull ${modelId}`;
+      navigator.clipboard?.writeText(cmd).catch(() => {});
+      const btn = document.getElementById('ssAiCopyPullBtn');
+      if (btn) {
+        btn.textContent = `✓ Copied: ${cmd}`;
+        setTimeout(() => { btn.textContent = '📋 Copy ollama pull'; }, 2200);
+      }
+    });
+
+    // Persona switcher
+    document.getElementById('ssAiPersonaSelect')?.addEventListener('change', (e) => {
+      const p = allPersonas[e.target.value];
+      if (!p) return;
+      const badge = document.getElementById('ssAiPersonaMetaBadge');
+      const box = document.getElementById('ssAiPersonaToneBox');
+      if (badge) badge.textContent = `temp: ${p.options?.temperature || 0.70}`;
+      if (box) box.innerHTML = `<strong>${p.name}:</strong> ${p.tone || p.shortDesc}`;
+    });
+
+    // Probe / Auto-Discover Models
+    document.getElementById('ssAiProbeBtn')?.addEventListener('click', async () => {
+      const epInput = document.getElementById('ssAiEndpointInput');
+      const probeBtn = document.getElementById('ssAiProbeBtn');
+      const badge = document.getElementById('ssAiOnlineBadge');
+      const sel = document.getElementById('ssAiModelSelect');
+      const url = epInput?.value?.trim() || 'http://localhost:11434';
+      if (probeBtn) probeBtn.textContent = '⏳ Probing...';
+      try {
+        const res = await fetch(`/api/ai/models?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        modelsPayload = data;
+        if (sel) sel.innerHTML = renderModelOptionsHtml(sel.value, data.models || []);
+        if (badge) {
+          badge.style.background = data.online ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)';
+          badge.style.color = data.online ? '#34d399' : '#fbbf24';
+          badge.textContent = data.online
+            ? `🟢 ${data.provider === 'openai-compatible' ? 'OpenAI Endpoint' : 'Ollama'} Online (${(data.models || []).length} models)`
+            : `✨ Smart Studio Synthesizer Active (Endpoint Offline)`;
+        }
+      } catch (_) {}
+      if (probeBtn) probeBtn.textContent = '🔄 Auto-Discover';
+    });
+
+    // Save default AI config
+    document.getElementById('ssAiSaveConfigBtn')?.addEventListener('click', async () => {
+      const ollamaUrl = document.getElementById('ssAiEndpointInput')?.value?.trim() || 'http://localhost:11434';
+      const ollamaModel = document.getElementById('ssAiModelSelect')?.value || 'llama3.2-vision:11b';
+      const personaId = document.getElementById('ssAiPersonaSelect')?.value || activeStudio;
+      const btn = document.getElementById('ssAiSaveConfigBtn');
+      try {
+        await fetch('/api/ai/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ollamaUrl, ollamaModel, personaId })
+        });
+        if (btn) {
+          btn.textContent = '✓ Saved to config.json!';
+          setTimeout(() => { btn.textContent = '💾 Save Default AI Config for Vault'; }, 2000);
+        }
+      } catch (_) {}
+    });
+
+    async function runInspection(saveToDb = false) {
+      const stage = document.getElementById('ssAiVisionResultStage');
+      const relIdx = parseInt(document.getElementById('ssAiReleaseSelect')?.value || '0', 10) || 0;
+      const rel = releasesSample[relIdx] || { id: 'preview', title: 'Studio Showcase Release', performer: 'Featured Performer', resolution: '4K UHD' };
+      const endpointUrl = document.getElementById('ssAiEndpointInput')?.value?.trim() || 'http://localhost:11434';
+      const model = document.getElementById('ssAiModelSelect')?.value || 'llama3.2-vision:11b';
+      const personaId = document.getElementById('ssAiPersonaSelect')?.value || activeStudio;
+
+      if (stage) {
+        stage.innerHTML = `<div style="padding:28px; text-align:center; color:#38bdf8; font-weight:700;">🔍 Running Multimodal Vision Keyframe &amp; Studio Persona Analysis on "${rel.title}"...</div>`;
+      }
+
+      try {
+        const res = await fetch('/api/ai/vision-inspect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            releaseId: rel.id || rel.slug,
+            title: rel.title,
+            performerName: rel.performer,
+            imageUrl: rel.cover,
+            endpointUrl,
+            model,
+            personaId,
+            saveToDb
+          })
+        });
+        const report = await res.json();
+        const va = report.visionAnalysis || {};
+        const tel = report.imageTelemetry || {};
+
+        if (stage) {
+          stage.innerHTML = `
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
+              <div style="background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; font-weight:800; color:#38bdf8; text-transform:uppercase; margin-bottom:4px;">👗 Lingerie, Attire &amp; Fabrics</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${va.attireAndFabrics || 'Studio couture'}</div>
+              </div>
+              <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; font-weight:800; color:#fbbf24; text-transform:uppercase; margin-bottom:4px;">🏛️ Architectural Setting &amp; Backdrop</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${va.settingAndArchitecture || 'Private studio set'}</div>
+              </div>
+              <div style="background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.25); border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; font-weight:800; color:#c084fc; text-transform:uppercase; margin-bottom:4px;">💡 Lighting &amp; Cinematography</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${va.lightingAndColor || 'High-contrast 4K studio key-lighting'}</div>
+              </div>
+              <div style="background:rgba(244,63,94,0.06); border:1px solid rgba(244,63,94,0.25); border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; font-weight:800; color:#fb7185; text-transform:uppercase; margin-bottom:4px;">📐 Pose Geometry &amp; Framing</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${va.poseAndFraming || 'Expressive close-up portraiture'}</div>
+              </div>
+            </div>
+
+            <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                <span style="font-size:11px; font-weight:800; color:#34d399; text-transform:uppercase;">
+                  ✍️ ${report.persona?.name || 'Studio'} Editorial Synopsis (${report.modelUsed || 'Synthesizer'})
+                </span>
+                <span style="font-size:11px; color:#94a3b8; font-family:monospace;">
+                  Frame: ${tel.format || 'COVER'} ${tel.width || 1400}×${tel.height || 933} • Scrubber Frames: ${tel.scrubberKeyframesFound || 0} ${report.savedToDb ? '• ✅ Saved to SQLite DB' : ''}
+                </span>
+              </div>
+              <div style="font-size:13px; line-height:1.55; color:#f8fafc; margin-bottom:8px;">${va.editorialSynopsis || ''}</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${(va.suggestedTags || []).map(t => `<span style="font-size:11px; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,0.08); color:#cbd5e1;">#${t}</span>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+      } catch (err) {
+        if (stage) {
+          stage.innerHTML = `<div style="padding:16px; color:#fb7185;">Error running vision inspection: ${err.message}</div>`;
+        }
+      }
+    }
+
+    document.getElementById('ssAiRunVisionBtn')?.addEventListener('click', () => runInspection(false));
+    document.getElementById('ssAiSaveToDbBtn')?.addEventListener('click', () => runInspection(true));
+    document.getElementById('ssAiReleaseSelect')?.addEventListener('change', () => runInspection(false));
+
+    // Automatically run initial inspection so the workbench is live immediately
+    runInspection(false);
+  };
+
+  // =========================================================================
   // UNIFIED MEDIA CENTER KEYBOARD PROTOCOL & SHORTCUT OVERLAY (PHASE 4)
   // =========================================================================
   window.openKeyboardShortcutsModal = function () {
@@ -569,6 +909,7 @@
           <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
             <div style="font-weight:800; color:#38bdf8; margin-bottom:8px; font-size:11.5px; text-transform:uppercase;">Navigation &amp; Ecosystem</div>
             <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Focus Global Search</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">/</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>AI Vision &amp; Persona Studio</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + V</kbd></div>
             <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Biometric Comparison Modal</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + C</kbd></div>
             <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>REST API v1 Explorer</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + A</kbd></div>
             <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Top Hub Bar</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + S</kbd></div>
@@ -594,11 +935,17 @@
     const isInput = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable;
 
     if (e.key === 'Escape') {
+      document.getElementById('ssAiVisionStudioModal')?.remove();
       document.getElementById('ssBiometricCompareModal')?.remove();
       document.getElementById('ssKeyboardShortcutsModal')?.remove();
       return;
     }
 
+    if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+      e.preventDefault();
+      window.openAiVisionStudioModal();
+      return;
+    }
     if (e.altKey && (e.key === 'c' || e.key === 'C')) {
       e.preventDefault();
       window.openBiometricCompareModal();
