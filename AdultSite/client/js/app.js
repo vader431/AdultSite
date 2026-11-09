@@ -1302,12 +1302,6 @@ async function handleRoute() {
         await renderCollectionsHub(main);
         return;
       }
-    } else if (cleanPath === '/admin' || cleanPath.startsWith('/admin/') || cleanPath === '/cms' || cleanPath.startsWith('/cms/')) {
-      const subPath = cleanPath.replace(/^\/(?:admin|cms)\/?/i, '');
-      if (typeof window.initAdminPanel === 'function') {
-        await window.initAdminPanel(subPath, urlParams);
-        return;
-      }
     } else if (cleanPath === '/' || cleanPath === '') {
       await renderHome(main);
     } else if (cleanPath === '/featured') {
@@ -8545,16 +8539,23 @@ async function triggerScan() {
   }
 }
 
-// Settings Controller -> Navigates to Full Studio CMS Admin Panel
-async function openSettingsModal(tab) {
-  const targetTab = tab === 'storage' ? 'storage'
-    : tab === 'metadata' ? 'scrapers'
-    : tab === 'ai' ? 'ai-studio'
-    : tab === 'prefs' ? 'settings'
-    : tab === 'vaultHealth' ? 'health'
-    : tab === 'api' ? 'api'
-    : 'dashboard';
-  window.location.hash = `#/admin/${targetTab}`;
+// Settings Modal Controller
+async function openSettingsModal() {
+  const modal = document.getElementById('settingsModal');
+  modal.style.display = 'flex';
+  const missingChk = document.getElementById('missingSetsToggleCheckbox');
+  if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
+  if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
+  if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
+  if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
+  if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  if (typeof window.syncGridDensityUI === 'function') window.syncGridDensityUI();
+  if (typeof window.syncAgeGateSettingsUI === 'function') window.syncAgeGateSettingsUI();
+  if (window.ActivationGate && typeof window.ActivationGate.init === 'function') window.ActivationGate.init();
+  if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
+  await renderMediaPathsList();
 }
 
 function closeSettingsModal() {
@@ -9058,19 +9059,6 @@ window.activeSettingsTabKey = 'storage';
 
 window.switchSettingsTab = async function(tab) {
   window.activeSettingsTabKey = tab;
-
-  const modal = document.getElementById('settingsModal');
-  if (!modal || modal.style.display === 'none') {
-    const target = tab === 'storage' ? 'storage'
-      : tab === 'metadata' ? 'scrapers'
-      : tab === 'ai' ? 'ai-studio'
-      : tab === 'prefs' ? 'settings'
-      : tab === 'vaultHealth' ? 'health'
-      : tab === 'api' ? 'api'
-      : 'dashboard';
-    window.location.hash = `#/admin/${target}`;
-    return;
-  }
 
   // Clear any active quick-filter when explicitly switching tabs
   const searchInput = document.getElementById('settingsQuickSearchInput');
@@ -10854,14 +10842,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // 'Shift + A': Open Studio CMS & Admin Workspace
-    if (e.shiftKey && (key === 'a' || e.code === 'KeyA')) {
-      e.preventDefault();
-      window.location.hash = '#/admin';
-      return;
-    }
-
-    // ',' or '<': Open Studio Settings / CMS
+    // ',' or '<': Open Settings
     if (key === ',' || key === '<') {
       e.preventDefault();
       if (typeof window.openSettingsModal === 'function') {
