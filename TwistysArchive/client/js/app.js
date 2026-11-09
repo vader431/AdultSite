@@ -314,6 +314,14 @@ function updateBreadcrumb(label) {
 
 // Router
 async function handleRoute() {
+  const rawHash = window.location.hash || '#/';
+  if (rawHash === '#/admin' || rawHash.startsWith('#/admin/')) {
+    if (typeof window.initAdminPanel === 'function') {
+      const sub = rawHash.replace(/^#\/admin\/?/, '');
+      await window.initAdminPanel(sub, new URLSearchParams(window.location.search));
+    }
+    return;
+  }
   const hash = window.location.hash.slice(1) || '/';
   const [pathPart, qs] = hash.split('?');
   const params = new URLSearchParams(qs || '');

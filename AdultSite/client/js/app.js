@@ -8545,21 +8545,32 @@ async function triggerScan() {
   }
 }
 
-// Settings Controller -> Navigates to Full Studio CMS Admin Panel
-async function openSettingsModal(tab) {
-  const targetTab = tab === 'storage' ? 'storage'
-    : tab === 'metadata' ? 'scrapers'
-    : tab === 'ai' ? 'ai-studio'
-    : tab === 'prefs' ? 'settings'
-    : tab === 'vaultHealth' ? 'health'
-    : tab === 'api' ? 'api'
-    : 'dashboard';
-  window.location.hash = `#/admin/${targetTab}`;
+// Settings Controller -> Opens Full Native Studio Settings Modal
+async function openSettingsModal(targetTab) {
+  const modal = document.getElementById('settingsModal');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  const missingChk = document.getElementById('missingSetsToggleCheckbox');
+  if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
+  if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
+  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
+  if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
+  if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
+  if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
+  if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
+  if (typeof window.syncGridDensityUI === 'function') window.syncGridDensityUI();
+  if (typeof window.syncAgeGateSettingsUI === 'function') window.syncAgeGateSettingsUI();
+  if (window.ActivationGate && typeof window.ActivationGate.init === 'function') window.ActivationGate.init();
+  if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
+  if (typeof renderMediaPathsList === 'function') await renderMediaPathsList();
+  if (targetTab && typeof window.switchSettingsTab === 'function') {
+    await window.switchSettingsTab(targetTab);
+  }
 }
 
 function closeSettingsModal() {
   const modal = document.getElementById('settingsModal');
-  modal.style.display = 'none';
+  if (modal) modal.style.display = 'none';
 }
 
 
@@ -9060,16 +9071,8 @@ window.switchSettingsTab = async function(tab) {
   window.activeSettingsTabKey = tab;
 
   const modal = document.getElementById('settingsModal');
-  if (!modal || modal.style.display === 'none') {
-    const target = tab === 'storage' ? 'storage'
-      : tab === 'metadata' ? 'scrapers'
-      : tab === 'ai' ? 'ai-studio'
-      : tab === 'prefs' ? 'settings'
-      : tab === 'vaultHealth' ? 'health'
-      : tab === 'api' ? 'api'
-      : 'dashboard';
-    window.location.hash = `#/admin/${target}`;
-    return;
+  if (modal && modal.style.display === 'none') {
+    modal.style.display = 'flex';
   }
 
   // Clear any active quick-filter when explicitly switching tabs

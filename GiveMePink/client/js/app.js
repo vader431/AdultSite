@@ -173,7 +173,14 @@ function navigateTo(view, event) {
 }
 
 function handleRouteFromHash() {
-  const hash = window.location.hash;
+  const hash = window.location.hash || '#/';
+  if (hash === '#/admin' || hash.startsWith('#/admin/')) {
+    if (typeof window.initAdminPanel === 'function') {
+      const sub = hash.replace(/^#\/admin\/?/, '');
+      window.initAdminPanel(sub, new URLSearchParams(window.location.search));
+    }
+    return;
+  }
   if (hash.startsWith('#/episodes/')) {
     const slug = hash.replace('#/episodes/', '').trim();
     openEpisodeView(slug);

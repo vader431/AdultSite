@@ -72,6 +72,14 @@ function parseRoute() {
 }
 
 async function renderRoute() {
+  const hash = window.location.hash || '#/';
+  if (hash === '#/admin' || hash.startsWith('#/admin/')) {
+    if (typeof window.initAdminPanel === 'function') {
+      const sub = hash.replace(/^#\/admin\/?/, '');
+      await window.initAdminPanel(sub, new URLSearchParams(window.location.search));
+    }
+    return;
+  }
   const { route, param } = parseRoute();
   state.route = route;
   state.currentSlug = param;
