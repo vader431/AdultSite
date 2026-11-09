@@ -80,19 +80,24 @@
         <a href="#/lesbian" class="nav-item" data-nav="lesbian">Lesbian</a>
         <a href="#/models" class="nav-item" data-nav="models">Models</a>
         <a href="#/map" class="nav-item" data-nav="map">🌍 Map</a>
+        <a href="#/search" class="nav-item" data-nav="search">🔍 Search</a>
         <a href="#/favorites" class="nav-item nav-item-fav" data-nav="favorites">★ Favorites</a>
       </nav>
 
       <div class="header-actions">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <!-- Compact Search Trigger (Replaces cluttered search input) -->
+        <button id="headerSearchTriggerBtn" class="btn-header-search" onclick="openSpotlightSearch()" title="Spotlight Quick Search (Ctrl+K or 'S')">
+          <svg class="search-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="searchInput" placeholder="Search vault... (Press 'S')" autocomplete="off">
-          <kbd class="search-shortcut-badge" id="searchShortcutBadge" title="Press 'S' or '/' to search">S</kbd>
-          <button id="searchClearBtn" class="search-clear-btn" style="display:none;" title="Clear search">&times;</button>
-        </div>
+          <span class="search-trigger-label">Quick Search...</span>
+          <kbd class="search-trigger-kbd">⌘K</kbd>
+        </button>
+
+        <!-- Hidden input & clear button to preserve legacy JS compatibility -->
+        <input type="hidden" id="searchInput" value="">
+        <button id="searchClearBtn" style="display:none;" aria-hidden="true"></button>
 
         <div class="header-utility-dock" role="toolbar" aria-label="Quick Studio Actions">
           <button id="scanBtn" class="btn-scan header-icon-btn" title="Scan local media directories">
@@ -119,6 +124,12 @@
             </svg>
             <span>Settings</span>
           </button>
+
+          <!-- Standalone WordPress-Style CMS Admin Portal Button -->
+          <a href="/admin" target="_blank" class="btn-scan header-admin-btn" title="Open Standalone Admin Portal & Studio CMS">
+            <span class="header-btn-emoji">⚡</span>
+            <span class="header-btn-label">Admin CMS</span>
+          </a>
         </div>
       </div>
     </div>
@@ -1940,6 +1951,28 @@
       </div>
       <div class="settings-dialog-body" id="msModalBody">
         <!-- Injected via openMissingSetModal() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Spotlight Search Modal -->
+  <div id="spotlightModal" class="modal spotlight-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="spotlightSearchInput">
+    <div class="modal-overlay" id="spotlightModalOverlay" onclick="closeSpotlightSearch()"></div>
+    <div class="spotlight-dialog">
+      <div class="spotlight-header">
+        <svg class="spotlight-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="spotlightSearchInput" class="spotlight-input" placeholder="Type set #, performer name, tag, or 4K to jump..." autocomplete="off">
+        <kbd class="spotlight-esc" onclick="closeSpotlightSearch()">ESC</kbd>
+      </div>
+      <div class="spotlight-body" id="spotlightResults">
+        <div class="spotlight-hints">
+          <span>💡 Type to search sets, performers, and tags</span>
+          <span>•</span>
+          <a href="#/search" onclick="closeSpotlightSearch()" style="color:var(--accent-ruby); text-decoration:none; font-weight:600;">Open Multi-Level Filter Page &rarr;</a>
+        </div>
       </div>
     </div>
   </div>

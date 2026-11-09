@@ -1239,6 +1239,7 @@ async function handleRoute() {
     else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'video' && navType === 'videos') el.classList.add('active');
     else if ((cleanPath === '/models' || cleanPath.startsWith('/models/')) && navType === 'models') el.classList.add('active');
     else if (cleanPath === '/map' && navType === 'map') el.classList.add('active');
+    else if ((cleanPath === '/search' || cleanPath.startsWith('/search')) && navType === 'search') el.classList.add('active');
     else if (cleanPath === '/favorites' && navType === 'favorites') el.classList.add('active');
     else el.classList.remove('active');
   });
@@ -1343,6 +1344,8 @@ async function handleRoute() {
     } else if (cleanPath.startsWith('/models/')) {
       const slug = routePath.replace(/^\/models\//i, '');
       await renderModelDetail(main, slug);
+    } else if (cleanPath === '/search' || cleanPath.startsWith('/search')) {
+      await renderAdvancedSearch(main, urlParams);
     } else if (cleanPath === '/favorites') {
       await renderFavorites(main);
     } else {
@@ -10764,24 +10767,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const sModal = document.getElementById('settingsModal');
     const scModal = document.getElementById('shortcutsModal');
     const msModal = document.getElementById('missingSetModal');
+    const spModal = document.getElementById('spotlightModal');
     if ((sModal && sModal.style.display !== 'none') || 
         (scModal && scModal.style.display !== 'none') ||
-        (msModal && msModal.style.display !== 'none')) {
+        (msModal && msModal.style.display !== 'none') ||
+        (spModal && spModal.style.display !== 'none')) {
+      if (e.key === 'Escape' && spModal && spModal.style.display !== 'none') {
+        closeSpotlightSearch();
+      }
       return;
     }
 
     // 6. Navigation & Common Actions Shortcuts
     const key = (e.key || '').toLowerCase();
 
-    // 'S' or '/': Search
-    if (key === 's' || e.key === '/') {
+    // Spotlight Quick Search: Ctrl+K / Cmd+K / 'S' / '/'
+    if (((e.ctrlKey || e.metaKey) && key === 'k') || key === 's' || e.key === '/') {
       e.preventDefault();
-      const searchInput = document.getElementById('searchInput');
-      if (searchInput) {
-        searchInput.focus();
-        searchInput.select();
-        showToast('🔍 Search focused — type your query (Esc to exit)');
-      }
+      openSpotlightSearch();
       return;
     }
 
@@ -11841,4 +11844,648 @@ window.scrapeSingleSetFromHealthTab = async function(setNum, btnEl) {
     btnEl.innerHTML = originalText;
   }
 };
+
+/* ==========================================================================
+   Spotlight Quick Search Modal (Ctrl+K / Cmd+K / 'S')
+   ========================================================================== */
+window.openSpotlightSearch = function() {
+  const modal = document.getElementById('spotlightModal');
+  const input = document.getElementById('spotlightSearchInput');
+  if (!modal || !input) return;
+
+  modal.style.display = 'flex';
+  input.value = '';
+  input.focus();
+
+  if (!input.dataset.spotlightBound) {
+    input.dataset.spotlightBound = '1';
+    let debounceTimer = null;
+
+    input.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        window.renderSpotlightResults(input.value.trim());
+      }, 140);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const q = input.value.trim();
+        window.closeSpotlightSearch();
+        window.location.hash = q ? `#/search?search=${encodeURIComponent(q)}` : `#/search`;
+      } else if (e.key === 'Escape') {
+        window.closeSpotlightSearch();
+      }
+    });
+  }
+
+  window.renderSpotlightResults('');
+};
+
+window.closeSpotlightSearch = function() {
+  const modal = document.getElementById('spotlightModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.renderSpotlightResults = async function(rawQuery) {
+  const container = document.getElementById('spotlightResults');
+  if (!container) return;
+
+  const q = (rawQuery || '').trim();
+  if (!q) {
+    container.innerHTML = `
+      <div style="padding: 24px; text-align: center; color: var(--text-dim); font-size: 13px;">
+        <div style="font-size: 24px; margin-bottom: 8px;">🔍</div>
+        <div>Type a set number (e.g. <strong>#450</strong>), performer name, or tag.</div>
+        <div style="margin-top: 10px;">
+          <a href="#/search" onclick="closeSpotlightSearch()" style="color:var(--accent-ruby); text-decoration:none; font-weight:600;">
+            Or jump to the Full Multi-Level Search Page &rarr;
+          </a>
+        </div>
+      </div>
+      <div class="spotlight-hints">
+        <span>💡 Press <kbd style="background:rgba(255,255,255,0.1); padding:1px 5px; border-radius:3px; color:#fff;">↵ Enter</kbd> for deep faceted search</span>
+        <span>•</span>
+        <span>Press <kbd style="background:rgba(255,255,255,0.1); padding:1px 5px; border-radius:3px; color:#fff;">Esc</kbd> to exit</span>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `<div class="loader-container" style="padding: 20px;"><div class="spinner"></div></div>`;
+
+  try {
+    const [setsRes, modelsRes] = await Promise.all([
+      API.getSets({ search: q, limit: 6 }).catch(() => []),
+      API.getModels({ search: q, limit: 4 }).catch(() => [])
+    ]);
+
+    const sets = Array.isArray(setsRes) ? setsRes : (setsRes?.sets || []);
+    const models = Array.isArray(modelsRes) ? modelsRes : (modelsRes?.models || []);
+
+    if (sets.length === 0 && models.length === 0) {
+      container.innerHTML = `
+        <div style="padding: 28px; text-align: center; color: var(--text-muted); font-size: 13px;">
+          <div style="font-size: 20px; margin-bottom: 6px;">❌</div>
+          <div>No instant matches found for "<strong>${escapeHtml(q)}</strong>"</div>
+          <div style="margin-top: 12px;">
+            <a href="#/search?search=${encodeURIComponent(q)}" onclick="closeSpotlightSearch()" class="btn-primary" style="display:inline-block; padding:6px 14px; font-size:12px; border-radius:6px; text-decoration:none;">
+              Try Multi-Level Faceted Search &rarr;
+            </a>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    let html = '';
+
+    // Performers Section
+    if (models.length > 0) {
+      html += `<div class="spotlight-group-title">👑 Performers &amp; Models</div>`;
+      html += models.map(m => `
+        <a href="#/models/${m.slug}" onclick="closeSpotlightSearch()" class="spotlight-item">
+          <img src="${m.avatar_image || '/assets/demo/cover.webp'}" alt="${escapeHtml(m.name)}" class="spotlight-thumb spotlight-thumb-circle" onerror="this.onerror=null; this.src='/assets/demo/cover.webp';">
+          <div class="spotlight-item-info">
+            <div class="spotlight-item-title">${escapeHtml(m.name)}</div>
+            <div class="spotlight-item-sub">
+              ${m.country ? `<span>🌍 ${escapeHtml(m.country)}</span>` : ''}
+              <span>${m.sets_count || 0} sets</span>
+            </div>
+          </div>
+          <span class="spotlight-item-badge">Performer</span>
+        </a>
+      `).join('');
+    }
+
+    // Sets Section
+    if (sets.length > 0) {
+      html += `<div class="spotlight-group-title" style="margin-top:8px;">🎬 Releases &amp; Sets</div>`;
+      html += sets.map(s => `
+        <a href="#/sets/${s.slug}" onclick="closeSpotlightSearch()" class="spotlight-item">
+          <img src="${s.cover_image || '/assets/demo/cover.webp'}" alt="${escapeHtml(s.title)}" class="spotlight-thumb" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number || 1}';">
+          <div class="spotlight-item-info">
+            <div class="spotlight-item-title">
+              ${s.set_number ? `<strong style="color:var(--accent-ruby); margin-right:4px;">#${s.set_number}</strong>` : ''}
+              ${escapeHtml(s.title)}
+            </div>
+            <div class="spotlight-item-sub">
+              <span>${s.type === 'hybrid' ? '💎 Photos + 4K Video' : s.type === 'video' ? '🎬 4K Video' : '📷 Photo Set'}</span>
+              ${s.release_date ? `<span>• ${formatDate(s.release_date)}</span>` : ''}
+            </div>
+          </div>
+          <span class="spotlight-item-badge">${s.type === 'video' ? 'Video' : 'Photo'}</span>
+        </a>
+      `).join('');
+    }
+
+    html += `
+      <div class="spotlight-hints" style="margin-top: 10px;">
+        <span>Press <kbd style="background:rgba(255,255,255,0.1); padding:1px 5px; border-radius:3px; color:#fff;">↵ Enter</kbd> for deep search</span>
+        <a href="#/search?search=${encodeURIComponent(q)}" onclick="closeSpotlightSearch()" style="color:var(--accent-ruby); text-decoration:none; font-weight:600;">
+          Explore all matches in Advanced Search &rarr;
+        </a>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  } catch (err) {
+    console.error('Spotlight search error:', err);
+    container.innerHTML = `<div style="padding:16px; color:var(--accent-ruby); text-align:center;">Failed to search studio vault</div>`;
+  }
+};
+
+/* ==========================================================================
+   Advanced Multi-Level Search View (#/search)
+   ========================================================================== */
+window.renderAdvancedSearch = async function(container, urlParams) {
+  container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Opening Advanced Search &amp; Multi-Level Filter Center...</p></div>';
+
+  const initialSearch = urlParams?.get('search') || urlParams?.get('q') || '';
+  const initialType = urlParams?.get('type') || 'all';
+  const initialRes = urlParams?.get('resolution') || urlParams?.get('res') || 'all';
+  const initialEra = urlParams?.get('era') || 'all';
+  const initialYear = urlParams?.get('year') || 'all';
+  const initialCountry = urlParams?.get('country') || 'all';
+  const initialSort = urlParams?.get('sort') || 'newest';
+  const rawTags = urlParams?.get('tags') || urlParams?.get('tag') || '';
+  const initialTags = rawTags ? rawTags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean) : [];
+
+  const searchState = {
+    search: initialSearch,
+    type: initialType,
+    resolution: initialRes,
+    era: initialEra,
+    year: initialYear,
+    country: initialCountry,
+    tags: initialTags,
+    sort: initialSort
+  };
+
+  let allTags = [];
+  let allCountries = [];
+  let allYears = [];
+
+  try {
+    const [tagsData, countriesData, yearsData] = await Promise.all([
+      API.getTags().catch(() => []),
+      API.getCountries().catch(() => []),
+      API.getYears().catch(() => [])
+    ]);
+    allTags = tagsData || [];
+    allCountries = countriesData || [];
+    allYears = yearsData || [];
+  } catch (e) {
+    console.warn('Failed to load auxiliary search filters:', e);
+  }
+
+  // Pre-selected popular tags for quick clicking
+  const popularTagsList = [
+    'solo', 'natural', 'outdoors', 'bedroom', 'lingerie', 
+    'lesbian', 'stockings', 'bikini', 'nude', 'feet', 'glamour'
+  ];
+
+  function getQueryForApi() {
+    let minYear = undefined;
+    let maxYear = undefined;
+    if (searchState.era === '2020s') { minYear = 2020; maxYear = 2029; }
+    else if (searchState.era === '2010s') { minYear = 2010; maxYear = 2019; }
+    else if (searchState.era === '2000s') { minYear = 2000; maxYear = 2009; }
+
+    return {
+      search: searchState.search || undefined,
+      type: searchState.type !== 'all' ? searchState.type : undefined,
+      resolution: searchState.resolution !== 'all' ? searchState.resolution : undefined,
+      era: searchState.era !== 'all' ? searchState.era : undefined,
+      year: searchState.year !== 'all' ? searchState.year : undefined,
+      minYear,
+      maxYear,
+      country: searchState.country !== 'all' ? searchState.country : undefined,
+      tags: searchState.tags.length > 0 ? searchState.tags : undefined,
+      tagMode: 'and',
+      sortBy: searchState.sort,
+      limit: 60,
+      includeTotal: true
+    };
+  }
+
+  function syncUrlHash() {
+    const p = new URLSearchParams();
+    if (searchState.search) p.set('search', searchState.search);
+    if (searchState.type !== 'all') p.set('type', searchState.type);
+    if (searchState.resolution !== 'all') p.set('resolution', searchState.resolution);
+    if (searchState.era !== 'all') p.set('era', searchState.era);
+    if (searchState.year !== 'all') p.set('year', searchState.year);
+    if (searchState.country !== 'all') p.set('country', searchState.country);
+    if (searchState.tags.length > 0) p.set('tags', searchState.tags.join(','));
+    if (searchState.sort !== 'newest') p.set('sort', searchState.sort);
+
+    const qs = p.toString();
+    const newHash = qs ? `#/search?${qs}` : `#/search`;
+    if (window.location.hash !== newHash) {
+      window.history.replaceState(null, '', newHash);
+    }
+  }
+
+  async function executeSearch() {
+    const resultsContainer = document.getElementById('advSearchResultsArea');
+    const metaBar = document.getElementById('advResultsMetaBar');
+    if (!resultsContainer) return;
+
+    resultsContainer.innerHTML = '<div class="loader-container" style="padding:40px;"><div class="spinner"></div><p>Searching studio vault...</p></div>';
+
+    syncUrlHash();
+    updateActivePillsUi();
+
+    try {
+      const q = getQueryForApi();
+      const res = await API.getSets(q);
+      const sets = Array.isArray(res) ? res : (res?.sets || []);
+      const total = typeof res?.total === 'number' ? res.total : sets.length;
+
+      // Update meta count
+      if (metaBar) {
+        metaBar.innerHTML = `
+          <div class="adv-count-badge">
+            Found <span style="color:var(--accent-ruby);">${total}</span> ${total === 1 ? 'Release' : 'Releases'}
+          </div>
+        `;
+      }
+
+      if (sets.length === 0) {
+        resultsContainer.innerHTML = `
+          <div style="background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:12px; padding:60px 20px; text-align:center; max-width:640px; margin:30px auto;">
+            <div style="font-size:36px; margin-bottom:12px;">🔍</div>
+            <h3 style="font-size:18px; font-weight:700; color:#fff; margin-bottom:8px;">No Matching Releases Found</h3>
+            <p style="color:var(--text-muted); font-size:13px; line-height:1.5; margin-bottom:20px;">
+              No vault sets matched your specific combination of filters. Try clearing some filters or searching with broader terms.
+            </p>
+            <button type="button" class="btn-primary" onclick="window.resetAdvSearchFilters()" style="padding:8px 20px; font-size:13px; border-radius:6px; cursor:pointer;">
+              Reset All Filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      resultsContainer.innerHTML = `
+        <div class="media-grid sets-grid" id="advSearchGrid">
+          ${sets.map(s => createSetCardHtml(s)).join('')}
+        </div>
+      `;
+
+      if (typeof window.applyGridStaggerAnimations === 'function') {
+        window.applyGridStaggerAnimations(resultsContainer, true);
+      }
+      if (typeof window.initLazyImages === 'function') {
+        window.initLazyImages(resultsContainer);
+      }
+    } catch (err) {
+      console.error('Execute search error:', err);
+      resultsContainer.innerHTML = `
+        <div style="padding:40px; text-align:center; color:var(--accent-ruby);">
+          Failed to perform search: ${escapeHtml(err.message)}
+        </div>
+      `;
+    }
+  }
+
+  function updateActivePillsUi() {
+    const pillsContainer = document.getElementById('advActivePillsList');
+    if (!pillsContainer) return;
+
+    const pills = [];
+
+    if (searchState.search) {
+      pills.push({ label: `Query: "${searchState.search}"`, clearFn: () => { searchState.search = ''; const i = document.getElementById('advSearchInput'); if (i) i.value = ''; executeSearch(); } });
+    }
+    if (searchState.type !== 'all') {
+      const typeLabel = searchState.type === 'photo' ? 'Photos Only' : searchState.type === 'video' ? 'Videos Only' : 'Hybrid';
+      pills.push({ label: typeLabel, clearFn: () => { searchState.type = 'all'; updateChipsUi(); executeSearch(); } });
+    }
+    if (searchState.resolution !== 'all') {
+      pills.push({ label: searchState.resolution.toUpperCase(), clearFn: () => { searchState.resolution = 'all'; updateChipsUi(); executeSearch(); } });
+    }
+    if (searchState.era !== 'all') {
+      pills.push({ label: searchState.era, clearFn: () => { searchState.era = 'all'; updateChipsUi(); executeSearch(); } });
+    }
+    if (searchState.year !== 'all') {
+      pills.push({ label: `Year: ${searchState.year}`, clearFn: () => { searchState.year = 'all'; updateChipsUi(); executeSearch(); } });
+    }
+    if (searchState.country !== 'all') {
+      pills.push({ label: `Country: ${searchState.country}`, clearFn: () => { searchState.country = 'all'; updateChipsUi(); executeSearch(); } });
+    }
+    searchState.tags.forEach(t => {
+      pills.push({ label: `#${t}`, clearFn: () => { searchState.tags = searchState.tags.filter(tag => tag !== t); updateChipsUi(); executeSearch(); } });
+    });
+
+    if (pills.length === 0) {
+      pillsContainer.innerHTML = '';
+      return;
+    }
+
+    pillsContainer.innerHTML = pills.map((p, idx) => `
+      <span class="adv-active-tag">
+        ${escapeHtml(p.label)}
+        <span class="adv-active-tag-remove" data-pill-idx="${idx}">&times;</span>
+      </span>
+    `).join('') + `
+      <button type="button" class="adv-reset-all-btn" onclick="window.resetAdvSearchFilters()">Clear All</button>
+    `;
+
+    pillsContainer.querySelectorAll('.adv-active-tag-remove').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = parseInt(el.dataset.pillIdx, 10);
+        if (pills[idx]) pills[idx].clearFn();
+      });
+    });
+  }
+
+  function updateChipsUi() {
+    // Type chips
+    document.querySelectorAll('[data-adv-type]').forEach(el => {
+      el.classList.toggle('active', el.dataset.advType === searchState.type);
+    });
+    // Resolution chips
+    document.querySelectorAll('[data-adv-res]').forEach(el => {
+      el.classList.toggle('active', el.dataset.advRes === searchState.resolution);
+    });
+    // Era chips
+    document.querySelectorAll('[data-adv-era]').forEach(el => {
+      el.classList.toggle('active', el.dataset.advEra === searchState.era);
+    });
+    // Tag chips
+    document.querySelectorAll('[data-adv-tag]').forEach(el => {
+      el.classList.toggle('active', searchState.tags.includes(el.dataset.advTag.toLowerCase()));
+    });
+    // Year select
+    const yearSelect = document.getElementById('advYearSelect');
+    if (yearSelect) yearSelect.value = searchState.year;
+    // Country select
+    const countrySelect = document.getElementById('advCountrySelect');
+    if (countrySelect) countrySelect.value = searchState.country;
+    // Sort select
+    const sortSelect = document.getElementById('advSortSelect');
+    if (sortSelect) sortSelect.value = searchState.sort;
+  }
+
+  window.resetAdvSearchFilters = function() {
+    searchState.search = '';
+    searchState.type = 'all';
+    searchState.resolution = 'all';
+    searchState.era = 'all';
+    searchState.year = 'all';
+    searchState.country = 'all';
+    searchState.tags = [];
+    searchState.sort = 'newest';
+
+    const input = document.getElementById('advSearchInput');
+    if (input) input.value = '';
+
+    updateChipsUi();
+    executeSearch();
+  };
+
+  // Render Full Multi-Level Filter UI Shell
+  container.innerHTML = `
+    <div class="adv-search-container">
+      <div class="adv-search-hero">
+        <div class="adv-search-title-row">
+          <div>
+            <h1 class="adv-search-title">
+              <span>🔍 Multi-Level Vault Search &amp; Explorer</span>
+            </h1>
+            <p class="adv-search-subtitle">
+              Precision multi-faceted filter matrix across media format, 4K quality, decades, performer nationalities, and tags.
+            </p>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <select id="advSortSelect" class="adv-select" style="padding:8px 14px; font-weight:600;">
+              <option value="newest" ${searchState.sort === 'newest' ? 'selected' : ''}>⏳ Newest Releases First</option>
+              <option value="oldest" ${searchState.sort === 'oldest' ? 'selected' : ''}>🕰️ Oldest Releases First</option>
+              <option value="rating" ${searchState.sort === 'rating' ? 'selected' : ''}>★ Highest Rated</option>
+              <option value="photos" ${searchState.sort === 'photos' ? 'selected' : ''}>📸 Most Photos</option>
+              <option value="duration" ${searchState.sort === 'duration' ? 'selected' : ''}>🎬 Longest Video</option>
+              <option value="title" ${searchState.sort === 'title' ? 'selected' : ''}>🔤 Title (A &rarr; Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Global Text Search Box -->
+        <div class="adv-search-input-box">
+          <svg class="adv-search-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="advSearchInput" class="adv-search-input" placeholder="Search by set # (e.g. #782), model name, location, or scene description..." value="${escapeHtml(searchState.search)}" autocomplete="off">
+          <button type="button" id="advSearchClearBtn" class="adv-search-clear-btn" style="${searchState.search ? '' : 'display:none;'}" title="Clear Search">&times;</button>
+        </div>
+
+        <!-- Multi-Level Facets Deck -->
+        <div class="adv-facets-deck">
+          <!-- Level 1: Media Type -->
+          <div class="adv-facet-level">
+            <div class="adv-facet-label">
+              <span>🎬 Format</span>
+            </div>
+            <div class="adv-facet-chips">
+              <span class="adv-chip ${searchState.type === 'all' ? 'active' : ''}" data-adv-type="all">All Media</span>
+              <span class="adv-chip ${searchState.type === 'photo' ? 'active' : ''}" data-adv-type="photo">📷 Photo Sets</span>
+              <span class="adv-chip ${searchState.type === 'video' ? 'active' : ''}" data-adv-type="video">🎬 4K/HD Videos</span>
+              <span class="adv-chip ${searchState.type === 'hybrid' ? 'active' : ''}" data-adv-type="hybrid">💎 Hybrid Releases</span>
+            </div>
+          </div>
+
+          <!-- Level 2: Resolution & Quality -->
+          <div class="adv-facet-level">
+            <div class="adv-facet-label">
+              <span>🌟 Quality</span>
+            </div>
+            <div class="adv-facet-chips">
+              <span class="adv-chip ${searchState.resolution === 'all' ? 'active' : ''}" data-adv-res="all">All Resolutions</span>
+              <span class="adv-chip ${searchState.resolution === '4k' ? 'active' : ''}" data-adv-res="4k">🌟 4K UHD (2160p)</span>
+              <span class="adv-chip ${searchState.resolution === '1080p' ? 'active' : ''}" data-adv-res="1080p">📺 Full HD (1080p)</span>
+              <span class="adv-chip ${searchState.resolution === '720p' ? 'active' : ''}" data-adv-res="720p">🎞️ Classic HD (720p)</span>
+            </div>
+          </div>
+
+          <!-- Level 3: Era & Decades -->
+          <div class="adv-facet-level">
+            <div class="adv-facet-label">
+              <span>📅 Era &amp; Year</span>
+            </div>
+            <div class="adv-facet-chips">
+              <span class="adv-chip ${searchState.era === 'all' ? 'active' : ''}" data-adv-era="all">All Time</span>
+              <span class="adv-chip ${searchState.era === '2020s' ? 'active' : ''}" data-adv-era="2020s">Modern 2020s</span>
+              <span class="adv-chip ${searchState.era === '2010s' ? 'active' : ''}" data-adv-era="2010s">Golden 2010s</span>
+              <span class="adv-chip ${searchState.era === '2000s' ? 'active' : ''}" data-adv-era="2000s">Classic 2000s</span>
+              
+              <select id="advYearSelect" class="adv-select" style="margin-left: 6px;">
+                <option value="all">📅 Any Specific Year</option>
+                ${allYears.map(y => `
+                  <option value="${y.year}" ${String(y.year) === String(searchState.year) ? 'selected' : ''}>
+                    ${y.year} (${y.count || y.sets_count || ''})
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Level 4: Country / Origin -->
+          <div class="adv-facet-level">
+            <div class="adv-facet-label">
+              <span>🌍 Nationality</span>
+            </div>
+            <div class="adv-facet-chips">
+              <select id="advCountrySelect" class="adv-select" style="min-width: 220px;">
+                <option value="all">🌍 All Countries &amp; Nationalities</option>
+                ${allCountries.map(c => `
+                  <option value="${c.country || c.name}" ${(c.country || c.name) === searchState.country ? 'selected' : ''}>
+                    ${c.flag || '🏳️'} ${c.country || c.name} (${c.count || c.models_count || ''})
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Level 5: Popular Multi-Select Tags -->
+          <div class="adv-facet-level">
+            <div class="adv-facet-label">
+              <span>🏷️ Tags</span>
+            </div>
+            <div class="adv-facet-chips">
+              ${popularTagsList.map(tag => `
+                <span class="adv-chip ${searchState.tags.includes(tag) ? 'active' : ''}" data-adv-tag="${tag}">
+                  #${tag}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Filters Toolbar & Live Counter -->
+      <div class="adv-results-toolbar">
+        <div id="advResultsMetaBar">
+          <div class="adv-count-badge">Calculating results...</div>
+        </div>
+        <div class="adv-active-pills" id="advActivePillsList">
+          <!-- Injected via updateActivePillsUi -->
+        </div>
+      </div>
+
+      <!-- Results Grid Container -->
+      <div id="advSearchResultsArea">
+        <div class="loader-container" style="padding:40px;"><div class="spinner"></div><p>Searching studio vault...</p></div>
+      </div>
+    </div>
+  `;
+
+  // Attach Listeners
+  const inputEl = document.getElementById('advSearchInput');
+  const clearEl = document.getElementById('advSearchClearBtn');
+  let debounceTimeout = null;
+
+  if (inputEl) {
+    inputEl.addEventListener('input', () => {
+      const val = inputEl.value;
+      if (clearEl) clearEl.style.display = val ? 'flex' : 'none';
+      clearTimeout(debounceTimeout);
+      debounceTimeout = setTimeout(() => {
+        searchState.search = val.trim();
+        executeSearch();
+      }, 250);
+    });
+  }
+
+  if (clearEl) {
+    clearEl.addEventListener('click', () => {
+      if (inputEl) {
+        inputEl.value = '';
+        inputEl.focus();
+      }
+      clearEl.style.display = 'none';
+      searchState.search = '';
+      executeSearch();
+    });
+  }
+
+  // Type Chips click
+  container.querySelectorAll('[data-adv-type]').forEach(el => {
+    el.addEventListener('click', () => {
+      searchState.type = el.dataset.advType;
+      updateChipsUi();
+      executeSearch();
+    });
+  });
+
+  // Resolution Chips click
+  container.querySelectorAll('[data-adv-res]').forEach(el => {
+    el.addEventListener('click', () => {
+      searchState.resolution = el.dataset.advRes;
+      updateChipsUi();
+      executeSearch();
+    });
+  });
+
+  // Era Chips click
+  container.querySelectorAll('[data-adv-era]').forEach(el => {
+    el.addEventListener('click', () => {
+      searchState.era = el.dataset.advEra;
+      searchState.year = 'all'; // Reset individual year if era changes
+      updateChipsUi();
+      executeSearch();
+    });
+  });
+
+  // Tag Chips click
+  container.querySelectorAll('[data-adv-tag]').forEach(el => {
+    el.addEventListener('click', () => {
+      const tag = el.dataset.advTag.toLowerCase();
+      if (searchState.tags.includes(tag)) {
+        searchState.tags = searchState.tags.filter(t => t !== tag);
+      } else {
+        searchState.tags.push(tag);
+      }
+      updateChipsUi();
+      executeSearch();
+    });
+  });
+
+  // Year select change
+  const yearSelect = document.getElementById('advYearSelect');
+  if (yearSelect) {
+    yearSelect.addEventListener('change', () => {
+      searchState.year = yearSelect.value;
+      if (searchState.year !== 'all') {
+        searchState.era = 'all'; // Reset decade if specific year chosen
+      }
+      updateChipsUi();
+      executeSearch();
+    });
+  }
+
+  // Country select change
+  const countrySelect = document.getElementById('advCountrySelect');
+  if (countrySelect) {
+    countrySelect.addEventListener('change', () => {
+      searchState.country = countrySelect.value;
+      updateChipsUi();
+      executeSearch();
+    });
+  }
+
+  // Sort select change
+  const sortSelect = document.getElementById('advSortSelect');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+      searchState.sort = sortSelect.value;
+      executeSearch();
+    });
+  }
+
+  // Initial Run
+  await executeSearch();
+};
+
 

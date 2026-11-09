@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio CMS &bull; Admin Portal</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22><text y=%2226%22 font-size=%2224%22>⚡</text></svg>">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-body">
+  <div class="admin-layout">
+    <!-- Left Navigation Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="admin-brand">
+        <div class="admin-brand-icon">⚡</div>
+        <div class="admin-brand-text">
+          <div class="admin-brand-title">STUDIO CMS</div>
+          <div class="admin-brand-subtitle">Archive Admin Portal</div>
+        </div>
+      </div>
+
+      <!-- Studio Quick Switcher -->
+      <div class="admin-studio-select-wrap">
+        <label class="admin-studio-label">Active Studio Vault</label>
+        <select id="adminStudioSelector" class="admin-studio-select" onchange="window.switchStudio(this.value)">
+          <option value="3000" selected>⚡ InTheCrack (Port 3000)</option>
+          <option value="3001">📸 DigitalDesire (Port 3001)</option>
+          <option value="3002">🎨 MetArt Archive (Port 3002)</option>
+          <option value="3003">🎀 Twistys Archive (Port 3003)</option>
+          <option value="3004">🌸 GiveMePink (Port 3004)</option>
+          <option value="3005">💋 Girlsway (Port 3005)</option>
+          <option value="3006">🎥 CinemaVault (Port 3006)</option>
+          <option value="3007">🏠 WeLiveTogether (Port 3007)</option>
+          <option value="3010">💎 Penthouse Archive (Port 3010)</option>
+        </select>
+      </div>
+
+      <!-- Sidebar Navigation Menu -->
+      <nav class="admin-nav" aria-label="CMS Administration Navigation">
+        <div class="admin-nav-group-title">Core Management</div>
+        <button class="admin-nav-btn active" data-tab="dashboard" onclick="window.switchAdminTab('dashboard')">
+          <span class="admin-nav-icon">📊</span>
+          <span class="admin-nav-label">Dashboard</span>
+        </button>
+
+        <button class="admin-nav-btn" data-tab="sets" onclick="window.switchAdminTab('sets')">
+          <span class="admin-nav-icon">🎬</span>
+          <span class="admin-nav-label">Releases &amp; Sets</span>
+          <span class="admin-nav-badge" id="navSetsBadge">...</span>
+        </button>
+
+        <button class="admin-nav-btn" data-tab="models" onclick="window.switchAdminTab('models')">
+          <span class="admin-nav-icon">👑</span>
+          <span class="admin-nav-label">Performers &amp; Talent</span>
+          <span class="admin-nav-badge" id="navModelsBadge">...</span>
+        </button>
+
+        <div class="admin-nav-group-title">Storage &amp; Scrapers</div>
+        <button class="admin-nav-btn" data-tab="storage" onclick="window.switchAdminTab('storage')">
+          <span class="admin-nav-icon">📁</span>
+          <span class="admin-nav-label">Folders &amp; Scanner</span>
+        </button>
+
+        <button class="admin-nav-btn" data-tab="scrapers" onclick="window.switchAdminTab('scrapers')">
+          <span class="admin-nav-icon">🌐</span>
+          <span class="admin-nav-label">Scrapers &amp; StashDB</span>
+        </button>
+
+        <div class="admin-nav-group-title">Intelligence &amp; Config</div>
+        <button class="admin-nav-btn" data-tab="ai" onclick="window.switchAdminTab('ai')">
+          <span class="admin-nav-icon">🧠</span>
+          <span class="admin-nav-label">AI Vision &amp; Ollama</span>
+        </button>
+
+        <button class="admin-nav-btn" data-tab="prefs" onclick="window.switchAdminTab('prefs')">
+          <span class="admin-nav-icon">🎨</span>
+          <span class="admin-nav-label">Display &amp; Preferences</span>
+        </button>
+
+        <button class="admin-nav-btn" data-tab="vaultHealth" onclick="window.switchAdminTab('vaultHealth')">
+          <span class="admin-nav-icon">🩺</span>
+          <span class="admin-nav-label">Vault Health &amp; Gaps</span>
+          <span class="admin-nav-badge" id="navGapsBadge">...</span>
+        </button>
+
+        <button class="admin-nav-btn" data-tab="api" onclick="window.switchAdminTab('api')">
+          <span class="admin-nav-icon">⚡</span>
+          <span class="admin-nav-label">REST API v1 Suite</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="admin-sidebar-footer">
+        <a href="/" class="admin-btn-view-site" title="Open Public Gallery">
+          <span>↗</span> View Public Site
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Container -->
+    <div class="admin-main">
+      <!-- Top Header Bar -->
+      <header class="admin-topbar">
+        <div class="admin-breadcrumb">
+          <span class="breadcrumb-root">Admin CMS</span>
+          <span class="breadcrumb-sep">/</span>
+          <span class="breadcrumb-current" id="adminBreadcrumbCurrent">Dashboard</span>
+        </div>
+
+        <div class="admin-topbar-actions">
+          <div class="admin-quick-stats-pill" id="adminHeaderStatsPill">
+            <span id="headerStatSets">234 Releases</span> &bull; 
+            <span id="headerStatModels">96 Performers</span> &bull; 
+            <span id="headerStatSize">30.5 GB</span>
+          </div>
+
+          <button class="admin-btn-action" onclick="window.triggerAdminScan()" id="adminScanBtn" title="Run recursive scanner on all media folders">
+            <span class="spin-icon">↻</span> Run Scan
+          </button>
+
+          <a href="/" class="admin-btn-action admin-btn-accent" title="Switch to Public Gallery Front-End">
+            <span>↗</span> Open Gallery
+          </a>
+        </div>
+      </header>
+
+      <!-- Dynamic Tab Panels -->
+      <main class="admin-content" id="adminContentArea">
+        <!-- 1. DASHBOARD PANEL -->
+        <section id="panelDashboard" class="admin-panel active">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Vault Overview &amp; Health Dashboard</h1>
+              <p class="admin-page-desc">Comprehensive telemetry across local storage, release coverage, and system services.</p>
+            </div>
+            <button class="admin-btn-action" onclick="window.refreshDashboard()">↻ Refresh Telemetry</button>
+          </div>
+
+          <!-- KPI Cards Grid -->
+          <div class="admin-kpi-grid">
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-icon">🎬</div>
+              <div class="admin-kpi-info">
+                <div class="admin-kpi-label">Indexed Releases</div>
+                <div class="admin-kpi-val" id="dashValSets">...</div>
+                <div class="admin-kpi-sub" id="dashSubSets">Loading...</div>
+              </div>
+            </div>
+
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-icon">👑</div>
+              <div class="admin-kpi-info">
+                <div class="admin-kpi-label">Performers Roster</div>
+                <div class="admin-kpi-val" id="dashValModels">...</div>
+                <div class="admin-kpi-sub" id="dashSubModels">Loading...</div>
+              </div>
+            </div>
+
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-icon">📁</div>
+              <div class="admin-kpi-info">
+                <div class="admin-kpi-label">Total Vault Media</div>
+                <div class="admin-kpi-val" id="dashValSize">...</div>
+                <div class="admin-kpi-sub" id="dashSubFiles">Loading...</div>
+              </div>
+            </div>
+
+            <div class="admin-kpi-card">
+              <div class="admin-kpi-icon">🎯</div>
+              <div class="admin-kpi-info">
+                <div class="admin-kpi-label">Official Coverage</div>
+                <div class="admin-kpi-val" id="dashValCoverage">...</div>
+                <div class="admin-kpi-sub" id="dashSubCoverage">of 2,083 catalog items</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Navigation Cards -->
+          <div class="admin-quick-cards-grid">
+            <div class="admin-action-tile" onclick="window.switchAdminTab('sets')">
+              <div class="admin-tile-icon">🎬</div>
+              <div class="admin-tile-title">Manage Releases &amp; Quick Edit</div>
+              <div class="admin-tile-desc">Edit set titles, performer credits, ratings, and batch apply tags.</div>
+            </div>
+
+            <div class="admin-action-tile" onclick="window.switchAdminTab('models')">
+              <div class="admin-tile-icon">👑</div>
+              <div class="admin-tile-title">Performer Profiles &amp; Bio Sync</div>
+              <div class="admin-tile-desc">Manage performer aliases, avatars, nationalities, and sync with StashDB.</div>
+            </div>
+
+            <div class="admin-action-tile" onclick="window.switchAdminTab('storage')">
+              <div class="admin-tile-icon">📁</div>
+              <div class="admin-tile-title">Storage Volumes &amp; Folders</div>
+              <div class="admin-tile-desc">Add hard drives, external disks, and monitor volume free space.</div>
+            </div>
+
+            <div class="admin-action-tile" onclick="window.switchAdminTab('vaultHealth')">
+              <div class="admin-tile-icon">🩺</div>
+              <div class="admin-tile-title">Missing Releases Gap Analysis</div>
+              <div class="admin-tile-desc">Analyze missing video scenes or unarchived sets from the official catalog.</div>
+            </div>
+          </div>
+
+          <!-- Recent Releases Showcase -->
+          <div class="admin-card" style="margin-top:24px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Latest Vault Additions</h2>
+              <button class="admin-btn-action" onclick="window.switchAdminTab('sets')">View All Releases &rarr;</button>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table" id="dashRecentSetsTable">
+                <thead>
+                  <tr>
+                    <th>Cover</th>
+                    <th># Set</th>
+                    <th>Title</th>
+                    <th>Performer(s)</th>
+                    <th>Format</th>
+                    <th>Date</th>
+                    <th>Rating</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dashRecentSetsTbody">
+                  <tr><td colspan="8" style="text-align:center; padding:20px;">Loading recent releases...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. RELEASES & SETS MANAGEMENT PANEL -->
+        <section id="panelSets" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Releases &amp; Sets Manager</h1>
+              <p class="admin-page-desc">Comprehensive database management with inline Quick Edit drawer, batch operations, and disk file inspection.</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <button class="admin-btn-action" onclick="window.loadSetsTable()">↻ Refresh</button>
+            </div>
+          </div>
+
+          <!-- Sets Filter Bar -->
+          <div class="admin-filter-bar">
+            <div class="admin-search-wrap">
+              <span class="admin-search-icon">🔍</span>
+              <input type="text" id="setsFilterSearch" class="admin-input" placeholder="Search title, performer, set #..." oninput="window.debounceSetsFilter()">
+            </div>
+
+            <select id="setsFilterType" class="admin-select" onchange="window.loadSetsTable()">
+              <option value="">All Formats</option>
+              <option value="photo">Photo Sets</option>
+              <option value="video">Videos</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
+
+            <select id="setsFilterSort" class="admin-select" onchange="window.loadSetsTable()">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="rating">Highest Rated</option>
+              <option value="photos">Most Photos</option>
+              <option value="duration">Longest Video</option>
+              <option value="title">Title (A-Z)</option>
+            </select>
+          </div>
+
+          <!-- Sets Table -->
+          <div class="admin-card">
+            <div class="admin-table-wrap">
+              <table class="admin-table" id="adminSetsTable">
+                <thead>
+                  <tr>
+                    <th style="width:36px;"><input type="checkbox" id="selectAllSetsCb" onchange="window.toggleSelectAllSets(this.checked)"></th>
+                    <th style="width:60px;">Cover</th>
+                    <th style="width:70px;">Set #</th>
+                    <th>Title</th>
+                    <th>Performer(s)</th>
+                    <th>Format</th>
+                    <th>Date</th>
+                    <th>Media Count</th>
+                    <th>Rating</th>
+                    <th style="width:160px; text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminSetsTbody">
+                  <tr><td colspan="10" style="text-align:center; padding:30px;">Loading releases...</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination Bar -->
+            <div class="admin-pagination-bar">
+              <div id="setsPaginationInfo" class="admin-pagination-info">Showing 0-0 of 0</div>
+              <div class="admin-pagination-controls">
+                <button class="admin-btn-action" id="btnSetsPrevPage" onclick="window.changeSetsPage(-1)" disabled>&larr; Previous</button>
+                <span id="setsCurrentPageNum" class="admin-page-indicator">Page 1</span>
+                <button class="admin-btn-action" id="btnSetsNextPage" onclick="window.changeSetsPage(1)">Next &rarr;</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. PERFORMERS & TALENT MANAGEMENT PANEL -->
+        <section id="panelModels" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Performers &amp; Talent Roster</h1>
+              <p class="admin-page-desc">Directory of all indexed performers with biographical editing, nationality management, and avatar picker.</p>
+            </div>
+            <button class="admin-btn-action" onclick="window.loadModelsTable()">↻ Refresh</button>
+          </div>
+
+          <!-- Models Filter Bar -->
+          <div class="admin-filter-bar">
+            <div class="admin-search-wrap">
+              <span class="admin-search-icon">🔍</span>
+              <input type="text" id="modelsFilterSearch" class="admin-input" placeholder="Search performer name, nationality, alias..." oninput="window.debounceModelsFilter()">
+            </div>
+
+            <select id="modelsFilterSort" class="admin-select" onchange="window.loadModelsTable()">
+              <option value="sets">Most Releases</option>
+              <option value="name">Name (A-Z)</option>
+              <option value="rating">Highest Rating</option>
+              <option value="country">Nationality</option>
+            </select>
+          </div>
+
+          <!-- Models Table -->
+          <div class="admin-card">
+            <div class="admin-table-wrap">
+              <table class="admin-table" id="adminModelsTable">
+                <thead>
+                  <tr>
+                    <th style="width:60px;">Avatar</th>
+                    <th>Name</th>
+                    <th>Aliases / AKA</th>
+                    <th>Nationality</th>
+                    <th>Age / Birthdate</th>
+                    <th>Sets Count</th>
+                    <th style="width:160px; text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminModelsTbody">
+                  <tr><td colspan="7" style="text-align:center; padding:30px;">Loading performers...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. FOLDERS & STORAGE SCANNER PANEL -->
+        <section id="panelStorage" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Media Storage &amp; Recursive Scanner</h1>
+              <p class="admin-page-desc">Manage mounted library directories, external drives, NAS shares, and trigger real-time scanning.</p>
+            </div>
+            <button class="admin-btn-action admin-btn-accent" onclick="window.triggerAdminScan()">↻ Scan All Media Now</button>
+          </div>
+
+          <!-- Storage Health Meter Widget -->
+          <div class="admin-card" id="adminStorageHealthMeterCard">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Drive Allocation &amp; Volume Capacity</h2>
+              <button class="admin-btn-action" onclick="window.loadStorageData()">↻ Refresh Volumes</button>
+            </div>
+            <div id="adminVolumesGrid" class="admin-volumes-grid">
+              <div style="padding:20px; text-align:center;">Checking connected hard drives...</div>
+            </div>
+          </div>
+
+          <!-- Add Media Folder Path -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Add New Media Folder Path</h2>
+            </div>
+            <form id="adminAddPathForm" onsubmit="window.handleAddMediaPath(event)" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+              <div style="flex:1; min-width:200px;">
+                <label class="admin-form-label">Folder Label / Name</label>
+                <input type="text" id="adminNewPathName" class="admin-input" placeholder="e.g. 4K Video Archive Disk F:" required>
+              </div>
+              <div style="flex:2; min-width:300px;">
+                <label class="admin-form-label">Local Filesystem Path</label>
+                <input type="text" id="adminNewPathLocation" class="admin-input" placeholder="e.g. F:\INNE\InTheCrack\Videos" required>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; padding-bottom:10px;">
+                <input type="checkbox" id="adminNewPathWatch" checked>
+                <label for="adminNewPathWatch" style="font-size:12.5px; color:var(--text-main); cursor:pointer;">Live Watcher</label>
+              </div>
+              <button type="submit" class="admin-btn-action admin-btn-accent">Add &amp; Mount Path</button>
+            </form>
+          </div>
+
+          <!-- Mounted Paths Table -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Mounted Library Paths</h2>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Label</th>
+                    <th>Filesystem Location</th>
+                    <th>Live Watcher</th>
+                    <th>Status</th>
+                    <th style="width:120px; text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminPathsTbody">
+                  <tr><td colspan="5" style="text-align:center; padding:20px;">Loading paths...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SCRAPERS & METADATA PANEL -->
+        <section id="panelScrapers" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Scrapers &amp; Metadata Synchronization</h1>
+              <p class="admin-page-desc">Connect external metadata providers (StashDB, InTheCrack Official API) for automatic tagging and synopsis retrieval.</p>
+            </div>
+          </div>
+
+          <div class="admin-grid-two-cols">
+            <!-- StashDB Integration -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <h2 class="admin-card-title">StashDB API Integration</h2>
+                <span class="admin-badge badge-info">GraphQL</span>
+              </div>
+              <div style="padding:16px 0;">
+                <label class="admin-form-label">StashDB Endpoint URL</label>
+                <input type="text" id="adminStashEndpoint" class="admin-input" value="https://stashdb.org/graphql" style="margin-bottom:12px;">
+
+                <label class="admin-form-label">API Key</label>
+                <input type="password" id="adminStashApiKey" class="admin-input" placeholder="Paste StashDB API Key..." style="margin-bottom:16px;">
+
+                <button type="button" class="admin-btn-action admin-btn-accent" onclick="window.saveStashConfig()">
+                  Save StashDB Configuration
+                </button>
+              </div>
+            </div>
+
+            <!-- InTheCrack Official Catalog Sync -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <h2 class="admin-card-title">Official InTheCrack Catalog (2,083 Sets)</h2>
+                <span class="admin-badge badge-healthy">Online</span>
+              </div>
+              <div style="padding:16px 0;">
+                <p style="font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:14px;">
+                  Synchronize official release dates, high-resolution original covers, scene synopses, and performer measurements.
+                </p>
+
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                  <button type="button" class="admin-btn-action" onclick="window.triggerCatalogSync('covers')">
+                    🖼️ Sync Original High-Res Covers
+                  </button>
+                  <button type="button" class="admin-btn-action" onclick="window.triggerCatalogSync('synopses')">
+                    📝 Sync Scene Editorial Synopses
+                  </button>
+                  <button type="button" class="admin-btn-action" onclick="window.triggerCatalogSync('performers')">
+                    👑 Enrich All Performer Bios
+                  </button>
+                  <button type="button" class="admin-btn-action" onclick="window.triggerCatalogSync('dates')">
+                    📅 Synchronize Official Release Dates
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. AI VISION & RECOGNITION PANEL -->
+        <section id="panelAi" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">AI Vision, Tagger &amp; Biometrics</h1>
+              <p class="admin-page-desc">Automated scene tagging via local Ollama LLMs, WD-14 Danbooru computer vision, and facial recognition.</p>
+            </div>
+          </div>
+
+          <div class="admin-grid-two-cols">
+            <!-- Ollama Vision Configuration -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <h2 class="admin-card-title">Local Ollama LLM Vision Engine</h2>
+                <span class="admin-badge badge-healthy">Local Server</span>
+              </div>
+              <div style="padding:16px 0;">
+                <label class="admin-form-label">Ollama Host URL</label>
+                <input type="text" id="adminOllamaHost" class="admin-input" value="http://localhost:11434" style="margin-bottom:12px;">
+
+                <label class="admin-form-label">Vision Model</label>
+                <select id="adminOllamaModel" class="admin-select" style="width:100%; margin-bottom:16px;">
+                  <option value="llama3.2-vision:latest" selected>llama3.2-vision:latest (Recommended)</option>
+                  <option value="llava:latest">llava:latest</option>
+                  <option value="minicpm-v:latest">minicpm-v:latest</option>
+                </select>
+
+                <button type="button" class="admin-btn-action admin-btn-accent" onclick="window.saveAiVisionConfig()">
+                  Save AI Engine Settings
+                </button>
+              </div>
+            </div>
+
+            <!-- WD-14 Computer Vision Confidence -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <h2 class="admin-card-title">WD-14 Danbooru Confidence Sliders</h2>
+              </div>
+              <div style="padding:16px 0;">
+                <div style="margin-bottom:16px;">
+                  <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+                    <label class="admin-form-label" style="margin:0;">General Tags Threshold</label>
+                    <strong id="adminWdGeneralVal">0.35</strong>
+                  </div>
+                  <input type="range" id="adminWdGeneral" min="0.1" max="0.9" step="0.05" value="0.35" style="width:100%; cursor:pointer;" oninput="document.getElementById('adminWdGeneralVal').textContent=this.value">
+                </div>
+
+                <div style="margin-bottom:16px;">
+                  <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+                    <label class="admin-form-label" style="margin:0;">Character / Model Threshold</label>
+                    <strong id="adminWdCharVal">0.65</strong>
+                  </div>
+                  <input type="range" id="adminWdChar" min="0.1" max="0.9" step="0.05" value="0.65" style="width:100%; cursor:pointer;" oninput="document.getElementById('adminWdCharVal').textContent=this.value">
+                </div>
+
+                <button type="button" class="admin-btn-action admin-btn-accent" onclick="window.saveWd14Config()">
+                  Save Thresholds
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. DISPLAY & PREFERENCES PANEL -->
+        <section id="panelPrefs" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Display, UI &amp; Playback Preferences</h1>
+              <p class="admin-page-desc">Configure visual aesthetics, card grid density, video scrubber preview modes, and date formatting.</p>
+            </div>
+            <button class="admin-btn-action admin-btn-accent" onclick="window.saveDisplayPreferences()">💾 Save Preferences</button>
+          </div>
+
+          <div class="admin-grid-two-cols">
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <h2 class="admin-card-title">Default Visual Theme</h2>
+              </div>
+              <div style="padding:16px 0;">
+                <select id="adminPrefTheme" class="admin-select" style="width:100%; margin-bottom:16px;">
+                  <option value="theme-nexora">🔮 Nexora Dark (Default)</option>
+                  <option value="theme-gold">👑 Gold Luxury</option>
+                  <option value="theme-ruby">🌹 Ruby Crimson</option>
+                  <option value="theme-cyber">⚡ Cyber Neon</option>
+                  <option value="theme-emerald">💚 Emerald Glow</option>
+                  <option value="theme-sapphire">🔷 Sapphire Ocean</option>
+                  <option value="theme-light">☀️ Modern Light</option>
+                </select>
+
+                <label class="admin-form-label">Date Format Pattern</label>
+                <select id="adminPrefDateFormat" class="admin-select" style="width:100%;">
+                  <option value="MMM D, YYYY">MMM D, YYYY (e.g. Oct 24, 2023)</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD (e.g. 2023-10-24)</option>
+                  <option value="DD-MM-YYYY">DD-MM-YYYY (e.g. 24-10-2023)</option>
+                  <option value="MM-DD-YYYY">MM-DD-YYYY (e.g. 10-24-2023)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <h2 class="admin-card-title">Video Scrubber &amp; Grid Density</h2>
+              </div>
+              <div style="padding:16px 0;">
+                <label class="admin-form-label">Default Card Density</label>
+                <select id="adminPrefGridDensity" class="admin-select" style="width:100%; margin-bottom:16px;">
+                  <option value="comfortable">⊞ Comfortable (3-4 Columns)</option>
+                  <option value="compact">⊟ Compact (4-5 Columns)</option>
+                  <option value="dense">▦ Ultra Dense (6-8 Columns)</option>
+                </select>
+
+                <label class="admin-form-label">Video Clip Scrubbing Label Format</label>
+                <select id="adminPrefClipLabel" class="admin-select" style="width:100%;">
+                  <option value="scene_clip">Scene 1 Clip 1</option>
+                  <option value="scene_part">Scene 1 &bull; Part 1</option>
+                  <option value="clip_pad">Clip #01</option>
+                  <option value="chapter_num">Chapter 1</option>
+                  <option value="decimal">Scene 1.1</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. VAULT HEALTH & GAPS PANEL -->
+        <section id="panelVaultHealth" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Vault Health &amp; Gap Analysis</h1>
+              <p class="admin-page-desc">Automated auditing against the complete 2,083 InTheCrack catalog to identify missing releases, video-only gaps, and unarchived photos.</p>
+            </div>
+            <button class="admin-btn-action" onclick="window.loadVaultHealth()">↻ Audit Vault Now</button>
+          </div>
+
+          <!-- Coverage Progress -->
+          <div class="admin-card" id="adminVaultHealthSummaryCard">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Official Archive Coverage Progress</h2>
+              <span class="admin-badge badge-healthy" id="vhCoverageBadge">11.2%</span>
+            </div>
+            <div style="padding:16px 0;">
+              <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:12.5px;">
+                <span id="vhCoverageText">234 archived of 2,083 official releases</span>
+                <strong id="vhMissingCount">1,849 Missing</strong>
+              </div>
+              <div class="admin-progress-track">
+                <div class="admin-progress-fill" id="vhProgressBar" style="width: 11.2%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Missing Releases Table -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Missing Releases Catalog</h2>
+              <div class="admin-pill-filters" id="vhPillFilters">
+                <button class="admin-chip active" data-gap-filter="all" onclick="window.filterVaultGaps('all')">All Gaps</button>
+                <button class="admin-chip" data-gap-filter="unarchived" onclick="window.filterVaultGaps('unarchived')">Unarchived</button>
+                <button class="admin-chip" data-gap-filter="missing_video" onclick="window.filterVaultGaps('missing_video')">Missing Video Only</button>
+                <button class="admin-chip" data-gap-filter="missing_photo" onclick="window.filterVaultGaps('missing_photo')">Missing Photos Only</button>
+              </div>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th style="width:60px;">Cover</th>
+                    <th style="width:70px;"># Set</th>
+                    <th>Official Title</th>
+                    <th>Performer</th>
+                    <th>Release Date</th>
+                    <th>Gap Classification</th>
+                    <th style="width:130px; text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminVaultGapsTbody">
+                  <tr><td colspan="7" style="text-align:center; padding:30px;">Auditing vault gaps...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. DEVELOPER REST API PANEL -->
+        <section id="panelApi" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Developer REST API v1 Suite</h1>
+              <p class="admin-page-desc">Direct programmatic API access to the SQLite vault catalog for external automation scripts, Plex/Jellyfin agents, and Stash.</p>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Available Endpoints</h2>
+              <span class="admin-badge badge-healthy">REST API v1</span>
+            </div>
+            <div style="padding:16px 0; font-family:var(--font-mono, monospace); font-size:12.5px;">
+              <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
+                <span class="admin-badge badge-healthy">GET</span>
+                <strong>/api/v1/sets</strong>
+                <span style="color:var(--text-muted); font-family:sans-serif;">Query sets with pagination, format, resolution, tags</span>
+              </div>
+              <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
+                <span class="admin-badge badge-healthy">GET</span>
+                <strong>/api/v1/sets/:id</strong>
+                <span style="color:var(--text-muted); font-family:sans-serif;">Get single release detail by ID or Slug</span>
+              </div>
+              <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
+                <span class="admin-badge badge-info">PATCH</span>
+                <strong>/api/sets/:id</strong>
+                <span style="color:var(--text-muted); font-family:sans-serif;">Update title, tags, performers, or rating</span>
+              </div>
+              <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
+                <span class="admin-badge badge-healthy">GET</span>
+                <strong>/api/v1/models</strong>
+                <span style="color:var(--text-muted); font-family:sans-serif;">List all performers with bio metadata</span>
+              </div>
+              <div style="padding:10px; display:flex; gap:12px; align-items:center;">
+                <span class="admin-badge badge-healthy">GET</span>
+                <strong>/api/stats/vault-health</strong>
+                <span style="color:var(--text-muted); font-family:sans-serif;">Return real-time gap analysis and catalog metrics</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OUT QUICK EDIT INSPECTOR DRAWER -->
+  <div id="quickEditOverlay" class="admin-drawer-overlay" onclick="window.closeQuickEditDrawer()"></div>
+  <aside id="quickEditDrawer" class="admin-drawer">
+    <div class="admin-drawer-header">
+      <div>
+        <h3 class="admin-drawer-title" id="drawerTitle">Quick Edit</h3>
+        <div class="admin-drawer-subtitle" id="drawerSubtitle">Modify release metadata</div>
+      </div>
+      <button class="admin-drawer-close" onclick="window.closeQuickEditDrawer()">&times;</button>
+    </div>
+
+    <div class="admin-drawer-body" id="drawerBody">
+      <!-- Dynamic form injected via JavaScript -->
+    </div>
+
+    <div class="admin-drawer-footer">
+      <button class="admin-btn-action" onclick="window.closeQuickEditDrawer()">Cancel</button>
+      <button class="admin-btn-action admin-btn-accent" id="drawerSaveBtn">💾 Save Changes</button>
+    </div>
+  </aside>
+
+  <!-- FLOATING BATCH ACTION BAR -->
+  <div id="batchActionBar" class="admin-batch-bar" style="display:none;">
+    <div class="admin-batch-count"><strong id="batchSelectedCount">0</strong> sets selected</div>
+    <div class="admin-batch-actions">
+      <button class="admin-btn-action" onclick="window.promptBatchAddTag()">🏷️ Add Tag</button>
+      <button class="admin-btn-action" onclick="window.promptBatchSetRating()">★ Set Rating</button>
+      <button class="admin-btn-action" onclick="window.runBatchRescan()">↻ Rescan Files</button>
+      <button class="admin-btn-action" onclick="window.clearBatchSelection()">✕ Clear</button>
+    </div>
+  </div>
+
+  <!-- Global Admin Toast Notification -->
+  <div id="adminToast" class="admin-toast" style="display:none;"></div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
