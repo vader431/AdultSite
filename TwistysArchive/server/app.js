@@ -512,34 +512,6 @@ app.get('/api/video/stream/:id', (req, res) => {
   }
 });
 
-// Fallback SPA Router
-app.use((req, res) => {
-  if (req.path.startsWith('/api/') || req.path.startsWith('/cache/') || req.path.startsWith('/media/') || req.path.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(req.path)) {
-    return res.status(404).send('Not found');
-  }
-  res.sendFile(path.join(__dirname, '..', 'client', 'index.html'));
-});
-
-
-// Background Auto-Sync on startup
-setTimeout(async () => {
-  try {
-    const twistysProvider = require('./providers/twistys');
-    const catalog = twistysProvider.getCatalogSync();
-    const actors = twistysProvider.getActorsSync();
-    if (!catalog || catalog.length < 500) {
-      console.log('[TwistysArchive] Official catalog cache missing or small. Triggering background sync...');
-      await twistysProvider.fetchReleases({ maxReleases: 3500 });
-    }
-    if (!actors || actors.length < 100) {
-      console.log('[TwistysArchive] Official actors cache missing. Triggering background actors fetch...');
-      await twistysProvider.fetchActors();
-    }
-  } catch (e) {
-    console.warn('[TwistysArchive] Startup catalog check warning:', e.message);
-  }
-}, 2500);
-
 // Multi-Drive Storage Health Engine
 const storageEngine = require('./storage');
 app.get('/api/system/storage', (req, res) => {
@@ -562,6 +534,14 @@ try {
 } catch (e) {
   console.warn('[EcosystemBridge] Skip:', e.message);
 }
+
+// Fallback SPA Router
+app.use((req, res) => {
+  if (req.path.startsWith('/api/') || req.path.startsWith('/cache/') || req.path.startsWith('/media/') || req.path.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(req.path)) {
+    return res.status(404).send('Not found');
+  }
+  res.sendFile(path.join(__dirname, '..', 'client', 'index.html'));
+});
 
 const server = app.listen(PORT, HOST, () => {
   console.log(`

@@ -806,7 +806,7 @@ module.exports = {
   },
 
   updateSet(id, updates) {
-    const allowed = ['release_date', 'title', 'description', 'rating', 'user_rating', 'set_number', 'shoot_date', 'shoot_location', 'studio', 'metadata_source', 'region_id', 'scenes'];
+    const allowed = ['release_date', 'title', 'description', 'rating', 'user_rating', 'set_number', 'shoot_date', 'shoot_location', 'studio', 'metadata_source', 'region_id', 'scenes', 'type', 'cover_image', 'resolution', 'folder_path'];
     const fields = [];
     const values = [];
 

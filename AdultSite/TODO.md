@@ -32,6 +32,20 @@ Central index and directory connecting dedicated roadmap and TODO documents for 
 ## 🧭 Cross-Studio Shared Milestones
 
 ### Completed Cross-Studio Standards
+- [x] **Full-Screen Studio CMS & Admin Panel Workspace (`#/admin/*`, `client/js/admin_shell.js`, `client/css/admin.css`)**:
+  - Replaces the legacy 1,600-line popup Settings Modal with a full-viewport, responsive glassmorphic Studio CMS.
+  - Multi-module sidebar navigation with deep sub-routing:
+    - `#/admin` — Dashboard, KPIs (Sets, Gaps, Performers, Stills, Runtime), system resource telemetry, and real-time worker logs.
+    - `#/admin/sets` — Release & Catalog CMS data-grid with live query filters, bulk multi-select, and slide-out release editor drawer.
+    - `#/admin/performers` — Talent Roster Studio with biometric specs (Bust/Waist/Hips), portraits, and slide-out performer editor drawer.
+    - `#/admin/storage` — Media mount directories, scanner controls, and safe SQLite database backup/recreation utility.
+    - `#/admin/scrapers` — Studio zero-key official metadata sync (Shoot dates, Covers, Specs, Synopses) and StashDB GraphQL configuration.
+    - `#/admin/ai-studio` — Ollama local LLM auto-discovery, Tier 1–4 editorial studio presets, and multimodal vision keyframe inspection.
+    - `#/admin/taxonomy` — Granular anatomical taxonomy, acts, attire, and tag merging.
+    - `#/admin/settings` — Color themes (Nexora, Gold, Light, Ruby, Cyber, Emerald), VIP backdrop preferences, and 18+ gate policy.
+    - `#/admin/health` — Complete 2,086 official catalog coverage benchmark and gap analysis.
+    - `#/admin/api` — REST API v1 key generator and interactive endpoints runner.
+  - Top utility dock quick-launcher `⚡ CMS Admin` and global keyboard shortcut <kbd>Shift</kbd>+<kbd>A</kbd>.
 - [x] **Universal Collision-Free Lifecycle & Desktop Shortcuts**: Complete suite of start/stop batch scripts (`start.bat`, `stop.bat`, `restart.bat`, `scripts/start_server.js`, `scripts/stop_server.js`, `scripts/create_shortcuts.js`) and `.lnk` desktop shortcuts standardized across all 9 studio vaults.
 - [x] **Universal 5-Point Hover Video Scrubber**: Standardized 5-frame WebP keyframe caching pipeline (`/cache/thumbs/sets/<slug>/scrub_%d.webp`) and interactive card scrubber UI across all video-capable sister studios.
 - [x] **Universal Multi-Studio Metadata & Authentic Date Engine**: Unified provider cascade (Direct API → StashDB GraphQL → Local EXIF/Container creation date) eliminating scan-day fallback dates across all vaults.
