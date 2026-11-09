@@ -712,6 +712,83 @@ function attachEcosystemBridge(app, options = {}) {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     res.sendFile(barPath);
   });
+
+  // =========================================================================
+  // UNIVERSAL STANDALONE WORDPRESS-STYLE CMS ADMIN PORTAL (ALL 9 STUDIOS)
+  // =========================================================================
+  app.get(['/admin', '/admin/'], (req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+
+    const studioLocalAdmin = path.join(STUDIO_SITES_ROOT, currentFolder, 'client', 'admin.html');
+    if (fs.existsSync(studioLocalAdmin)) {
+      return res.sendFile(studioLocalAdmin);
+    }
+    res.sendFile(path.join(STUDIO_SITES_ROOT, 'AdultSite', 'client', 'admin.html'));
+  });
+
+  app.get('/css/admin.css', (req, res, next) => {
+    const localCss = path.join(STUDIO_SITES_ROOT, currentFolder, 'client', 'css', 'admin.css');
+    if (fs.existsSync(localCss)) {
+      res.setHeader('Content-Type', 'text/css; charset=utf-8');
+      return res.sendFile(localCss);
+    }
+    res.setHeader('Content-Type', 'text/css; charset=utf-8');
+    res.sendFile(path.join(STUDIO_SITES_ROOT, 'AdultSite', 'client', 'css', 'admin.css'));
+  });
+
+  app.get('/js/admin.js', (req, res, next) => {
+    const localJs = path.join(STUDIO_SITES_ROOT, currentFolder, 'client', 'js', 'admin.js');
+    if (fs.existsSync(localJs)) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      return res.sendFile(localJs);
+    }
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.sendFile(path.join(STUDIO_SITES_ROOT, 'AdultSite', 'client', 'js', 'admin.js'));
+  });
+
+  // Cross-Studio Unified /api/sets and /api/models aliases
+  if (currentFolder === 'CinemaVault') {
+    app.get('/api/sets', (req, res) => {
+      try {
+        const dbMod = require(path.join(STUDIO_SITES_ROOT, 'CinemaVault', 'server', 'db'));
+        res.json(dbMod.getMovies ? dbMod.getMovies(req.query) : []);
+      } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+    app.get('/api/models', (req, res) => {
+      try {
+        const dbMod = require(path.join(STUDIO_SITES_ROOT, 'CinemaVault', 'server', 'db'));
+        res.json(dbMod.getPerformers ? dbMod.getPerformers(req.query) : []);
+      } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+  } else if (currentFolder === 'WeLiveTogether') {
+    app.get('/api/sets', (req, res) => {
+      try {
+        const dbMod = require(path.join(STUDIO_SITES_ROOT, 'WeLiveTogether', 'server', 'db'));
+        res.json(dbMod.getScenes ? dbMod.getScenes(req.query) : []);
+      } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+    app.get('/api/models', (req, res) => {
+      try {
+        const dbMod = require(path.join(STUDIO_SITES_ROOT, 'WeLiveTogether', 'server', 'db'));
+        res.json(dbMod.getRoommates ? dbMod.getRoommates(req.query) : []);
+      } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+  } else if (currentFolder === 'PenthouseArchive') {
+    app.get('/api/sets', (req, res) => {
+      try {
+        const dbMod = require(path.join(STUDIO_SITES_ROOT, 'PenthouseArchive', 'server', 'db'));
+        res.json(dbMod.getPhotosets ? dbMod.getPhotosets(req.query) : []);
+      } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+    app.get('/api/models', (req, res) => {
+      try {
+        const dbMod = require(path.join(STUDIO_SITES_ROOT, 'PenthouseArchive', 'server', 'db'));
+        res.json(dbMod.getPets ? dbMod.getPets(req.query) : []);
+      } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+  }
 }
 
 module.exports = {
