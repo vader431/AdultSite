@@ -10892,13 +10892,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Search input
   const searchInput = document.getElementById('searchInput');
-  const searchClearBtn
+  const searchClearBtn = document.getElementById('searchClearBtn');
 
-  searchClearBtn.addEventListener('click', () => {
-    searchInput.value = '';
-    searchClearBtn.style.display = 'none';
-    window.location.hash = '#/sets';
-  });
+  if (searchClearBtn) {
+    searchClearBtn.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      searchClearBtn.style.display = 'none';
+      window.location.hash = '#/sets';
+    });
+  }
 
   // Model Edit Profile Modal triggers
   const modelEditCloseBtn = document.getElementById('modelEditCloseBtn');

@@ -1770,7 +1770,7 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
 
 // StudioSites Universal Ecosystem Bridge
 try {
-  const { attachEcosystemBridge } = require('C:/Users/User/Desktop/StudioSites/scripts/ecosystem_bridge');
+  const { attachEcosystemBridge } = require(path.join(__dirname, '..', '..', 'scripts', 'ecosystem_bridge'));
   attachEcosystemBridge(app, { folder: 'AdultSite' });
 } catch (e) {
   console.warn('[EcosystemBridge] Skip:', e.message);

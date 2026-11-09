@@ -4,7 +4,10 @@
   "description": "Unified Multi-Studio Archive Vaults & Streaming Microservices Hub",
   "main": "scripts/start_all.js",
   "scripts": {
+    "dev": "node scripts/start_all.js",
     "start": "node scripts/start_all.js",
+    "build": "node -c scripts/start_all.js scripts/ecosystem_bar.js scripts/ecosystem_bridge.js AdultSite/server/app.js AdultSite/client/js/app.js",
+    "lint": "node -c scripts/start_all.js scripts/ecosystem_bar.js scripts/ecosystem_bridge.js AdultSite/server/app.js AdultSite/client/js/app.js",
     "stop": "node scripts/stop_all.js",
     "restart": "npm run stop && npm start",
     "status": "node scripts/status.js",

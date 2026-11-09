@@ -1,0 +1,7 @@
+{
+  "name": "CRACK ARCHIVE — Local Studio & 4K Media Gallery",
+  "description": "Local private ultra-high-definition photo sets and 4K 60fps video studio archive.",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

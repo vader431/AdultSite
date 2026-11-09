@@ -342,7 +342,7 @@ try {
   app.use('/api/v1', apiV1Router);
 } catch (_) {}
 try {
-  const { attachEcosystemBridge } = require('C:/Users/User/Desktop/StudioSites/scripts/ecosystem_bridge');
+  const { attachEcosystemBridge } = require(path.join(__dirname, '..', '..', 'scripts', 'ecosystem_bridge'));
   attachEcosystemBridge(app, { folder: 'WeLiveTogether' });
 } catch (e) {
   console.warn('[EcosystemBridge] Skip:', e.message);
