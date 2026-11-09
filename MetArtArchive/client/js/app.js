@@ -1774,14 +1774,7 @@ window.updatePageSizePreference = updatePageSizePreference;
 
 // Router Initialization
 function initRouter() {
-  const hash = window.location.hash || '#/';
-  if (hash === '#/admin' || hash.startsWith('#/admin/')) {
-    if (typeof window.initAdminPanel === 'function') {
-      const sub = hash.replace(/^#\/admin\/?/, '');
-      window.initAdminPanel(sub, new URLSearchParams(window.location.search));
-    }
-    return;
-  }
+  const hash = window.location.hash;
   if (hash === '#/models') {
     loadModels();
   } else if (hash === '#/artists') {

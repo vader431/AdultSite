@@ -48,62 +48,50 @@
     }
     activeAdminRoute = targetRoute;
 
-    let workspace = document.getElementById('adminWorkspace');
-    if (!workspace) {
-      container.innerHTML = `
-        <div class="admin-workspace" id="adminWorkspace">
-          <!-- Sidebar Navigation -->
-          ${renderAdminSidebarHtml(activeAdminRoute)}
+    container.innerHTML = `
+      <div class="admin-workspace" id="adminWorkspace">
+        <!-- Sidebar Navigation -->
+        ${renderAdminSidebarHtml(activeAdminRoute)}
 
-          <!-- Main Content Area -->
-          <div class="admin-main">
-            <!-- Sub Topbar / Breadcrumbs -->
-            <div class="admin-topbar">
-              <div class="admin-breadcrumbs">
-                <a href="#/admin" class="admin-breadcrumb-home">Studio CMS</a>
-                <span>/</span>
-                <span class="admin-breadcrumb-current">${ADMIN_ROUTES[activeAdminRoute].label}</span>
-              </div>
-
-              <div class="admin-topbar-actions">
-                <div class="admin-status-pill" id="adminWorkerStatusPill">
-                  <span class="admin-status-dot"></span>
-                  <span id="adminWorkerStatusText">System Idle</span>
-                </div>
-                <button type="button" class="btn-secondary" onclick="if(window.openSettingsModal) window.openSettingsModal();" style="padding:5px 12px; font-size:12px; margin-right:4px;" title="Open Studio Settings Modal">
-                  ⚙️ Settings
-                </button>
-                <a href="#/" class="admin-return-gallery-btn" onclick="if(window.exitAdminPanel){window.exitAdminPanel();return false;}" style="width:auto; padding:5px 12px;" title="Exit CMS and return to Public Gallery">
-                  👁️ View Gallery
-                </a>
-              </div>
+        <!-- Main Content Area -->
+        <div class="admin-main">
+          <!-- Sub Topbar / Breadcrumbs -->
+          <div class="admin-topbar">
+            <div class="admin-breadcrumbs">
+              <a href="#/admin" class="admin-breadcrumb-home">Studio CMS</a>
+              <span>/</span>
+              <span class="admin-breadcrumb-current">${ADMIN_ROUTES[activeAdminRoute].label}</span>
             </div>
 
-            <!-- Dynamic Canvas Area -->
-            <div class="admin-canvas" id="adminCanvas">
-              <div class="loader-container" style="padding:40px;"><div class="spinner"></div><p style="margin-top:12px;">Loading Studio CMS...</p></div>
+            <div class="admin-topbar-actions">
+              <div class="admin-status-pill" id="adminWorkerStatusPill">
+                <span class="admin-status-dot"></span>
+                <span id="adminWorkerStatusText">System Idle</span>
+              </div>
+              <a href="#/" class="admin-return-gallery-btn" onclick="if(window.exitAdminPanel){window.exitAdminPanel();return false;}" style="width:auto; padding:5px 12px;" title="Exit CMS and return to Public Gallery">
+                👁️ View Gallery
+              </a>
             </div>
           </div>
 
-          <!-- Slide-out Drawer Backdrop & Container -->
-          <div class="admin-drawer-backdrop" id="adminDrawerBackdrop" onclick="window.closeAdminDrawer()"></div>
-          <aside class="admin-drawer" id="adminDrawer">
-            <div class="admin-drawer-header">
-              <h3 class="admin-drawer-title" id="adminDrawerTitle">Edit Item</h3>
-              <button class="admin-drawer-close" onclick="window.closeAdminDrawer()">&times;</button>
-            </div>
-            <div class="admin-drawer-body" id="adminDrawerBody"></div>
-            <div class="admin-drawer-footer" id="adminDrawerFooter"></div>
-          </aside>
+          <!-- Dynamic Canvas Area -->
+          <div class="admin-canvas" id="adminCanvas">
+            <div class="loader-container" style="padding:40px;"><div class="spinner"></div><p style="margin-top:12px;">Loading Studio CMS...</p></div>
+          </div>
         </div>
-      `;
-    } else {
-      document.querySelectorAll('.admin-nav-link').forEach(el => {
-        el.classList.toggle('active', el.dataset.adminNav === activeAdminRoute);
-      });
-      const cur = document.querySelector('.admin-breadcrumb-current');
-      if (cur) cur.textContent = ADMIN_ROUTES[activeAdminRoute].label;
-    }
+
+        <!-- Slide-out Drawer Backdrop & Container -->
+        <div class="admin-drawer-backdrop" id="adminDrawerBackdrop" onclick="window.closeAdminDrawer()"></div>
+        <aside class="admin-drawer" id="adminDrawer">
+          <div class="admin-drawer-header">
+            <h3 class="admin-drawer-title" id="adminDrawerTitle">Edit Item</h3>
+            <button class="admin-drawer-close" onclick="window.closeAdminDrawer()">&times;</button>
+          </div>
+          <div class="admin-drawer-body" id="adminDrawerBody"></div>
+          <div class="admin-drawer-footer" id="adminDrawerFooter"></div>
+        </aside>
+      </div>
+    `;
 
     await routeAdminView(activeAdminRoute, queryParams);
   };
@@ -1321,157 +1309,30 @@
   }
 
   // ==========================================================================
-  // VIEW 8: Themes, System Preferences & Settings
+  // VIEW 8: Themes & Preferences
   // ==========================================================================
   async function renderSettingsView(canvas) {
-    const currentTheme = localStorage.getItem('vault_theme') || localStorage.getItem('dd_theme') || 'theme-nexora';
-    const density = localStorage.getItem('vault_grid_density') || 'comfortable';
-    const monochrome = localStorage.getItem('vault_monochrome_upcoming') === 'true' || localStorage.getItem('itc_monochrome_covers') === 'true';
-    const stagger = localStorage.getItem('vault_stagger_animations') !== 'false';
-    const scrubberMode = localStorage.getItem('vault_scrubber_mode') || 'both';
-    const scrubberSteps = localStorage.getItem('vault_scrubber_steps') || '10';
-    const clipFormat = localStorage.getItem('vault_clip_label_format') || 'scene_clip';
-    const countdownFormat = localStorage.getItem('vault_countdown_format') || 'units';
-
     canvas.innerHTML = `
       <div class="admin-module-header">
         <div class="admin-module-title-wrap">
-          <h1><span>🎨</span> Studio Themes, Controls &amp; Settings Center</h1>
-          <p class="admin-module-desc">Full configuration suite for visual themes, grid presentation, interactive media scrubbers, drop schedules, and infrastructure controls.</p>
-        </div>
-        <button class="btn-primary" onclick="if(window.openSettingsModal) window.openSettingsModal();" style="display:flex; align-items:center; gap:8px;">
-          <span>⚙️</span> Launch Native Settings Modal
-        </button>
-      </div>
-
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap:20px;">
-        <!-- Card 1: Themes -->
-        <div class="admin-card">
-          <div class="admin-card-toolbar">
-            <span style="font-weight:700; font-size:14px; color:#fff;">🔮 Color Theme &amp; Visual Atmosphere</span>
-          </div>
-          <div style="padding:20px;">
-            <p style="font-size:13px; color:var(--text-muted); margin-bottom:14px;">Select the master studio color palette applied across navigation, highlights, and cards.</p>
-            <div class="theme-picker-grid" id="adminThemePickerGrid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;">
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('nexora')">🔮 Nexora Dark (Default)</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('gold')">👑 Gold Luxury</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('light')">☀️ Studio Light</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('ruby')">💎 Ruby Cinema</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('cyber')">⚡ Cyberpunk Neon</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('emerald')">🌲 Emerald Noir</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('sapphire')">🔷 Sapphire Blue</button>
-              <button class="btn-secondary" style="justify-content:flex-start;" onclick="setGalleryTheme('electric-magenta')">🌺 Electric Magenta</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 2: Layout & Grid Density -->
-        <div class="admin-card">
-          <div class="admin-card-toolbar">
-            <span style="font-weight:700; font-size:14px; color:#fff;">📐 Card Grid Density &amp; Visual Effects</span>
-          </div>
-          <div style="padding:20px; display:flex; flex-direction:column; gap:16px;">
-            <div>
-              <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Card Grid Density Mode</label>
-              <select class="admin-search-input" style="max-width:none;" onchange="if(window.setGridDensity) window.setGridDensity(this.value); localStorage.setItem('vault_grid_density', this.value); showToast('Grid density updated: ' + this.value);">
-                <option value="comfortable" ${density === 'comfortable' ? 'selected' : ''}>Comfortable (3–4 columns)</option>
-                <option value="compact" ${density === 'compact' ? 'selected' : ''}>Compact (4–5 columns)</option>
-                <option value="dense" ${density === 'dense' ? 'selected' : ''}>Dense (6–8 columns)</option>
-              </select>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--border-light);">
-              <div>
-                <div style="font-weight:600; font-size:13px; color:#fff;">Monochrome Thumbnail Filters</div>
-                <div style="font-size:12px; color:var(--text-muted);">Apply black &amp; white treatment to unreleased / missing previews</div>
-              </div>
-              <input type="checkbox" id="adminSettingMonochrome" ${monochrome ? 'checked' : ''} onchange="localStorage.setItem('vault_monochrome_upcoming', this.checked); localStorage.setItem('itc_monochrome_covers', this.checked); if(window.toggleMonochromeCovers) window.toggleMonochromeCovers(this.checked); showToast('Monochrome setting updated');" style="width:18px; height:18px; accent-color:var(--accent-ruby,#9333ea);">
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--border-light);">
-              <div>
-                <div style="font-weight:600; font-size:13px; color:#fff;">Staggered Card Animations</div>
-                <div style="font-size:12px; color:var(--text-muted);">Cascading entrance transitions on gallery catalog pages</div>
-              </div>
-              <input type="checkbox" id="adminSettingStagger" ${stagger ? 'checked' : ''} onchange="localStorage.setItem('vault_stagger_animations', this.checked); if(window.syncStaggerAnimUI) window.syncStaggerAnimUI(); showToast('Animations updated');" style="width:18px; height:18px; accent-color:var(--accent-ruby,#9333ea);">
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 3: Media Scrubber & Clips -->
-        <div class="admin-card">
-          <div class="admin-card-toolbar">
-            <span style="font-weight:700; font-size:14px; color:#fff;">🎬 Hover Scrubber &amp; Scene Clips</span>
-          </div>
-          <div style="padding:20px; display:flex; flex-direction:column; gap:16px;">
-            <div>
-              <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Interactive Hover Scrubber Scope</label>
-              <select class="admin-search-input" style="max-width:none;" onchange="localStorage.setItem('vault_scrubber_mode', this.value); if(window.syncScrubberModeUI) window.syncScrubberModeUI(); showToast('Scrubber mode updated');">
-                <option value="both" ${scrubberMode === 'both' ? 'selected' : ''}>Active for Both Photo Sets &amp; Videos</option>
-                <option value="photos" ${scrubberMode === 'photos' ? 'selected' : ''}>Photos Only</option>
-                <option value="videos" ${scrubberMode === 'videos' ? 'selected' : ''}>Videos Only</option>
-                <option value="disabled" ${scrubberMode === 'disabled' ? 'selected' : ''}>Disabled</option>
-              </select>
-            </div>
-
-            <div>
-              <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Scrubber Frame Steps</label>
-              <select class="admin-search-input" style="max-width:none;" onchange="localStorage.setItem('vault_scrubber_steps', this.value); if(window.syncScrubberStepsUI) window.syncScrubberStepsUI(); showToast('Scrubber steps updated');">
-                <option value="5" ${scrubberSteps === '5' ? 'selected' : ''}>5 Steps (Faster)</option>
-                <option value="10" ${scrubberSteps === '10' ? 'selected' : ''}>10 Steps (Standard)</option>
-                <option value="15" ${scrubberSteps === '15' ? 'selected' : ''}>15 Steps (Smooth)</option>
-                <option value="20" ${scrubberSteps === '20' ? 'selected' : ''}>20 Steps (Ultra-fine)</option>
-              </select>
-            </div>
-
-            <div>
-              <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Scene Clip Labeling Format</label>
-              <select class="admin-search-input" style="max-width:none;" onchange="localStorage.setItem('vault_clip_label_format', this.value); showToast('Clip format updated');">
-                <option value="scene_clip" ${clipFormat === 'scene_clip' ? 'selected' : ''}>Scene 1 Clip 1</option>
-                <option value="scene_part" ${clipFormat === 'scene_part' ? 'selected' : ''}>Scene 1 • Part 1</option>
-                <option value="clip_pad" ${clipFormat === 'clip_pad' ? 'selected' : ''}>Clip #01</option>
-                <option value="decimal" ${clipFormat === 'decimal' ? 'selected' : ''}>Scene 1.1</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <!-- Card 4: Upcoming Drops & Schedules -->
-        <div class="admin-card">
-          <div class="admin-card-toolbar">
-            <span style="font-weight:700; font-size:14px; color:#fff;">⏱️ Upcoming Drops &amp; Auto-Advance</span>
-          </div>
-          <div style="padding:20px; display:flex; flex-direction:column; gap:16px;">
-            <div>
-              <label style="font-size:12px; color:var(--text-muted); display:block; margin-bottom:6px;">Countdown Display Format</label>
-              <select class="admin-search-input" style="max-width:none;" onchange="localStorage.setItem('vault_countdown_format', this.value); showToast('Countdown format updated');">
-                <option value="units" ${countdownFormat === 'units' ? 'selected' : ''}>Full Units (e.g. 2d 14h 30m)</option>
-                <option value="compact" ${countdownFormat === 'compact' ? 'selected' : ''}>Compact Ticker (e.g. 02:14:30:15)</option>
-              </select>
-            </div>
-
-            <p style="font-size:12px; color:var(--text-muted); margin:0;">
-              Production schedule automatically matches official studio releases. Zero-second drops trigger automated background media scans.
-            </p>
-
-            <button class="btn-secondary" onclick="if(window.refreshUpcomingReleases) window.refreshUpcomingReleases(); else fetch('/api/upcoming/refresh', {method:'POST'}).then(()=>showToast('Upcoming releases refreshed'));">
-              🔄 Force Refresh Upcoming Catalog
-            </button>
-          </div>
+          <h1><span>🎨</span> Studio Themes, Branding &amp; Preferences</h1>
+          <p class="admin-module-desc">Customize studio color grading, hero presentation, VIP performer backdrop styles, card density, and age gate compliance.</p>
         </div>
       </div>
 
-      <!-- Quick Launch Hub -->
-      <div class="admin-card" style="margin-top:20px;">
+      <div class="admin-card">
         <div class="admin-card-toolbar">
-          <span style="font-weight:700; font-size:14px; color:#fff;">⚙️ Complete Archive Settings &amp; Infrastructure Hub</span>
+          <span style="font-weight:700; font-size:14px; color:#fff;">🔮 Color Theme &amp; Visual Atmosphere</span>
         </div>
-        <div style="padding:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
-          <a href="#/admin/storage" class="btn-secondary" style="justify-content:center; text-decoration:none;">📁 Media Storage &amp; Drives</a>
-          <a href="#/admin/scrapers" class="btn-secondary" style="justify-content:center; text-decoration:none;">🌐 Metadata &amp; StashDB Sync</a>
-          <a href="#/admin/ai-studio" class="btn-secondary" style="justify-content:center; text-decoration:none;">✨ AI Vision &amp; Local LLMs</a>
-          <a href="#/admin/health" class="btn-secondary" style="justify-content:center; text-decoration:none;">📊 Vault Health &amp; Gaps</a>
-          <a href="#/admin/api" class="btn-secondary" style="justify-content:center; text-decoration:none;">⚡ Developer API &amp; Tokens</a>
+        <div style="padding:24px;">
+          <div class="theme-picker-grid" id="adminThemePickerGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+            <button class="theme-swatch-card" onclick="setGalleryTheme('nexora')">🔮 Nexora Dark (Default)</button>
+            <button class="theme-swatch-card" onclick="setGalleryTheme('gold')">👑 Gold Luxury</button>
+            <button class="theme-swatch-card" onclick="setGalleryTheme('light')">☀️ Studio Light</button>
+            <button class="theme-swatch-card" onclick="setGalleryTheme('ruby')">💎 Ruby Cinema</button>
+            <button class="theme-swatch-card" onclick="setGalleryTheme('cyber')">⚡ Cyberpunk Neon</button>
+            <button class="theme-swatch-card" onclick="setGalleryTheme('emerald')">🌲 Emerald Noir</button>
+          </div>
         </div>
       </div>
     `;
