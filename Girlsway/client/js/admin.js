@@ -742,9 +742,9 @@ window.loadStorageData = async function() {
   const volumesGrid = document.getElementById('adminVolumesGrid');
 
   try {
-    const [cfg, health] = await Promise.all([
+    const [cfg, storageRes] = await Promise.all([
       fetch('/api/config').then(r => r.json()).catch(() => ({})),
-      fetch('/api/stats/vault-health').then(r => r.json()).catch(() => ({}))
+      fetch('/api/system/storage').then(r => r.json()).catch(() => ({}))
     ]);
 
     // Render Paths
@@ -769,18 +769,44 @@ window.loadStorageData = async function() {
       }
     }
 
-    // Render Capacity meter
+    // Render Real Connected Volumes Telemetry
     if (volumesGrid) {
-      volumesGrid.innerHTML = `
-        <div class="admin-volume-card">
-          <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--admin-text-dim);">Vault Storage Volume</div>
-          <div style="font-size:20px; font-weight:800; color:#fff; font-family:var(--font-mono); margin:4px 0;">F:\\ Drive (Media Pool)</div>
-          <div style="font-size:12px; color:var(--admin-text-muted); margin-bottom:8px;">Photo Stills: 30.52 GB • 26,263 files</div>
-          <div class="admin-progress-track">
-            <div class="admin-progress-fill" style="width: 45%;"></div>
+      const volumes = storageRes?.connectedVolumes || [];
+      if (volumes.length > 0) {
+        volumesGrid.innerHTML = volumes.map(v => {
+          const usedPct = typeof v.usedPercent === 'number' ? v.usedPercent : 0;
+          const statusClass = v.status === 'healthy' ? 'badge-healthy' : v.status === 'critical' ? 'badge-warning' : 'badge-info';
+          return `
+            <div class="admin-volume-card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--admin-text-dim);">${escapeHtml(v.label || 'Volume')}</div>
+                <span class="admin-badge ${statusClass}">${escapeHtml((v.status || 'Active').toUpperCase())}</span>
+              </div>
+              <div style="font-size:18px; font-weight:800; color:#fff; font-family:var(--font-mono); margin:6px 0 2px;">
+                Drive ${escapeHtml(v.drive)} <span style="font-size:12px; font-weight:600; color:var(--admin-text-muted);">(${v.totalFormatted || ''})</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--admin-text-muted); margin-bottom:8px;">
+                <span>Free: <strong style="color:#fff;">${v.freeFormatted || '—'}</strong></span>
+                <span>Used: <strong style="color:#fff;">${v.usedFormatted || '—'}</strong> (${usedPct}%)</span>
+              </div>
+              <div class="admin-progress-track">
+                <div class="admin-progress-fill" style="width: ${Math.min(100, Math.max(0, usedPct))}%; ${usedPct > 90 ? 'background:linear-gradient(90deg, #f59e0b, #ef4444);' : ''}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        volumesGrid.innerHTML = `
+          <div class="admin-volume-card">
+            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--admin-text-dim);">Vault Storage Volume</div>
+            <div style="font-size:18px; font-weight:800; color:#fff; font-family:var(--font-mono); margin:6px 0 2px;">Mounted Storage Drives</div>
+            <div style="font-size:12px; color:var(--admin-text-muted); margin-bottom:8px;">${paths.length} library media path(s) active</div>
+            <div class="admin-progress-track">
+              <div class="admin-progress-fill" style="width: 100%;"></div>
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      }
     }
   } catch (err) {
     console.error('Failed to load storage data:', err);

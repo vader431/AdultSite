@@ -193,6 +193,9 @@
         <select id="ssSoloPortalsSelect" class="ss-eco-select" title="Jump to SinglePerformer Dedicated Portal (:3020–:3039)">
           <option value="">👑 Solo Portals (20)...</option>
         </select>
+        <a href="/admin" target="_blank" class="ss-eco-btn" id="ssBtnAdminCms" title="Open Studio CMS & Admin Portal (Quick Edit, Scanners, AI Vision, Database)" style="background:linear-gradient(135deg, rgba(234,179,8,0.25), rgba(249,115,22,0.2)); color:#fef08a; border:1px solid rgba(234,179,8,0.45); font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
+          ⚡ Admin CMS
+        </a>
         <button type="button" class="ss-eco-btn" id="ssBtnAiVisionStudio" title="Local LLM & Multimodal Vision Keyframe/Cover Inspector + Studio Persona Presets (Alt+V)" style="border-color:rgba(168,85,247,0.45); color:#e9d5ff;">
           🤖 AI Vision &amp; Persona
         </button>
