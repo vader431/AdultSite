@@ -161,14 +161,14 @@ class ConfigManager {
       });
   }
 
-  addMediaPath(name, customPath, watch = true) {
+  addMediaPath(name, customPath, watch = true, enabled = true) {
     const trimmedPath = customPath.trim();
     const id = 'source-' + Date.now().toString(36);
     const newEntry = {
       id,
       name: name.trim() || path.basename(trimmedPath) || 'Custom Path',
       path: trimmedPath,
-      enabled: true,
+      enabled: enabled !== false,
       watch: !!watch
     };
 
@@ -178,7 +178,7 @@ class ConfigManager {
   }
 
   removeMediaPath(id) {
-    const idx = this.config.mediaPaths.findIndex(p => p.id === id);
+    const idx = this.config.mediaPaths.findIndex(p => p.id === id || p.path === id);
     if (idx > -1) {
       const removed = this.config.mediaPaths.splice(idx, 1)[0];
       this.save();
@@ -188,13 +188,13 @@ class ConfigManager {
   }
 
   updateMediaPath(id, updates = {}) {
-    const entry = this.config.mediaPaths.find(p => p.id === id);
+    const entry = this.config.mediaPaths.find(p => p.id === id || p.path === id);
     if (!entry) return null;
 
     if (updates.name !== undefined) entry.name = updates.name;
     if (updates.path !== undefined) entry.path = updates.path;
-    if (updates.enabled !== undefined) entry.enabled = updates.enabled;
-    if (updates.watch !== undefined) entry.watch = updates.watch;
+    if (updates.enabled !== undefined) entry.enabled = Boolean(updates.enabled);
+    if (updates.watch !== undefined) entry.watch = Boolean(updates.watch);
 
     this.save();
     return entry;

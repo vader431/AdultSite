@@ -389,14 +389,24 @@
                 <input type="checkbox" id="adminNewPathWatch" checked>
                 <label for="adminNewPathWatch" style="font-size:12.5px; color:var(--admin-text-main); cursor:pointer;">Live Watcher</label>
               </div>
+              <div style="display:flex; align-items:center; gap:6px; padding-bottom:10px;">
+                <input type="checkbox" id="adminNewPathEnabled" checked>
+                <label for="adminNewPathEnabled" style="font-size:12.5px; color:var(--admin-text-main); cursor:pointer;">Enabled</label>
+              </div>
               <button type="submit" class="admin-btn-action admin-btn-accent">Add &amp; Mount Path</button>
             </form>
           </div>
 
           <!-- Mounted Paths Table -->
           <div class="admin-card" style="margin-top:20px;">
-            <div class="admin-card-header">
-              <h2 class="admin-card-title">Mounted Library Paths</h2>
+            <div class="admin-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div>
+                <h2 class="admin-card-title">Mounted Library Paths</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Manage active media roots, toggle filesystem watchers, enable or disable folders, edit labels, or unmount directories.
+                </p>
+              </div>
+              <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.loadStorageData()">↻ Refresh Paths</button>
             </div>
             <div class="admin-table-wrap">
               <table class="admin-table">
@@ -404,9 +414,9 @@
                   <tr>
                     <th>Label</th>
                     <th>Filesystem Location</th>
+                    <th>Library Status</th>
                     <th>Live Watcher</th>
-                    <th>Status</th>
-                    <th style="width:120px; text-align:right;">Actions</th>
+                    <th style="width:230px; text-align:right;">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="adminPathsTbody">

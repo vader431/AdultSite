@@ -594,11 +594,11 @@ app.get('/api/config', (req, res) => {
 });
 
 app.post('/api/config/paths', (req, res) => {
-  const { name, path: customPath, watch } = req.body;
+  const { name, path: customPath, watch, enabled } = req.body;
   if (!customPath) return res.status(400).json({ error: 'Path is required' });
-  const entry = configManager.addMediaPath(name, customPath, watch);
+  const entry = configManager.addMediaPath(name, customPath, watch, enabled);
   startMediaWatcher(); // Refresh watchers
-  scanLocalMediaDirectory(); // Scan new path
+  setTimeout(() => scanLocalMediaDirectory(), 50); // Scan new path in background
   res.json({ success: true, entry, config: configManager.getConfig() });
 });
 

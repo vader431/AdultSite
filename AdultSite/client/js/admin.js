@@ -756,21 +756,68 @@ window.loadStorageData = async function() {
     const paths = cfg.mediaPaths || [];
     if (pathsTbody) {
       if (paths.length === 0) {
-        pathsTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px;">No media folders configured.</td></tr>`;
+        pathsTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--admin-text-muted);">No media folders configured. Use the form above to mount a folder.</td></tr>`;
       } else {
-        pathsTbody.innerHTML = paths.map(p => `
-          <tr>
-            <td><strong>${escapeHtml(p.name || 'Media Folder')}</strong></td>
-            <td><code style="font-size:12px; color:var(--admin-text-main); font-family:var(--font-mono);">${escapeHtml(p.path)}</code></td>
-            <td>${p.watch ? '<span class="admin-badge badge-healthy">Active Watcher</span>' : '<span class="admin-badge">Disabled</span>'}</td>
-            <td><span class="admin-badge badge-healthy">Mounted</span></td>
-            <td>
-              <div class="admin-row-actions">
-                <button class="admin-btn-action admin-btn-sm" onclick="window.rescanPath('${escapeHtml(p.path)}')">↻ Scan</button>
-              </div>
-            </td>
-          </tr>
-        `).join('');
+        pathsTbody.innerHTML = paths.map(p => {
+          const isEnabled = p.enabled !== false;
+          const isWatching = Boolean(p.watch);
+          const rawId = p.id || p.path;
+          const safeId = escapeHtml(rawId);
+          const safeName = escapeHtml(p.name || 'Media Folder');
+          const safePath = escapeHtml(p.path);
+
+          return `
+            <tr style="${!isEnabled ? 'opacity:0.65; background:rgba(0,0,0,0.15);' : ''}">
+              <td>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="font-size:16px;">${isEnabled ? '📁' : '📁⃠'}</span>
+                  <div>
+                    <strong style="color:var(--admin-text-main); font-size:13px;">${safeName}</strong>
+                    ${p.id === 'primary' ? '<span class="admin-badge" style="font-size:9.5px; padding:1px 5px; margin-left:6px; opacity:0.8;">Primary</span>' : ''}
+                  </div>
+                </div>
+              </td>
+              <td>
+                <code style="font-size:12px; color:var(--admin-text-main); font-family:var(--font-mono);">${safePath}</code>
+              </td>
+              <td>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <label class="switch-toggle" title="${isEnabled ? 'Disable library path (exclude from indexing)' : 'Enable library path'}">
+                    <input type="checkbox" ${isEnabled ? 'checked' : ''} onchange="window.handleToggleMediaPathEnabled('${safeId}', ${isEnabled})">
+                    <span class="slider-toggle-round"></span>
+                  </label>
+                  <span class="admin-badge ${isEnabled ? 'badge-healthy' : 'badge-warning'}">
+                    ${isEnabled ? 'Enabled' : 'Disabled'}
+                  </span>
+                </div>
+              </td>
+              <td>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <label class="switch-toggle" title="${isWatching ? 'Disable live filesystem watcher' : 'Enable live filesystem watcher'}">
+                    <input type="checkbox" ${isWatching ? 'checked' : ''} onchange="window.handleToggleMediaPathWatch('${safeId}', ${isWatching})">
+                    <span class="slider-toggle-round"></span>
+                  </label>
+                  <span class="admin-badge ${isWatching ? 'badge-healthy' : ''}" style="${!isWatching ? 'opacity:0.5;' : ''}">
+                    ${isWatching ? 'Watching' : 'Off'}
+                  </span>
+                </div>
+              </td>
+              <td style="text-align:right;">
+                <div class="admin-row-actions" style="justify-content:flex-end; gap:6px;">
+                  <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.rescanPath('${safePath}')" title="Scan this library folder">
+                    ↻ Scan
+                  </button>
+                  <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.handleEditMediaPath('${safeId}', '${safeName}', '${safePath}')" title="Rename or modify path">
+                    ✏️ Edit
+                  </button>
+                  <button type="button" class="admin-btn-action admin-btn-sm admin-btn-danger" onclick="window.handleRemoveMediaPath('${safeId}', '${safeName}')" title="Unmount this library folder">
+                    🗑️ Remove
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
       }
     }
 
@@ -965,27 +1012,160 @@ window.confirmRecreateCleanDatabase = async function() {
 
 window.handleAddMediaPath = async function(e) {
   e.preventDefault();
-  const name = document.getElementById('adminNewPathName').value.trim();
-  const customPath = document.getElementById('adminNewPathLocation').value.trim();
-  const watch = document.getElementById('adminNewPathWatch').checked;
+  const name = document.getElementById('adminNewPathName')?.value.trim() || '';
+  const customPath = document.getElementById('adminNewPathLocation')?.value.trim() || '';
+  const watch = document.getElementById('adminNewPathWatch')?.checked ?? true;
+  const enabled = document.getElementById('adminNewPathEnabled')?.checked ?? true;
 
-  if (!customPath) return;
+  if (!customPath) {
+    showToast('Please enter a filesystem path');
+    return;
+  }
 
   showToast('Mounting path and scheduling scan...');
 
   try {
-    await fetch('/api/config/paths', {
+    const res = await fetch('/api/config/paths', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, path: customPath, watch })
-    });
+      body: JSON.stringify({ name, path: customPath, watch, enabled })
+    }).then(r => r.json());
 
-    showToast('Path successfully mounted! ✓');
-    document.getElementById('adminNewPathName').value = '';
-    document.getElementById('adminNewPathLocation').value = '';
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to mount path');
+    }
+
+    showToast(`Path "${name || customPath}" successfully mounted! ✓`);
+    if (document.getElementById('adminNewPathName')) document.getElementById('adminNewPathName').value = '';
+    if (document.getElementById('adminNewPathLocation')) document.getElementById('adminNewPathLocation').value = '';
+    if (document.getElementById('adminNewPathWatch')) document.getElementById('adminNewPathWatch').checked = true;
+    if (document.getElementById('adminNewPathEnabled')) document.getElementById('adminNewPathEnabled').checked = true;
     window.loadStorageData();
+    window.refreshDashboard();
   } catch (err) {
     showToast('Failed to add path: ' + err.message);
+  }
+};
+
+window.handleRemoveMediaPath = async function(id, name) {
+  const confirmed = confirm(`Remove mounted library path "${name || id}"?\n\nThis unmounts the folder from the catalog and stops monitoring. No actual media files on disk will be deleted.`);
+  if (!confirmed) return;
+
+  showToast(`Unmounting "${name || id}"...`);
+
+  try {
+    const res = await fetch('/api/config/paths/' + encodeURIComponent(id), {
+      method: 'DELETE'
+    }).then(r => r.json());
+
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to remove path');
+    }
+
+    showToast(`Mounted path "${name || id}" removed! ✓`);
+    window.loadStorageData();
+    window.refreshDashboard();
+  } catch (err) {
+    showToast('Failed to remove path: ' + err.message);
+  }
+};
+
+window.handleToggleMediaPathEnabled = async function(id, currentEnabled) {
+  const nextEnabled = !currentEnabled;
+  showToast(`${nextEnabled ? 'Enabling' : 'Disabling'} library path...`);
+
+  try {
+    const res = await fetch('/api/config/paths/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: nextEnabled })
+    }).then(r => r.json());
+
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to update status');
+    }
+
+    showToast(`Library path ${nextEnabled ? 'enabled' : 'disabled'}! ✓`);
+    window.loadStorageData();
+    window.refreshDashboard();
+  } catch (err) {
+    showToast('Failed to toggle path: ' + err.message);
+    window.loadStorageData();
+  }
+};
+
+window.handleToggleMediaPathWatch = async function(id, currentWatch) {
+  const nextWatch = !currentWatch;
+  showToast(`${nextWatch ? 'Starting' : 'Stopping'} folder watcher...`);
+
+  try {
+    const res = await fetch('/api/config/paths/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ watch: nextWatch })
+    }).then(r => r.json());
+
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to update watcher');
+    }
+
+    showToast(`Live watcher ${nextWatch ? 'activated' : 'deactivated'}! ✓`);
+    window.loadStorageData();
+  } catch (err) {
+    showToast('Failed to toggle watcher: ' + err.message);
+    window.loadStorageData();
+  }
+};
+
+window.handleEditMediaPath = async function(id, currentName, currentPath) {
+  const newName = prompt('Update Folder Label / Name:', currentName);
+  if (newName === null) return;
+  const newPath = prompt('Update Filesystem Location:', currentPath);
+  if (newPath === null) return;
+
+  const trimmedName = newName.trim();
+  const trimmedPath = newPath.trim();
+  if (!trimmedPath) {
+    showToast('Path cannot be empty');
+    return;
+  }
+
+  showToast('Updating library path...');
+
+  try {
+    const res = await fetch('/api/config/paths/' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: trimmedName || trimmedPath, path: trimmedPath })
+    }).then(r => r.json());
+
+    if (!res.success) {
+      throw new Error(res.error || 'Failed to update path');
+    }
+
+    showToast('Library path updated! ✓');
+    window.loadStorageData();
+    window.refreshDashboard();
+  } catch (err) {
+    showToast('Failed to update path: ' + err.message);
+  }
+};
+
+window.rescanPath = async function(folderPath) {
+  showToast(`Initiating scan for: ${folderPath || 'media directory'}...`);
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ folderPath, forceRescan: true })
+    }).then(r => r.json());
+
+    const count = res.newFiles !== undefined ? res.newFiles : (res.indexed || 0);
+    showToast(`Scan complete: ${count} media items indexed! ✓`);
+    window.loadStorageData();
+    window.refreshDashboard();
+  } catch (err) {
+    showToast('Scan error: ' + err.message);
   }
 };
 
