@@ -8554,6 +8554,7 @@ async function openSettingsModal(tab) {
   window.open(url, '_blank');
 }
 window.openSettingsModal = openSettingsModal;
+window.openSettings = openSettingsModal;
 
 function closeSettingsModal() {
   const modal = document.getElementById('settingsModal');
@@ -10648,11 +10649,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (scanBtn) scanBtn.addEventListener('click', triggerScan);
 
   // Settings Modal triggers
-  const settingsBtn = document.getElementById('settingsBtn');
-  const settingsCloseBtn = document.getElementById('settingsCloseBtn');
-  const settingsOverlay = document.getElementById('settingsOverlay');
-  const addPathForm = document.getElementById('addPathForm');
-
+  const settingsBtn = document.getElementById('settingsBtn') || document.getElementById('openSettingsBtn') || document.getElementById('btn-settings');
   if (settingsBtn) {
     settingsBtn.addEventListener('click', (e) => {
       e.preventDefault();

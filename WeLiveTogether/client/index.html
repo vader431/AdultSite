@@ -73,9 +73,9 @@
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" id="globalSearch" placeholder="Search roommates, rooms, dates..." autocomplete="off">
           </div>
-          <button class="icon-btn" id="openSettingsBtn" title="Loft Settings">
+          <a href="/admin" target="_blank" class="icon-btn" id="openSettingsBtn" title="Loft Settings &bull; Admin">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -150,140 +150,7 @@
       </div>
     </div>
 
-    <!-- 5-Tab Settings Modal -->
-    <div id="settingsModal" class="modal-overlay hidden">
-      <div class="modal-card settings-card">
-        <div class="settings-header">
-          <div class="settings-title-group">
-            <h3>We Live Together Vault Settings</h3>
-            <p>Configure storage paths, official API sync, hover scrubber scope, and atmosphere themes.</p>
-          </div>
-          <button class="modal-close" id="closeSettingsBtn">&times;</button>
-        </div>
-
-        <div class="settings-tabs">
-          <button class="tab-btn active" data-tab="tab-storage">Storage & Clean Database</button>
-          <button class="tab-btn" data-tab="tab-metadata">Official Metadata & Provider Sync</button>
-          <button class="tab-btn" data-tab="tab-scrubber">Hover Scrubber Controls</button>
-          <button class="tab-btn" data-tab="tab-display">Atmosphere & Theme</button>
-          <button class="tab-btn" data-tab="tab-ai">AI Preferences</button>
-        </div>
-
-        <div class="settings-body">
-          <!-- Tab 1: Storage & Clean Database -->
-          <div class="tab-panel active" id="tab-storage">
-            <div class="form-group">
-              <label>Configured Media Storage Directories</label>
-              <div id="storagePathsList" class="paths-list"></div>
-              <small class="form-help">Scans 1080p MP4 releases in D:\WeLiveTogether.com and ./media.</small>
-            </div>
-            <div class="form-actions-split">
-              <div>
-                <button id="triggerScanBtn" class="btn btn-primary">Scan Media Folders Now</button>
-                <span id="scanStatusIndicator" class="status-indicator"></span>
-              </div>
-              <div>
-                <button id="recreateDbBtn" class="btn btn-danger">Recreate Clean Database</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab 2: Official Metadata & Provider Sync -->
-          <div class="tab-panel" id="tab-metadata">
-            <div class="form-group">
-              <label>Official API Provider</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingOfficialProvider" checked>
-                Connect to Official WeLiveTogether API Provider (zero-key JWT cookie sync)
-              </label>
-              <small class="form-help">Syncs release dates, full scene synopses, and official poster art from site-api.project1service.com.</small>
-            </div>
-            <div class="form-group">
-              <label>Date Extraction</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingParseDates" checked>
-                Auto-extract YYYY-MM-DD release dates from video filenames
-              </label>
-            </div>
-            <div class="form-group">
-              <label>Loft Floorplan Room Inference</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingLoftRooms" checked>
-                Distribute and map encounters to Miami penthouse loft floorplan areas
-              </label>
-            </div>
-          </div>
-
-          <div class="form-group" style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.08);">
-              <label>Project1Service Official Catalog Sync</label>
-              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px;">
-                <button type="button" id="syncOfficialCatalogBtn" class="btn btn-secondary" style="border-color:var(--accent-cyan); color:var(--accent-cyan);">
-                  🔄 Sync Official WeLiveTogether Catalog (658 Releases)
-                </button>
-                <span id="syncOfficialStatus" style="font-size:0.82rem; color:var(--text-muted);"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab 3: Hover Scrubber Controls -->
-          <div class="tab-panel" id="tab-scrubber">
-            <div class="form-group">
-              <label>Scrubber Target Scope</label>
-              <select id="settingScrubberMode" class="form-control">
-                <option value="both" selected>Both Photos & Videos (Default)</option>
-                <option value="videos">Videos Only (Encounter Cards)</option>
-                <option value="photos">Photos Only (Photo Vault Galleries)</option>
-                <option value="disabled">Disabled (Static Covers Only)</option>
-              </select>
-              <small class="form-help">Select which media card types activate interactive hover frame scrubbing.</small>
-            </div>
-            <div class="form-group">
-              <label>Frame Scrubbing Granularity</label>
-              <select id="settingScrubberPoints" class="form-control">
-                <option value="5" selected>5-Point Hover Scrubbing (Standard)</option>
-                <option value="3">3-Point Quick Scrubbing</option>
-                <option value="10">10-Point Detailed Scrubbing</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Scrubber Visual Options</label>
-              <label class="checkbox-label" style="margin-bottom: 0.5rem;">
-                <input type="checkbox" id="settingScrubberTrack" checked>
-                Show interactive cyan progress track overlay on card hover
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingScrubberAutoReset" checked>
-                Auto-restore default cover image when mouse leaves card
-              </label>
-            </div>
-          </div>
-
-          <!-- Tab 4: Atmosphere & Theme -->
-          <div class="tab-panel" id="tab-display">
-            <div class="form-group">
-              <label>Loft Atmosphere Theme</label>
-              <select id="settingTheme" class="form-control">
-                <option value="theme-cyan-coral" selected>Miami Sun Cyan & Coral Rose (Default)</option>
-                <option value="theme-night-pool">Night Pool & Neon Turquoise</option>
-                <option value="theme-sunset-gold">South Beach Sunset & Gold</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Tab 5: AI Preferences -->
-          <div class="tab-panel" id="tab-ai">
-            <div class="form-group">
-              <label>Roommate Chemistry Pairing Threshold</label>
-              <input type="number" id="settingMinPairings" class="form-control" value="1" min="1" max="10">
-              <small class="form-help">Minimum shared loft shoots to rank in Roommate Matrix.</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="settings-footer">
-          <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
-        </div>
-      </div>
+    
     </div>
 
     <!-- Notification Toast -->

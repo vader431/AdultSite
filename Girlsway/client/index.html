@@ -71,9 +71,9 @@
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" id="globalSearch" placeholder="Search stars, films, stories..." autocomplete="off">
           </div>
-          <button class="icon-btn" id="openSettingsBtn" title="Vault Settings">
+          <a href="/admin" target="_blank" class="icon-btn" id="openSettingsBtn" title="Vault Settings &bull; Admin">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
+          </a>
         </div>
       </div>
     </header>
@@ -107,115 +107,7 @@
       </div>
     </div>
 
-    <!-- 4-Tab Settings Modal -->
-    <div id="settingsModal" class="modal-overlay hidden">
-      <div class="modal-card settings-card">
-        <div class="settings-header">
-          <div class="settings-title-group">
-            <h3>Vault Configuration & System Settings</h3>
-            <p>Customize storage paths, scanner rules, aesthetics, and chemistry metrics.</p>
-          </div>
-          <button class="modal-close" id="closeSettingsBtn">&times;</button>
-        </div>
-
-        <div class="settings-tabs">
-          <button class="tab-btn active" data-tab="tab-storage">Storage & Clean Database</button>
-          <button class="tab-btn" data-tab="tab-metadata">Official Metadata & Dates</button>
-          <button class="tab-btn" data-tab="tab-display">Display Preferences</button>
-          <button class="tab-btn" data-tab="tab-ai">AI Preferences</button>
-        </div>
-
-        <div class="settings-body">
-          <!-- Tab 1: Storage & Clean Database -->
-          <div class="tab-panel active" id="tab-storage">
-            <div class="form-group">
-              <label>Configured Media Root Paths</label>
-              <div id="storagePathsList" class="paths-list"></div>
-              <small class="form-help">Scans 4K/1080p MP4 files in GirlsWay & Sweetheart Video collections.</small>
-            </div>
-            <div class="form-actions-split">
-              <div>
-                <button id="triggerScanBtn" class="btn btn-primary">Scan Media Folders Now</button>
-                <span id="scanStatusIndicator" class="status-indicator"></span>
-              </div>
-              <div>
-                <button id="recreateDbBtn" class="btn btn-danger">Recreate Clean Database</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tab 2: Official Metadata & Dates -->
-          <div class="tab-panel" id="tab-metadata">
-            <div class="form-group">
-              <label>Default Studio Auteur / Director</label>
-              <input type="text" id="settingDirector" class="form-control" value="Bree Mills">
-              <small class="form-help">Default director attribution assigned to cinematic romance stories.</small>
-            </div>
-            <div class="form-group">
-              <label>Release Date Extraction</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingParseDates" checked>
-                Auto-extract YYYY.MM.DD or DD.MM.YYYY dates from release filenames
-              </label>
-            </div>
-            <div class="form-group">
-              <label>Resolution Tagging</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingTag4k" checked>
-                Auto-tag 2160p / 4K Ultra HD badges
-              </label>
-            </div>
-          </div>
-
-          <!-- Tab 3: Display Preferences -->
-          <div class="tab-panel" id="tab-display">
-            <div class="form-group">
-              <label>Accent Atmosphere</label>
-              <select id="settingTheme" class="form-control">
-                <option value="theme-mauve">Twilight Mauve & Velvet Rose (Default)</option>
-                <option value="theme-midnight">Midnight Violet & Amethyst</option>
-                <option value="theme-noir">Pure Cinema Noir & Champagne</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Interactive 5-Point Hover Scrubber</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingHoverScrubber" checked>
-                Enable 5-point frame scrubbing when hovering over movie posters
-              </label>
-            </div>
-            <div class="form-group">
-              <label>Card Grid Density</label>
-              <select id="settingGridDensity" class="form-control">
-                <option value="compact">Compact (Dense Grid)</option>
-                <option value="comfortable" selected>Comfortable (Cinema Posters)</option>
-                <option value="spacious">Spacious (Cinematographic)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Tab 4: AI Preferences -->
-          <div class="tab-panel" id="tab-ai">
-            <div class="form-group">
-              <label>Duo Chemistry Matrix Minimum Co-Stars</label>
-              <input type="number" id="settingMinPairings" class="form-control" value="1" min="1" max="10">
-              <small class="form-help">Minimum number of scenes shared together to rank in Chemistry Matrix.</small>
-            </div>
-            <div class="form-group">
-              <label>Story Arc & Performer Suggestions</label>
-              <label class="checkbox-label">
-                <input type="checkbox" id="settingAiSuggestions" checked>
-                Suggest next romantic scene based on shared performers and director arcs
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="settings-footer">
-          <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
-        </div>
-      </div>
-    </div>
+    
 
     <!-- Notification Toast -->
     <div id="toast" class="toast hidden"></div>
