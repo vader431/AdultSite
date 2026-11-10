@@ -60,17 +60,22 @@ window.switchStudio = function(port) {
 
 // Tab Navigation
 window.switchAdminTab = function(tabName) {
-  state.currentTab = tabName;
+  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api'];
+  const safeTab = (typeof tabName === 'string' && validTabs.includes(tabName)) ? tabName : 'dashboard';
+  state.currentTab = safeTab;
 
   document.querySelectorAll('.admin-nav-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tabName);
+    btn.classList.toggle('active', btn.dataset.tab === safeTab);
   });
 
   document.querySelectorAll('.admin-panel').forEach(panel => {
     panel.classList.remove('active');
   });
 
-  const targetPanel = document.getElementById(`panel${tabName.charAt(0).toUpperCase() + tabName.slice(1)}`);
+  let targetPanel = document.getElementById(`panel${safeTab.charAt(0).toUpperCase() + safeTab.slice(1)}`);
+  if (!targetPanel) {
+    targetPanel = document.getElementById('panelDashboard');
+  }
   if (targetPanel) {
     targetPanel.classList.add('active');
   }
@@ -89,20 +94,20 @@ window.switchAdminTab = function(tabName) {
       vaultHealth: 'Vault Health & Gaps',
       api: 'REST API v1 Suite'
     };
-    breadcrumbEl.textContent = titles[tabName] || tabName;
+    breadcrumbEl.textContent = titles[safeTab] || 'Dashboard';
   }
 
   // Lazy load tab data
-  if (tabName === 'dashboard') window.refreshDashboard();
-  else if (tabName === 'sets') window.loadSetsTable();
-  else if (tabName === 'models') window.loadModelsTable();
-  else if (tabName === 'storage') window.loadStorageData();
-  else if (tabName === 'prefs') {
+  if (safeTab === 'dashboard') window.refreshDashboard();
+  else if (safeTab === 'sets') window.loadSetsTable();
+  else if (safeTab === 'models') window.loadModelsTable();
+  else if (safeTab === 'storage') window.loadStorageData();
+  else if (safeTab === 'prefs') {
     if (typeof window.loadUpcomingConfigAdmin === 'function') window.loadUpcomingConfigAdmin();
     if (typeof window.renderAdminPerPageDensity === 'function') window.renderAdminPerPageDensity();
   }
-  else if (tabName === 'vaultHealth') window.loadVaultHealth();
-  else if (tabName === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();
+  else if (safeTab === 'vaultHealth') window.loadVaultHealth();
+  else if (safeTab === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();
 };
 
 // ============================================================================
@@ -1944,12 +1949,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Check URL tab parameter or hash e.g. /admin?tab=storage or #tab=prefs
   const urlParams = new URLSearchParams(window.location.search);
   const hashTab = (window.location.hash || '').replace('#tab=', '').replace('#', '');
-  const initialTab = urlParams.get('tab') || hashTab || 'dashboard';
+  const rawTab = urlParams.get('tab') || hashTab || 'dashboard';
 
-  if (initialTab && initialTab !== 'dashboard') {
-    window.switchAdminTab(initialTab);
-  } else {
-    window.refreshDashboard();
-  }
+  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api'];
+  const initialTab = validTabs.includes(rawTab) ? rawTab : 'dashboard';
+
+  window.switchAdminTab(initialTab);
 });
 

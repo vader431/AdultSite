@@ -8548,8 +8548,9 @@ async function openSettingsModal(tab) {
   const now = Date.now();
   if (now - _lastAdminOpenTime < 600) return;
   _lastAdminOpenTime = now;
-  const targetTab = tab || 'dashboard';
-  const url = `/admin?tab=${encodeURIComponent(targetTab)}`;
+  // If tab is an event object (e.g. click/PointerEvent) or not a valid string, default to clean /admin
+  const validTab = (typeof tab === 'string' && tab.trim() && !tab.includes('object') && !tab.includes('Event')) ? tab.trim() : '';
+  const url = (validTab && validTab !== 'dashboard') ? `/admin?tab=${encodeURIComponent(validTab)}` : '/admin';
   window.open(url, '_blank');
 }
 window.openSettingsModal = openSettingsModal;
@@ -10652,7 +10653,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const settingsOverlay = document.getElementById('settingsOverlay');
   const addPathForm = document.getElementById('addPathForm');
 
-  if (settingsBtn) settingsBtn.addEventListener('click', openSettingsModal);
+  if (settingsBtn) {
+    settingsBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openSettingsModal();
+    });
+  }
   if (settingsCloseBtn) settingsCloseBtn.addEventListener('click', closeSettingsModal);
   if (settingsOverlay) settingsOverlay.addEventListener('click', closeSettingsModal);
 
