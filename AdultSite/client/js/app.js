@@ -8542,29 +8542,23 @@ async function triggerScan() {
   }
 }
 
-// Settings Modal Controller
-async function openSettingsModal() {
-  const modal = document.getElementById('settingsModal');
-  modal.style.display = 'flex';
-  const missingChk = document.getElementById('missingSetsToggleCheckbox');
-  if (missingChk) missingChk.checked = Boolean(state.showMissingSets);
-  if (typeof window.syncBannerPrefsUI === 'function') window.syncBannerPrefsUI();
-  if (typeof window.syncStaggerAnimUI === 'function') window.syncStaggerAnimUI();
-  if (typeof window.syncScrubberModeUI === 'function') window.syncScrubberModeUI();
-  if (typeof window.syncScrubberStepsUI === 'function') window.syncScrubberStepsUI();
-  if (typeof window.syncSilhouetteSettingsUI === 'function') window.syncSilhouetteSettingsUI();
-  if (typeof window.syncUpcomingPrefsUI === 'function') window.syncUpcomingPrefsUI();
-  if (typeof window.syncGridDensityUI === 'function') window.syncGridDensityUI();
-  if (typeof window.syncAgeGateSettingsUI === 'function') window.syncAgeGateSettingsUI();
-  if (window.ActivationGate && typeof window.ActivationGate.init === 'function') window.ActivationGate.init();
-  if (typeof window.clearSettingsSearch === 'function') window.clearSettingsSearch(false);
-  await renderMediaPathsList();
+// Settings Controller -> Unified Standalone Admin Portal (/admin)
+let _lastAdminOpenTime = 0;
+async function openSettingsModal(tab) {
+  const now = Date.now();
+  if (now - _lastAdminOpenTime < 600) return;
+  _lastAdminOpenTime = now;
+  const targetTab = tab || 'dashboard';
+  const url = `/admin?tab=${encodeURIComponent(targetTab)}`;
+  window.open(url, '_blank');
 }
+window.openSettingsModal = openSettingsModal;
 
 function closeSettingsModal() {
   const modal = document.getElementById('settingsModal');
-  modal.style.display = 'none';
+  if (modal) modal.style.display = 'none';
 }
+window.closeSettingsModal = closeSettingsModal;
 
 
 function renderCatalogQualityMode(mode) {
@@ -9062,6 +9056,12 @@ window.activeSettingsTabKey = 'storage';
 
 window.switchSettingsTab = async function(tab) {
   window.activeSettingsTabKey = tab;
+
+  const modal = document.getElementById('settingsModal');
+  if (!modal) {
+    window.openSettingsModal(tab);
+    return;
+  }
 
   // Clear any active quick-filter when explicitly switching tabs
   const searchInput = document.getElementById('settingsQuickSearchInput');

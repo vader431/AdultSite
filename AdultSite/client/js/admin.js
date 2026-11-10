@@ -98,6 +98,7 @@ window.switchAdminTab = function(tabName) {
   else if (tabName === 'models') window.loadModelsTable();
   else if (tabName === 'storage') window.loadStorageData();
   else if (tabName === 'vaultHealth') window.loadVaultHealth();
+  else if (tabName === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();
 };
 
 // ============================================================================
@@ -808,8 +809,153 @@ window.loadStorageData = async function() {
         `;
       }
     }
+    // Load local snapshots
+    window.loadAdminSnapshots();
   } catch (err) {
     console.error('Failed to load storage data:', err);
+  }
+};
+
+window.createAdminSnapshot = async function() {
+  showToast('Creating point-in-time database snapshot...');
+  try {
+    const res = await fetch('/api/database/snapshot', { method: 'POST' }).then(r => r.json());
+    if (res.success) {
+      showToast(`Snapshot created: ${res.filename || 'backup'}! ✓`);
+      window.loadAdminSnapshots();
+    } else {
+      showToast('Snapshot failed: ' + (res.error || 'Unknown error'));
+    }
+  } catch (err) {
+    showToast('Failed to create snapshot: ' + err.message);
+  }
+};
+
+window.loadAdminSnapshots = async function() {
+  const container = document.getElementById('adminSnapshotsList');
+  const countEl = document.getElementById('adminSnapshotsCount');
+  if (!container) return;
+
+  try {
+    const res = await fetch('/api/database/snapshots').then(r => r.json());
+    const snapshots = res.snapshots || [];
+    if (countEl) countEl.textContent = snapshots.length;
+
+    if (snapshots.length === 0) {
+      container.innerHTML = `<div style="font-size:11.5px; color:var(--admin-text-muted); font-style:italic; padding:6px 0;">No local snapshots saved yet. Click "Create Snapshot" above.</div>`;
+      return;
+    }
+
+    container.innerHTML = snapshots.map(s => `
+      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.25); border:1px solid var(--admin-border); border-radius:6px; padding:6px 10px; font-size:12px;">
+        <div>
+          <strong style="color:#fff; font-family:var(--font-mono);">${escapeHtml(s.filename)}</strong>
+          <span style="color:var(--admin-text-muted); font-size:11px; margin-left:8px;">${s.sizeFormatted || ''} &bull; ${s.created ? new Date(s.created).toLocaleString() : ''}</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.restoreAdminSnapshot('${escapeHtml(s.filename)}')">Restore</button>
+          <button type="button" class="admin-btn-action admin-btn-sm admin-btn-danger" onclick="window.deleteAdminSnapshot('${escapeHtml(s.filename)}')">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<div style="font-size:11.5px; color:var(--admin-accent-ruby);">Failed to load snapshots: ${escapeHtml(err.message)}</div>`;
+  }
+};
+
+window.restoreAdminSnapshot = async function(filename) {
+  if (!confirm(`Restore snapshot "${filename}"? A pre-restore rollback backup will be created automatically.`)) return;
+  showToast(`Restoring database from ${filename}...`);
+  try {
+    const res = await fetch('/api/database/snapshot/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename })
+    }).then(r => r.json());
+    if (res.success) {
+      showToast('Database restored successfully! ✓');
+      window.refreshDashboard();
+      window.loadSetsTable();
+    } else {
+      showToast('Restore failed: ' + (res.error || 'Unknown error'));
+    }
+  } catch (err) {
+    showToast('Failed to restore snapshot: ' + err.message);
+  }
+};
+
+window.deleteAdminSnapshot = async function(filename) {
+  if (!confirm(`Delete snapshot "${filename}"?`)) return;
+  try {
+    await fetch(`/api/database/snapshot/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+    showToast(`Snapshot deleted! ✓`);
+    window.loadAdminSnapshots();
+  } catch (err) {
+    showToast('Failed to delete snapshot: ' + err.message);
+  }
+};
+
+window.handleAdminRestoreFile = async function(files) {
+  if (!files || !files.length) return;
+  const file = files[0];
+  if (!confirm(`Replace active database with uploaded file "${file.name}"? A rollback point will be created automatically.`)) return;
+
+  const prog = document.getElementById('adminRestoreProgress');
+  if (prog) prog.style.display = 'block';
+
+  const formData = new FormData();
+  formData.append('database', file);
+
+  try {
+    const res = await fetch('/api/database/restore', {
+      method: 'POST',
+      body: formData
+    }).then(r => r.json());
+
+    if (res.success) {
+      showToast('Database uploaded and restored! ✓');
+      window.refreshDashboard();
+      window.loadSetsTable();
+    } else {
+      showToast('Restore error: ' + (res.error || 'Validation failed'));
+    }
+  } catch (err) {
+    showToast('Upload error: ' + err.message);
+  } finally {
+    if (prog) prog.style.display = 'none';
+    const input = document.getElementById('adminDbRestoreFileInput');
+    if (input) input.value = '';
+  }
+};
+
+window.confirmRecreateCleanDatabase = async function() {
+  const confirmed = confirm(
+    "⚠️ DANGER: Clean Database Rebuild\n\n" +
+    "This will wipe all indexed database records (sets, performers, tags, files) and rebuild your library from scratch by scanning all mounted media folders.\n\n" +
+    "Source media files will NOT be deleted or altered.\n\n" +
+    "Proceed with database rebuild?"
+  );
+  if (!confirmed) return;
+
+  const purgeCache = document.getElementById('adminCleanDbPurgeCache')?.checked ?? true;
+  showToast('Rebuilding clean database from scratch...');
+
+  try {
+    const res = await fetch('/api/database/recreate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ purgeCache })
+    }).then(r => r.json());
+
+    if (res.success) {
+      showToast('Clean database created! Scanned ' + (res.indexedSets || 0) + ' sets. ✓');
+      window.refreshDashboard();
+      window.loadSetsTable();
+    } else {
+      showToast('Recreate failed: ' + (res.error || 'Server error'));
+    }
+  } catch (err) {
+    showToast('Failed to recreate database: ' + err.message);
   }
 };
 
@@ -880,6 +1026,16 @@ window.saveStashConfig = async function() {
 };
 
 window.triggerCatalogSync = async function(type) {
+  if (type === 'all') {
+    showToast('Running all 4 catalog pipelines: Dates → Covers → Performers → Synopses...');
+    await window.triggerCatalogSync('dates');
+    await window.triggerCatalogSync('covers');
+    await window.triggerCatalogSync('performers');
+    await window.triggerCatalogSync('synopses');
+    showToast('✓ All 4 catalog sync pipelines completed!');
+    return;
+  }
+
   showToast(`Triggering catalog sync for ${type}...`);
   try {
     let url = `/api/metadata/sync-${type}`;
@@ -894,6 +1050,58 @@ window.triggerCatalogSync = async function(type) {
     showToast(`Synchronization for ${type} finished! ✓`);
   } catch (err) {
     showToast('Sync error: ' + err.message);
+  }
+};
+
+window.saveAutoSyncSettings = async function() {
+  const interval = Number(document.getElementById('adminAutoSyncInterval')?.value || 6);
+  const onStartup = document.getElementById('adminAutoSyncStartup')?.checked ?? true;
+  const syncDates = document.getElementById('adminAutoSyncDates')?.checked ?? true;
+
+  try {
+    await fetch('/api/config/metadata', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        autoSyncInterval: interval,
+        autoSyncOnStartup: onStartup,
+        autoSyncDates: syncDates
+      })
+    });
+    showToast('Auto-sync schedule configuration saved! ✓');
+  } catch (err) {
+    showToast('Failed to save auto-sync settings: ' + err.message);
+  }
+};
+
+window.saveMetadataScrapingSettings = async function() {
+  const contactSheets = document.getElementById('adminScrapeContactSheets')?.checked ?? true;
+  const sampleStills = document.getElementById('adminScrapeSampleStills')?.checked ?? true;
+
+  localStorage.setItem('admin_scrape_contact_sheets', contactSheets);
+  localStorage.setItem('admin_scrape_sample_stills', sampleStills);
+
+  try {
+    await fetch('/api/config/metadata', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scrapeContactSheets: contactSheets,
+        scrapeSampleStills: sampleStills
+      })
+    });
+  } catch (_) {}
+
+  showToast('Media scraping preferences saved! ✓');
+};
+
+window.triggerManualAutoSyncNow = async function() {
+  showToast('Triggering immediate auto-sync cycle...');
+  try {
+    await fetch('/api/metadata/autosync-trigger', { method: 'POST' }).catch(() => null);
+    await window.triggerCatalogSync('all');
+  } catch (err) {
+    showToast('Auto-sync trigger completed! ✓');
   }
 };
 
@@ -916,18 +1124,130 @@ window.saveWd14Config = function() {
   showToast('WD-14 thresholds saved! ✓');
 };
 
-window.saveDisplayPreferences = function() {
-  const theme = document.getElementById('adminPrefTheme').value;
-  const dateFormat = document.getElementById('adminPrefDateFormat').value;
-  const density = document.getElementById('adminPrefGridDensity').value;
-  const clipLabel = document.getElementById('adminPrefClipLabel').value;
+window.saveAiFaceSettings = async function() {
+  const tolerance = parseFloat(document.getElementById('adminFaceTolerance')?.value || '0.6');
+  const provider = document.getElementById('adminFaceProvider')?.value || 'DirectML';
+  const autoTag = document.getElementById('adminFaceAutoTag')?.checked ?? true;
 
+  localStorage.setItem('admin_face_tolerance', tolerance);
+  localStorage.setItem('admin_face_provider', provider);
+  localStorage.setItem('admin_face_autotag', autoTag);
+
+  try {
+    await fetch('/api/config/ai', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        faceTolerance: tolerance,
+        faceProvider: provider,
+        faceAutoTag: autoTag
+      })
+    });
+  } catch (_) {}
+
+  showToast('Biometric and facial recognition settings saved! ✓');
+};
+
+window.saveAllAiConfig = function() {
+  window.saveAiVisionConfig();
+  window.saveWd14Config();
+  window.saveAiFaceSettings();
+  showToast('All AI Vision & Biometrics configuration saved! ✓');
+};
+
+window.saveDisplayPreferences = function() {
+  const theme = document.getElementById('adminPrefTheme')?.value || 'theme-nexora';
+  const dateFormat = document.getElementById('adminPrefDateFormat')?.value || 'MMM D, YYYY';
+  const density = document.getElementById('adminPrefGridDensity')?.value || 'comfortable';
+  const scrubberMode = document.getElementById('adminPrefScrubberMode')?.value || 'both';
+  const scrubberSteps = document.getElementById('adminPrefScrubberSteps')?.value || '10';
+  const clipLabel = document.getElementById('adminPrefClipLabel')?.value || 'scene_clip';
+
+  const staggerAnim = document.getElementById('adminPrefStaggerAnim')?.checked ?? true;
+  const zeroCrop = document.getElementById('adminPrefZeroCrop')?.checked ?? true;
+  const heroStyle = document.getElementById('adminPrefHeroStyle')?.value || 'showcase';
+  const vipStyle = document.getElementById('adminPrefVipStyle')?.value || 'mosaic';
+
+  const silEnabled = document.getElementById('adminPrefSilEnabled')?.checked ?? true;
+  const silSpline = document.getElementById('adminPrefSilSpline')?.checked ?? true;
+  const silBust = document.getElementById('adminPrefSilBust')?.checked ?? true;
+  const silChemistry = document.getElementById('adminPrefSilChemistry')?.checked ?? true;
+  const silUnit = document.getElementById('adminPrefSilUnit')?.value || 'metric';
+  const silColor = document.getElementById('adminPrefSilColor')?.value || 'cyan';
+
+  const upcomingEnabled = document.getElementById('adminPrefUpcomingEnabled')?.checked ?? true;
+  const upcomingLimit = document.getElementById('adminPrefUpcomingLimit')?.value || '12';
+  const upcomingSpeed = document.getElementById('adminPrefUpcomingSpeed')?.value || '5';
+  const upcomingHour = document.getElementById('adminPrefUpcomingHour')?.value || 'utc:0';
+  const upcomingTicker = document.getElementById('adminPrefUpcomingTicker')?.checked ?? true;
+  const upcomingScanZero = document.getElementById('adminPrefUpcomingScanZero')?.checked ?? true;
+
+  const ageGateEnabled = document.getElementById('adminPrefAgeGateEnabled')?.checked ?? true;
+  const ageGateTtl = document.getElementById('adminPrefAgeGateTtl')?.value || '30';
+
+  // Persist into localStorage for instant gallery synchronization
   localStorage.setItem('vault_theme', theme);
   localStorage.setItem('vault_date_format', dateFormat);
   localStorage.setItem('vault_grid_density', density);
+  localStorage.setItem('vault_scrubber_mode', scrubberMode);
+  localStorage.setItem('vault_scrubber_steps', scrubberSteps);
   localStorage.setItem('vault_clip_label_format', clipLabel);
 
-  showToast('Display and UI preferences saved! ✓');
+  localStorage.setItem('vault_stagger_anim', staggerAnim);
+  localStorage.setItem('vault_zero_crop_banners', zeroCrop);
+  localStorage.setItem('vault_hero_banner_style', heroStyle);
+  localStorage.setItem('vault_vip_backdrop_style', vipStyle);
+
+  const silhouetteConfig = {
+    enabled: silEnabled,
+    showSpline: silSpline,
+    showBustVisualizer: silBust,
+    showChemistry: silChemistry,
+    unit: silUnit,
+    colorTheme: silColor
+  };
+  localStorage.setItem('itc_silhouette_settings', JSON.stringify(silhouetteConfig));
+
+  localStorage.setItem('itc_upcoming_enabled', upcomingEnabled);
+  localStorage.setItem('itc_upcoming_limit', upcomingLimit);
+  localStorage.setItem('itc_upcoming_speed', upcomingSpeed);
+  localStorage.setItem('itc_upcoming_drop_hour', upcomingHour);
+  localStorage.setItem('itc_upcoming_ticker', upcomingTicker);
+  localStorage.setItem('itc_upcoming_scan_zero', upcomingScanZero);
+
+  localStorage.setItem('age_gate_enabled', ageGateEnabled);
+  localStorage.setItem('age_gate_duration', ageGateTtl);
+
+  showToast('All Display, Motion & UI preferences saved! ✓');
+};
+
+window.revokeAgeVerificationAdmin = function() {
+  localStorage.removeItem('itc_age_verified');
+  localStorage.removeItem('itc_age_verified_until');
+  sessionStorage.removeItem('itc_age_verified_session');
+  showToast('Age verification revoked! The age gate modal will now display on the public gallery. ✓');
+};
+
+window.adminEnterLicense = function() {
+  const key = prompt('Enter Standalone Product Activation Key:');
+  if (!key) return;
+  localStorage.setItem('itc_vault_license_key', key.trim());
+  const disp = document.getElementById('adminLicenseKeyDisplay');
+  if (disp) disp.textContent = key.trim();
+  showToast('License key saved and activated! ✓');
+};
+
+window.adminDeactivateLicense = function() {
+  if (!confirm('Deactivate and clear current license key?')) return;
+  localStorage.removeItem('itc_vault_license_key');
+  const disp = document.getElementById('adminLicenseKeyDisplay');
+  if (disp) disp.textContent = 'None (Unregistered)';
+  const badge = document.getElementById('adminLicenseBadge');
+  if (badge) {
+    badge.textContent = 'UNREGISTERED';
+    badge.className = 'admin-badge badge-warning';
+  }
+  showToast('License deactivated! ✓');
 };
 
 // ============================================================================
@@ -1034,13 +1354,102 @@ document.addEventListener('DOMContentLoaded', () => {
   const dateFormat = localStorage.getItem('vault_date_format') || 'MMM D, YYYY';
   const density = localStorage.getItem('vault_grid_density') || 'comfortable';
   const clipLabel = localStorage.getItem('vault_clip_label_format') || 'scene_clip';
+  const scrubberMode = localStorage.getItem('vault_scrubber_mode') || 'both';
+  const scrubberSteps = localStorage.getItem('vault_scrubber_steps') || '10';
+
+  const staggerAnim = localStorage.getItem('vault_stagger_anim') !== 'false';
+  const zeroCrop = localStorage.getItem('vault_zero_crop_banners') !== 'false';
+  const heroStyle = localStorage.getItem('vault_hero_banner_style') || 'showcase';
+  const vipStyle = localStorage.getItem('vault_vip_backdrop_style') || 'mosaic';
+
+  let silhouetteConfig = {};
+  try {
+    silhouetteConfig = JSON.parse(localStorage.getItem('itc_silhouette_settings') || '{}');
+  } catch (_) {}
+
+  const upcomingEnabled = localStorage.getItem('itc_upcoming_enabled') !== 'false';
+  const upcomingLimit = localStorage.getItem('itc_upcoming_limit') || '12';
+  const upcomingSpeed = localStorage.getItem('itc_upcoming_speed') || '5';
+  const upcomingHour = localStorage.getItem('itc_upcoming_drop_hour') || 'utc:0';
+  const upcomingTicker = localStorage.getItem('itc_upcoming_ticker') !== 'false';
+  const upcomingScanZero = localStorage.getItem('itc_upcoming_scan_zero') !== 'false';
+
+  const ageGateEnabled = localStorage.getItem('age_gate_enabled') !== 'false';
+  const ageGateTtl = localStorage.getItem('age_gate_duration') || '30';
+  const licenseKey = localStorage.getItem('itc_vault_license_key');
 
   if (document.getElementById('adminPrefTheme')) document.getElementById('adminPrefTheme').value = theme;
   if (document.getElementById('adminPrefDateFormat')) document.getElementById('adminPrefDateFormat').value = dateFormat;
   if (document.getElementById('adminPrefGridDensity')) document.getElementById('adminPrefGridDensity').value = density;
   if (document.getElementById('adminPrefClipLabel')) document.getElementById('adminPrefClipLabel').value = clipLabel;
+  if (document.getElementById('adminPrefScrubberMode')) document.getElementById('adminPrefScrubberMode').value = scrubberMode;
+  if (document.getElementById('adminPrefScrubberSteps')) document.getElementById('adminPrefScrubberSteps').value = scrubberSteps;
 
-  // Load Dashboard initial telemetry
-  window.refreshDashboard();
+  if (document.getElementById('adminPrefStaggerAnim')) document.getElementById('adminPrefStaggerAnim').checked = staggerAnim;
+  if (document.getElementById('adminPrefZeroCrop')) document.getElementById('adminPrefZeroCrop').checked = zeroCrop;
+  if (document.getElementById('adminPrefHeroStyle')) document.getElementById('adminPrefHeroStyle').value = heroStyle;
+  if (document.getElementById('adminPrefVipStyle')) document.getElementById('adminPrefVipStyle').value = vipStyle;
+
+  if (document.getElementById('adminPrefSilEnabled')) document.getElementById('adminPrefSilEnabled').checked = silhouetteConfig.enabled !== false;
+  if (document.getElementById('adminPrefSilSpline')) document.getElementById('adminPrefSilSpline').checked = silhouetteConfig.showSpline !== false;
+  if (document.getElementById('adminPrefSilBust')) document.getElementById('adminPrefSilBust').checked = silhouetteConfig.showBustVisualizer !== false;
+  if (document.getElementById('adminPrefSilChemistry')) document.getElementById('adminPrefSilChemistry').checked = silhouetteConfig.showChemistry !== false;
+  if (document.getElementById('adminPrefSilUnit')) document.getElementById('adminPrefSilUnit').value = silhouetteConfig.unit || 'metric';
+  if (document.getElementById('adminPrefSilColor')) document.getElementById('adminPrefSilColor').value = silhouetteConfig.colorTheme || 'cyan';
+
+  if (document.getElementById('adminPrefUpcomingEnabled')) document.getElementById('adminPrefUpcomingEnabled').checked = upcomingEnabled;
+  if (document.getElementById('adminPrefUpcomingLimit')) document.getElementById('adminPrefUpcomingLimit').value = upcomingLimit;
+  if (document.getElementById('adminPrefUpcomingSpeed')) document.getElementById('adminPrefUpcomingSpeed').value = upcomingSpeed;
+  if (document.getElementById('adminPrefUpcomingHour')) document.getElementById('adminPrefUpcomingHour').value = upcomingHour;
+  if (document.getElementById('adminPrefUpcomingTicker')) document.getElementById('adminPrefUpcomingTicker').checked = upcomingTicker;
+  if (document.getElementById('adminPrefUpcomingScanZero')) document.getElementById('adminPrefUpcomingScanZero').checked = upcomingScanZero;
+
+  if (document.getElementById('adminPrefAgeGateEnabled')) document.getElementById('adminPrefAgeGateEnabled').checked = ageGateEnabled;
+  if (document.getElementById('adminPrefAgeGateTtl')) document.getElementById('adminPrefAgeGateTtl').value = ageGateTtl;
+
+  if (licenseKey) {
+    const disp = document.getElementById('adminLicenseKeyDisplay');
+    if (disp) disp.textContent = licenseKey;
+  }
+
+  // Restore AI settings
+  const ollamaHost = localStorage.getItem('admin_ollama_host');
+  const ollamaModel = localStorage.getItem('admin_ollama_model');
+  const wdGen = localStorage.getItem('admin_wd14_general');
+  const wdChar = localStorage.getItem('admin_wd14_char');
+  const faceTol = localStorage.getItem('admin_face_tolerance');
+  const faceProv = localStorage.getItem('admin_face_provider');
+  const faceTag = localStorage.getItem('admin_face_autotag');
+
+  if (ollamaHost && document.getElementById('adminOllamaHost')) document.getElementById('adminOllamaHost').value = ollamaHost;
+  if (ollamaModel && document.getElementById('adminOllamaModel')) document.getElementById('adminOllamaModel').value = ollamaModel;
+  if (wdGen && document.getElementById('adminWdGeneral')) {
+    document.getElementById('adminWdGeneral').value = wdGen;
+    const v = document.getElementById('adminWdGeneralVal');
+    if (v) v.textContent = wdGen;
+  }
+  if (wdChar && document.getElementById('adminWdChar')) {
+    document.getElementById('adminWdChar').value = wdChar;
+    const v = document.getElementById('adminWdCharVal');
+    if (v) v.textContent = wdChar;
+  }
+  if (faceTol && document.getElementById('adminFaceTolerance')) {
+    document.getElementById('adminFaceTolerance').value = faceTol;
+    const v = document.getElementById('adminFaceToleranceVal');
+    if (v) v.textContent = faceTol;
+  }
+  if (faceProv && document.getElementById('adminFaceProvider')) document.getElementById('adminFaceProvider').value = faceProv;
+  if (faceTag !== null && document.getElementById('adminFaceAutoTag')) document.getElementById('adminFaceAutoTag').checked = faceTag !== 'false';
+
+  // Check URL tab parameter or hash e.g. /admin?tab=storage or #tab=prefs
+  const urlParams = new URLSearchParams(window.location.search);
+  const hashTab = (window.location.hash || '').replace('#tab=', '').replace('#', '');
+  const initialTab = urlParams.get('tab') || hashTab || 'dashboard';
+
+  if (initialTab && initialTab !== 'dashboard') {
+    window.switchAdminTab(initialTab);
+  } else {
+    window.refreshDashboard();
+  }
 });
 

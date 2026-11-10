@@ -355,7 +355,7 @@
           <div class="admin-page-header">
             <div>
               <h1 class="admin-page-title">Media Storage &amp; Recursive Scanner</h1>
-              <p class="admin-page-desc">Manage mounted library directories, external drives, NAS shares, and trigger real-time scanning.</p>
+              <p class="admin-page-desc">Manage mounted library directories, external drives, NAS shares, database snapshots, and trigger real-time scanning.</p>
             </div>
             <button class="admin-btn-action admin-btn-accent" onclick="window.triggerAdminScan()">↻ Scan All Media Now</button>
           </div>
@@ -387,7 +387,7 @@
               </div>
               <div style="display:flex; align-items:center; gap:6px; padding-bottom:10px;">
                 <input type="checkbox" id="adminNewPathWatch" checked>
-                <label for="adminNewPathWatch" style="font-size:12.5px; color:var(--text-main); cursor:pointer;">Live Watcher</label>
+                <label for="adminNewPathWatch" style="font-size:12.5px; color:var(--admin-text-main); cursor:pointer;">Live Watcher</label>
               </div>
               <button type="submit" class="admin-btn-action admin-btn-accent">Add &amp; Mount Path</button>
             </form>
@@ -415,6 +415,73 @@
               </table>
             </div>
           </div>
+
+          <!-- Database Snapshots, Backup & Disaster Recovery -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <h2 class="admin-card-title">Database Snapshots &amp; Disaster Recovery</h2>
+                  <span id="adminDbSnapshotBadge" class="admin-badge badge-healthy">WAL ACTIVE</span>
+                </div>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Export atomic point-in-time SQLite snapshots, download live database backups, or drag-and-drop a previous snapshot to restore.
+                </p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="admin-btn-action" onclick="window.createAdminSnapshot()">💾 Create Snapshot</button>
+                <a href="/api/database/backup" class="admin-btn-action admin-btn-accent" style="text-decoration:none;">⬇️ Download Backup (.sqlite)</a>
+              </div>
+            </div>
+
+            <!-- Drag & Drop Restore Zone -->
+            <div class="admin-dropzone" onclick="document.getElementById('adminDbRestoreFileInput').click()">
+              <input type="file" id="adminDbRestoreFileInput" accept=".sqlite,.db" style="display:none;" onchange="window.handleAdminRestoreFile(this.files)">
+              <div style="font-size:24px; margin-bottom:6px;">📦</div>
+              <div style="font-weight:700; font-size:13px; color:#fff;">Drag &amp; drop a <code>.sqlite</code> backup file here, or click to browse</div>
+              <div style="font-size:11.5px; color:var(--admin-text-muted); margin-top:4px;">
+                Automatic pre-restore rollback backup is generated before replacing the active SQLite database.
+              </div>
+              <div id="adminRestoreProgress" style="display:none; margin-top:10px; font-weight:700; color:var(--admin-accent-gold);">
+                Validating &amp; Restoring Database...
+              </div>
+            </div>
+
+            <!-- Local Snapshots Drawer -->
+            <div style="margin-top:14px; border-top:1px solid var(--admin-border); padding-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--admin-text-dim);">
+                  Saved Local Snapshots (<span id="adminSnapshotsCount">0</span>)
+                </div>
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.loadAdminSnapshots()">↻ Refresh Snapshots</button>
+              </div>
+              <div id="adminSnapshotsList" style="display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto;">
+                <div style="font-size:11.5px; color:var(--admin-text-muted); font-style:italic; padding:6px 0;">No local snapshots saved yet. Click "Create Snapshot" above.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Database Maintenance & Clean Rebuild -->
+          <div class="admin-card admin-card-danger" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title" style="color:var(--admin-accent-ruby);">Database Maintenance &amp; Clean Rebuild</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Wipe all indexed SQLite records (sets, performers, media items, tags) and re-index 100% of your mounted media library from scratch.
+                </p>
+              </div>
+              <button type="button" class="admin-btn-action admin-btn-danger" onclick="window.confirmRecreateCleanDatabase()">
+                🗑️ Recreate Clean Database
+              </button>
+            </div>
+            <div style="padding-top:12px; border-top:1px solid rgba(239, 68, 68, 0.2); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--admin-text-main); cursor:pointer;">
+                <input type="checkbox" id="adminCleanDbPurgeCache" checked style="accent-color:var(--admin-accent-ruby);">
+                <span>Purge and regenerate all cached WebP cover &amp; scrubber thumbnails</span>
+              </label>
+              <span class="admin-badge" style="background:rgba(239,68,68,0.12); color:#fca5a5;">Safe for source media files</span>
+            </div>
+          </div>
         </section>
 
         <!-- 5. SCRAPERS & METADATA PANEL -->
@@ -422,8 +489,9 @@
           <div class="admin-page-header">
             <div>
               <h1 class="admin-page-title">Scrapers &amp; Metadata Synchronization</h1>
-              <p class="admin-page-desc">Connect external metadata providers (StashDB, InTheCrack Official API) for automatic tagging and synopsis retrieval.</p>
+              <p class="admin-page-desc">Connect external metadata providers (StashDB, InTheCrack Official API) for automatic tagging, synopses, and schedule sync.</p>
             </div>
+            <button class="admin-btn-action admin-btn-accent" onclick="window.triggerCatalogSync('all')">⚡ Sync All Pipelines Now</button>
           </div>
 
           <div class="admin-grid-two-cols">
@@ -453,7 +521,7 @@
                 <span class="admin-badge badge-healthy">Online</span>
               </div>
               <div style="padding:16px 0;">
-                <p style="font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:14px;">
+                <p style="font-size:13px; color:var(--admin-text-muted); line-height:1.5; margin-bottom:14px;">
                   Synchronize official release dates, high-resolution original covers, scene synopses, and performer measurements.
                 </p>
 
@@ -474,6 +542,69 @@
               </div>
             </div>
           </div>
+
+          <!-- Automatic Background Sync & Scheduled Scraper Card -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">🔄 Catalog Auto-Sync on Startup &amp; Background Schedule</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Automatically queries official Collection API on server startup and periodically in the background to catch newly published releases.
+                </p>
+              </div>
+              <button type="button" class="admin-btn-action" onclick="window.triggerManualAutoSyncNow()">⚡ Trigger Sync Now</button>
+            </div>
+            <div style="display:flex; gap:16px; flex-wrap:wrap; margin-top:12px; align-items:flex-end;">
+              <div style="flex:1; min-width:200px;">
+                <label class="admin-form-label">Auto-Sync Periodic Interval</label>
+                <select id="adminAutoSyncInterval" class="admin-select" style="width:100%;" onchange="window.saveAutoSyncSettings()">
+                  <option value="0">Manual Only (Disabled)</option>
+                  <option value="1">Every 1 Hour (Fastest)</option>
+                  <option value="3">Every 3 Hours</option>
+                  <option value="6" selected>Every 6 Hours (Recommended)</option>
+                  <option value="12">Every 12 Hours</option>
+                  <option value="24">Every 24 Hours (Daily)</option>
+                </select>
+              </div>
+              <div style="flex:1; min-width:260px; display:flex; flex-direction:column; gap:8px;">
+                <label style="font-size:12.5px; color:var(--admin-text-main); display:flex; align-items:center; gap:8px; cursor:pointer;">
+                  <input type="checkbox" id="adminAutoSyncStartup" checked onchange="window.saveAutoSyncSettings()">
+                  <span>Auto-sync official catalog on server startup</span>
+                </label>
+                <label style="font-size:12.5px; color:var(--admin-text-main); display:flex; align-items:center; gap:8px; cursor:pointer;">
+                  <input type="checkbox" id="adminAutoSyncDates" checked onchange="window.saveAutoSyncSettings()">
+                  <span>Auto-sync release dates &amp; locations into library and local <code>metadata.json</code></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Official Media Asset Scraping & Contact Sheets -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Official Media Asset Scraping &amp; Contact Sheets</h2>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">10-Column Video Contact Sheet Scrubbers</div>
+                <div class="admin-toggle-desc">Enables downloading and caching of official 10-column video contact sheets for instant hover scrubbing on clips.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminScrapeContactSheets" checked onchange="window.saveMetadataScrapingSettings()">
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">15 Gallery Preview Sample Stills</div>
+                <div class="admin-toggle-desc">Enables scraping and serving of 15 high-res official gallery preview stills per collection release.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminScrapeSampleStills" checked onchange="window.saveMetadataScrapingSettings()">
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+          </div>
         </section>
 
         <!-- 6. AI VISION & RECOGNITION PANEL -->
@@ -483,6 +614,7 @@
               <h1 class="admin-page-title">AI Vision, Tagger &amp; Biometrics</h1>
               <p class="admin-page-desc">Automated scene tagging via local Ollama LLMs, WD-14 Danbooru computer vision, and facial recognition.</p>
             </div>
+            <button class="admin-btn-action admin-btn-accent" onclick="window.saveAllAiConfig()">💾 Save AI Settings</button>
           </div>
 
           <div class="admin-grid-two-cols">
@@ -537,6 +669,40 @@
               </div>
             </div>
           </div>
+
+          <!-- Facial Recognition & Biometrics Card -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Facial Recognition &amp; Biometric Clustering</h2>
+              <span class="admin-badge badge-info">Biometrics</span>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; padding:16px 0;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+                  <label class="admin-form-label" style="margin:0;">Face Clustering Tolerance</label>
+                  <strong id="adminFaceToleranceVal">0.60</strong>
+                </div>
+                <input type="range" id="adminFaceTolerance" min="0.4" max="0.8" step="0.05" value="0.60" style="width:100%; cursor:pointer;" oninput="document.getElementById('adminFaceToleranceVal').textContent=this.value">
+                <div style="font-size:11px; color:var(--admin-text-muted); margin-top:4px;">Lower = stricter matching; Higher = looser clustering.</div>
+              </div>
+
+              <div>
+                <label class="admin-form-label">Hardware Execution Provider</label>
+                <select id="adminFaceProvider" class="admin-select" style="width:100%;">
+                  <option value="DirectML" selected>DirectML (DirectX 12 / GPU Acceleration)</option>
+                  <option value="CUDA">CUDA (NVIDIA TensorRT / GPU)</option>
+                  <option value="CPU">CPU Only (Standard)</option>
+                </select>
+              </div>
+
+              <div style="display:flex; align-items:center;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--admin-text-main); cursor:pointer;">
+                  <input type="checkbox" id="adminFaceAutoTag" checked>
+                  <span>Auto-cluster and tag performers during media directory scan</span>
+                </label>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- 7. DISPLAY & PREFERENCES PANEL -->
@@ -544,9 +710,9 @@
           <div class="admin-page-header">
             <div>
               <h1 class="admin-page-title">Display, UI &amp; Playback Preferences</h1>
-              <p class="admin-page-desc">Configure visual aesthetics, card grid density, video scrubber preview modes, and date formatting.</p>
+              <p class="admin-page-desc">Configure visual aesthetics, card grid density, video scrubber preview modes, upcoming drops, and age gate.</p>
             </div>
-            <button class="admin-btn-action admin-btn-accent" onclick="window.saveDisplayPreferences()">💾 Save Preferences</button>
+            <button class="admin-btn-action admin-btn-accent" onclick="window.saveDisplayPreferences()">💾 Save All Preferences</button>
           </div>
 
           <div class="admin-grid-two-cols">
@@ -555,6 +721,7 @@
                 <h2 class="admin-card-title">Default Visual Theme</h2>
               </div>
               <div style="padding:16px 0;">
+                <label class="admin-form-label">Color Theme &amp; Atmosphere</label>
                 <select id="adminPrefTheme" class="admin-select" style="width:100%; margin-bottom:16px;">
                   <option value="theme-nexora">🔮 Nexora Dark (Default)</option>
                   <option value="theme-gold">👑 Gold Luxury</option>
@@ -565,36 +732,267 @@
                   <option value="theme-light">☀️ Modern Light</option>
                 </select>
 
-                <label class="admin-form-label">Date Format Pattern</label>
+                <label class="admin-form-label">Regional Date Format Pattern</label>
                 <select id="adminPrefDateFormat" class="admin-select" style="width:100%;">
-                  <option value="MMM D, YYYY">MMM D, YYYY (e.g. Oct 24, 2023)</option>
-                  <option value="YYYY-MM-DD">YYYY-MM-DD (e.g. 2023-10-24)</option>
-                  <option value="DD-MM-YYYY">DD-MM-YYYY (e.g. 24-10-2023)</option>
-                  <option value="MM-DD-YYYY">MM-DD-YYYY (e.g. 10-24-2023)</option>
+                  <option value="MMM D, YYYY">Feb 3, 2026 (Short Month — Standard)</option>
+                  <option value="YYYY-MM-DD">2026-02-03 (ISO Standard YYYY-MM-DD)</option>
+                  <option value="DD-MM-YYYY">03-02-2026 (European DD-MM-YYYY)</option>
+                  <option value="MM-DD-YYYY">02-03-2026 (US MM-DD-YYYY)</option>
                 </select>
               </div>
             </div>
 
             <div class="admin-card">
               <div class="admin-card-header">
-                <h2 class="admin-card-title">Video Scrubber &amp; Grid Density</h2>
+                <h2 class="admin-card-title">Card Grid &amp; Video Scrubbing</h2>
               </div>
               <div style="padding:16px 0;">
-                <label class="admin-form-label">Default Card Density</label>
-                <select id="adminPrefGridDensity" class="admin-select" style="width:100%; margin-bottom:16px;">
-                  <option value="comfortable">⊞ Comfortable (3-4 Columns)</option>
-                  <option value="compact">⊟ Compact (4-5 Columns)</option>
-                  <option value="dense">▦ Ultra Dense (6-8 Columns)</option>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+                  <div>
+                    <label class="admin-form-label">Default Card Density</label>
+                    <select id="adminPrefGridDensity" class="admin-select" style="width:100%;">
+                      <option value="comfortable">⊞ Comfortable (3-4 Columns)</option>
+                      <option value="compact">⊟ Compact (4-5 Columns)</option>
+                      <option value="dense">▦ Ultra Dense (6-8 Columns)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="admin-form-label">Scrubber Preview Target</label>
+                    <select id="adminPrefScrubberMode" class="admin-select" style="width:100%;">
+                      <option value="both">🎬 Both Photos &amp; Videos</option>
+                      <option value="videos">🎥 Videos Only</option>
+                      <option value="photos">📷 Photos Only</option>
+                      <option value="disabled">🚫 Scrubber Disabled</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                  <div>
+                    <label class="admin-form-label">Scrubber Step Granularity</label>
+                    <select id="adminPrefScrubberSteps" class="admin-select" style="width:100%;">
+                      <option value="10">⚡ 10% Step (10 Columns)</option>
+                      <option value="5">⏩ 20% Step (5 Columns)</option>
+                      <option value="20">🔍 5% Step (20 Columns)</option>
+                      <option value="4">📊 25% Step (4 Columns)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="admin-form-label">Video Clip Label Format</label>
+                    <select id="adminPrefClipLabel" class="admin-select" style="width:100%;">
+                      <option value="scene_clip">Scene 1 Clip 1 (Default)</option>
+                      <option value="scene_part">Scene 1 &bull; Part 1</option>
+                      <option value="clip_pad">Clip #01</option>
+                      <option value="chapter_num">Chapter 1</option>
+                      <option value="decimal">Scene 1.1</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Motion Choreography & Stage Presentation -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Motion Choreography &amp; Stage Presentation</h2>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">Staggered Card &amp; Carousel Entrance Animation</div>
+                <div class="admin-toggle-desc">Cascading fade-in and slide-up entrance when loading or filtering media grids and carousels.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefStaggerAnim" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">Zero-Crop Banner &amp; VIP Backdrop Framing</div>
+                <div class="admin-toggle-desc">Prevents vertical cropping on 3:2 and 16:9 artwork in the Home Hero Banner and Performer VIP Header.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefZeroCrop" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; padding-top:14px; border-top:1px solid var(--admin-border);">
+              <div>
+                <label class="admin-form-label">Home Hero Banner Layout</label>
+                <select id="adminPrefHeroStyle" class="admin-select" style="width:100%;">
+                  <option value="showcase">✨ Uncropped Dual-Layer Showcase (Default)</option>
+                  <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label">Performer VIP Backdrop Layout</label>
+                <select id="adminPrefVipStyle" class="admin-select" style="width:100%;">
+                  <option value="mosaic">🎞️ Panoramic Multi-Set Mosaic (Zero Crop)</option>
+                  <option value="fit">🖼️ Uncropped Right Stage + Ambient Blur</option>
+                  <option value="focal">🎯 Adjustable Y-Axis Focal Point Cover</option>
+                  <option value="classic">🏛️ Classic Full-Bleed Cover (Original)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parametric Silhouette Spline Generator & Bust Size Visualizer -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">💃 Parametric Silhouette Spline Generator &amp; Bust Size Visualizer</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Configure proportional SVG body contours, interactive bust cup simulator (A–G spectrum), and co-star chemistry matcher.
+                </p>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefSilEnabled" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; padding:14px 0;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefSilSpline" checked>
+                <span>📐 Parametric Body Contour Spline</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefSilBust" checked>
+                <span>👙 Bust Size &amp; Cup Visualizer</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefSilChemistry" checked>
+                <span>👭 Duo Chemistry Matcher</span>
+              </label>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; padding-top:12px; border-top:1px solid var(--admin-border);">
+              <div>
+                <label class="admin-form-label">Measurement Units</label>
+                <select id="adminPrefSilUnit" class="admin-select" style="width:100%;">
+                  <option value="metric" selected>📏 Metric (cm / kg)</option>
+                  <option value="imperial">📐 Imperial (ft-in / lbs)</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label">Laser Contour Accent Color</label>
+                <select id="adminPrefSilColor" class="admin-select" style="width:100%;">
+                  <option value="cyan" selected>⚡ Cyber Cyan (Default)</option>
+                  <option value="gold">👑 Champagne Gold</option>
+                  <option value="rose">🍷 Velvet Rose</option>
+                  <option value="emerald">🟢 Emerald Matrix</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming Releases Carousel & Live Countdown -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">⏱️ Upcoming Releases Carousel &amp; Live Countdown Configuration</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Control scheduled studio drops, auto-advance interval, real-time ticking countdowns, and automatic zero-state scanning.
+                </p>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefUpcomingEnabled" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; padding:14px 0;">
+              <div>
+                <label class="admin-form-label">Max Scheduled Drops</label>
+                <select id="adminPrefUpcomingLimit" class="admin-select" style="width:100%;">
+                  <option value="6">6 Scheduled Drops</option>
+                  <option value="12" selected>12 Scheduled Drops</option>
+                  <option value="18">18 Scheduled Drops</option>
+                  <option value="24">24 Scheduled Drops</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label">Auto-Advance Speed</label>
+                <select id="adminPrefUpcomingSpeed" class="admin-select" style="width:100%;">
+                  <option value="0">⏸ Paused (Manual)</option>
+                  <option value="3">⚡ Fast (3s)</option>
+                  <option value="5" selected>⏱ Medium (5s)</option>
+                  <option value="8">🐢 Slow (8s)</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label">Studio Drop Target Hour</label>
+                <select id="adminPrefUpcomingHour" class="admin-select" style="width:100%;">
+                  <option value="utc:0" selected>🕛 00:00 UTC (Midnight Drop)</option>
+                  <option value="utc:12">☀️ 12:00 UTC (Noon UTC)</option>
+                  <option value="local:0">🏠 00:00 Local Midnight</option>
+                  <option value="local:12">🏠 12:00 Local Noon</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; gap:16px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--admin-border);">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefUpcomingTicker" checked>
+                <span>⏱️ Live 1-Second Countdown Ticker</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefUpcomingScanZero" checked>
+                <span>🎉 Auto-scan media when hitting 00:00:00</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 18+ Adult Age Gate & Vault Licensing (2-Column Row) -->
+          <div class="admin-grid-two-cols" style="margin-top:20px;">
+            <!-- Age Gate -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <div>
+                  <h2 class="admin-card-title">🔞 18+ Age Gate &amp; Compliance</h2>
+                  <p style="font-size:12px; color:var(--admin-text-muted); margin-top:2px;">Luxury glassmorphism age gate modal and consent TTL.</p>
+                </div>
+                <label class="switch-toggle">
+                  <input type="checkbox" id="adminPrefAgeGateEnabled" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
+              <div style="padding:14px 0;">
+                <label class="admin-form-label">Consent Expiration TTL</label>
+                <select id="adminPrefAgeGateTtl" class="admin-select" style="width:100%; margin-bottom:12px;">
+                  <option value="session">Session Only (Tab Close)</option>
+                  <option value="1">24 Hours (Daily)</option>
+                  <option value="7">7 Days (Weekly)</option>
+                  <option value="30" selected>30 Days (Standard)</option>
+                  <option value="permanent">Permanent (Remembered)</option>
                 </select>
 
-                <label class="admin-form-label">Video Clip Scrubbing Label Format</label>
-                <select id="adminPrefClipLabel" class="admin-select" style="width:100%;">
-                  <option value="scene_clip">Scene 1 Clip 1</option>
-                  <option value="scene_part">Scene 1 &bull; Part 1</option>
-                  <option value="clip_pad">Clip #01</option>
-                  <option value="chapter_num">Chapter 1</option>
-                  <option value="decimal">Scene 1.1</option>
-                </select>
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.revokeAgeVerificationAdmin()">
+                  ↺ Revoke &amp; Test Age Gate
+                </button>
+              </div>
+            </div>
+
+            <!-- Licensing -->
+            <div class="admin-card">
+              <div class="admin-card-header">
+                <div>
+                  <h2 class="admin-card-title">🔒 Vault Licensing &amp; Activation</h2>
+                  <p style="font-size:12px; color:var(--admin-text-muted); margin-top:2px;">Cryptographic activation status and tier credentials.</p>
+                </div>
+                <span id="adminLicenseBadge" class="admin-badge badge-healthy">STANDALONE ACTIVE</span>
+              </div>
+              <div style="padding:14px 0;">
+                <div style="font-size:11px; color:var(--admin-text-muted); margin-bottom:4px;">Active Serial / Product Key</div>
+                <div id="adminLicenseKeyDisplay" style="font-family:var(--font-mono); font-size:12px; font-weight:700; color:var(--admin-accent-gold); background:rgba(0,0,0,0.3); padding:8px 10px; border-radius:6px; border:1px solid var(--admin-border); margin-bottom:12px; word-break:break-all;">
+                  DEV-VAULT-ACTIVATED-OFFLINE
+                </div>
+
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.adminEnterLicense()">
+                    🔑 Enter Key
+                  </button>
+                  <button type="button" class="admin-btn-action admin-btn-sm admin-btn-danger" onclick="window.adminDeactivateLicense()">
+                    ↺ Deactivate
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -666,9 +1064,25 @@
               <h1 class="admin-page-title">Developer REST API v1 Suite</h1>
               <p class="admin-page-desc">Direct programmatic API access to the SQLite vault catalog for external automation scripts, Plex/Jellyfin agents, and Stash.</p>
             </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="admin-btn-action admin-btn-accent" onclick="window.openCreateApiKeyModal()">+ Create New API Key</button>
+              <button type="button" class="admin-btn-action" onclick="window.openApiExplorerModal()">🔍 API Explorer</button>
+            </div>
           </div>
 
+          <!-- API Keys Management Card -->
           <div class="admin-card">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">Active API Keys</h2>
+              <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.renderApiSettings()">↻ Refresh Keys</button>
+            </div>
+            <div id="apiKeysTableContainer" style="padding:16px 0;">
+              <div style="padding:20px; text-align:center; color:var(--admin-text-muted);">Loading active API keys...</div>
+            </div>
+          </div>
+
+          <!-- API Endpoint Directory Card -->
+          <div class="admin-card" style="margin-top:20px;">
             <div class="admin-card-header">
               <h2 class="admin-card-title">Available Endpoints</h2>
               <span class="admin-badge badge-healthy">REST API v1</span>
@@ -677,27 +1091,27 @@
               <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
                 <span class="admin-badge badge-healthy">GET</span>
                 <strong>/api/v1/sets</strong>
-                <span style="color:var(--text-muted); font-family:sans-serif;">Query sets with pagination, format, resolution, tags</span>
+                <span style="color:var(--admin-text-muted); font-family:sans-serif;">Query sets with pagination, format, resolution, tags</span>
               </div>
               <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
                 <span class="admin-badge badge-healthy">GET</span>
                 <strong>/api/v1/sets/:id</strong>
-                <span style="color:var(--text-muted); font-family:sans-serif;">Get single release detail by ID or Slug</span>
+                <span style="color:var(--admin-text-muted); font-family:sans-serif;">Get single release detail by ID or Slug</span>
               </div>
               <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
                 <span class="admin-badge badge-info">PATCH</span>
                 <strong>/api/sets/:id</strong>
-                <span style="color:var(--text-muted); font-family:sans-serif;">Update title, tags, performers, or rating</span>
+                <span style="color:var(--admin-text-muted); font-family:sans-serif;">Update title, tags, performers, or rating</span>
               </div>
               <div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; gap:12px; align-items:center;">
                 <span class="admin-badge badge-healthy">GET</span>
                 <strong>/api/v1/models</strong>
-                <span style="color:var(--text-muted); font-family:sans-serif;">List all performers with bio metadata</span>
+                <span style="color:var(--admin-text-muted); font-family:sans-serif;">List all performers with bio metadata</span>
               </div>
               <div style="padding:10px; display:flex; gap:12px; align-items:center;">
                 <span class="admin-badge badge-healthy">GET</span>
                 <strong>/api/stats/vault-health</strong>
-                <span style="color:var(--text-muted); font-family:sans-serif;">Return real-time gap analysis and catalog metrics</span>
+                <span style="color:var(--admin-text-muted); font-family:sans-serif;">Return real-time gap analysis and catalog metrics</span>
               </div>
             </div>
           </div>
@@ -741,6 +1155,7 @@
   <!-- Global Admin Toast Notification -->
   <div id="adminToast" class="admin-toast" style="display:none;"></div>
 
+  <script src="/js/api_explorer.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

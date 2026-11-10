@@ -1671,27 +1671,14 @@
   };
 
   /**
-   * Open the Settings Modal directly to the Parametric Silhouette & Bust Visualizer card
+   * Open the Settings & Admin Portal directly to the Parametric Silhouette & Bust Visualizer card
    */
   window.openSilhouetteSettingsModal = async function () {
     if (typeof window.openSettingsModal === 'function') {
-      await window.openSettingsModal();
+      await window.openSettingsModal('prefs');
     } else {
-      const modal = document.getElementById('settingsModal');
-      if (modal) modal.style.display = 'flex';
+      window.open('/admin?tab=prefs', '_blank');
     }
-    if (typeof window.switchSettingsTab === 'function') {
-      await window.switchSettingsTab('prefs');
-    }
-    window.syncSilhouetteSettingsUI();
-    setTimeout(() => {
-      const card = document.getElementById('silhouetteSettingsCard');
-      if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.classList.add('settings-card-pulse');
-        setTimeout(() => card.classList.remove('settings-card-pulse'), 1800);
-      }
-    }, 120);
   };
 
   window.SilhouetteEngine = {
