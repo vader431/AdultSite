@@ -792,6 +792,27 @@
             </div>
           </div>
 
+          <!-- Per-Page Grid Density Overrides Card -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
+              <div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <h2 class="admin-card-title">📄 Per-Page Card Density Overrides</h2>
+                  <span id="adminPerPageOverrideCountBadge" class="admin-badge badge-info" style="display:none;">0 Custom Overrides</span>
+                </div>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Optionally customize thumbnail grid density on specific views independently from the site default.
+                </p>
+              </div>
+              <button type="button" class="admin-btn-action admin-btn-sm" id="btnResetAllAdminPageDensities" onclick="window.resetAllAdminPageDensities()">
+                ↺ Reset All to Default
+              </button>
+            </div>
+            <div id="adminPerPageDensityList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:10px; padding:16px 0 6px;">
+              <!-- Rendered dynamically by window.renderAdminPerPageDensity() -->
+            </div>
+          </div>
+
           <!-- Motion Choreography & Stage Presentation -->
           <div class="admin-card" style="margin-top:20px;">
             <div class="admin-card-header">

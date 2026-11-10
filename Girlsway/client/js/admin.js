@@ -97,7 +97,10 @@ window.switchAdminTab = function(tabName) {
   else if (tabName === 'sets') window.loadSetsTable();
   else if (tabName === 'models') window.loadModelsTable();
   else if (tabName === 'storage') window.loadStorageData();
-  else if (tabName === 'prefs' && typeof window.loadUpcomingConfigAdmin === 'function') window.loadUpcomingConfigAdmin();
+  else if (tabName === 'prefs') {
+    if (typeof window.loadUpcomingConfigAdmin === 'function') window.loadUpcomingConfigAdmin();
+    if (typeof window.renderAdminPerPageDensity === 'function') window.renderAdminPerPageDensity();
+  }
   else if (tabName === 'vaultHealth') window.loadVaultHealth();
   else if (tabName === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();
 };
@@ -1190,6 +1193,10 @@ window.saveDisplayPreferences = function() {
   localStorage.setItem('vault_scrubber_steps', scrubberSteps);
   localStorage.setItem('vault_clip_label_format', clipLabel);
 
+  if (typeof window.renderAdminPerPageDensity === 'function') {
+    window.renderAdminPerPageDensity();
+  }
+
   localStorage.setItem('vault_stagger_anim', staggerAnim);
   localStorage.setItem('vault_zero_crop_banners', zeroCrop);
   localStorage.setItem('vault_hero_banner_style', heroStyle);
@@ -1392,6 +1399,126 @@ window.handleAdminRefreshUpcoming = async function() {
   } catch (err) {
     showToast('Failed to refresh upcoming schedule: ' + err.message);
   }
+};
+
+// ============================================================================
+// 6C. PER-PAGE CARD DENSITY OVERRIDES CONTROLLER
+// ============================================================================
+const DENSITY_PAGES = [
+  { key: 'home', label: 'Home Page', icon: '🏠' },
+  { key: 'sets', label: 'All Releases (Sets)', icon: '📦' },
+  { key: 'photos', label: 'Photos Only', icon: '📸' },
+  { key: 'videos', label: '4K Videos Only', icon: '🎬' },
+  { key: 'models', label: 'Models Directory', icon: '👑' },
+  { key: 'model_detail', label: 'Model Profile / Portfolio', icon: '👤' },
+  { key: 'favorites', label: 'Favorites', icon: '★' },
+  { key: 'featured', label: 'Featured', icon: '✨' },
+  { key: 'lesbian', label: 'Lesbian Collection', icon: '👭' },
+  { key: 'age', label: 'Age Collection', icon: '🎂' },
+  { key: 'nationalities', label: 'Nationalities', icon: '🌍' },
+  { key: 'destinations', label: 'Destinations', icon: '🌴' },
+  { key: 'map', label: 'World Map Releases', icon: '🗺️' }
+];
+
+window.getAdminDensityPagesConfig = function() {
+  try {
+    const raw = localStorage.getItem('vault_grid_density_pages');
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+};
+
+window.renderAdminPerPageDensity = function() {
+  const container = document.getElementById('adminPerPageDensityList');
+  if (!container) return;
+
+  const pagesConfig = window.getAdminDensityPagesConfig();
+  const defaultDensity = document.getElementById('adminPrefGridDensity')?.value || localStorage.getItem('vault_grid_density') || 'comfortable';
+  const densityLabels = {
+    comfortable: 'Comfortable',
+    compact: 'Compact',
+    dense: 'Ultra Dense'
+  };
+  const defaultLabel = densityLabels[defaultDensity] || defaultDensity;
+
+  const validDensities = ['comfortable', 'compact', 'dense'];
+  const overrideKeys = Object.keys(pagesConfig).filter(k => validDensities.includes(pagesConfig[k]));
+
+  const badgeEl = document.getElementById('adminPerPageOverrideCountBadge');
+  if (badgeEl) {
+    badgeEl.textContent = `${overrideKeys.length} Custom ${overrideKeys.length === 1 ? 'Override' : 'Overrides'}`;
+    badgeEl.style.display = overrideKeys.length > 0 ? 'inline-flex' : 'none';
+  }
+
+  container.innerHTML = DENSITY_PAGES.map(p => {
+    const currentVal = pagesConfig[p.key] || 'default';
+    const isCustom = validDensities.includes(currentVal);
+
+    return `
+      <div class="admin-per-page-density-item" style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:${isCustom ? 'rgba(99, 102, 241, 0.08)' : 'rgba(255, 255, 255, 0.02)'}; border:1px solid ${isCustom ? 'rgba(129, 140, 248, 0.35)' : 'var(--admin-border)'}; border-radius:8px; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+          <span style="font-size:1.15rem; line-height:1; flex-shrink:0;">${p.icon}</span>
+          <div style="min-width:0; overflow:hidden;">
+            <div style="font-weight:600; font-size:13px; color:var(--admin-text-main); white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">
+              ${p.label}
+            </div>
+            ${isCustom ? `<span class="admin-badge badge-info" style="font-size:9.5px; padding:1px 5px; margin-top:2px;">Override Active</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+          <select class="admin-select" onchange="window.setAdminPageDensity('${p.key}', this.value)" style="padding:4px 8px; font-size:12px; height:32px; background:var(--admin-bg-surface); border-radius:6px; min-width:145px;">
+            <option value="default" ${currentVal === 'default' ? 'selected' : ''}>🌐 Default (${defaultLabel})</option>
+            <option value="comfortable" ${currentVal === 'comfortable' ? 'selected' : ''}>⊞ Comfortable (3-4)</option>
+            <option value="compact" ${currentVal === 'compact' ? 'selected' : ''}>⊟ Compact (4-5)</option>
+            <option value="dense" ${currentVal === 'dense' ? 'selected' : ''}>▦ Dense (6-8)</option>
+          </select>
+          ${isCustom ? `
+            <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.resetAdminPageDensity('${p.key}')" title="Reset this page to site default" style="padding:4px 8px; height:32px; min-width:28px; color:var(--admin-text-muted); font-size:14px; line-height:1;">
+              &times;
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+};
+
+window.setAdminPageDensity = function(pageKey, val) {
+  if (val === 'default') {
+    window.resetAdminPageDensity(pageKey);
+    return;
+  }
+  const pagesConfig = window.getAdminDensityPagesConfig();
+  pagesConfig[pageKey] = val;
+  localStorage.setItem('vault_grid_density_pages', JSON.stringify(pagesConfig));
+  window.renderAdminPerPageDensity();
+  const pageObj = DENSITY_PAGES.find(p => p.key === pageKey);
+  const pageName = pageObj ? pageObj.label : pageKey;
+  showToast(`${pageName} density override set to ${val} ✓`);
+};
+
+window.resetAdminPageDensity = function(pageKey) {
+  const pagesConfig = window.getAdminDensityPagesConfig();
+  if (pagesConfig[pageKey]) {
+    delete pagesConfig[pageKey];
+    if (Object.keys(pagesConfig).length === 0) {
+      localStorage.removeItem('vault_grid_density_pages');
+    } else {
+      localStorage.setItem('vault_grid_density_pages', JSON.stringify(pagesConfig));
+    }
+  }
+  window.renderAdminPerPageDensity();
+  const pageObj = DENSITY_PAGES.find(p => p.key === pageKey);
+  const pageName = pageObj ? pageObj.label : pageKey;
+  showToast(`${pageName} reset to Site Default ✓`);
+};
+
+window.resetAllAdminPageDensities = function() {
+  localStorage.removeItem('vault_grid_density_pages');
+  window.renderAdminPerPageDensity();
+  showToast('All per-page density overrides reset to Site Default ✓');
 };
 
 window.revokeAgeVerificationAdmin = function() {
@@ -1617,6 +1744,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // Load upcoming releases config directly from server config.json
   if (typeof window.loadUpcomingConfigAdmin === 'function') {
     window.loadUpcomingConfigAdmin();
+  }
+
+  // Wire Grid Density default selector change to update per-page options
+  const gridDensitySelect = document.getElementById('adminPrefGridDensity');
+  if (gridDensitySelect) {
+    gridDensitySelect.addEventListener('change', () => {
+      if (typeof window.renderAdminPerPageDensity === 'function') {
+        window.renderAdminPerPageDensity();
+      }
+    });
+  }
+
+  // Render initial per-page density overrides
+  if (typeof window.renderAdminPerPageDensity === 'function') {
+    window.renderAdminPerPageDensity();
   }
 
   // Check URL tab parameter or hash e.g. /admin?tab=storage or #tab=prefs
