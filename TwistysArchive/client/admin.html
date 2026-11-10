@@ -885,58 +885,142 @@
             </div>
           </div>
 
-          <!-- Upcoming Releases Carousel & Live Countdown -->
-          <div class="admin-card" style="margin-top:20px;">
+          <!-- 7. Upcoming Releases Carousel, Live Countdown & Schedule Scraper -->
+          <div class="admin-card" id="upcomingSettingsCard" style="margin-top:20px;">
             <div class="admin-card-header">
               <div>
                 <h2 class="admin-card-title">⏱️ Upcoming Releases Carousel &amp; Live Countdown Configuration</h2>
                 <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
-                  Control scheduled studio drops, auto-advance interval, real-time ticking countdowns, and automatic zero-state scanning.
+                  Control how scheduled studio drops are scraped, auto-advanced, counted down in real time, and scanned when hitting <code>00:00:00</code>.
                 </p>
               </div>
-              <label class="switch-toggle">
-                <input type="checkbox" id="adminPrefUpcomingEnabled" checked>
-                <span class="slider-toggle-round"></span>
-              </label>
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span id="upcomingCountdownPreviewPill" class="admin-badge" style="font-family:var(--font-mono); font-size:11px; padding:4px 10px; background:rgba(245,158,11,0.15); color:var(--admin-accent-gold); border:1px solid rgba(245,158,11,0.35);">
+                  ⏱️ Preview: 04d 16h 05m 38s
+                </span>
+                <label class="switch-toggle" title="Enable or disable the Upcoming Releases carousel">
+                  <input type="checkbox" id="adminPrefUpcomingEnabled" onchange="window.saveUpcomingConfigAdmin()" checked>
+                  <span class="slider-toggle-round"></span>
+                </label>
+              </div>
             </div>
+
+            <!-- Row 1: Carousel & Scraper Controls -->
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; padding:14px 0;">
               <div>
                 <label class="admin-form-label">Max Scheduled Drops</label>
-                <select id="adminPrefUpcomingLimit" class="admin-select" style="width:100%;">
+                <select id="adminPrefUpcomingLimit" class="admin-select" style="width:100%;" onchange="window.saveUpcomingConfigAdmin()">
                   <option value="6">6 Scheduled Drops</option>
-                  <option value="12" selected>12 Scheduled Drops</option>
+                  <option value="12" selected>12 Scheduled Drops (Default)</option>
                   <option value="18">18 Scheduled Drops</option>
                   <option value="24">24 Scheduled Drops</option>
+                  <option value="36">36 Scheduled Drops</option>
+                  <option value="-1">All Scraped Releases</option>
                 </select>
               </div>
+
+              <div>
+                <label class="admin-form-label">Scraper Cache TTL</label>
+                <select id="adminPrefUpcomingRefresh" class="admin-select" style="width:100%;" onchange="window.saveUpcomingConfigAdmin()">
+                  <option value="1" selected>Every 1 Hour (Standard)</option>
+                  <option value="3">Every 3 Hours</option>
+                  <option value="6">Every 6 Hours</option>
+                  <option value="12">Every 12 Hours</option>
+                  <option value="24">Every 24 Hours (Daily)</option>
+                </select>
+              </div>
+
               <div>
                 <label class="admin-form-label">Auto-Advance Speed</label>
-                <select id="adminPrefUpcomingSpeed" class="admin-select" style="width:100%;">
-                  <option value="0">⏸ Paused (Manual)</option>
-                  <option value="3">⚡ Fast (3s)</option>
-                  <option value="5" selected>⏱ Medium (5s)</option>
-                  <option value="8">🐢 Slow (8s)</option>
+                <select id="adminPrefUpcomingSpeed" class="admin-select" style="width:100%;" onchange="window.saveUpcomingConfigAdmin()">
+                  <option value="0">⏸ Paused (Manual Navigation)</option>
+                  <option value="3">⚡ Fast (3 Seconds)</option>
+                  <option value="5" selected>⏱ Medium (5 Seconds)</option>
+                  <option value="8">🐢 Slow (8 Seconds)</option>
+                  <option value="12">☕ Relaxed (12 Seconds)</option>
                 </select>
               </div>
+            </div>
+
+            <!-- Row 2: Live Countdown Timer & Studio Drop Target -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; padding:14px 0; border-top:1px solid var(--admin-border);">
               <div>
-                <label class="admin-form-label">Studio Drop Target Hour</label>
-                <select id="adminPrefUpcomingHour" class="admin-select" style="width:100%;">
-                  <option value="utc:0" selected>🕛 00:00 UTC (Midnight Drop)</option>
-                  <option value="utc:12">☀️ 12:00 UTC (Noon UTC)</option>
+                <label class="admin-form-label">Studio Drop Time (Target Hour)</label>
+                <select id="adminPrefUpcomingHour" class="admin-select" style="width:100%;" onchange="window.saveUpcomingConfigAdmin()">
+                  <option value="utc:0" selected>🕛 00:00 UTC (Midnight Studio Drop)</option>
+                  <option value="utc:3">🕒 03:00 UTC</option>
+                  <option value="utc:6">🌅 06:00 UTC (Morning Drop)</option>
+                  <option value="utc:9">🕘 09:00 UTC</option>
+                  <option value="utc:12">☀️ 12:00 UTC (Noon UTC Drop)</option>
+                  <option value="utc:15">🕒 15:00 UTC</option>
+                  <option value="utc:18">🌆 18:00 UTC (Evening Drop)</option>
+                  <option value="utc:21">🕘 21:00 UTC</option>
                   <option value="local:0">🏠 00:00 Local Midnight</option>
                   <option value="local:12">🏠 12:00 Local Noon</option>
                 </select>
               </div>
+
+              <div>
+                <label class="admin-form-label">Countdown Display Format</label>
+                <select id="adminPrefUpcomingFormat" class="admin-select" style="width:100%;" onchange="window.saveUpcomingConfigAdmin()">
+                  <option value="units" selected>⏱️ 04d 16h 05m 38s (Labeled Units)</option>
+                  <option value="colons">🔢 04:16:05:38 (Digital Clock)</option>
+                  <option value="short">🗓️ 04d 16h 05m (Compact No Seconds)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="admin-form-label">Card Countdown Badge Scope</label>
+                <select id="adminPrefUpcomingScope" class="admin-select" style="width:100%;" onchange="window.saveUpcomingConfigAdmin()">
+                  <option value="all" selected>🔥 All Scheduled Release Cards</option>
+                  <option value="imminent_5d">⚡ Imminent Drops Only (≤ 5 Days)</option>
+                  <option value="next_only">🎯 Next Imminent Release Card Only</option>
+                  <option value="static">📅 Static Days Only (In X Days)</option>
+                </select>
+              </div>
             </div>
-            <div style="display:flex; gap:16px; flex-wrap:wrap; padding-top:12px; border-top:1px solid var(--admin-border);">
+
+            <!-- Row 3: Feature Toggles Grid -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; padding:14px 0; border-top:1px solid var(--admin-border);">
               <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
-                <input type="checkbox" id="adminPrefUpcomingTicker" checked>
+                <input type="checkbox" id="adminPrefUpcomingTicker" onchange="window.saveUpcomingConfigAdmin()" checked>
                 <span>⏱️ Live 1-Second Countdown Ticker</span>
               </label>
+
               <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
-                <input type="checkbox" id="adminPrefUpcomingScanZero" checked>
-                <span>🎉 Auto-scan media when hitting 00:00:00</span>
+                <input type="checkbox" id="adminPrefUpcomingHeaderCountdown" onchange="window.saveUpcomingConfigAdmin()" checked>
+                <span>🏷️ Header Countdown Pill</span>
               </label>
+
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefUpcomingScanZero" onchange="window.saveUpcomingConfigAdmin()" checked>
+                <span>🎉 00:00:00 Auto-Scan Media on Drop</span>
+              </label>
+
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefUpcomingMonochrome" onchange="window.saveUpcomingConfigAdmin()">
+                <span>🎨 Monochrome Covers (Grayscale Teasers)</span>
+              </label>
+
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminPrefUpcomingVaultOnly" onchange="window.saveUpcomingConfigAdmin()">
+                <span>★ Vault Performers Only Filter</span>
+              </label>
+            </div>
+
+            <!-- Footer: Status Pill & Actions -->
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--admin-border);">
+              <span id="upcomingConfigStatusLabel" style="font-size:11.5px; font-family:var(--font-mono); color:var(--admin-accent-gold); font-weight:700;">
+                ✓ Live Schedule &amp; Countdown Active
+              </span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.resetAdminUpcomingDefaults()">
+                  ↺ Reset Defaults
+                </button>
+                <button type="button" class="admin-btn-action admin-btn-sm admin-btn-accent" onclick="window.handleAdminRefreshUpcoming()">
+                  ⚡ Sync Schedule Now
+                </button>
+              </div>
             </div>
           </div>
 

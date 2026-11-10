@@ -97,6 +97,7 @@ window.switchAdminTab = function(tabName) {
   else if (tabName === 'sets') window.loadSetsTable();
   else if (tabName === 'models') window.loadModelsTable();
   else if (tabName === 'storage') window.loadStorageData();
+  else if (tabName === 'prefs' && typeof window.loadUpcomingConfigAdmin === 'function') window.loadUpcomingConfigAdmin();
   else if (tabName === 'vaultHealth') window.loadVaultHealth();
   else if (tabName === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();
 };
@@ -1175,12 +1176,8 @@ window.saveDisplayPreferences = function() {
   const silUnit = document.getElementById('adminPrefSilUnit')?.value || 'metric';
   const silColor = document.getElementById('adminPrefSilColor')?.value || 'cyan';
 
-  const upcomingEnabled = document.getElementById('adminPrefUpcomingEnabled')?.checked ?? true;
-  const upcomingLimit = document.getElementById('adminPrefUpcomingLimit')?.value || '12';
-  const upcomingSpeed = document.getElementById('adminPrefUpcomingSpeed')?.value || '5';
-  const upcomingHour = document.getElementById('adminPrefUpcomingHour')?.value || 'utc:0';
-  const upcomingTicker = document.getElementById('adminPrefUpcomingTicker')?.checked ?? true;
-  const upcomingScanZero = document.getElementById('adminPrefUpcomingScanZero')?.checked ?? true;
+  // Save upcoming configuration directly to config.json
+  window.saveUpcomingConfigAdmin();
 
   const ageGateEnabled = document.getElementById('adminPrefAgeGateEnabled')?.checked ?? true;
   const ageGateTtl = document.getElementById('adminPrefAgeGateTtl')?.value || '30';
@@ -1208,17 +1205,193 @@ window.saveDisplayPreferences = function() {
   };
   localStorage.setItem('itc_silhouette_settings', JSON.stringify(silhouetteConfig));
 
-  localStorage.setItem('itc_upcoming_enabled', upcomingEnabled);
-  localStorage.setItem('itc_upcoming_limit', upcomingLimit);
-  localStorage.setItem('itc_upcoming_speed', upcomingSpeed);
-  localStorage.setItem('itc_upcoming_drop_hour', upcomingHour);
-  localStorage.setItem('itc_upcoming_ticker', upcomingTicker);
-  localStorage.setItem('itc_upcoming_scan_zero', upcomingScanZero);
-
   localStorage.setItem('age_gate_enabled', ageGateEnabled);
   localStorage.setItem('age_gate_duration', ageGateTtl);
 
   showToast('All Display, Motion & UI preferences saved! ✓');
+};
+
+// ============================================================================
+// 6B. UPCOMING RELEASES CAROUSEL & COUNTDOWN CONTROLLER
+// ============================================================================
+window.loadUpcomingConfigAdmin = async function() {
+  try {
+    const res = await fetch('/api/config').then(r => r.json()).catch(() => ({}));
+    const upcoming = res.upcoming || {};
+
+    const enabled = upcoming.enabled !== false;
+    const limit = upcoming.limit !== undefined ? upcoming.limit : 12;
+    const refresh = upcoming.autoRefreshHours !== undefined ? upcoming.autoRefreshHours : 1;
+    const speed = upcoming.autoAdvance === false ? 0 : (upcoming.autoAdvanceSpeed || 5);
+    const dropHour = upcoming.dropHourUtc !== undefined ? upcoming.dropHourUtc : 0;
+    const dropTz = upcoming.dropTimezoneMode === 'local' ? 'local' : 'utc';
+    const dropKey = `${dropTz}:${dropHour}`;
+    const format = upcoming.countdownFormat || 'units';
+    const scope = upcoming.cardCountdownScope || 'all';
+    const ticker = upcoming.countdownEnabled !== false;
+    const headerCountdown = upcoming.showHeaderCountdown !== false;
+    const scanZero = upcoming.autoScanOnZero !== false;
+    const monochrome = Boolean(upcoming.monochromeCovers);
+    const vaultOnly = Boolean(upcoming.showOnlyVaultPerformers);
+
+    if (document.getElementById('adminPrefUpcomingEnabled')) document.getElementById('adminPrefUpcomingEnabled').checked = enabled;
+    if (document.getElementById('adminPrefUpcomingLimit')) document.getElementById('adminPrefUpcomingLimit').value = String(limit);
+    if (document.getElementById('adminPrefUpcomingRefresh')) document.getElementById('adminPrefUpcomingRefresh').value = String(refresh);
+    if (document.getElementById('adminPrefUpcomingSpeed')) document.getElementById('adminPrefUpcomingSpeed').value = String(speed);
+    if (document.getElementById('adminPrefUpcomingHour')) {
+      const el = document.getElementById('adminPrefUpcomingHour');
+      if ([...el.options].some(o => o.value === dropKey)) el.value = dropKey;
+      else el.value = 'utc:0';
+    }
+    if (document.getElementById('adminPrefUpcomingFormat')) document.getElementById('adminPrefUpcomingFormat').value = format;
+    if (document.getElementById('adminPrefUpcomingScope')) document.getElementById('adminPrefUpcomingScope').value = scope;
+    if (document.getElementById('adminPrefUpcomingTicker')) document.getElementById('adminPrefUpcomingTicker').checked = ticker;
+    if (document.getElementById('adminPrefUpcomingHeaderCountdown')) document.getElementById('adminPrefUpcomingHeaderCountdown').checked = headerCountdown;
+    if (document.getElementById('adminPrefUpcomingScanZero')) document.getElementById('adminPrefUpcomingScanZero').checked = scanZero;
+    if (document.getElementById('adminPrefUpcomingMonochrome')) document.getElementById('adminPrefUpcomingMonochrome').checked = monochrome;
+    if (document.getElementById('adminPrefUpcomingVaultOnly')) document.getElementById('adminPrefUpcomingVaultOnly').checked = vaultOnly;
+
+    window.updateAdminUpcomingPreviewPill(upcoming);
+  } catch (err) {
+    console.error('Failed to load upcoming config:', err);
+  }
+};
+
+window.updateAdminUpcomingPreviewPill = function(cfg = {}) {
+  const pill = document.getElementById('upcomingCountdownPreviewPill');
+  const statusLbl = document.getElementById('upcomingConfigStatusLabel');
+
+  const format = cfg.countdownFormat || document.getElementById('adminPrefUpcomingFormat')?.value || 'units';
+  const ticker = cfg.countdownEnabled !== false && (document.getElementById('adminPrefUpcomingTicker')?.checked ?? true);
+  const hourVal = cfg.dropHourUtc !== undefined ? `${cfg.dropTimezoneMode || 'utc'}:${cfg.dropHourUtc}` : (document.getElementById('adminPrefUpcomingHour')?.value || 'utc:0');
+  const [tz, hr] = String(hourVal).split(':');
+  const dropLabel = `${String(hr || 0).padStart(2, '0')}:00 ${tz.toUpperCase()}`;
+
+  if (pill) {
+    if (!ticker) {
+      pill.textContent = `📅 Static Mode (In 4 days • ${dropLabel})`;
+      pill.style.opacity = '0.75';
+    } else {
+      pill.style.opacity = '1';
+      let sampleClock = '04d 16h 05m 38s';
+      if (format === 'colons') sampleClock = '04:16:05:38';
+      else if (format === 'short') sampleClock = '04d 16h 05m';
+      pill.textContent = `⏱️ Preview: ${sampleClock} (${dropLabel})`;
+    }
+  }
+
+  if (statusLbl) {
+    const enabled = cfg.enabled !== false && (document.getElementById('adminPrefUpcomingEnabled')?.checked ?? true);
+    const mono = cfg.monochromeCovers || (document.getElementById('adminPrefUpcomingMonochrome')?.checked ?? false);
+    statusLbl.textContent = `✓ ${enabled ? 'Carousel Active' : 'Carousel Disabled'} • ${ticker ? `Live (${format.toUpperCase()})` : 'Static Days'} • Drop: ${dropLabel} • ${mono ? 'Monochrome Teasers ON' : 'Color Teasers'}`;
+  }
+};
+
+window.saveUpcomingConfigAdmin = async function() {
+  const enabled = document.getElementById('adminPrefUpcomingEnabled')?.checked ?? true;
+  const limit = parseInt(document.getElementById('adminPrefUpcomingLimit')?.value || '12', 10);
+  const autoRefreshHours = parseFloat(document.getElementById('adminPrefUpcomingRefresh')?.value || '1');
+  const speedVal = parseInt(document.getElementById('adminPrefUpcomingSpeed')?.value || '5', 10);
+  const autoAdvance = speedVal > 0;
+  const autoAdvanceSpeed = speedVal > 0 ? speedVal : 5;
+
+  const hourVal = document.getElementById('adminPrefUpcomingHour')?.value || 'utc:0';
+  const [dropTimezoneMode, hrStr] = hourVal.split(':');
+  const dropHourUtc = parseInt(hrStr, 10) || 0;
+
+  const countdownFormat = document.getElementById('adminPrefUpcomingFormat')?.value || 'units';
+  const cardCountdownScope = document.getElementById('adminPrefUpcomingScope')?.value || 'all';
+  const countdownEnabled = document.getElementById('adminPrefUpcomingTicker')?.checked ?? true;
+  const showHeaderCountdown = document.getElementById('adminPrefUpcomingHeaderCountdown')?.checked ?? true;
+  const autoScanOnZero = document.getElementById('adminPrefUpcomingScanZero')?.checked ?? true;
+  const monochromeCovers = document.getElementById('adminPrefUpcomingMonochrome')?.checked ?? false;
+  const showOnlyVaultPerformers = document.getElementById('adminPrefUpcomingVaultOnly')?.checked ?? false;
+
+  const payload = {
+    enabled,
+    limit,
+    autoRefreshHours,
+    autoAdvance,
+    autoAdvanceSpeed,
+    showOnlyVaultPerformers,
+    countdownEnabled,
+    showHeaderCountdown,
+    cardCountdownScope,
+    countdownFormat,
+    dropHourUtc,
+    dropTimezoneMode,
+    autoScanOnZero,
+    monochromeCovers
+  };
+
+  // 1. Sync to server config.json
+  try {
+    await fetch('/api/config/upcoming', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    console.error('Failed to POST /api/config/upcoming:', e);
+  }
+
+  // 2. Sync to localStorage for immediate gallery responsiveness
+  localStorage.setItem('itc_upcoming_enabled', enabled);
+  localStorage.setItem('itc_upcoming_limit', limit);
+  localStorage.setItem('itc_upcoming_speed', speedVal);
+  localStorage.setItem('itc_upcoming_drop_hour', hourVal);
+  localStorage.setItem('itc_upcoming_ticker', countdownEnabled);
+  localStorage.setItem('itc_upcoming_scan_zero', autoScanOnZero);
+
+  window.updateAdminUpcomingPreviewPill(payload);
+  showToast('Upcoming releases carousel configuration saved to config.json! ✓');
+};
+
+window.resetAdminUpcomingDefaults = async function() {
+  const defaults = {
+    enabled: true,
+    limit: 12,
+    autoRefreshHours: 1,
+    autoAdvance: true,
+    autoAdvanceSpeed: 5,
+    showOnlyVaultPerformers: false,
+    countdownEnabled: true,
+    showHeaderCountdown: true,
+    cardCountdownScope: 'all',
+    countdownFormat: 'units',
+    dropHourUtc: 0,
+    dropTimezoneMode: 'utc',
+    autoScanOnZero: true,
+    monochromeCovers: false
+  };
+
+  try {
+    await fetch('/api/config/upcoming', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(defaults)
+    });
+    await window.loadUpcomingConfigAdmin();
+    showToast('↺ Upcoming releases settings reset to defaults! ✓');
+  } catch (err) {
+    showToast('Failed to reset upcoming settings: ' + err.message);
+  }
+};
+
+window.handleAdminRefreshUpcoming = async function() {
+  showToast('Scraping latest upcoming releases from official API...');
+  try {
+    const res = await fetch('/api/upcoming/refresh', { method: 'POST' }).then(r => r.json());
+    if (res.success) {
+      const count = Array.isArray(res.releases) ? res.releases.length : 0;
+      showToast(`Upcoming schedule synced: ${count} scheduled drops found! ✓`);
+      window.loadUpcomingConfigAdmin();
+    } else {
+      showToast('Upcoming refresh error: ' + (res.error || 'Unknown error'));
+    }
+  } catch (err) {
+    showToast('Failed to refresh upcoming schedule: ' + err.message);
+  }
 };
 
 window.revokeAgeVerificationAdmin = function() {
@@ -1440,6 +1613,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (faceProv && document.getElementById('adminFaceProvider')) document.getElementById('adminFaceProvider').value = faceProv;
   if (faceTag !== null && document.getElementById('adminFaceAutoTag')) document.getElementById('adminFaceAutoTag').checked = faceTag !== 'false';
+
+  // Load upcoming releases config directly from server config.json
+  if (typeof window.loadUpcomingConfigAdmin === 'function') {
+    window.loadUpcomingConfigAdmin();
+  }
 
   // Check URL tab parameter or hash e.g. /admin?tab=storage or #tab=prefs
   const urlParams = new URLSearchParams(window.location.search);
