@@ -10650,6 +10650,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Settings Modal triggers
   const settingsBtn = document.getElementById('settingsBtn') || document.getElementById('openSettingsBtn') || document.getElementById('btn-settings');
+  const settingsCloseBtn = document.getElementById('settingsCloseBtn');
+  const settingsOverlay = document.getElementById('settingsOverlay');
+  const addPathForm = document.getElementById('addPathForm');
+
   if (settingsBtn) {
     settingsBtn.addEventListener('click', (e) => {
       e.preventDefault();

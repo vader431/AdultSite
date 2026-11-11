@@ -15,12 +15,17 @@ const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs');
 const CACHE_FILE = path.join(CACHE_DIR, 'upcoming.json');
 
 // Ensure directories exist
-if (!fs.existsSync(CACHE_DIR)) {
-  fs.mkdirSync(CACHE_DIR, { recursive: true });
+function ensureUpcomingDirs() {
+  try {
+    if (!fs.existsSync(CACHE_DIR)) {
+      fs.mkdirSync(CACHE_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(THUMBS_DIR)) {
+      fs.mkdirSync(THUMBS_DIR, { recursive: true });
+    }
+  } catch (e) {}
 }
-if (!fs.existsSync(THUMBS_DIR)) {
-  fs.mkdirSync(THUMBS_DIR, { recursive: true });
-}
+ensureUpcomingDirs();
 
 // Fallback seed data in case network is offline
 const FALLBACK_RELEASES = [
@@ -70,6 +75,7 @@ function httpsGet(url, timeoutMs = 6000) {
  * Pre-cache teaser image from InTheCrack CDN
  */
 async function cacheTeaserImage(id) {
+  ensureUpcomingDirs();
   const localFile = path.join(THUMBS_DIR, `${id}.jpg`);
   if (fs.existsSync(localFile) && fs.statSync(localFile).size > 1000) {
     return localFile;
@@ -376,10 +382,15 @@ async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
         lastFetchTime = now;
         source = 'live';
 
-        fs.writeFileSync(CACHE_FILE, JSON.stringify({
-          timestamp: now,
-          releases: rawData
-        }, null, 2), 'utf8');
+        ensureUpcomingDirs();
+        try {
+          fs.writeFileSync(CACHE_FILE, JSON.stringify({
+            timestamp: now,
+            releases: rawData
+          }, null, 2), 'utf8');
+        } catch (writeErr) {
+          console.warn('[Upcoming] Failed to write upcoming.json cache file:', writeErr.message);
+        }
 
         // Background pre-cache images
         Promise.all(rawData.map(r => cacheTeaserImage(r.id))).catch(() => {});
@@ -427,6 +438,7 @@ async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
  * Get image buffer or file path for a specific upcoming release
  */
 async function getUpcomingImage(id) {
+  ensureUpcomingDirs();
   const localFile = path.join(THUMBS_DIR, `${id}.jpg`);
   if (fs.existsSync(localFile) && fs.statSync(localFile).size > 1000) {
     return fs.readFileSync(localFile);
