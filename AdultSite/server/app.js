@@ -22,8 +22,8 @@ const apiV1Router = require('./routes/api_v1');
 
 const app = express();
 
-// Dev server must always bind to port 3000 (proxied via container nginx on port 8080)
-const PORT = 3000;
+// Dev server port with environment override support
+const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '0.0.0.0';
 
 app.use(cors());

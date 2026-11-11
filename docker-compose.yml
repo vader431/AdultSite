@@ -1,0 +1,295 @@
+# ==============================================================================
+# StudioSites Multi-Studio Archive & Streaming Ecosystem
+# Multi-Container Compose with Independent Service Lifecycles
+# ==============================================================================
+# Every studio container can be started, stopped, or restarted independently:
+#   docker compose start cinemavault
+#   docker compose stop girlsway
+#   docker compose restart inthecrack
+#   docker compose up -d
+# ==============================================================================
+
+name: studiosites-ecosystem
+
+networks:
+  studiosites-net:
+    driver: bridge
+
+services:
+  # ----------------------------------------------------------------------------
+  # 0. Nginx High-Performance Reverse Proxy & Subdomain Router
+  # ----------------------------------------------------------------------------
+  proxy:
+    image: nginx:alpine
+    container_name: studiosites-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./docker/nginx/html:/usr/share/nginx/html:ro
+    networks:
+      - studiosites-net
+
+  # ----------------------------------------------------------------------------
+  # 1. InTheCrack (AdultSite) — Port 3000
+  # ----------------------------------------------------------------------------
+  inthecrack:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-itc
+    restart: unless-stopped
+    working_dir: /app/AdultSite
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./AdultSite/data:/app/AdultSite/data
+      - ./AdultSite/cache:/app/AdultSite/cache
+      - ./AdultSite/media:/app/AdultSite/media
+      - ./AdultSite/config.json:/app/AdultSite/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-itc
+          - inthecrack
+
+  # ----------------------------------------------------------------------------
+  # 2. DigitalDesire — Port 3001
+  # ----------------------------------------------------------------------------
+  digitaldesire:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-dd
+    restart: unless-stopped
+    working_dir: /app/DigitalDesire
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - HOST=0.0.0.0
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./DigitalDesire/data:/app/DigitalDesire/data
+      - ./DigitalDesire/cache:/app/DigitalDesire/cache
+      - ./DigitalDesire/media:/app/DigitalDesire/media
+      - ./DigitalDesire/config.json:/app/DigitalDesire/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-dd
+          - digitaldesire
+
+  # ----------------------------------------------------------------------------
+  # 3. MetArt & MetArtX — Port 3002
+  # ----------------------------------------------------------------------------
+  metart:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-metart
+    restart: unless-stopped
+    working_dir: /app/MetArtArchive
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - HOST=0.0.0.0
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./MetArtArchive/data:/app/MetArtArchive/data
+      - ./MetArtArchive/cache:/app/MetArtArchive/cache
+      - ./MetArtArchive/media:/app/MetArtArchive/media
+      - ./MetArtArchive/config.json:/app/MetArtArchive/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-metart
+          - metart
+
+  # ----------------------------------------------------------------------------
+  # 4. TwistysArchive — Port 3003
+  # ----------------------------------------------------------------------------
+  twistys:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-twistys
+    restart: unless-stopped
+    working_dir: /app/TwistysArchive
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3003
+      - HOST=0.0.0.0
+    ports:
+      - "3003:3003"
+    volumes:
+      - ./TwistysArchive/data:/app/TwistysArchive/data
+      - ./TwistysArchive/cache:/app/TwistysArchive/cache
+      - ./TwistysArchive/media:/app/TwistysArchive/media
+      - ./TwistysArchive/config.json:/app/TwistysArchive/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-twistys
+          - twistys
+
+  # ----------------------------------------------------------------------------
+  # 5. GiveMePink — Port 3004
+  # ----------------------------------------------------------------------------
+  givemepink:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-gmp
+    restart: unless-stopped
+    working_dir: /app/GiveMePink
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+      - HOST=0.0.0.0
+    ports:
+      - "3004:3004"
+    volumes:
+      - ./GiveMePink/data:/app/GiveMePink/data
+      - ./GiveMePink/cache:/app/GiveMePink/cache
+      - ./GiveMePink/media:/app/GiveMePink/media
+      - ./GiveMePink/config.json:/app/GiveMePink/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-gmp
+          - givemepink
+
+  # ----------------------------------------------------------------------------
+  # 6. Girlsway Vault — Port 3005
+  # ----------------------------------------------------------------------------
+  girlsway:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-gw
+    restart: unless-stopped
+    working_dir: /app/Girlsway
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3005
+      - HOST=0.0.0.0
+    ports:
+      - "3005:3005"
+    volumes:
+      - ./Girlsway/data:/app/Girlsway/data
+      - ./Girlsway/cache:/app/Girlsway/cache
+      - ./Girlsway/media:/app/Girlsway/media
+      - ./Girlsway/config.json:/app/Girlsway/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-gw
+          - girlsway
+
+  # ----------------------------------------------------------------------------
+  # 7. CinemaVault — Port 3006
+  # ----------------------------------------------------------------------------
+  cinemavault:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-cv
+    restart: unless-stopped
+    working_dir: /app/CinemaVault
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3006
+      - HOST=0.0.0.0
+    ports:
+      - "3006:3006"
+    volumes:
+      - ./CinemaVault/data:/app/CinemaVault/data
+      - ./CinemaVault/cache:/app/CinemaVault/cache
+      - ./CinemaVault/media:/app/CinemaVault/media
+      - ./CinemaVault/config.json:/app/CinemaVault/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-cv
+          - cinemavault
+
+  # ----------------------------------------------------------------------------
+  # 8. WeLiveTogether — Port 3007
+  # ----------------------------------------------------------------------------
+  welivetogether:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-wlt
+    restart: unless-stopped
+    working_dir: /app/WeLiveTogether
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3007
+      - HOST=0.0.0.0
+    ports:
+      - "3007:3007"
+    volumes:
+      - ./WeLiveTogether/data:/app/WeLiveTogether/data
+      - ./WeLiveTogether/cache:/app/WeLiveTogether/cache
+      - ./WeLiveTogether/media:/app/WeLiveTogether/media
+      - ./WeLiveTogether/config.json:/app/WeLiveTogether/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-wlt
+          - welivetogether
+
+  # ----------------------------------------------------------------------------
+  # 9. Penthouse Gold — Port 3010
+  # ----------------------------------------------------------------------------
+  penthouse:
+    image: studiosites-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: studiosites-penthouse
+    restart: unless-stopped
+    working_dir: /app/PenthouseArchive
+    command: ["node", "server/app.js"]
+    environment:
+      - NODE_ENV=production
+      - PORT=3010
+      - HOST=0.0.0.0
+    ports:
+      - "3010:3010"
+    volumes:
+      - ./PenthouseArchive/data:/app/PenthouseArchive/data
+      - ./PenthouseArchive/cache:/app/PenthouseArchive/cache
+      - ./PenthouseArchive/media:/app/PenthouseArchive/media
+      - ./PenthouseArchive/config.json:/app/PenthouseArchive/config.json
+    networks:
+      studiosites-net:
+        aliases:
+          - studiosites-penthouse
+          - penthouse

@@ -1,0 +1,16 @@
+# Docker build ignore rules for StudioSites monorepo
+node_modules
+npm-debug.log
+*/node_modules
+*/cache/*
+!*/cache/.gitkeep
+*/data/*.sqlite*
+*/media/*
+!*/media/.gitkeep
+.git
+.gitignore
+.gemini
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

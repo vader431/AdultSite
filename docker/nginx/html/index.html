@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudioSites Archive & Streaming Gateway</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --card-bg: #141622;
+      --card-hover: #1c1f30;
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #ff2a5f;
+      --text: #f0f2f5;
+      --text-muted: #8c93a8;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 0%, #1e1b2e 0%, var(--bg) 75%);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      padding: 40px 24px;
+    }
+    .header {
+      text-align: center;
+      max-width: 800px;
+      margin: 0 auto 40px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      background: rgba(255, 42, 95, 0.15);
+      border: 1px solid rgba(255, 42, 95, 0.35);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin-bottom: 12px;
+    }
+    p.sub {
+      color: var(--text-muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .studio-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    .studio-card:hover {
+      transform: translateY(-4px);
+      background: var(--card-hover);
+      border-color: rgba(255, 42, 95, 0.4);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .port-badge {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 3px 8px;
+      border-radius: 6px;
+      color: #38bdf8;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+    }
+    .status-dot.offline {
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+    .studio-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .studio-genre {
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    .studio-desc {
+      color: var(--text-muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+      flex-grow: 1;
+    }
+    .links-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+    }
+    .subdomain-link {
+      color: #f0f2f5;
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 42, 95, 0.4);
+    }
+    .port-link {
+      color: var(--text-muted);
+      font-family: Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="pill">🏛️ Multi-Container Reverse Proxy</div>
+    <h1>StudioSites Archive Ecosystem</h1>
+    <p class="sub">
+      All 9 studio portals are containerized as independent microservices. Each service can be stopped, started, and scaled independently via Docker Compose.
+    </p>
+  </div>
+
+  <div class="grid">
+    <!-- InTheCrack -->
+    <a href="http://inthecrack.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3000</span>
+        <div class="status-dot" id="dot-3000"></div>
+      </div>
+      <div class="studio-title">InTheCrack</div>
+      <div class="studio-genre">Erotic Solos &amp; Duos</div>
+      <div class="studio-desc">Exquisite solo &amp; duo photography, 4K 60fps streaming, live calendar upcoming releases, and shoot geographic expedition intelligence.</div>
+      <div class="links-row">
+        <span class="subdomain-link">inthecrack.localhost &rarr;</span>
+        <span class="port-link">:3000</span>
+      </div>
+    </a>
+
+    <!-- DigitalDesire -->
+    <a href="http://digitaldesire.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3001</span>
+        <div class="status-dot" id="dot-3001"></div>
+      </div>
+      <div class="studio-title">DigitalDesire</div>
+      <div class="studio-genre">Haute Couture &amp; Glamour</div>
+      <div class="studio-desc">Lingerie, swimsuit, glamour portraits, and model profiles featuring curated editorial collections.</div>
+      <div class="links-row">
+        <span class="subdomain-link">digitaldesire.localhost &rarr;</span>
+        <span class="port-link">:3001</span>
+      </div>
+    </a>
+
+    <!-- MetArt -->
+    <a href="http://metart.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3002</span>
+        <div class="status-dot" id="dot-3002"></div>
+      </div>
+      <div class="studio-title">MetArt &amp; MetArtX</div>
+      <div class="studio-genre">Fine-Art Atelier</div>
+      <div class="studio-desc">High-aesthetic fine art erotic photography and cinematic cinema from the premier European atelier.</div>
+      <div class="links-row">
+        <span class="subdomain-link">metart.localhost &rarr;</span>
+        <span class="port-link">:3002</span>
+      </div>
+    </a>
+
+    <!-- Twistys -->
+    <a href="http://twistys.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3003</span>
+        <div class="status-dot" id="dot-3003"></div>
+      </div>
+      <div class="studio-title">TwistysArchive</div>
+      <div class="studio-genre">Pop Glamour &amp; TOTM</div>
+      <div class="studio-desc">Vibrant pop glamour, Treat of the Month archival collections, and extensive performer filmographies.</div>
+      <div class="links-row">
+        <span class="subdomain-link">twistys.localhost &rarr;</span>
+        <span class="port-link">:3003</span>
+      </div>
+    </a>
+
+    <!-- GiveMePink -->
+    <a href="http://givemepink.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3004</span>
+        <div class="status-dot" id="dot-3004"></div>
+      </div>
+      <div class="studio-title">GiveMePink</div>
+      <div class="studio-genre">Sensual Sapphic Romance</div>
+      <div class="studio-desc">Intimate romantic cinema, all-female narrative duos, and sensual aesthetic photo galleries.</div>
+      <div class="links-row">
+        <span class="subdomain-link">givemepink.localhost &rarr;</span>
+        <span class="port-link">:3004</span>
+      </div>
+    </a>
+
+    <!-- Girlsway -->
+    <a href="http://girlsway.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3005</span>
+        <div class="status-dot" id="dot-3005"></div>
+      </div>
+      <div class="studio-title">Girlsway Vault</div>
+      <div class="studio-genre">Narrative Sapphic Cinema</div>
+      <div class="studio-desc">Award-winning storylines, feature-length sapphic series, theatrical box art, and director retrospectives.</div>
+      <div class="links-row">
+        <span class="subdomain-link">girlsway.localhost &rarr;</span>
+        <span class="port-link">:3005</span>
+      </div>
+    </a>
+
+    <!-- CinemaVault -->
+    <a href="http://cinemavault.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3006</span>
+        <div class="status-dot" id="dot-3006"></div>
+      </div>
+      <div class="studio-title">CinemaVault</div>
+      <div class="studio-genre">Feature Film Cinema</div>
+      <div class="studio-desc">Full-length feature films, 2:3 theatrical posters, chapter selection, 5-point keyframe scrubber, and director credits.</div>
+      <div class="links-row">
+        <span class="subdomain-link">cinemavault.localhost &rarr;</span>
+        <span class="port-link">:3006</span>
+      </div>
+    </a>
+
+    <!-- WeLiveTogether -->
+    <a href="http://welivetogether.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3007</span>
+        <div class="status-dot" id="dot-3007"></div>
+      </div>
+      <div class="studio-title">WeLiveTogether</div>
+      <div class="studio-genre">Loft Roommates Reality</div>
+      <div class="studio-desc">Casual loft cinema, roommate encounters, playful candid photography, and multi-scene episodes.</div>
+      <div class="links-row">
+        <span class="subdomain-link">welivetogether.localhost &rarr;</span>
+        <span class="port-link">:3007</span>
+      </div>
+    </a>
+
+    <!-- Penthouse -->
+    <a href="http://penthouse.localhost" class="studio-card">
+      <div class="card-top">
+        <span class="port-badge">:3010</span>
+        <div class="status-dot" id="dot-3010"></div>
+      </div>
+      <div class="studio-title">Penthouse Gold</div>
+      <div class="studio-genre">Golden-Age Magazine</div>
+      <div class="studio-desc">Classic Pet of the Month features, iconic magazine issues, and vintage collector portfolios.</div>
+      <div class="links-row">
+        <span class="subdomain-link">penthouse.localhost &rarr;</span>
+        <span class="port-link">:3010</span>
+      </div>
+    </a>
+  </div>
+</body>
+</html>

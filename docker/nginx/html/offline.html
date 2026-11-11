@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Container Offline • StudioSites</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --card-bg: #14161f;
+      --border: rgba(255, 255, 255, 0.12);
+      --accent: #ff2a5f;
+      --text: #f0f2f5;
+      --text-muted: #8c93a8;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 20%, #1a1c29 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 580px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #f87171;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -0.5px;
+    }
+    p {
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .terminal-box {
+      background: #08090d;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: left;
+      font-family: Consolas, "Fira Code", monospace;
+      font-size: 13.5px;
+      color: #38bdf8;
+      margin-bottom: 28px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .terminal-box span { color: #64748b; }
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .btn {
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #e02450;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="status-badge">
+      <div class="dot"></div>
+      <span>STUDIO CONTAINER OFFLINE</span>
+    </div>
+    <h1>Target Studio Portal is Stopped</h1>
+    <p>
+      The container powering this studio vault has been stopped or is currently booting up. Because each studio runs in an independent container, other studios remain online.
+    </p>
+
+    <div class="terminal-box"><span># Start this container individually:</span>
+docker compose start &lt;studio-service&gt;
+
+<span># Or check all container states:</span>
+docker compose ps</div>
+
+    <div class="actions">
+      <a href="javascript:location.reload()" class="btn btn-primary">🔄 Retry Connection</a>
+      <a href="http://localhost" class="btn btn-secondary">🏛️ Ecosystem Hub</a>
+    </div>
+  </div>
+</body>
+</html>
