@@ -105,6 +105,7 @@ window.switchAdminTab = function(tabName) {
   else if (safeTab === 'prefs') {
     if (typeof window.loadUpcomingConfigAdmin === 'function') window.loadUpcomingConfigAdmin();
     if (typeof window.renderAdminPerPageDensity === 'function') window.renderAdminPerPageDensity();
+    if (typeof window.loadPermalinksAdmin === 'function') window.loadPermalinksAdmin();
   }
   else if (safeTab === 'vaultHealth') window.loadVaultHealth();
   else if (safeTab === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();

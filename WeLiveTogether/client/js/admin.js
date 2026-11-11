@@ -104,6 +104,7 @@ window.switchAdminTab = function(tabName) {
   else if (safeTab === 'storage') window.loadStorageData();
   else if (safeTab === 'prefs') {
     if (typeof window.loadUpcomingConfigAdmin === 'function') window.loadUpcomingConfigAdmin();
+    if (typeof window.loadPermalinksAdmin === 'function') window.loadPermalinksAdmin();
     if (typeof window.renderAdminPerPageDensity === 'function') window.renderAdminPerPageDensity();
   }
   else if (safeTab === 'vaultHealth') window.loadVaultHealth();

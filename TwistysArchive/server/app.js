@@ -649,11 +649,62 @@ try {
 }
 
 // Fallback SPA Router
+// Permalinks & Custom URL Structure API
+const permalinksEngine = require('./permalinks');
+
+app.get('/api/config/permalinks', (req, res) => {
+  try {
+    const config = permalinksEngine.getPermalinkConfig();
+    const preview = permalinksEngine.getSamplePreview(config);
+    res.json({
+      success: true,
+      config,
+      presets: permalinksEngine.PRESETS,
+      tokens: permalinksEngine.AVAILABLE_TOKENS,
+      defaultBases: permalinksEngine.DEFAULT_BASES,
+      preview
+    });
+  } catch (err) {
+    console.error('[API] /api/config/permalinks error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/config/permalinks', (req, res) => {
+  try {
+    const updated = configManager.updatePermalinksConfig(req.body || {});
+    const preview = permalinksEngine.getSamplePreview(updated);
+    res.json({
+      success: true,
+      config: updated,
+      presets: permalinksEngine.PRESETS,
+      tokens: permalinksEngine.AVAILABLE_TOKENS,
+      preview
+    });
+  } catch (err) {
+    console.error('[API] POST /api/config/permalinks error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/config/permalinks/preview', (req, res) => {
+  try {
+    const preview = permalinksEngine.getSamplePreview(req.body || {});
+
+
 app.use((req, res) => {
   if (req.path.startsWith('/api/') || req.path.startsWith('/cache/') || req.path.startsWith('/media/') || req.path.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(req.path)) {
     return res.status(404).send('Not found');
   }
   res.sendFile(path.join(__dirname, '..', 'client', 'index.html'));
+});
+
+
+    res.json({ success: true, preview });
+  } catch (err) {
+    console.error('[API] POST /api/config/permalinks/preview error:', err);
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 const server = app.listen(PORT, HOST, () => {

@@ -1230,14 +1230,19 @@ async function handleRoute() {
   const activeTypeParam = (urlParams.get('type') || '').toLowerCase();
   const activeTagParam = (urlParams.get('tag') || '').toLowerCase();
   const isLesbianRoute = cleanPath === '/lesbian' || cleanPath === '/collections/7' || cleanPath === '/collection/7' || activeTagParam === 'lesbian';
+  const scenesBase = window.StudioRouter ? window.StudioRouter.getBase('scenes') : 'scenes';
+  const perfBase = window.StudioRouter ? window.StudioRouter.getBase('performers') : 'performers';
+  const isScenesCatalog = cleanPath === '/sets' || cleanPath === '/' + scenesBase || cleanPath === '/scenes';
+  const isPerformersRoute = cleanPath === '/models' || cleanPath === '/' + perfBase || cleanPath === '/performers' || cleanPath.startsWith('/models/') || cleanPath.startsWith('/' + perfBase + '/') || cleanPath.startsWith('/performers/');
+
   document.querySelectorAll('.nav-item').forEach(el => {
     const navType = el.dataset.nav;
     if (cleanPath === '/' && navType === 'home') el.classList.add('active');
     else if (cleanPath === '/featured' && navType === 'featured') el.classList.add('active');
     else if (isLesbianRoute && navType === 'lesbian') el.classList.add('active');
-    else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'photo' && navType === 'photos') el.classList.add('active');
-    else if (!isLesbianRoute && cleanPath === '/sets' && activeTypeParam === 'video' && navType === 'videos') el.classList.add('active');
-    else if ((cleanPath === '/models' || cleanPath.startsWith('/models/')) && navType === 'models') el.classList.add('active');
+    else if (!isLesbianRoute && isScenesCatalog && activeTypeParam === 'photo' && navType === 'photos') el.classList.add('active');
+    else if (!isLesbianRoute && isScenesCatalog && activeTypeParam === 'video' && navType === 'videos') el.classList.add('active');
+    else if (isPerformersRoute && navType === 'models') el.classList.add('active');
     else if (cleanPath === '/map' && navType === 'map') el.classList.add('active');
     else if ((cleanPath === '/search' || cleanPath.startsWith('/search')) && navType === 'search') el.classList.add('active');
     else if (cleanPath === '/favorites' && navType === 'favorites') el.classList.add('active');
@@ -1326,7 +1331,7 @@ async function handleRoute() {
     } else if (cleanPath.startsWith('/nationalities')) {
       const country = urlParams.get('country') || null;
       await renderNationalities(main, country);
-    } else if (cleanPath.startsWith('/sets?') || cleanPath === '/sets') {
+    } else if (cleanPath.startsWith('/sets?') || cleanPath === '/sets' || cleanPath.startsWith('/' + scenesBase + '?') || cleanPath === '/' + scenesBase || cleanPath.startsWith('/scenes?') || cleanPath === '/scenes') {
       const type = urlParams.get('type') || null;
       const search = urlParams.get('search') || '';
       const tag = urlParams.get('tag') || null;
@@ -1336,13 +1341,13 @@ async function handleRoute() {
       if (window.syncFilterStateFromUrl) window.syncFilterStateFromUrl(urlParams);
       window.lastBrowseMediaType = type || null;
       await renderSets(main, type, search, tag, year, sort, country);
-    } else if (cleanPath.startsWith('/sets/')) {
-      const slug = routePath.replace(/^\/sets\//i, '');
+    } else if (cleanPath.startsWith('/sets/') || cleanPath.startsWith('/' + scenesBase + '/') || cleanPath.startsWith('/scenes/')) {
+      const slug = routePath.replace(new RegExp(`^\\/(?:sets|${scenesBase}|scenes)\\/`, 'i'), '');
       await renderSetDetail(main, slug, urlParams);
-    } else if (cleanPath === '/models') {
+    } else if (cleanPath === '/models' || cleanPath === '/' + perfBase || cleanPath === '/performers') {
       await renderModels(main);
-    } else if (cleanPath.startsWith('/models/')) {
-      const slug = routePath.replace(/^\/models\//i, '');
+    } else if (cleanPath.startsWith('/models/') || cleanPath.startsWith('/' + perfBase + '/') || cleanPath.startsWith('/performers/')) {
+      const slug = routePath.replace(new RegExp(`^\\/(?:models|${perfBase}|performers)\\/`, 'i'), '');
       await renderModelDetail(main, slug);
     } else if (cleanPath === '/search' || cleanPath.startsWith('/search')) {
       await renderAdvancedSearch(main, urlParams);
@@ -3594,6 +3599,9 @@ async function renderSetDetail(container, slug, urlParams = null) {
   container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading release details...</p></div>';
 
   const set = await API.getSet(slug);
+  if (window.StudioRouter && typeof window.StudioRouter.upgradeToCanonical === 'function') {
+    window.StudioRouter.upgradeToCanonical(window.StudioRouter.getSetUrl(set));
+  }
   const photos = set.media.filter(m => m.type === 'photo');
   const rawVideos = set.media.filter(m => m.type === 'video');
   const video = rawVideos[0] || null;
@@ -7011,6 +7019,9 @@ async function renderModelDetail(container, slug, options = {}) {
   ];
 
   const [model, allModels, missingData] = await Promise.all(promises);
+  if (model && window.StudioRouter && typeof window.StudioRouter.upgradeToCanonical === 'function') {
+    window.StudioRouter.upgradeToCanonical(window.StudioRouter.getModelUrl(model));
+  }
 
   const missingSets = (missingData && Array.isArray(missingData.sets)) ? missingData.sets : [];
   const hasMissingGaps = missingSets.length > 0;
@@ -8342,9 +8353,11 @@ function createSetCardHtml(set, options = {}) {
     hasScrubber = false;
   }
 
+  const setCanonicalUrl = window.getSetUrl ? window.getSetUrl(set) : ('#/sets/' + set.slug);
+
   return `
     <div class="set-card ${isProfilePage ? 'set-card-profile' : ''}" data-id="${set.id}" data-slug="${set.slug}">
-      <a href="#/sets/${set.slug}" class="card-media lazy-loading" ${hasScrubber ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-set-number="${set.set_number || ''}" data-cover="${set.cover_image}"` : ''}>
+      <a href="${setCanonicalUrl}" class="card-media lazy-loading" ${hasScrubber ? `data-has-scrubber="true" data-slug="${set.slug}" data-id="${set.id}" data-set-number="${set.set_number || ''}" data-cover="${set.cover_image}"` : ''}>
         <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${set.cover_image}" alt="${displayTitle}" class="card-thumb lazy-thumb" loading="lazy">
         <div class="card-badges">
           <span class="badge-type ${badgeClass}">${badgeText}</span>
@@ -8379,18 +8392,18 @@ function createSetCardHtml(set, options = {}) {
         ${!isProfilePage ? `
           <div class="card-model-links-wrap">
             ${(set.models && set.models.length > 0 ? set.models : [{ name: set.model_name, slug: set.model_slug }]).map(m => `
-              <a href="#/models/${m.slug}" class="card-model-link">${m.name}</a>
+              <a href="${window.getModelUrl ? window.getModelUrl(m) : ('#/models/' + m.slug)}" class="card-model-link">${m.name}</a>
             `).join('<span class="card-model-sep">&</span>')}
           </div>
         ` : (set.models && set.models.length > 1 ? `
           <div class="card-model-links-wrap card-model-duo-tag">
             <span class="co-star-label">with</span>
             ${set.models.filter(m => m.slug !== (window.currentModelData?.slug || '') && m.id !== (window.currentModelData?.id || '')).map(m => `
-              <a href="#/models/${m.slug}" class="card-model-link card-model-co-link">${m.name}</a>
+              <a href="${window.getModelUrl ? window.getModelUrl(m) : ('#/models/' + m.slug)}" class="card-model-link card-model-co-link">${m.name}</a>
             `).join('<span class="card-model-sep">&</span>')}
           </div>
         ` : '')}
-        <a href="#/sets/${set.slug}" class="card-title ${isProfilePage ? 'card-title-profile' : ''}">
+        <a href="${setCanonicalUrl}" class="card-title ${isProfilePage ? 'card-title-profile' : ''}">
           ${displayTitle}
         </a>
 
@@ -8445,6 +8458,8 @@ function createModelCardHtml(m, options = {}) {
   }
 
   const isMissing = Boolean(m.is_missing);
+  const modelCanonicalUrl = window.getModelUrl ? window.getModelUrl(m) : ('#/models/' + m.slug);
+
   return `
     <div class="model-card-luxe ${isMissing ? 'model-card-missing is-missing' : ''}" data-name="${(m.name || '').toLowerCase()}" data-letter="${(m.name || '')[0]?.toUpperCase() || '#'}">
       <div class="model-card-banner-wrap lazy-loading">
@@ -8459,13 +8474,13 @@ function createModelCardHtml(m, options = {}) {
       </div>
 
       <div class="model-card-avatar-wrap lazy-loading ${m.deathdate ? 'deceased' : rankAvatarClass}">
-        <a href="#/models/${m.slug}" class="model-avatar-link">
+        <a href="${modelCanonicalUrl}" class="model-avatar-link">
           <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${avatarUrl}" alt="${m.name}" class="model-avatar-img lazy-thumb ${isMissing ? 'model-missing-avatar' : ''} ${m.deathdate ? 'deceased-monochrome' : ''}" loading="lazy">
         </a>
       </div>
 
       <div class="model-card-info">
-        <a href="#/models/${m.slug}" class="model-card-title-link">
+        <a href="${modelCanonicalUrl}" class="model-card-title-link">
           <h3 class="model-card-name">${m.name}</h3>
         </a>
         <div class="model-card-meta">
@@ -8512,7 +8527,7 @@ function createModelCardHtml(m, options = {}) {
         ${recentSets.length > 0 ? `
           <div class="model-card-filmstrip" title="Recent sets by ${m.name}">
             ${recentSets.map(s => `
-              <a href="${s.is_missing ? 'javascript:openMissingSetModal(' + s.set_number + ')' : '#/sets/' + s.slug}" class="model-filmstrip-thumb lazy-loading ${s.is_missing ? 'filmstrip-missing' : ''}" title="${s.title}">
+              <a href="${s.is_missing ? 'javascript:openMissingSetModal(' + s.set_number + ')' : (window.getSetUrl ? window.getSetUrl(s) : ('#/sets/' + s.slug))}" class="model-filmstrip-thumb lazy-loading ${s.is_missing ? 'filmstrip-missing' : ''}" title="${s.title}">
                 <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${s.cover_image}" alt="${s.title}" class="lazy-thumb ${s.is_missing ? 'itc-missing-thumb' : ''}" loading="lazy" onload="this.classList.add('loaded'); var wrap=this.closest('.model-filmstrip-thumb'); if(wrap) wrap.classList.remove('lazy-loading');" onerror="this.onerror=null; this.src='/api/itc/cover/${s.set_number}'; this.classList.add('loaded'); var wrap=this.closest('.model-filmstrip-thumb'); if(wrap) wrap.classList.remove('lazy-loading');">
                 <span class="filmstrip-badge">${s.type === 'video' ? '▶' : '📷'}</span>
               </a>
@@ -8521,7 +8536,7 @@ function createModelCardHtml(m, options = {}) {
         ` : ''}
 
         <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
-          <a href="#/models/${m.slug}" class="btn-model-explore" style="flex:1; margin-top:0;">
+          <a href="${modelCanonicalUrl}" class="btn-model-explore" style="flex:1; margin-top:0;">
             <span>View Performer Archive</span>
             <span class="arrow">&rarr;</span>
           </a>

@@ -1055,6 +1055,142 @@
             </div>
           </div>
 
+          <!-- Permalinks & Custom URL Structure -->
+          <div class="admin-card" id="permalinksSettingsCard" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">🔗 Permalinks &amp; Custom URL Structure</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
+                  Configure modern, human-readable URLs for releases, scenes, and performer profiles. Fully customizable at any time.
+                </p>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <select id="adminPermalinkMode" class="admin-select" style="font-size:12px; font-weight:700;" onchange="window.triggerPermalinkPreviewUpdate()">
+                  <option value="history" selected>⚡ Clean URLs (HTML5 History API)</option>
+                  <option value="hash"># Hash Mode (/#/scenes/...)</option>
+                </select>
+                <button type="button" class="admin-btn-action admin-btn-accent" id="btnSavePermalinks" onclick="window.savePermalinkSettings()">
+                  💾 Save Permalinks
+                </button>
+              </div>
+            </div>
+
+            <!-- Common Presets (Radio Grid) -->
+            <div style="padding:14px 0; border-bottom:1px solid var(--admin-border);">
+              <label class="admin-form-label" style="font-size:13px; font-weight:700; margin-bottom:10px; display:block;">Common Structure Presets</label>
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--admin-border); border-radius:8px; cursor:pointer;">
+                  <input type="radio" name="permalinkPreset" value="scene_number" checked style="margin-top:3px;" onchange="window.onPermalinkPresetChange(this.value)">
+                  <div>
+                    <strong style="color:var(--admin-text-main); font-size:13px;">Scene # &amp; Name (Recommended)</strong>
+                    <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--admin-accent-cyan); margin-top:2px;">/scenes/%set_number%-%slug%</div>
+                    <div style="font-size:11px; color:var(--admin-text-muted); margin-top:2px;">e.g. /scenes/111-actor-1 and /performers/jane-doe</div>
+                  </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--admin-border); border-radius:8px; cursor:pointer;">
+                  <input type="radio" name="permalinkPreset" value="clean_slug" style="margin-top:3px;" onchange="window.onPermalinkPresetChange(this.value)">
+                  <div>
+                    <strong style="color:var(--admin-text-main); font-size:13px;">Clean Slug Title</strong>
+                    <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--admin-accent-cyan); margin-top:2px;">/scenes/%slug%</div>
+                    <div style="font-size:11px; color:var(--admin-text-muted); margin-top:2px;">e.g. /scenes/actor-1-lake and /performers/jane-doe</div>
+                  </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--admin-border); border-radius:8px; cursor:pointer;">
+                  <input type="radio" name="permalinkPreset" value="hierarchical" style="margin-top:3px;" onchange="window.onPermalinkPresetChange(this.value)">
+                  <div>
+                    <strong style="color:var(--admin-text-main); font-size:13px;">Format &amp; Performer Hierarchy</strong>
+                    <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--admin-accent-cyan); margin-top:2px;">/%type%/%performer%/%slug%</div>
+                    <div style="font-size:11px; color:var(--admin-text-muted); margin-top:2px;">e.g. /video/jane-doe/lake-retreat</div>
+                  </div>
+                </label>
+
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--admin-border); border-radius:8px; cursor:pointer;">
+                  <input type="radio" name="permalinkPreset" value="numeric" style="margin-top:3px;" onchange="window.onPermalinkPresetChange(this.value)">
+                  <div>
+                    <strong style="color:var(--admin-text-main); font-size:13px;">Numeric ID</strong>
+                    <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--admin-accent-cyan); margin-top:2px;">/scenes/%id%</div>
+                    <div style="font-size:11px; color:var(--admin-text-muted); margin-top:2px;">e.g. /scenes/111 and /performers/42</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Custom Structure & Token Badges -->
+            <div style="padding:14px 0; border-bottom:1px solid var(--admin-border);">
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:12px;">
+                <div>
+                  <label class="admin-form-label">Scene / Release URL Structure</label>
+                  <input type="text" id="adminPermalinkStructure" class="admin-input" style="font-family:var(--font-mono); width:100%;" value="/%scenes%/%set_number%-%slug%" oninput="window.triggerPermalinkPreviewUpdate()">
+                </div>
+                <div>
+                  <label class="admin-form-label">Performer Profile URL Structure</label>
+                  <input type="text" id="adminPermalinkPerformerStructure" class="admin-input" style="font-family:var(--font-mono); width:100%;" value="/%performers%/%slug%" oninput="window.triggerPermalinkPreviewUpdate()">
+                </div>
+              </div>
+
+              <!-- Token Inserter Chips -->
+              <div style="margin-top:8px;">
+                <div style="font-size:11.5px; color:var(--admin-text-muted); margin-bottom:6px;">Click tokens to insert into active structure:</div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%set_number%')" title="Release/Set number e.g. 111">%set_number%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%slug%')" title="Sanitized slug title">%slug%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%performer%')" title="Primary Performer slug">%performer%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%type%')" title="video or photo format">%type%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%year%')" title="Release Year e.g. 2026">%year%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%month%')" title="Release Month e.g. 02">%month%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%scenes%')" title="Custom Scene base word">%scenes%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%performers%')" title="Custom Performer base word">%performers%</button>
+                  <button type="button" class="admin-chip" onclick="window.insertPermalinkToken('%id%')" title="Database ID">%id%</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Taxonomy Base Slugs & Options -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:14px; padding:14px 0; border-bottom:1px solid var(--admin-border);">
+              <div>
+                <label class="admin-form-label">Custom Release Base Prefix</label>
+                <input type="text" id="adminPermalinkBaseScenes" class="admin-input" style="font-family:var(--font-mono); width:100%;" value="scenes" placeholder="e.g. scenes, sets, films, movies" oninput="window.triggerPermalinkPreviewUpdate()">
+              </div>
+              <div>
+                <label class="admin-form-label">Custom Performer Base Prefix</label>
+                <input type="text" id="adminPermalinkBasePerformers" class="admin-input" style="font-family:var(--font-mono); width:100%;" value="performers" placeholder="e.g. performers, models, actresses, stars" oninput="window.triggerPermalinkPreviewUpdate()">
+              </div>
+              <div style="display:flex; align-items:center; padding-top:20px;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                  <input type="checkbox" id="adminPermalinkTrailingSlash" onchange="window.triggerPermalinkPreviewUpdate()">
+                  <span>Add Trailing Slash <code>/</code> (e.g. <code>/scenes/111-actor-1/</code>)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live Real-Time Preview Showcase -->
+            <div style="padding-top:14px;">
+              <div style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--admin-text-muted); margin-bottom:8px;">
+                🔍 Live Canonical URL Preview
+              </div>
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:10px;">
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--admin-border); border-radius:6px; padding:10px 12px;">
+                  <div style="font-size:11px; color:var(--admin-text-muted); margin-bottom:2px;">🎬 Video Scene</div>
+                  <div id="previewSceneUrl" style="font-family:var(--font-mono); font-size:12px; color:var(--admin-accent-cyan); word-break:break-all;">/scenes/111-amber-sym-lake-retreat</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--admin-border); border-radius:6px; padding:10px 12px;">
+                  <div style="font-size:11px; color:var(--admin-text-muted); margin-bottom:2px;">📷 Photo Set</div>
+                  <div id="previewPhotoUrl" style="font-family:var(--font-mono); font-size:12px; color:var(--admin-accent-gold); word-break:break-all;">/scenes/112-jane-doe-sunset-villa</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--admin-border); border-radius:6px; padding:10px 12px;">
+                  <div style="font-size:11px; color:var(--admin-text-muted); margin-bottom:2px;">💃 Performer Profile</div>
+                  <div id="previewPerformerUrl" style="font-family:var(--font-mono); font-size:12px; color:#ec4899; word-break:break-all;">/performers/jane-doe</div>
+                </div>
+                <div style="background:rgba(0,0,0,0.3); border:1px solid var(--admin-border); border-radius:6px; padding:10px 12px;">
+                  <div style="font-size:11px; color:var(--admin-text-muted); margin-bottom:2px;">📂 Filtered Videos Catalog</div>
+                  <div id="previewCatalogUrl" style="font-family:var(--font-mono); font-size:12px; color:#10b981; word-break:break-all;">/scenes?type=video</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- 18+ Adult Age Gate & Vault Licensing (2-Column Row) -->
           <div class="admin-grid-two-cols" style="margin-top:20px;">
             <!-- Age Gate -->
@@ -1271,6 +1407,7 @@
   <div id="adminToast" class="admin-toast" style="display:none;"></div>
 
   <script src="/js/api_explorer.js"></script>
+  <script src="/js/admin_permalinks.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

@@ -418,6 +418,35 @@ const API = {
     return res.json();
   },
 
+  async getPermalinksConfig() {
+    const res = await fetch('/api/config/permalinks');
+    if (!res.ok) throw new Error('Failed to fetch permalinks configuration');
+    return res.json();
+  },
+
+  async updatePermalinksConfig(data) {
+    const res = await fetch('/api/config/permalinks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to update permalinks configuration');
+    }
+    return res.json();
+  },
+
+  async previewPermalinks(data) {
+    const res = await fetch('/api/config/permalinks/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('Failed to generate permalinks preview');
+    return res.json();
+  },
+
   async getFaceAiStatus() {
     const res = await fetch('/api/ai/face/status');
     return res.json();

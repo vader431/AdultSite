@@ -61,6 +61,22 @@ const DEFAULT_CONFIG = {
     autoSyncIntervalHours: 6,
     autoSyncDatesAndLocations: true,
     lastAutoSyncTime: null
+  },
+  permalinks: {
+    mode: 'history',
+    preset: 'scene_number',
+    structure: '/%scenes%/%set_number%-%slug%',
+    performerStructure: '/%performers%/%slug%',
+    trailingSlash: false,
+    bases: {
+      scenes: 'scenes',
+      performers: 'performers',
+      collections: 'collections',
+      tags: 'tags',
+      map: 'map',
+      search: 'search',
+      favorites: 'favorites'
+    }
   }
 };
 
@@ -114,6 +130,14 @@ class ConfigManager {
         ai: { ...DEFAULT_CONFIG.ai, ...(parsed.ai || {}) },
         upcoming: { ...DEFAULT_CONFIG.upcoming, ...(parsed.upcoming || {}) },
         metadata: { ...DEFAULT_CONFIG.metadata, ...(parsed.metadata || {}) },
+        permalinks: {
+          ...DEFAULT_CONFIG.permalinks,
+          ...(parsed.permalinks || {}),
+          bases: {
+            ...DEFAULT_CONFIG.permalinks.bases,
+            ...((parsed.permalinks && parsed.permalinks.bases) || {})
+          }
+        },
         mediaPaths
       };
     } catch (err) {
@@ -234,6 +258,20 @@ class ConfigManager {
     };
     this.save();
     return this.config.metadata;
+  }
+
+  updatePermalinksConfig(updates = {}) {
+    const current = this.config.permalinks || DEFAULT_CONFIG.permalinks;
+    this.config.permalinks = {
+      ...current,
+      ...updates,
+      bases: {
+        ...(current.bases || DEFAULT_CONFIG.permalinks.bases),
+        ...(updates.bases || {})
+      }
+    };
+    this.save();
+    return this.config.permalinks;
   }
 }
 

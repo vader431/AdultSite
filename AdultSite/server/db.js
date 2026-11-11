@@ -1243,12 +1243,37 @@ module.exports = {
   },
 
   getSetBySlug(slug) {
-    const set = db.prepare(`
+    if (!slug) return null;
+    let set = db.prepare(`
       SELECT s.*, m.name as model_name, m.slug as model_slug, m.avatar_url as model_avatar, m.birthdate as model_birthdate, m.deathdate as model_deathdate, m.itc_rating as model_itc_rating
       FROM sets s 
       JOIN models m ON s.model_id = m.id 
       WHERE s.slug = ? OR s.id = ?
     `).get(slug, slug);
+
+    if (!set) {
+      if (/^\d+$/.test(slug)) {
+        set = db.prepare(`
+          SELECT s.*, m.name as model_name, m.slug as model_slug, m.avatar_url as model_avatar, m.birthdate as model_birthdate, m.deathdate as model_deathdate, m.itc_rating as model_itc_rating
+          FROM sets s 
+          JOIN models m ON s.model_id = m.id 
+          WHERE s.set_number = ?
+        `).get(parseInt(slug, 10));
+      } else {
+        const numMatch = slug.match(/^(\d+)-(.*)$/);
+        if (numMatch) {
+          const num = parseInt(numMatch[1], 10);
+          const rest = numMatch[2];
+          set = db.prepare(`
+            SELECT s.*, m.name as model_name, m.slug as model_slug, m.avatar_url as model_avatar, m.birthdate as model_birthdate, m.deathdate as model_deathdate, m.itc_rating as model_itc_rating
+            FROM sets s 
+            JOIN models m ON s.model_id = m.id 
+            WHERE (s.set_number = ? AND (s.slug = ? OR s.slug LIKE ?)) OR s.slug = ? OR s.set_number = ?
+          `).get(num, rest, `%${rest}%`, rest, num);
+        }
+      }
+    }
+
     if (!set) return null;
 
     const media = db.prepare(`
