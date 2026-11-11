@@ -512,13 +512,7 @@ app.get('/api/video/stream/:id', (req, res) => {
   }
 });
 
-// Fallback SPA Router
-app.use((req, res) => {
-  if (req.path.startsWith('/api/') || req.path.startsWith('/cache/') || req.path.startsWith('/media/') || req.path.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(req.path)) {
-    return res.status(404).send('Not found');
-  }
-  res.sendFile(path.join(__dirname, '..', 'client', 'index.html'));
-});
+
 
 
 // Background Auto-Sync on startup
@@ -601,6 +595,47 @@ app.patch('/api/config/paths/:id', (req, res) => {
   res.json({ success: true, updated, config: configManager.getConfig() });
 });
 
+// Standalone Offline Cryptographic Licensing API
+try {
+  const licenseManager = require('./license');
+  app.get('/api/license/status', (req, res) => {
+    try {
+      res.json(licenseManager.getLicenseStatus());
+    } catch (err) {
+      console.error('[API] /api/license/status error:', err);
+      res.status(500).json({ activated: false, error: err.message });
+    }
+  });
+
+  app.post('/api/license/activate', (req, res) => {
+    try {
+      const { key, recipient } = req.body || {};
+      if (!key) return res.status(400).json({ success: false, reason: 'License key or master password is required' });
+      const result = licenseManager.activateLicense(key, recipient);
+      if (result.success) {
+        res.json(result);
+      } else {
+        res.status(400).json(result);
+      }
+    } catch (err) {
+      console.error('[API] /api/license/activate error:', err);
+      res.status(500).json({ success: false, reason: err.message });
+    }
+  });
+
+  app.post('/api/license/deactivate', (req, res) => {
+    try {
+      const result = licenseManager.deactivateLicense();
+      res.json(result);
+    } catch (err) {
+      console.error('[API] /api/license/deactivate error:', err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+} catch (e) {
+  console.warn('[LicenseAPI] Skip:', e.message);
+}
+
 // StudioSites Universal Ecosystem Bridge & Standardized REST API v1
 try {
   const apiV1Router = require('./routes/api_v1');
@@ -612,6 +647,14 @@ try {
 } catch (e) {
   console.warn('[EcosystemBridge] Skip:', e.message);
 }
+
+// Fallback SPA Router
+app.use((req, res) => {
+  if (req.path.startsWith('/api/') || req.path.startsWith('/cache/') || req.path.startsWith('/media/') || req.path.startsWith('/assets/') || /\.[a-zA-Z0-9]+$/.test(req.path)) {
+    return res.status(404).send('Not found');
+  }
+  res.sendFile(path.join(__dirname, '..', 'client', 'index.html'));
+});
 
 const server = app.listen(PORT, HOST, () => {
   console.log(`

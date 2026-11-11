@@ -1718,26 +1718,50 @@ window.revokeAgeVerificationAdmin = function() {
   showToast('Age verification revoked! The age gate modal will now display on the public gallery. ✓');
 };
 
-window.adminEnterLicense = function() {
-  const key = prompt('Enter Standalone Product Activation Key:');
-  if (!key) return;
-  localStorage.setItem('itc_vault_license_key', key.trim());
-  const disp = document.getElementById('adminLicenseKeyDisplay');
-  if (disp) disp.textContent = key.trim();
-  showToast('License key saved and activated! ✓');
+window.adminEnterLicense = async function() {
+  const key = prompt('Enter Standalone Product Activation Key or Master Passphrase:');
+  if (!key || !key.trim()) return;
+  try {
+    const res = await fetch('/api/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: key.trim() })
+    });
+    const data = await res.json();
+    if (data.success && data.license) {
+      localStorage.setItem('itc_vault_license_key', data.license.key || key.trim());
+      const disp = document.getElementById('adminLicenseKeyDisplay');
+      if (disp) disp.textContent = data.license.key || key.trim();
+      const badge = document.getElementById('adminLicenseBadge');
+      if (badge) {
+        badge.textContent = data.license.badge || data.license.tier || 'ACTIVATED';
+        badge.className = 'admin-badge badge-active';
+      }
+      showToast(`License activated! Tier: ${data.license.tierName || data.license.tier} ✓`);
+    } else {
+      showToast('Activation failed: ' + (data.reason || 'Invalid key'));
+    }
+  } catch (err) {
+    showToast('Failed to activate: ' + err.message);
+  }
 };
 
-window.adminDeactivateLicense = function() {
+window.adminDeactivateLicense = async function() {
   if (!confirm('Deactivate and clear current license key?')) return;
-  localStorage.removeItem('itc_vault_license_key');
-  const disp = document.getElementById('adminLicenseKeyDisplay');
-  if (disp) disp.textContent = 'None (Unregistered)';
-  const badge = document.getElementById('adminLicenseBadge');
-  if (badge) {
-    badge.textContent = 'UNREGISTERED';
-    badge.className = 'admin-badge badge-warning';
+  try {
+    await fetch('/api/license/deactivate', { method: 'POST' });
+    localStorage.removeItem('itc_vault_license_key');
+    const disp = document.getElementById('adminLicenseKeyDisplay');
+    if (disp) disp.textContent = 'None (Unregistered)';
+    const badge = document.getElementById('adminLicenseBadge');
+    if (badge) {
+      badge.textContent = 'UNREGISTERED';
+      badge.className = 'admin-badge badge-warning';
+    }
+    showToast('License deactivated! ✓');
+  } catch (err) {
+    showToast('Failed to deactivate: ' + err.message);
   }
-  showToast('License deactivated! ✓');
 };
 
 // ============================================================================
@@ -1897,10 +1921,31 @@ document.addEventListener('DOMContentLoaded', () => {
   if (document.getElementById('adminPrefAgeGateEnabled')) document.getElementById('adminPrefAgeGateEnabled').checked = ageGateEnabled;
   if (document.getElementById('adminPrefAgeGateTtl')) document.getElementById('adminPrefAgeGateTtl').value = ageGateTtl;
 
-  if (licenseKey) {
-    const disp = document.getElementById('adminLicenseKeyDisplay');
-    if (disp) disp.textContent = licenseKey;
-  }
+  fetch('/api/license/status')
+    .then(r => r.json())
+    .then(lic => {
+      const disp = document.getElementById('adminLicenseKeyDisplay');
+      const badge = document.getElementById('adminLicenseBadge');
+      if (lic && lic.activated) {
+        if (disp) disp.textContent = lic.key || licenseKey || 'Active License';
+        if (badge) {
+          badge.textContent = lic.badge || lic.tier || 'ACTIVATED';
+          badge.className = 'admin-badge badge-active';
+        }
+      } else {
+        if (disp) disp.textContent = licenseKey || 'None (Unregistered)';
+        if (badge) {
+          badge.textContent = 'UNREGISTERED';
+          badge.className = 'admin-badge badge-warning';
+        }
+      }
+    })
+    .catch(() => {
+      if (licenseKey) {
+        const disp = document.getElementById('adminLicenseKeyDisplay');
+        if (disp) disp.textContent = licenseKey;
+      }
+    });
 
   // Restore AI settings
   const ollamaHost = localStorage.getItem('admin_ollama_host');

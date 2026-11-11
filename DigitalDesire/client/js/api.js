@@ -1,119 +1,277 @@
 /**
- * DigitalDesire - Client API Wrapper
- * Connects to the DigitalDesire backend REST endpoints
+ * Studio Archive Client API Interface
  */
-
 const API = {
   async getStats() {
     const res = await fetch('/api/stats');
-    if (!res.ok) throw new Error('Failed to fetch library stats');
     return res.json();
   },
 
-  async getSets(params = {}) {
-    const query = new URLSearchParams();
-    if (params.page) query.set('page', params.page);
-    if (params.limit) query.set('limit', params.limit);
-    if (params.search) query.set('search', params.search);
-    if (params.sortBy) query.set('sortBy', params.sortBy);
-    if (params.type && params.type !== 'all') query.set('type', params.type);
-    if (params.year && params.year !== 'all') query.set('year', params.year);
-    if (params.modelId) query.set('modelId', params.modelId);
-    if (params.country && params.country !== 'all') query.set('country', params.country);
-    if (params.era && params.era !== 'all') query.set('era', params.era);
-    if (params.format && params.format !== 'all') query.set('format', params.format);
-    if (params.coverStar) query.set('coverStar', '1');
-    if (params.tag) query.set('tag', params.tag);
-
-    const res = await fetch('/api/sets?' + query.toString());
-    if (!res.ok) throw new Error('Failed to fetch photo sets');
-    const data = await res.json();
-    if (Array.isArray(data)) {
-      return { items: data, sets: data, total: data.length };
+  async getUpcoming({ force, limit, vaultOnly } = {}) {
+    const params = new URLSearchParams();
+    if (force) params.set('force', '1');
+    if (limit !== undefined && limit !== null) params.set('limit', String(limit));
+    if (vaultOnly !== undefined && vaultOnly !== null) params.set('vaultOnly', vaultOnly ? '1' : '0');
+    const qs = params.toString();
+    try {
+      const res = await fetch(`/api/upcoming${qs ? '?' + qs : ''}`);
+      if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        console.warn('API.getUpcoming: Expected JSON but received ' + contentType);
+        return { releases: [], config: {} };
+      }
+      return await res.json();
+    } catch (err) {
+      console.warn('API.getUpcoming failed:', err);
+      return { releases: [], config: {} };
     }
-    const items = data.sets || data.items || [];
-    return { items, sets: items, total: data.total || items.length };
   },
 
-  async getSet(slugOrId) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(slugOrId));
-    if (!res.ok) throw new Error('Set not found');
-    return res.json();
+  async refreshUpcoming() {
+    const res = await fetch('/api/upcoming/refresh', { method: 'POST' });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok) {
+      let errMsg = `Failed to refresh upcoming releases (${res.status})`;
+      if (contentType.includes('application/json')) {
+        try {
+          const errData = await res.json();
+          if (errData && errData.error) errMsg = errData.error;
+        } catch (_) {}
+      }
+      throw new Error(errMsg);
+    }
+    if (!contentType.includes('application/json')) {
+      console.warn('API.refreshUpcoming: Server returned non-JSON response (' + contentType + ')');
+      return { success: false, releases: [], config: {} };
+    }
+    return await res.json();
   },
 
-  async updateSet(id, data) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(id), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!res.ok) throw new Error('Failed to update set');
-    return res.json();
-  },
-
-  async rescanSet(id) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(id) + '/rescan', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to re-scan set');
-    return res.json();
-  },
-
-  async getModels(params = {}) {
-    const query = new URLSearchParams();
-    if (params.search) query.set('search', params.search);
-    if (params.sortBy) query.set('sortBy', params.sortBy);
-    if (params.country && params.country !== 'all') query.set('country', params.country);
-
-    const res = await fetch('/api/models?' + query.toString());
-    if (!res.ok) throw new Error('Failed to fetch models');
-    return res.json();
-  },
-
-  async getModel(slugOrId) {
-    const res = await fetch('/api/models/' + encodeURIComponent(slugOrId));
-    if (!res.ok) throw new Error('Model profile not found');
-    return res.json();
-  },
-
-  async updateModel(id, data) {
-    const res = await fetch('/api/models/' + encodeURIComponent(id), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    if (!res.ok) throw new Error('Failed to update model');
-    return res.json();
-  },
-
-  async uploadModelAsset(id, type, base64Data) {
-    const res = await fetch('/api/models/' + encodeURIComponent(id) + '/upload', {
+  async updateUpcomingConfig(updates) {
+    const res = await fetch('/api/config/upcoming', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, image: base64Data })
+      body: JSON.stringify(updates)
     });
-    if (!res.ok) throw new Error('Failed to upload image');
+    if (!res.ok) throw new Error('Failed to update upcoming releases configuration');
     return res.json();
   },
 
-  async getYears() {
-    const res = await fetch('/api/years');
-    if (!res.ok) return [];
+  async checkUpcomingReleaseScan(setNumber, title = '') {
+    const res = await fetch(`/api/upcoming/check-release/${encodeURIComponent(setNumber)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to check upcoming release in local media directories');
+    }
+    return res.json();
+  },
+
+  async getModels({ search, sortBy, country } = {}) {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (country && country !== 'all') params.append('country', country);
+    const qs = params.toString();
+    const res = await fetch(`/api/models${qs ? '?' + qs : ''}`);
     return res.json();
   },
 
   async getCountries() {
     const res = await fetch('/api/countries');
-    if (!res.ok) return [];
+    return res.json();
+  },
+
+  async getModel(slug) {
+    const res = await fetch(`/api/models/${encodeURIComponent(slug)}`);
+    if (!res.ok) throw new Error('Model not found');
+    return res.json();
+  },
+
+  async getModelBySlug(slug) {
+    return this.getModel(slug);
+  },
+
+  async updateModel(id, data) {
+    const res = await fetch(`/api/models/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      let errMsg = 'Failed to update performer profile';
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.error) errMsg = errJson.error;
+      } catch (e) {}
+      throw new Error(errMsg);
+    }
+    return res.json();
+  },
+
+  async uploadModelImage(modelId, type, image, filename) {
+    const res = await fetch(`/api/models/${encodeURIComponent(modelId)}/upload`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, image, filename })
+    });
+    if (!res.ok) {
+      let errMsg = 'Failed to upload image';
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.error) errMsg = errJson.error;
+      } catch (e) {}
+      throw new Error(errMsg);
+    }
+    return res.json();
+  },
+
+  async getYears(optionsOrType) {
+    let qs = '';
+    if (typeof optionsOrType === 'string') {
+      qs = `?type=${encodeURIComponent(optionsOrType)}`;
+    } else if (optionsOrType && typeof optionsOrType === 'object') {
+      const p = new URLSearchParams();
+      if (optionsOrType.type) p.set('type', optionsOrType.type);
+      if (optionsOrType.tag) p.set('tag', optionsOrType.tag);
+      if (optionsOrType.lesbian) p.set('lesbian', 'true');
+      if (optionsOrType.scope) p.set('scope', optionsOrType.scope);
+      const str = p.toString();
+      if (str) qs = `?${str}`;
+    }
+    const res = await fetch(`/api/years${qs}`);
+    return res.json();
+  },
+
+  async getFacets(options = {}) {
+    const params = new URLSearchParams();
+    Object.entries(options).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '' && v !== 'all') {
+        params.append(k, String(v));
+      }
+    });
+    const qs = params.toString();
+    const res = await fetch(`/api/facets${qs ? '?' + qs : ''}`);
+    if (!res.ok) throw new Error('Failed to fetch facets');
+    return res.json();
+  },
+
+  async getSets({
+    type,
+    modelId,
+    tag,
+    tags,
+    tagMode,
+    search,
+    year,
+    minYear,
+    maxYear,
+    sortBy,
+    limit,
+    offset,
+    includeTotal,
+    country,
+    studio,
+    minRating,
+    maxRating,
+    minAge,
+    maxAge,
+    cast,
+    regionId,
+    resolution
+  } = {}) {
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (modelId) params.append('modelId', modelId);
+    if (tag) params.append('tag', tag);
+    if (tags) params.append('tags', Array.isArray(tags) ? tags.join(',') : tags);
+    if (tagMode) params.append('tagMode', tagMode);
+    if (search) params.append('search', search);
+    if (country && country !== 'all') params.append('country', country);
+    if (studio && studio !== 'all') params.append('studio', studio);
+    if (year && year !== 'all') params.append('year', year);
+    if (minYear !== undefined && minYear !== null && minYear !== '') params.append('minYear', String(minYear));
+    if (maxYear !== undefined && maxYear !== null && maxYear !== '') params.append('maxYear', String(maxYear));
+    if (minRating !== undefined && minRating !== null && minRating !== '') params.append('minRating', String(minRating));
+    if (maxRating !== undefined && maxRating !== null && maxRating !== '') params.append('maxRating', String(maxRating));
+    if (minAge !== undefined && minAge !== null && minAge !== '') params.append('minAge', String(minAge));
+    if (maxAge !== undefined && maxAge !== null && maxAge !== '') params.append('maxAge', String(maxAge));
+    if (cast && cast !== 'all') params.append('cast', cast);
+    if (regionId && regionId !== 'all') params.append('regionId', String(regionId));
+    if (resolution && resolution !== 'all') params.append('resolution', resolution);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (limit !== undefined) params.append('limit', limit);
+    if (offset !== undefined) params.append('offset', offset);
+    if (includeTotal) params.append('includeTotal', '1');
+
+    const res = await fetch(`/api/sets?${params.toString()}`);
+    return res.json();
+  },
+
+  async getSet(slug) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(slug)}`);
+    if (!res.ok) throw new Error('Set not found');
+    return res.json();
+  },
+
+  async updateSet(id, data) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('Failed to update release');
+    return res.json();
+  },
+
+  async updateSetMetadata(id, data) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(id)}/metadata`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to persist set metadata to metadata.json');
+    }
+    return res.json();
+  },
+
+  async rateSet(id, rating) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(id)}/rating`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rating })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to save rating');
+    }
+    return res.json();
+  },
+
+  async rescanSet(id) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(id)}/rescan`, {
+      method: 'POST'
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to re-scan set folder');
+    }
     return res.json();
   },
 
   async getTags() {
     const res = await fetch('/api/tags');
-    if (!res.ok) return [];
     return res.json();
   },
 
   async addSetTag(setId, name, category = 'general') {
-    const res = await fetch('/api/sets/' + encodeURIComponent(setId) + '/tags', {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/tags`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, category })
@@ -123,22 +281,111 @@ const API = {
   },
 
   async deleteSetTag(setId, tagId) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(setId) + '/tags/' + encodeURIComponent(tagId), {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/tags/${encodeURIComponent(tagId)}`, {
       method: 'DELETE'
     });
-    if (!res.ok) throw new Error('Failed to delete tag');
     return res.json();
   },
 
-  async scanMedia() {
+  async tagSet(setId, options = {}) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/tag`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) throw new Error('Failed to queue set for tagging');
+    return res.json();
+  },
+
+  async tagBatch() {
+    const res = await fetch('/api/tagger/batch', { method: 'POST' });
+    return res.json();
+  },
+
+  async getTaggerStatus() {
+    const res = await fetch('/api/tagger/status');
+    return res.json();
+  },
+
+  async regenerateDescription(setId) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/describe`, { method: 'POST' });
+    if (!res.ok) throw new Error('Failed to generate description');
+    return res.json();
+  },
+
+  async getAiConfig() {
+    const res = await fetch('/api/config/ai');
+    return res.json();
+  },
+
+  async getOllamaModels(ollamaUrl = '') {
+    const qs = ollamaUrl ? `?url=${encodeURIComponent(ollamaUrl)}` : '';
+    const res = await fetch(`/api/config/ai/ollama-models${qs}`);
+    return res.json();
+  },
+
+  async updateAiConfig(updates) {
+    const res = await fetch('/api/config/ai', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    return res.json();
+  },
+
+  async benchmarkAiHardware() {
+    const res = await fetch('/api/config/ai/benchmark', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    return res.json();
+  },
+
+  async recreateCleanDatabase(options = {}) {
+    const res = await fetch('/api/database/recreate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to recreate clean database');
+    }
+    return res.json();
+  },
+
+  async scanLibrary() {
     const res = await fetch('/api/scan', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to trigger scan');
+    return res.json();
+  },
+
+  async removeDemoData() {
+    const res = await fetch('/api/demo/remove', { method: 'POST' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to remove demo data');
+    }
     return res.json();
   },
 
   async getConfig() {
     const res = await fetch('/api/config');
-    if (!res.ok) throw new Error('Failed to get configuration');
+    return res.json();
+  },
+
+  async getStorageHealth() {
+    const res = await fetch('/api/system/storage');
+    if (!res.ok) throw new Error('Failed to fetch storage health telemetry');
+    return res.json();
+  },
+
+  async scrapeCatalogSizes(limit = 30) {
+    const res = await fetch('/api/catalog/scrape-sizes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ limit })
+    });
+    if (!res.ok) throw new Error('Failed to scrape catalog sizes');
     return res.json();
   },
 
@@ -148,198 +395,130 @@ const API = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, path: customPath, watch })
     });
-    if (!res.ok) throw new Error('Failed to add storage path');
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Failed to add media path');
+    }
     return res.json();
   },
 
-  async removeMediaPath(id) {
-    const res = await fetch('/api/config/paths/' + encodeURIComponent(id), {
+  async deleteMediaPath(id) {
+    const res = await fetch(`/api/config/paths/${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
-    if (!res.ok) throw new Error('Failed to remove path');
     return res.json();
   },
 
-  async updateMediaPath(id, data) {
-    const res = await fetch('/api/config/paths/' + encodeURIComponent(id), {
+  async updateMediaPath(id, updates) {
+    const res = await fetch(`/api/config/paths/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+      body: JSON.stringify(updates)
     });
-    if (!res.ok) throw new Error('Failed to update path');
     return res.json();
   },
 
-  async getFaceStatus() {
+  async getFaceAiStatus() {
     const res = await fetch('/api/ai/face/status');
-    if (!res.ok) return { enabled: false };
     return res.json();
   },
 
-  async enrollAllFaces() {
-    const res = await fetch('/api/ai/face/enroll-all', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to enroll faces');
+  async enrollPerformer(modelId) {
+    const res = await fetch(`/api/ai/face/enroll/${encodeURIComponent(modelId)}`, { method: 'POST' });
     return res.json();
   },
 
-  async identifyPerformers(setId) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(setId) + '/identify-performers', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to scan performers');
-    return res.json();
-  },
-
-  async addSetPerformer(setId, modelId) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(setId) + '/add-performer', {
+  async enrollAllPerformers(force = false) {
+    const res = await fetch('/api/ai/face/enroll-all', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ modelId })
+      body: JSON.stringify({ force })
     });
-    if (!res.ok) throw new Error('Failed to link co-star');
     return res.json();
   },
 
-  async recreateCleanDatabase(options = {}) {
-    return fetch('/api/database/recreate', {
+  async identifySetPerformers(setId, samples = 8) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/identify-performers?samples=${samples}`, { method: 'POST' });
+    if (!res.ok) throw new Error('Failed to scan set performers');
+    return res.json();
+  },
+
+  async addSetPerformer(setId, modelId, isPrimary = 0) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/add-performer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(options)
-    }).then(r => {
-      if (!r.ok) throw new Error('Failed to recreate database');
-      return r.json();
+      body: JSON.stringify({ modelId, isPrimary })
     });
+    if (!res.ok) throw new Error('Failed to add performer to set');
+    return res.json();
   },
 
   async removeSetPerformer(setId, modelId) {
-    const res = await fetch('/api/sets/' + encodeURIComponent(setId) + '/performers/' + encodeURIComponent(modelId), {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/performers/${encodeURIComponent(modelId)}`, {
       method: 'DELETE'
     });
-    if (!res.ok) throw new Error('Failed to unlink co-star');
-    return res.json();
-  },
-
-  async updateSettings(partial) {
-    const res = await fetch('/api/config', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(partial)
-    });
-    if (!res.ok) throw new Error('Failed to save settings');
-    return res.json();
-  },
-
-  async getScanStatus() {
-    const res = await fetch('/api/scan/status');
-    if (!res.ok) throw new Error('Failed to fetch scan status');
-    return res.json();
-  },
-
-  async pregenerateThumbnails() {
-    const res = await fetch('/api/thumbnails/pregenerate', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to pre-generate thumbnails');
-    return res.json();
-  },
-
-  async syncTourCatalog() {
-    const res = await fetch('/api/metadata/sync-tour', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to sync DigitalDesire tour catalog');
-    return res.json();
-  },
-
-  async enrichPerformers() {
-    const res = await fetch('/api/metadata/enrich-performers', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to enrich performers');
-    return res.json();
-  },
-
-  async testStashDbConnection(payload = {}) {
-    const res = await fetch('/api/metadata/stashdb/test', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error('Connection test failed');
-    return res.json();
-  },
-
-  async getMissingSets(params = {}) {
-    const query = new URLSearchParams();
-    if (params.limit) query.set('limit', params.limit);
-    if (params.offset) query.set('offset', params.offset);
-    if (params.search) query.set('search', params.search);
-    if (params.sortBy) query.set('sortBy', params.sortBy);
-    if (params.type && params.type !== 'all') query.set('type', params.type);
-    if (params.format && params.format !== 'all') query.set('format', params.format);
-    if (params.era && params.era !== 'all') query.set('era', params.era);
-    if (params.coverStar) query.set('coverStar', '1');
-    if (params.modelSlug) query.set('modelSlug', params.modelSlug);
-
-    const res = await fetch('/api/catalog/missing?' + query.toString());
-    if (!res.ok) return { total: 0, items: [] };
-    return res.json();
-  },
-
-  async getUnifiedSets(params = {}) {
-    const query = new URLSearchParams();
-    if (params.limit) query.set('limit', params.limit);
-    if (params.offset) query.set('offset', params.offset);
-    if (params.search) query.set('search', params.search);
-    if (params.sortBy) query.set('sortBy', params.sortBy);
-    if (params.type && params.type !== 'all') query.set('type', params.type);
-    if (params.year && params.year !== 'all') query.set('year', params.year);
-    if (params.country && params.country !== 'all') query.set('country', params.country);
-    if (params.era && params.era !== 'all') query.set('era', params.era);
-    if (params.format && params.format !== 'all') query.set('format', params.format);
-    if (params.coverStar) query.set('coverStar', '1');
-    if (params.availability) query.set('availability', params.availability);
-    if (params.modelSlug) query.set('modelSlug', params.modelSlug);
-
-    const res = await fetch('/api/catalog/unified?' + query.toString());
-    if (!res.ok) return { total: 0, items: [] };
-    return res.json();
-  },
-
-  async getStorageHealth(force = false) {
-    const qs = force ? '?force=1' : '';
-    const res = await fetch('/api/system/storage' + qs);
-    if (!res.ok) throw new Error('Failed to retrieve storage telemetry');
-    return res.json();
-  },
-
-  async setCatalogQualityMode(mode) {
-    const res = await fetch('/api/config/quality-mode', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode })
-    });
-    if (!res.ok) throw new Error('Failed to update quality mode');
+    if (!res.ok) throw new Error('Failed to remove performer from set');
     return res.json();
   },
 
   async getMetadataStatus() {
     const res = await fetch('/api/metadata/status');
-    if (!res.ok) return { autoSync: {} };
+    if (!res.ok) throw new Error('Failed to fetch metadata status');
     return res.json();
   },
 
-  async runAutoSyncNow() {
-    const res = await fetch('/api/metadata/autosync/run', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to trigger background auto-sync');
-    return res.json();
-  },
-
-  async updateMetadataConfig(updates = {}) {
-    const res = await fetch('/api/config/metadata', {
-      method: 'PATCH',
+  async syncReleaseDates(options = {}) {
+    const res = await fetch('/api/metadata/sync-dates', {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updates)
+      body: JSON.stringify(options)
     });
-    if (!res.ok) throw new Error('Failed to update metadata configuration');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync release dates');
+    }
     return res.json();
   },
 
-  async getFacets() {
-    const res = await fetch('/api/facets');
-    if (!res.ok) return null;
+  async syncOfficialCovers(options = {}) {
+    const res = await fetch('/api/metadata/sync-covers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync official covers');
+    }
+    return res.json();
+  },
+
+  async syncSetCover(setId, options = {}) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(setId)}/sync-cover`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync set cover');
+    }
+    return res.json();
+  },
+
+  async refreshMetadataCatalog() {
+    const res = await fetch('/api/metadata/refresh-catalog', { method: 'POST' });
+    if (!res.ok) throw new Error('Failed to refresh official metadata catalog');
+    return res.json();
+  },
+
+  async getStudios() {
+    const res = await fetch('/api/studios');
+    return res.json();
+  },
+
+  async testStashDbConnection() {
+    const res = await fetch('/api/stashdb/test');
     return res.json();
   },
 
@@ -353,51 +532,247 @@ const API = {
     return res.json();
   },
 
-  async getStashDbConfig() {
-    const res = await fetch('/api/config/stashdb');
-    if (!res.ok) return { hasKey: false, maskedKey: '' };
+  async updateMetadataConfig(updates) {
+    const res = await fetch('/api/config/metadata', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    if (!res.ok) throw new Error('Failed to update metadata configuration');
     return res.json();
   },
 
-  async getGapStatus() {
-    const res = await fetch('/api/gap/status');
-    if (!res.ok) return { vaultSets: 0, missingSets: 0, officialCatalogTotal: 0 };
+  async runAutoSyncNow() {
+    const res = await fetch('/api/metadata/autosync/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Failed to trigger auto-sync');
     return res.json();
   },
 
-  async getPerformerCompletion(slug) {
-    const res = await fetch('/api/models/' + encodeURIComponent(slug) + '/completion');
-    if (!res.ok) return null;
+  async getMissingSets({ type, model, search, tag, lesbian, year, sortBy, limit, offset } = {}) {
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (model) params.append('model', model);
+    if (search) params.append('search', search);
+    if (tag) params.append('tag', tag);
+    if (lesbian) params.append('lesbian', '1');
+    if (year && year !== 'all') params.append('year', year);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (limit !== undefined) params.append('limit', limit);
+    if (offset !== undefined) params.append('offset', offset);
+    const qs = params.toString();
+    const res = await fetch(`/api/catalog/missing${qs ? '?' + qs : ''}`);
+    if (!res.ok) throw new Error('Failed to fetch missing sets');
     return res.json();
   },
 
-  async getGapAnalysis() {
-    const res = await fetch('/api/metadata/gaps');
-    if (!res.ok) return { missingSets: [], totalOfficial: 0, collectedCount: 0, missingCount: 0 };
+  async getUnifiedSets({ type, modelId, model, search, tag, lesbian, year, country, studio, sortBy, limit, offset } = {}) {
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (modelId) params.append('modelId', modelId);
+    if (model) params.append('model', model);
+    if (search) params.append('search', search);
+    if (tag) params.append('tag', tag);
+    if (lesbian) params.append('lesbian', '1');
+    if (year && year !== 'all') params.append('year', year);
+    if (country && country !== 'all') params.append('country', country);
+    if (studio && studio !== 'all') params.append('studio', studio);
+    if (sortBy) params.append('sortBy', sortBy);
+    if (limit !== undefined) params.append('limit', limit);
+    if (offset !== undefined) params.append('offset', offset);
+    const qs = params.toString();
+    const res = await fetch(`/api/catalog/unified${qs ? '?' + qs : ''}`);
+    if (!res.ok) throw new Error('Failed to fetch unified sets');
     return res.json();
   },
 
-  async runHardwareBenchmark(provider = 'auto') {
-    const res = await fetch('/api/ai/benchmark', {
+  async syncPerformerBios(options = {}) {
+    const res = await fetch('/api/metadata/sync-performers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider })
+      body: JSON.stringify(options)
     });
-    if (!res.ok) throw new Error('Hardware benchmark failed');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync performer physical stats');
+    }
     return res.json();
   },
 
-  async getAiQueueStatus() {
-    const res = await fetch('/api/ai/queue/status');
-    if (!res.ok) return { queueLength: 0, completedCount: 0 };
+  async syncModelItc(id) {
+    const res = await fetch(`/api/models/${encodeURIComponent(id)}/sync-itc`, { method: 'POST' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync performer stats');
+    }
     return res.json();
   },
 
-  async tagAllUntagged() {
-    const res = await fetch('/api/ai/tag-all', { method: 'POST' });
-    if (!res.ok) throw new Error('Failed to enqueue untagged sets');
+  async syncEditorialSynopses(options = {}) {
+    const res = await fetch('/api/metadata/sync-synopses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync editorial synopses');
+    }
+    return res.json();
+  },
+
+  async syncSetScenes(id) {
+    const res = await fetch(`/api/sets/${encodeURIComponent(id)}/sync-scenes`, { method: 'POST' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to sync set scenes');
+    }
+    return res.json();
+  },
+
+  async getRegions() {
+    const res = await fetch('/api/regions');
+    if (!res.ok) throw new Error('Failed to fetch filming regions');
+    return res.json();
+  },
+  async getMapLocations() {
+    const res = await fetch('/api/map/locations');
+    if (!res.ok) throw new Error('Failed to fetch map locations');
+    return res.json();
+  },
+
+
+  async getItcSamples(setNumber) {
+    const res = await fetch(`/api/itc/samples/${encodeURIComponent(setNumber)}`);
+    if (!res.ok) throw new Error('Failed to fetch sample stills');
+    return res.json();
+  },
+
+  async getItcChapters(setNumber) {
+    const res = await fetch(`/api/itc/chapters/${encodeURIComponent(setNumber)}`);
+    if (!res.ok) throw new Error('Failed to fetch scene chapters');
+    return res.json();
+  },
+
+  async upgradeCovers(options = {}) {
+    const res = await fetch('/api/itc/upgrade-covers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options)
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to upgrade covers');
+    }
     return res.json();
   }
+,
+
+  async getDatabaseSnapshots() {
+    const res = await fetch('/api/database/snapshots');
+    if (!res.ok) throw new Error('Failed to fetch snapshots');
+    return res.json();
+  },
+
+  async createDatabaseSnapshot(name = '') {
+    const res = await fetch('/api/database/snapshot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to create database snapshot');
+    }
+    return res.json();
+  },
+
+  async restoreDatabaseSnapshot(filename) {
+    const res = await fetch('/api/database/snapshot/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to restore snapshot');
+    }
+    return res.json();
+  },
+
+  async deleteDatabaseSnapshot(filename) {
+    const res = await fetch(`/api/database/snapshot/${encodeURIComponent(filename)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to delete snapshot');
+    }
+    return res.json();
+  },
+
+  async uploadAndRestoreDatabase(file) {
+    const res = await fetch('/api/database/restore', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream' },
+      body: file
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to restore uploaded database');
+    }
+    return res.json();
+  },
+
+  // --- Cryptographic Vault Licensing & Activation Gate ---
+  async getLicenseStatus() {
+    const res = await fetch('/api/license/status');
+    if (!res.ok) throw new Error('Failed to fetch license status');
+    return res.json();
+  },
+
+  async activateLicense(key, recipient = '') {
+    const res = await fetch('/api/license/activate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key, recipient })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.reason || data.error || 'Activation failed');
+    }
+    return data;
+  },
+
+  async deactivateLicense() {
+    const res = await fetch('/api/license/deactivate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Failed to deactivate license');
+    return res.json();
+  },
+
+  async getVaultHealth() {
+    const res = await fetch('/api/stats/vault-health');
+    if (!res.ok) throw new Error('Failed to fetch vault health report');
+    return res.json();
+  },
+
+  async scrapeSetMetadata(setNum) {
+    const res = await fetch(`/api/itc/scrape/${encodeURIComponent(setNum)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || `Failed to scrape metadata for Set #${setNum}`);
+    }
+    return res.json();
+  }
+
 };
 
 window.API = API;

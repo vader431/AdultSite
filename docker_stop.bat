@@ -9,3 +9,4 @@ echo.
 echo All studio containers and reverse proxy stopped cleanly.
 echo ==============================================================================
 pause
+

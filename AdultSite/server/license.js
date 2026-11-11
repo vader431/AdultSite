@@ -6,7 +6,7 @@ const VAULT_CODE = 'ITC';
 const VAULT_NAME = 'InTheCrack Vault';
 const VALIDATION_SALT = 'StudioVault-Cryptographic-Activation-Salt-2026-v1';
 const DEV_MASTER_PASSWORD = 'DEV-TEST-2026';
-const BASE32_ALPHABET = '123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const BASE32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const LICENSE_FILE = path.join(DATA_DIR, 'license.json');
@@ -28,6 +28,7 @@ function encodeBase32(buffer) {
     while (bits >= 5) {
       output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
       bits -= 5;
+      value = value & ((1 << bits) - 1);
     }
   }
   if (bits > 0) {

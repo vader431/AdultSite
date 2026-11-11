@@ -284,6 +284,8 @@
   }
 
   function createModalHtml(canClose = false) {
+    const vName = (currentLicense && currentLicense.vaultName) || document.title.replace(/[•|—].*$/, '').trim() || 'Studio Vault';
+    const vCode = (currentLicense && currentLicense.vaultCode) || 'VIP';
     return `
       <div class="activation-modal-backdrop" id="activationModalBackdrop">
         <div class="activation-modal-card">
@@ -292,7 +294,7 @@
             <div class="activation-padlock">🔒</div>
             <h2 class="activation-title">Vault <span class="gold">Activation</span></h2>
             <p class="activation-subtitle">
-              InTheCrack 4K Cinema Vault requires a verified license key or master developer passphrase to unlock media streaming and gallery access.
+              ${vName} requires a verified product license key or master developer passphrase to unlock media streaming and archive features.
             </p>
           </div>
 
@@ -302,8 +304,8 @@
               <span>Passphrase: <code>DEV-TEST-2026</code></span>
             </div>
             <div class="act-mode-chip">
-              <strong>🌟 VIP Serial Key</strong>
-              <span>Format: <code>ITC-VIP-XXXX-...</code></span>
+              <strong>🌟 Cryptographic Serial</strong>
+              <span>Format: <code>${vCode}-VIP-... or ALL-VIP-...</code></span>
             </div>
           </div>
 
@@ -313,7 +315,7 @@
                 Product Key or Master Passphrase
                 <span class="act-label-hint">100% Offline Cryptographic Verification</span>
               </label>
-              <input type="text" id="actKeyInput" class="act-input mono" placeholder="e.g. ITC-VIP-XXXX-YYYY-ZZZZ-WWWW or DEV-TEST-2026" required autocomplete="off" spellcheck="false">
+              <input type="text" id="actKeyInput" class="act-input mono" placeholder="e.g. ${vCode}-VIP-XXXX-YYYY-ZZZZ-WWWW or DEV-TEST-2026" required autocomplete="off" spellcheck="false">
             </div>
 
             <div class="act-quick-bar">

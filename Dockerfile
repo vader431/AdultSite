@@ -38,3 +38,4 @@ EXPOSE 3000 3001 3002 3003 3004 3005 3006 3007 3010
 
 # Default command launches all portals concurrently if run standalone
 CMD ["node", "scripts/start_all.js"]
+
