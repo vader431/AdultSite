@@ -1442,6 +1442,13 @@ async function renderHome(container) {
     ? upcomingData.releases
     : [];
 
+  const monochromeCovers = upcomingConfig.monochromeCovers !== undefined
+    ? Boolean(upcomingConfig.monochromeCovers)
+    : (localStorage.getItem('itc_upcoming_monochrome') === 'true');
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);
+  }
+
   const isHeroClassic = state.heroBannerStyle === 'classic';
   const isFeaturedVideoOrHybrid = featured.type === 'video' || featured.type === 'hybrid';
   const isFeaturedHybrid = featured.type === 'hybrid' || ((featured.photo_count || 0) > 0 && (featured.video_duration || 0) > 0);
@@ -1937,6 +1944,14 @@ function renderUpcomingSectionHtml(upcomingData = {}) {
   const upcomingConfig = upcomingData.config || window._activeUpcomingConfig || {};
   window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...upcomingConfig };
 
+  const monochromeCovers = upcomingConfig.monochromeCovers !== undefined
+    ? Boolean(upcomingConfig.monochromeCovers)
+    : (localStorage.getItem('itc_upcoming_monochrome') === 'true');
+
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);
+  }
+
   const totalScraped = upcomingData.totalScraped || upcomingReleases.length;
   const vaultMatchCount = upcomingData.vaultMatchCount !== undefined
     ? upcomingData.vaultMatchCount
@@ -1953,7 +1968,7 @@ function renderUpcomingSectionHtml(upcomingData = {}) {
   const nextImminentId = headerTargetRelease ? headerTargetRelease.id : null;
 
   return `
-    <section class="upcoming-carousel-section" id="upcomingSection">
+    <section class="upcoming-carousel-section ${monochromeCovers ? 'is-monochrome' : ''}" id="upcomingSection">
       <div class="section-header upcoming-header">
         <div class="upcoming-title-group">
           <div class="upcoming-badge-pill">
@@ -2307,6 +2322,9 @@ let upcomingLiveClockTimer = null;
 let upcomingCleanupFns = [];
 
 function cleanupUpcomingCarousel() {
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.remove('upcoming-monochrome-active');
+  }
   if (upcomingCarouselTimer) {
     clearInterval(upcomingCarouselTimer);
     upcomingCarouselTimer = null;
@@ -2327,6 +2345,18 @@ function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
   cleanupUpcomingCarousel();
 
   window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...config };
+
+  const monochromeCovers = window._activeUpcomingConfig.monochromeCovers !== undefined
+    ? Boolean(window._activeUpcomingConfig.monochromeCovers)
+    : (localStorage.getItem('itc_upcoming_monochrome') === 'true');
+
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);
+  }
+  const sectionEl = document.getElementById('upcomingSection');
+  if (sectionEl) {
+    sectionEl.classList.toggle('is-monochrome', monochromeCovers);
+  }
 
   const viewport = document.getElementById('upcomingViewport');
   const track = document.getElementById('upcomingTrack');

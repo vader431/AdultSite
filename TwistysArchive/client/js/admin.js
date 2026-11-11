@@ -1534,6 +1534,10 @@ window.saveUpcomingConfigAdmin = async function() {
   localStorage.setItem('itc_upcoming_drop_hour', hourVal);
   localStorage.setItem('itc_upcoming_ticker', countdownEnabled);
   localStorage.setItem('itc_upcoming_scan_zero', autoScanOnZero);
+  localStorage.setItem('itc_upcoming_monochrome', monochromeCovers);
+  localStorage.setItem('itc_upcoming_vault_only', showOnlyVaultPerformers);
+  localStorage.setItem('itc_upcoming_format', countdownFormat);
+  localStorage.setItem('itc_upcoming_scope', cardCountdownScope);
 
   window.updateAdminUpcomingPreviewPill(payload);
   showToast('Upcoming releases carousel configuration saved to config.json! ✓');
@@ -1563,6 +1567,7 @@ window.resetAdminUpcomingDefaults = async function() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(defaults)
     });
+    localStorage.setItem('itc_upcoming_monochrome', 'false');
     await window.loadUpcomingConfigAdmin();
     showToast('↺ Upcoming releases settings reset to defaults! ✓');
   } catch (err) {

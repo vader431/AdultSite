@@ -6335,25 +6335,29 @@ body.theme-light .upcoming-card:hover {
 }
 
 /* Monochrome Effect for Upcoming Releases (Crisp, Ghost-Free Noir Teasers) */
-body.upcoming-monochrome-active .upcoming-card .upcoming-thumb {
+body.upcoming-monochrome-active .upcoming-card .upcoming-thumb,
+.upcoming-carousel-section.is-monochrome .upcoming-card .upcoming-thumb {
   filter: grayscale(100%) contrast(104%) brightness(0.92);
   opacity: 1;
+  transition: filter 0.35s ease, transform 0.35s cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
-body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb {
+body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb,
+.upcoming-carousel-section.is-monochrome .upcoming-card:hover .upcoming-thumb {
   filter: grayscale(0%) contrast(100%) brightness(1);
   opacity: 1;
 }
 
 /* Portrait Ambient Background retains blur in monochrome mode without unblurred ghosting */
-body.upcoming-monochrome-active .upcoming-thumb-container.is-portrait .upcoming-thumb-ambient {
+body.upcoming-monochrome-active .upcoming-thumb-container .upcoming-thumb-ambient,
+.upcoming-carousel-section.is-monochrome .upcoming-thumb-container .upcoming-thumb-ambient {
   filter: blur(20px) grayscale(100%) brightness(0.32);
-  opacity: 0.65;
+  transition: filter 0.35s ease, opacity 0.35s ease;
 }
 
-body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb-container.is-portrait .upcoming-thumb-ambient {
+body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb-container .upcoming-thumb-ambient,
+.upcoming-carousel-section.is-monochrome .upcoming-card:hover .upcoming-thumb-container .upcoming-thumb-ambient {
   filter: blur(20px) grayscale(0%) saturate(135%) brightness(0.48);
-  opacity: 0.85;
 }
 
 .upcoming-thumb-fallback {
