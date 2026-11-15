@@ -97,3 +97,38 @@ After indexing or processing media:
    # Ensure moov atom is at the beginning for fast web streaming
    ffmpeg -i input.mp4 -c copy -movflags +faststart output.mp4
    ```
+
+---
+
+## 5. Multi-Studio Ecosystem Orchestration & Verification
+
+When operating or updating features across the 9 studio vaults:
+
+1. **Ecosystem Audit:**
+   Run the comprehensive syntax and parity check across all 9 studios:
+   ```bash
+   node scripts/audit_all.js
+   ```
+
+2. **Starting & Stopping Services:**
+   - Launch all 9 portals simultaneously in background daemon mode:
+     ```bash
+     node scripts/start_all.js
+     ```
+   - Gracefully terminate all active studio processes on ports 3000-3010:
+     ```bash
+     node scripts/stop_all.js
+     ```
+
+3. **Verifying Health & Endpoints:**
+   - License activation check:
+     ```bash
+     node scripts/test_license_status.js
+     ```
+   - Permalinks API check:
+     ```bash
+     node scripts/test_permalinks_status.js
+     ```
+
+4. **Multi-Source Dynamic Media Library Management:**
+   Use the Storage Telemetry API (`GET /api/system/storage`) and Mounted Paths API (`/api/config/paths`) to dynamically mount external drives without restarting services.

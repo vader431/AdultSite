@@ -10840,51 +10840,51 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // 'M': Models directory
+    // 'M': Models / Performers directory
     if (key === 'm') {
       e.preventDefault();
-      if (window.location.hash !== '#/models') {
-        window.location.hash = '#/models';
-        showToast('👑 Navigated to Models Directory');
+      if (window.navigateTo) {
+        window.navigateTo(window.getPerformersCatalogUrl ? window.getPerformersCatalogUrl() : '/performers');
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.location.hash = '#/models';
       }
+      showToast('👑 Navigated to Performers Directory');
       return;
     }
 
     // 'H': Home Dashboard
     if (key === 'h') {
       e.preventDefault();
-      if (window.location.hash !== '#/' && window.location.hash !== '') {
-        window.location.hash = '#/';
-        showToast('🏠 Navigated to Home');
+      if (window.navigateTo) {
+        window.navigateTo('/');
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.location.hash = '#/';
       }
+      showToast('🏠 Navigated to Home');
       return;
     }
 
     // 'R' or 'C': Releases / Sets Catalog
     if (key === 'r' || key === 'c') {
       e.preventDefault();
-      if (window.location.hash !== '#/sets') {
-        window.location.hash = '#/sets';
-        showToast('🎬 Navigated to Releases Catalog');
+      if (window.navigateTo) {
+        window.navigateTo(window.getCatalogUrl ? window.getCatalogUrl() : '/scenes');
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.location.hash = '#/sets';
       }
+      showToast('🎬 Navigated to Releases Catalog');
       return;
     }
 
     // 'F': Favorites
     if (key === 'f') {
       e.preventDefault();
-      if (window.location.hash !== '#/favorites') {
-        window.location.hash = '#/favorites';
-        showToast('★ Navigated to Favorites');
+      if (window.navigateTo) {
+        window.navigateTo('/favorites');
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.location.hash = '#/favorites';
       }
+      showToast('★ Navigated to Favorites');
       return;
     }
 

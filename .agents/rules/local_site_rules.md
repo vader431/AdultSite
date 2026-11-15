@@ -1,67 +1,64 @@
-# Project Rules: Local Media & Gallery Web Application
+# Project Rules: StudioSites Multi-Vault Media Ecosystem
 
-## 1. Project Overview & Scope
-- **Nature of Application:** Fully local, self-hosted media gallery and video streaming web application designed for organizing, indexing, and viewing high-resolution photo sets and video content.
-- **Local-First & Offline:** 100% of data, media assets, and operations must run locally. Zero telemetry, zero external tracking, and zero leaks to third-party CDNs or cloud services.
-
----
-
-## 2. Architecture & Tech Stack Rules
-- **Backend / Local Server:**
-  - Lightweight local server (e.g., Node.js / Fastify / Express or Python / FastAPI).
-  - Efficient file system scanning and indexing.
-  - SQLite for fast local relational storage (sets, models/performers, tags, media files).
-- **Frontend:**
-  - Modern, clean UI built with responsive layout.
-  - Dark mode by default with minimal chrome to keep full visual focus on the media.
-  - High-performance thumbnail grids with virtualized scrolling for large libraries.
-- **Media Processing:**
-  - Local thumbnail & preview generation (using `ffmpeg` / `sharp` or native canvas).
-  - Video streaming support via HTTP byte-range requests (`Accept-Ranges: bytes`) for smooth seeking.
+## 1. Project Overview & Multi-Studio Scope
+- **Nature of Application:** Fully local, self-hosted multi-studio media portal ecosystem organizing, indexing, and streaming high-resolution photo sets and video releases across 9 dedicated studio vaults.
+- **Local-First & Offline:** 100% of data, media assets, and operations must run locally. Zero external CDNs, tracking pixels, or third-party cloud leaks.
+- **Port Allocation & Studio Mapping:**
+  - `3000`: InTheCrack (`AdultSite`) — Vault Code: `ITC`
+  - `3001`: DigitalDesire (`DigitalDesire`) — Vault Code: `DD`
+  - `3002`: MetArt & MetArtX (`MetArtArchive`) — Vault Code: `MET`
+  - `3003`: TwistysArchive (`TwistysArchive`) — Vault Code: `TW`
+  - `3004`: GiveMePink (`GiveMePink`) — Vault Code: `GMP`
+  - `3005`: Girlsway Cinema Vault (`Girlsway`) — Vault Code: `GW`
+  - `3006`: CinemaVault (`CinemaVault`) — Vault Code: `CV`
+  - `3007`: We Live Together (`WeLiveTogether`) — Vault Code: `WLT`
+  - `3010`: Penthouse Gold (`PenthouseArchive`) — Vault Code: `PH`
 
 ---
 
-## 3. Core Feature Specifications (Inspired by InTheCrack UI/UX)
-- **Model / Performer Profiles:**
-  - Dedicated profile pages indexing all shoots/sets for a specific performer.
-  - Bio, shoot count, cover banner, and chronological gallery list.
-- **Set & Gallery Architecture:**
-  - Grouping by Set / Shoot (e.g., `Set #001 - [Model Name] - [Date]`).
-  - Seamless division between Photo Sets (high-res image gallery) and Video Releases.
-- **Photo Set Viewer:**
-  - High-speed thumbnail grid with customizable sizing.
-  - Fullscreen lightbox viewer with keyboard navigation (`ArrowLeft`, `ArrowRight`, `Escape`, `Space`).
-  - Pan & zoom capability for high-resolution images.
-  - Slide/filmstrip overview bar at the bottom.
-- **Video Player:**
-  - HTML5 video player with keyboard shortcuts (seek 5s, volume, fullscreen).
-  - Hover scrub preview / storyboard thumbnails if generated.
-  - Direct format switching / resolution quality selector if multiple versions exist.
-- **Tagging & Filtering:**
-  - Flexible tag taxonomy (models, categories, shoot date, studio/creator).
-  - Quick multi-tag search and sorting (alphabetical, date added, shoot date, rating).
+## 2. Express Server & Route Ordering Invariants
+- **CRITICAL ROUTE ORDER:** In all studio `server/app.js` files, Express matches route handlers sequentially:
+  1. Middleware (`express.json()`, CORS, static assets).
+  2. Core REST APIs (`/api/sets`, `/api/models`, `/api/config/*`, `/api/license/*`, `/api/upcoming/*`, `/api/system/storage`).
+  3. Ecosystem Bridge (`/api/v1/*` & `ecosystem_bridge`).
+  4. CMS Admin Portal (`app.get(['/admin', '/admin/'], ...)`).
+  5. **Fallback Catch-All SPA Router (`app.use((req, res) => res.sendFile(...index.html))` MUST ALWAYS BE LAST** immediately before `server = app.listen(...)`.
+  - *Invariant Violation Warning:* Any API or admin route defined after the fallback router is silently shadowed, returning `404 Not Found` or raw `index.html` to API callers.
 
 ---
 
-## 4. Privacy, Security & Data Handling
-- **Air-Gapped Operation:** No external scripts, analytics, fonts, or tracking pixels. All fonts, icons, and libraries must be bundled locally.
-- **Local File Safety:**
-  - Read-only media mount by default to prevent accidental deletion or file corruption.
-  - Sanitized path parsing to avoid path traversal vulnerabilities on local endpoints.
-- **Optional Local Authentication:**
-  - Optional local session PIN/passcode lock for privacy on shared local machines or home networks.
+## 3. Clean Permalinks & Routing Architecture
+- **HTML5 History API Default:** All studios utilize `StudioRouter` (`client/js/router.js`) for clean, human-readable permalinks:
+  - Releases / Scenes: `/scenes/%set_number%-%slug%` (or studio taxonomy base)
+  - Performers: `/performers/%slug%`
+  - Catalogs: `/scenes?type=video`
+- **Transparent Upgrade:** Legacy `#` hash links (e.g. `/#/sets/amber-sym`) must automatically resolve and upgrade to canonical clean URLs via `history.replaceState` without full page reloads.
+- **WordPress-Style Customization:** All URL structures and taxonomy bases (`scenes`, `films`, `performers`, `stars`, `pets`) must remain customizable at runtime via Admin Preferences (`/admin?tab=prefs`).
 
 ---
 
-## 5. Coding & Performance Standards
-- **Lazy Loading & Virtualization:** Always lazy-load images and virtualize long lists to prevent browser memory bloat on sets containing hundreds of 4K+ images.
-- **Asset Caching:** Local browser caching for thumbnails and static metadata.
-- **Clean Project Structure:**
-  ```text
-  AdultSite/
-  ├── server/            # Backend server, API routes, streaming handlers
-  ├── client/            # Frontend SPA or server-rendered templates & UI
-  ├── data/              # SQLite database and app settings
-  ├── cache/             # Generated thumbnails, video preview sprites
-  └── .agents/rules/     # Workspace assistant rules
+## 4. Offline Cryptographic Licensing Standards
+- **Standalone Offline Security:** Unified with `StudioLicensing` (`C:\Users\User\Desktop\StudioLicensing`).
+- **Encoding Invariant:** Serial key generation and verification MUST strictly use the 32-character Crockford Base32 alphabet:
+  ```javascript
+  const BASE32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   ```
+  *(Never omit '0' or start with '1'; 31-character alphabets cause 5-bit values of 31 to evaluate to `undefined`).*
+- **HMAC Verification:** License keys format `VAULT-TIER-PAYLOAD-CHECKSUM` verified against SHA-256 HMAC of payload and recipient name. Master dev bypass keys supported for local test environments.
+
+---
+
+## 5. Docker Multi-Container Independence
+- **Service Isolation:** Every studio vault container runs independently (`docker compose up/stop <studio>`).
+- **Dynamic Resolver:** Nginx gateway (`docker/nginx/conf.d/studios.conf`) MUST use dynamic Docker DNS resolution (`resolver 127.0.0.11 valid=10s ipv6=off;`) with variable proxy passes so Nginx starts and functions even if studio containers are stopped.
+- **Graceful Error Screens:** Stopped containers render `docker/nginx/html/offline.html` rather than raw browser errors.
+
+---
+
+## 6. Git Version Control & Deployment Invariants
+- **Dual Remote Parity:** Always push all commits to both remote repositories on `main`:
+  ```bash
+  git push origin main
+  git push gitlab main
+  ```
+- **Syntax & Eco Audit:** Before committing ecosystem changes, run `node scripts/audit_all.js` to ensure 0 syntax errors across all 9 studios.

@@ -276,3 +276,4 @@ app.post('/api/config/permalinks/preview', (req, res) => {
 }
 
 console.log('\n✅ Permalinks engine successfully deployed across all studios!');
+
