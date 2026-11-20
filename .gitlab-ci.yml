@@ -48,7 +48,7 @@ audit:node:
 
 audit:rust:
   stage: audit
-  image: rust:1.85-bookworm
+  image: rust:bookworm
   cache:
     key: cargo-tauri-linux
     paths:
