@@ -120,11 +120,12 @@ desktop:linux-deb:
     - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
     - apt-get install -y nodejs
     - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-    - export PATH="$HOME/.cargo/bin:$PATH"
+    - export PATH="${CARGO_HOME}/bin:$HOME/.cargo/bin:$PATH"
+    - cargo --version && rustc --version
     - npm ci --omit=dev
     - cd desktop-apps && npm ci && cd ..
   script:
-    - export PATH="$HOME/.cargo/bin:$PATH"
+    - export PATH="${CARGO_HOME}/bin:$HOME/.cargo/bin:$PATH"
     - node scripts/build_desktop_apps.js --studio "$STUDIO_ID"
   artifacts:
     name: "studiosites-${STUDIO_ID}-linux-${CI_COMMIT_SHORT_SHA}"
