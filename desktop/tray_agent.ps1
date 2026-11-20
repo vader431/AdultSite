@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     StudioSites Windows System Tray Manager & Background Service Host
 .DESCRIPTION
@@ -201,11 +201,10 @@ $startupItem.Checked = (Test-Path $startupLnk)
 $startupItem.add_Click({
     $wsh = New-Object -ComObject WScript.Shell
     if ($startupItem.Checked) {
-        $vbsPath = "$scriptDir\run_tray_silent.vbs"
+        $exePath = "$scriptDir\StudioSitesTray.exe"
         $shortcut = $wsh.CreateShortcut($startupLnk)
-        $shortcut.TargetPath = "wscript.exe"
-        $shortcut.Arguments = "`"$vbsPath`""
-        $shortcut.WorkingDirectory = $rootDir
+        $shortcut.TargetPath = $exePath
+        $shortcut.WorkingDirectory = $scriptDir
         if (Test-Path $icoPath) { $shortcut.IconLocation = $icoPath }
         $shortcut.Save()
         $notifyIcon.ShowBalloonTip(2500, "Startup Enabled", "StudioSites Tray will start automatically when Windows boots.", [System.Windows.Forms.ToolTipIcon]::Info)

@@ -13,7 +13,7 @@
     "status": "node scripts/status.js",
     "sync": "node scripts/git_sync_all.js",
     "audit": "node scripts/audit_all.js",
-    "desktop": "wscript desktop/run_tray_silent.vbs",
+    "desktop": "desktop\\StudioSitesTray.exe",
     "app": "desktop/launch_cinema_app.bat",
     "shortcuts": "powershell -ExecutionPolicy Bypass -File desktop/create_shortcuts.ps1"
   },

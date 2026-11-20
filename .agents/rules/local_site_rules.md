@@ -66,6 +66,6 @@
 ---
 
 ## 7. Native Desktop App & System Tray Controller Invariants
-- **Silent Background Execution:** Any Windows background service, tray agent, or app launcher MUST be invoked using a VBScript wrapper with execution style `0` (e.g. `wscript.exe desktop/run_tray_silent.vbs`) to prevent black command prompt windows from flashing or remaining open.
+- **Silent Background Execution & Zero-VBScript Invariant:** Windows background services and tray controllers MUST be invoked via native compiled WinExe binaries (e.g. `desktop/StudioSitesTray.exe` compiled via `csc.exe /target:winexe`) or direct native GUI app targets (e.g. `msedge.exe --app="..."`). Never rely on legacy VBScript (`wscript.exe`), which is deprecated by Microsoft and phased out of Windows 11. Native WinExe binaries ensure the OS kernel never allocates a console window, providing 0.00ms flash with future-proof longevity.
 - **Standalone Borderless Cinema App Mode:** Desktop mode must launch using Microsoft Edge or Chromium with `--app="http://localhost:<PORT>"` and `--start-maximized`. This strips browser chrome (tabs, URL bar, extensions) for a distraction-free native desktop media player experience.
 - **Native System Tray Architecture:** The tray manager (`desktop/tray_agent.ps1`) uses native Windows Forms (`System.Windows.Forms.NotifyIcon`) to monitor ports `3000-3010` and `3099`, avoiding heavyweight multi-hundred-megabyte Electron dependencies.

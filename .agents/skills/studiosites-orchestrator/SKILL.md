@@ -76,7 +76,7 @@ const server = app.listen(PORT, HOST, () => ...);
 - **Launch Silent Tray Manager:**
   ```bash
   npm run desktop
-  # or: wscript desktop/run_tray_silent.vbs
+  # or: desktop/StudioSitesTray.exe
   ```
 - **Launch Borderless Cinema Window:**
   ```bash

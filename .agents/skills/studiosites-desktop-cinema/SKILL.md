@@ -14,32 +14,30 @@ This skill details operational procedures, architecture standards, and debugging
 
 | File | Purpose | Execution Mode |
 | :--- | :--- | :--- |
+| `desktop/StudioSitesTray.exe` | Native compiled WinExe headless background service host | C# / .NET WinExe (0 console) |
+| `desktop/src/StudioSitesLauncher.cs` | Source code for native headless launcher (`csc.exe /target:winexe`) | C# Source |
 | `desktop/tray_agent.ps1` | Windows Forms `NotifyIcon` background service host & menu | PowerShell (STA mode) |
-| `desktop/run_tray_silent.vbs` | Headless wrapper for the Tray Agent | `wscript.exe` (Style `0`) |
 | `desktop/launch_cinema_app.bat` | Borderless cinema window launcher via Chromium/Edge | Batch / Shell |
-| `desktop/launch_cinema_app_silent.vbs` | Headless launcher for the cinema app | `wscript.exe` (Style `0`) |
-| `desktop/create_shortcuts.ps1` | Creates Windows Desktop `.lnk` shortcuts | PowerShell / COM |
+| `desktop/create_shortcuts.ps1` | Creates Windows Desktop `.lnk` shortcuts to native GUI binaries | PowerShell / COM |
 | `desktop/assets/icon.ico` | High-resolution multi-size application icon (16px - 256px) | Binary Asset |
 
 ---
 
-## 1. Silent Background Execution Invariant
+## 1. Zero-Console-Flash & Zero-VBScript Invariant
 
-**CRITICAL RULE:** Windows background scripts, system tray hosts, and desktop shortcuts must **NEVER** flash or leave open an unsightly black console/cmd prompt window.
+**CRITICAL RULE:** Windows background scripts, system tray hosts, and desktop shortcuts must **NEVER** flash or leave open a console/cmd prompt window, and must **NEVER** rely on deprecated VBScript (`wscript.exe` / `cscript.exe`).
 
-All background execution must route through a VBScript wrapper with execution style `0`:
-```vbscript
-' desktop/run_tray_silent.vbs
-Set WshShell = CreateObject("WScript.Shell")
-WshShell.Run "powershell.exe -ExecutionPolicy Bypass -NoProfile -WindowStyle Hidden -File ""...desktop\tray_agent.ps1""", 0, False
-```
+All background execution routes through native compiled WinExe binaries:
+- `desktop/StudioSitesTray.exe` is compiled using the Windows built-in C# compiler (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /win32icon:desktop/assets/icon.ico /out:desktop/StudioSitesTray.exe desktop/src/StudioSitesLauncher.cs`).
+- Because `/target:winexe` sets the PE header subsystem to GUI, the Windows kernel **never allocates a console window**, ensuring 0.00ms flash.
+- The **StudioSites Cinema.lnk** shortcut directly targets the native browser binary (`msedge.exe`) with `--app="..."`, eliminating any intermediate wrapper script.
 
 Invocation commands:
 ```bash
 # Launch silent tray manager
 npm run desktop
 # or directly:
-wscript.exe desktop/run_tray_silent.vbs
+desktop\StudioSitesTray.exe
 ```
 
 ---
