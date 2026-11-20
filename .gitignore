@@ -49,6 +49,9 @@ tmp/
 temp/
 coverage/
 .nyc_output/
+desktop-apps/src-tauri/target/
+desktop-apps/src-tauri/server-bundle/
+desktop-apps/src-tauri/binaries/*.exe
 
 # Scratch & development experiments
 scratch/

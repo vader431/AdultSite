@@ -1,0 +1,113 @@
+{
+  "hub": {
+    "id": "hub",
+    "name": "StudioSites Cinema Hub",
+    "productName": "StudioSites Cinema Hub",
+    "folder": "AdultSite",
+    "allFolders": [
+      "AdultSite",
+      "DigitalDesire",
+      "MetArtArchive",
+      "TwistysArchive",
+      "GiveMePink",
+      "Girlsway",
+      "CinemaVault",
+      "WeLiveTogether",
+      "PenthouseArchive"
+    ],
+    "port": 3000,
+    "vaultCode": "ALL",
+    "identifier": "com.studiosites.hub",
+    "isHub": true
+  },
+  "itc": {
+    "id": "itc",
+    "name": "InTheCrack Cinema",
+    "productName": "InTheCrack Cinema",
+    "folder": "AdultSite",
+    "port": 3000,
+    "vaultCode": "ITC",
+    "identifier": "com.studiosites.itc",
+    "isHub": false
+  },
+  "dd": {
+    "id": "dd",
+    "name": "DigitalDesire Cinema",
+    "productName": "DigitalDesire Cinema",
+    "folder": "DigitalDesire",
+    "port": 3001,
+    "vaultCode": "DD",
+    "identifier": "com.studiosites.dd",
+    "isHub": false
+  },
+  "metart": {
+    "id": "metart",
+    "name": "MetArt Atelier",
+    "productName": "MetArt Atelier",
+    "folder": "MetArtArchive",
+    "port": 3002,
+    "vaultCode": "MET",
+    "identifier": "com.studiosites.metart",
+    "isHub": false
+  },
+  "twistys": {
+    "id": "twistys",
+    "name": "Twistys Archive",
+    "productName": "Twistys Archive",
+    "folder": "TwistysArchive",
+    "port": 3003,
+    "vaultCode": "TW",
+    "identifier": "com.studiosites.twistys",
+    "isHub": false
+  },
+  "givemepink": {
+    "id": "givemepink",
+    "name": "GiveMePink Vault",
+    "productName": "GiveMePink Vault",
+    "folder": "GiveMePink",
+    "port": 3004,
+    "vaultCode": "GMP",
+    "identifier": "com.studiosites.givemepink",
+    "isHub": false
+  },
+  "girlsway": {
+    "id": "girlsway",
+    "name": "Girlsway Cinema",
+    "productName": "Girlsway Cinema",
+    "folder": "Girlsway",
+    "port": 3005,
+    "vaultCode": "GW",
+    "identifier": "com.studiosites.girlsway",
+    "isHub": false
+  },
+  "cinemavault": {
+    "id": "cinemavault",
+    "name": "CinemaVault Studio",
+    "productName": "CinemaVault Studio",
+    "folder": "CinemaVault",
+    "port": 3006,
+    "vaultCode": "CV",
+    "identifier": "com.studiosites.cinemavault",
+    "isHub": false
+  },
+  "welivetogether": {
+    "id": "welivetogether",
+    "name": "WeLiveTogether Loft",
+    "productName": "WeLiveTogether Loft",
+    "folder": "WeLiveTogether",
+    "port": 3007,
+    "vaultCode": "WLT",
+    "identifier": "com.studiosites.welivetogether",
+    "isHub": false
+  },
+  "penthouse": {
+    "id": "penthouse",
+    "name": "Penthouse Gold Archive",
+    "productName": "Penthouse Gold Archive",
+    "folder": "PenthouseArchive",
+    "port": 3010,
+    "vaultCode": "PH",
+    "identifier": "com.studiosites.penthouse",
+    "isHub": false
+  }
+}

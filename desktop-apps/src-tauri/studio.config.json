@@ -1,0 +1,8 @@
+{
+  "id": "itc",
+  "name": "InTheCrack Cinema",
+  "folder": "AdultSite",
+  "port": 3000,
+  "vaultCode": "ITC",
+  "isHub": false
+}
