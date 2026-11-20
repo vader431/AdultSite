@@ -36,9 +36,9 @@ audit:node:
       node -e "
         const assert = require('assert');
         const lic = require('./AdultSite/server/license');
-        assert.strictEqual(lic.getLicenseStatus({ isDesktop: true }).showcase, true, 'Desktop unlicensed must enter Showcase Mode');
-        process.env.DOCKER = 'true';
         assert.strictEqual(lic.getLicenseStatus({ isDesktop: true }).isDocker, true, 'Docker must bypass licensing');
+        process.env.DOCKER = 'false';
+        assert.strictEqual(lic.getLicenseStatus({ isDesktop: true }).showcase, true, 'Desktop unlicensed must enter Showcase Mode');
         console.log('✓ 3-State Licensing Matrix verified');
       "
   rules:

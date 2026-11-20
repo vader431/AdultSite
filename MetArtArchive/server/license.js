@@ -50,6 +50,7 @@ function computeSignatureTag(vCode, tCode, entropy, expiryDays) {
  * Docker environments run 100% unlocked by default with zero activation gate.
  */
 function isDockerEnvironment() {
+  if (process.env.DOCKER === 'false' || process.env.DOCKER_CONTAINER === 'false') return false;
   return fs.existsSync('/.dockerenv') || process.env.DOCKER_CONTAINER === 'true' || process.env.DOCKER === 'true';
 }
 
