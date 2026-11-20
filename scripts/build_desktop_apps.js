@@ -79,11 +79,11 @@ function stageServerBundle(manifest) {
   }
   fs.mkdirSync(bundleDir, { recursive: true });
 
-  // 1. Copy shared node_modules (excluding heavy optional native cache if needed, keep express/cors)
+  // 1. Copy shared node_modules (exclude heavy optional onnxruntime-node native binaries to keep installers lean)
   const rootNm = path.join(root, 'node_modules');
   if (fs.existsSync(rootNm)) {
     console.log('  📦 Staging shared node_modules...');
-    copyDirRecursive(rootNm, path.join(bundleDir, 'node_modules'), new Set(['.cache', '.bin']));
+    copyDirRecursive(rootNm, path.join(bundleDir, 'node_modules'), new Set(['.cache', '.bin', 'onnxruntime-node']));
   }
 
   // 2. Copy shared scripts required by studio servers (ecosystem_bridge, ecosystem_bar, llm_vision_engine)

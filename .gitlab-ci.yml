@@ -165,25 +165,25 @@ desktop:windows:
       allow_failure: true
 
 # ------------------------------------------------------------------------------
-# STAGE 4: UPLOAD INSTALLERS TO GITLAB GENERIC PACKAGE REGISTRY
+# STAGE 4: UPLOAD INSTALLERS TO GITLAB GENERIC PACKAGE REGISTRY (Parallel)
 # ------------------------------------------------------------------------------
 packages:upload:
   stage: upload
   image: curlimages/curl:8.10.1
+  <<: *studio_matrix
   script:
     - |
       PACKAGE_BASE="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/studiosites/${CI_COMMIT_TAG}"
-      echo "[]" > asset_links.txt
-      for file in dist/desktop/*/*.deb dist/desktop/*/*.exe dist/desktop/*/*.msi; do
+      for file in dist/desktop/${STUDIO_ID}/*.deb dist/desktop/${STUDIO_ID}/*.exe dist/desktop/${STUDIO_ID}/*.msi; do
         [ -f "$file" ] || continue
         fname=$(basename "$file" | tr ' ' '_')
         echo "Uploading $file -> ${PACKAGE_BASE}/${fname}"
         curl --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_BASE}/${fname}"
-        echo "${fname}|${PACKAGE_BASE}/${fname}" >> uploaded_assets.txt
+        echo "${fname}|${PACKAGE_BASE}/${fname}" >> "uploaded_${STUDIO_ID}.txt"
       done
   artifacts:
     paths:
-      - uploaded_assets.txt
+      - uploaded_*.txt
     expire_in: 7 days
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
@@ -197,11 +197,12 @@ release:gitlab:
   script:
     - |
       ARGS=""
-      if [ -f uploaded_assets.txt ]; then
+      for f in uploaded_*.txt; do
+        [ -f "$f" ] || continue
         while IFS='|' read -r name url; do
           [ -n "$name" ] && ARGS="$ARGS --assets-link {\"name\":\"$name\",\"url\":\"$url\",\"link_type\":\"package\"}"
-        done < uploaded_assets.txt
-      fi
+        done < "$f"
+      done
       release-cli create \
         --name "StudioSites ${CI_COMMIT_TAG}" \
         --tag-name "${CI_COMMIT_TAG}" \
