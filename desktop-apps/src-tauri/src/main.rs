@@ -77,9 +77,14 @@ fn load_studio_config(app: &tauri::AppHandle) -> StudioConfig {
 }
 
 fn find_node_executable(app: &tauri::AppHandle) -> PathBuf {
+    #[cfg(target_os = "windows")]
+    let bin_name = "node.exe";
+    #[cfg(not(target_os = "windows"))]
+    let bin_name = "node";
+
     if let Ok(exe_path) = std::env::current_exe() {
         if let Some(exe_dir) = exe_path.parent() {
-            let sidecar_exe = exe_dir.join("node.exe");
+            let sidecar_exe = exe_dir.join(bin_name);
             if sidecar_exe.exists() {
                 return sidecar_exe;
             }
@@ -90,7 +95,7 @@ fn find_node_executable(app: &tauri::AppHandle) -> PathBuf {
         }
     }
     if let Ok(res_dir) = app.path().resource_dir() {
-        let res_node = res_dir.join("binaries").join("node.exe");
+        let res_node = res_dir.join("binaries").join(bin_name);
         if res_node.exists() {
             return res_node;
         }

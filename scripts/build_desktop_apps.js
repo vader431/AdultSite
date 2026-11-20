@@ -57,13 +57,18 @@ function copyDirRecursive(src, dest, excludeSet = new Set(['data', 'media', 'cac
   }
 }
 
+const NODE_BIN_NAME = process.platform === 'win32' ? 'node.exe' : 'node';
+
 function stageNodeBinary() {
   const binDir = path.join(srcTauriDir, 'binaries');
   fs.mkdirSync(binDir, { recursive: true });
-  const nodeExeDest = path.join(binDir, 'node.exe');
-  if (!fs.existsSync(nodeExeDest)) {
-    console.log(`  📦 Staging Node.js runtime (${process.execPath})...`);
-    fs.copyFileSync(process.execPath, nodeExeDest);
+  const nodeDest = path.join(binDir, NODE_BIN_NAME);
+  if (!fs.existsSync(nodeDest)) {
+    console.log(`  📦 Staging Node.js runtime (${process.execPath} -> ${NODE_BIN_NAME})...`);
+    fs.copyFileSync(process.execPath, nodeDest);
+    if (process.platform !== 'win32') {
+      fs.chmodSync(nodeDest, 0o755);
+    }
   }
 }
 
@@ -168,7 +173,7 @@ try {
     conf.bundle.resources = [
       'studio.config.json',
       'server-bundle',
-      'binaries/node.exe'
+      `binaries/${NODE_BIN_NAME}`
     ];
     fs.writeFileSync(tauriConfPath, JSON.stringify(conf, null, 2), 'utf8');
 

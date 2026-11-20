@@ -1,0 +1,203 @@
+# ==============================================================================
+# StudioSites GitLab CI/CD Release Pipeline
+# Stages:
+#   1. audit   - Node.js syntax/parity audit, licensing matrix test, Rust check
+#   2. docker  - Multi-studio Docker image build & push to GitLab Registry
+#   3. desktop - Parallel Tauri v2 installers (.deb on Linux, .exe/.msi on Windows)
+#   4. upload  - Upload all installers to GitLab Generic Package Registry
+#   5. release - Publish formal GitLab Release on version tags (v*)
+# ==============================================================================
+
+stages:
+  - audit
+  - docker
+  - desktop
+  - upload
+  - release
+
+variables:
+  DOCKER_TLS_CERTDIR: "/certs"
+  CARGO_HOME: "${CI_PROJECT_DIR}/.cargo"
+
+# ------------------------------------------------------------------------------
+# STAGE 1: AUDIT & VALIDATION
+# ------------------------------------------------------------------------------
+audit:node:
+  stage: audit
+  image: node:22-bookworm-slim
+  cache:
+    key: npm-root-${CI_COMMIT_REF_SLUG}
+    paths:
+      - node_modules/
+  script:
+    - npm ci --omit=dev
+    - node scripts/audit_all.js
+    - |
+      node -e "
+        const assert = require('assert');
+        const lic = require('./AdultSite/server/license');
+        assert.strictEqual(lic.getLicenseStatus({ isDesktop: true }).showcase, true, 'Desktop unlicensed must enter Showcase Mode');
+        process.env.DOCKER = 'true';
+        assert.strictEqual(lic.getLicenseStatus({ isDesktop: true }).isDocker, true, 'Docker must bypass licensing');
+        console.log('✓ 3-State Licensing Matrix verified');
+      "
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+audit:rust:
+  stage: audit
+  image: rust:1.85-bookworm
+  cache:
+    key: cargo-tauri-linux
+    paths:
+      - .cargo/
+      - desktop-apps/src-tauri/target/
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+  script:
+    - cd desktop-apps/src-tauri && cargo check
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# ------------------------------------------------------------------------------
+# STAGE 2: DOCKER IMAGE BUILD & REGISTRY PUSH (100% Unlocked Container)
+# ------------------------------------------------------------------------------
+docker:publish:
+  stage: docker
+  image: docker:27
+  services:
+    - docker:27-dind
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG" -t "$CI_REGISTRY_IMAGE:latest" .
+        docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_TAG"
+        docker push "$CI_REGISTRY_IMAGE:latest"
+      else
+        docker build -t "$CI_REGISTRY_IMAGE:latest" .
+        docker push "$CI_REGISTRY_IMAGE:latest"
+      fi
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+
+# ------------------------------------------------------------------------------
+# STAGE 3: DESKTOP INSTALLERS (All 10 Apps: Unified Hub + 9 Studios)
+# ------------------------------------------------------------------------------
+.studio_matrix: &studio_matrix
+  parallel:
+    matrix:
+      - STUDIO_ID:
+          - hub
+          - itc
+          - dd
+          - metart
+          - twistys
+          - givemepink
+          - girlsway
+          - cinemavault
+          - welivetogether
+          - penthouse
+
+desktop:linux-deb:
+  stage: desktop
+  image: ubuntu:24.04
+  <<: *studio_matrix
+  cache:
+    key: cargo-tauri-ubuntu-${STUDIO_ID}
+    paths:
+      - .cargo/
+      - desktop-apps/src-tauri/target/
+  before_script:
+    - apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils file
+    - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    - apt-get install -y nodejs
+    - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+    - export PATH="$HOME/.cargo/bin:$PATH"
+    - npm ci --omit=dev
+    - cd desktop-apps && npm ci && cd ..
+  script:
+    - export PATH="$HOME/.cargo/bin:$PATH"
+    - node scripts/build_desktop_apps.js --studio "$STUDIO_ID"
+  artifacts:
+    name: "studiosites-${STUDIO_ID}-linux-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - dist/desktop/${STUDIO_ID}/*.deb
+    expire_in: 14 days
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+
+desktop:windows:
+  stage: desktop
+  tags:
+    - saas-windows-medium-amd64
+  <<: *studio_matrix
+  allow_failure: true
+  before_script:
+    - choco install nodejs-lts rustup.install -y --no-progress
+    - $env:PATH = "C:\Program Files\nodejs;$env:USERPROFILE\.cargo\bin;" + $env:PATH
+    - npm ci --omit=dev
+    - Set-Location desktop-apps; npm ci; Set-Location ..
+  script:
+    - $env:PATH = "C:\Program Files\nodejs;$env:USERPROFILE\.cargo\bin;" + $env:PATH
+    - node scripts/build_desktop_apps.js --studio "$STUDIO_ID"
+  artifacts:
+    name: "studiosites-${STUDIO_ID}-windows-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - dist/desktop/${STUDIO_ID}/*.exe
+      - dist/desktop/${STUDIO_ID}/*.msi
+    expire_in: 14 days
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+
+# ------------------------------------------------------------------------------
+# STAGE 4: UPLOAD INSTALLERS TO GITLAB GENERIC PACKAGE REGISTRY
+# ------------------------------------------------------------------------------
+packages:upload:
+  stage: upload
+  image: curlimages/curl:8.10.1
+  script:
+    - |
+      PACKAGE_BASE="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/studiosites/${CI_COMMIT_TAG}"
+      echo "[]" > asset_links.txt
+      for file in dist/desktop/*/*.deb dist/desktop/*/*.exe dist/desktop/*/*.msi; do
+        [ -f "$file" ] || continue
+        fname=$(basename "$file" | tr ' ' '_')
+        echo "Uploading $file -> ${PACKAGE_BASE}/${fname}"
+        curl --fail --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --upload-file "$file" "${PACKAGE_BASE}/${fname}"
+        echo "${fname}|${PACKAGE_BASE}/${fname}" >> uploaded_assets.txt
+      done
+  artifacts:
+    paths:
+      - uploaded_assets.txt
+    expire_in: 7 days
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+
+# ------------------------------------------------------------------------------
+# STAGE 5: FORMAL GITLAB RELEASE CREATION
+# ------------------------------------------------------------------------------
+release:gitlab:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  script:
+    - |
+      ARGS=""
+      if [ -f uploaded_assets.txt ]; then
+        while IFS='|' read -r name url; do
+          [ -n "$name" ] && ARGS="$ARGS --assets-link {\"name\":\"$name\",\"url\":\"$url\",\"link_type\":\"package\"}"
+        done < uploaded_assets.txt
+      fi
+      release-cli create \
+        --name "StudioSites ${CI_COMMIT_TAG}" \
+        --tag-name "${CI_COMMIT_TAG}" \
+        --description "Automated release for **StudioSites ${CI_COMMIT_TAG}**.\n\n### Docker (100% Unlocked)\n\`\`\`bash\ndocker pull ${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG}\n\`\`\`\n\n### Desktop Installers (Showcase Mode)\nAttached packages include NSIS (\`.exe\`), MSI (\`.msi\`), and Debian (\`.deb\`) installers for the Unified Hub and all 9 studios." \
+        $ARGS
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
