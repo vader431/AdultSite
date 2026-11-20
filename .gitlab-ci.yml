@@ -132,6 +132,9 @@ desktop:linux-deb:
     expire_in: 14 days
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: true
 
 desktop:windows:
   stage: desktop
@@ -155,6 +158,9 @@ desktop:windows:
     expire_in: 14 days
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+      allow_failure: true
 
 # ------------------------------------------------------------------------------
 # STAGE 4: UPLOAD INSTALLERS TO GITLAB GENERIC PACKAGE REGISTRY
