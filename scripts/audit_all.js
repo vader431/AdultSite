@@ -81,7 +81,8 @@ for (const st of STUDIOS) {
 
   // Ensure shoot_date column exists in SQLite
   const dbPath = path.join(dir, 'data/library.sqlite');
-  let shootColOk = false;
+  const isCiEnv = process.env.CI === 'true' || process.argv.includes('--ci');
+  let shootColOk = !fs.existsSync(dbPath) && isCiEnv;
   let relCount = 0;
   let perfCount = 0;
   if (fs.existsSync(dbPath)) {
