@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Creates Windows Desktop shortcuts for StudioSites Standalone Cinema App & Tray Manager
 #>

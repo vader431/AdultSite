@@ -69,3 +69,25 @@ app.use((req, res) => {
 
 const server = app.listen(PORT, HOST, () => ...);
 ```
+
+---
+
+### 4. Desktop Application & System Tray Operations
+- **Launch Silent Tray Manager:**
+  ```bash
+  npm run desktop
+  # or: wscript desktop/run_tray_silent.vbs
+  ```
+- **Launch Borderless Cinema Window:**
+  ```bash
+  npm run app
+  # or: desktop/launch_cinema_app.bat
+  ```
+- **Generate / Refresh Desktop Shortcuts:**
+  Places `StudioSites Cinema.lnk` and `StudioSites Tray Manager.lnk` on the user's Windows Desktop:
+  ```bash
+  npm run shortcuts
+  # or: powershell -ExecutionPolicy Bypass -File desktop/create_shortcuts.ps1
+  ```
+- **Windows Startup Integration:**
+  Managed via the tray icon context menu or placing `StudioSites Tray.lnk` in `shell:startup`.

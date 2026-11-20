@@ -62,3 +62,10 @@
   git push gitlab main
   ```
 - **Syntax & Eco Audit:** Before committing ecosystem changes, run `node scripts/audit_all.js` to ensure 0 syntax errors across all 9 studios.
+
+---
+
+## 7. Native Desktop App & System Tray Controller Invariants
+- **Silent Background Execution:** Any Windows background service, tray agent, or app launcher MUST be invoked using a VBScript wrapper with execution style `0` (e.g. `wscript.exe desktop/run_tray_silent.vbs`) to prevent black command prompt windows from flashing or remaining open.
+- **Standalone Borderless Cinema App Mode:** Desktop mode must launch using Microsoft Edge or Chromium with `--app="http://localhost:<PORT>"` and `--start-maximized`. This strips browser chrome (tabs, URL bar, extensions) for a distraction-free native desktop media player experience.
+- **Native System Tray Architecture:** The tray manager (`desktop/tray_agent.ps1`) uses native Windows Forms (`System.Windows.Forms.NotifyIcon`) to monitor ports `3000-3010` and `3099`, avoiding heavyweight multi-hundred-megabyte Electron dependencies.
