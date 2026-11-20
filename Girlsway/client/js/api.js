@@ -728,7 +728,14 @@ const API = {
 
   // --- Cryptographic Vault Licensing & Activation Gate ---
   async getLicenseStatus() {
-    const res = await fetch('/api/license/status');
+    const isDesktop = Boolean(
+      window.__TAURI__ ||
+      window.electronAPI ||
+      new URLSearchParams(window.location.search).get('client') === 'desktop' ||
+      localStorage.getItem('vault_client_mode') === 'desktop'
+    );
+    const url = isDesktop ? '/api/license/status?client=desktop' : '/api/license/status';
+    const res = await fetch(url);
     if (!res.ok) throw new Error('Failed to fetch license status');
     return res.json();
   },

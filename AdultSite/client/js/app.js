@@ -1342,11 +1342,21 @@ async function handleRoute() {
       window.lastBrowseMediaType = type || null;
       await renderSets(main, type, search, tag, year, sort, country);
     } else if (cleanPath.startsWith('/sets/') || cleanPath.startsWith('/' + scenesBase + '/') || cleanPath.startsWith('/scenes/')) {
+      if (window.ActivationGate && typeof window.ActivationGate.isActivated === 'function' && !window.ActivationGate.isActivated()) {
+        const vName = (window.ActivationGate.getStatus && window.ActivationGate.getStatus()?.vaultName) || 'Studio';
+        window.ActivationGate.openModal(true, `This release requires an activated ${vName} VIP License. Enter your serial key below to unlock full 4K streaming.`);
+        return;
+      }
       const slug = routePath.replace(new RegExp(`^\\/(?:sets|${scenesBase}|scenes)\\/`, 'i'), '');
       await renderSetDetail(main, slug, urlParams);
     } else if (cleanPath === '/models' || cleanPath === '/' + perfBase || cleanPath === '/performers') {
       await renderModels(main);
     } else if (cleanPath.startsWith('/models/') || cleanPath.startsWith('/' + perfBase + '/') || cleanPath.startsWith('/performers/')) {
+      if (window.ActivationGate && typeof window.ActivationGate.isActivated === 'function' && !window.ActivationGate.isActivated()) {
+        const vName = (window.ActivationGate.getStatus && window.ActivationGate.getStatus()?.vaultName) || 'Studio';
+        window.ActivationGate.openModal(true, `This performer profile requires an activated ${vName} VIP License. Enter your serial key below to unlock full archive access.`);
+        return;
+      }
       const slug = routePath.replace(new RegExp(`^\\/(?:models|${perfBase}|performers)\\/`, 'i'), '');
       await renderModelDetail(main, slug);
     } else if (cleanPath === '/search' || cleanPath.startsWith('/search')) {

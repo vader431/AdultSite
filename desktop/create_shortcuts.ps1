@@ -32,7 +32,7 @@ $browserExe = Get-BrowserAppPath
 $appLnkPath = Join-Path $desktopDir "StudioSites Cinema.lnk"
 $appLnk = $wsh.CreateShortcut($appLnkPath)
 $appLnk.TargetPath = $browserExe
-$appLnk.Arguments = "--app=http://localhost:3000 --window-size=1600,1000 --start-maximized --disable-features=TranslateUI --new-window"
+$appLnk.Arguments = "--app=http://localhost:3000?client=desktop --window-size=1600,1000 --start-maximized --disable-features=TranslateUI --new-window"
 $appLnk.WorkingDirectory = $rootDir
 $appLnk.Description = "Launch StudioSites in Standalone Borderless Cinema App Window"
 if (Test-Path $icoPath) {

@@ -283,19 +283,34 @@
     document.head.appendChild(styleEl);
   }
 
-  function createModalHtml(canClose = false) {
+  function isDesktopClient() {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('client') === 'desktop' || p.get('app') === 'desktop') {
+      try { localStorage.setItem('vault_client_mode', 'desktop'); } catch (_) {}
+      return true;
+    }
+    return Boolean(
+      window.__TAURI__ ||
+      window.__TAURI_METADATA__ ||
+      window.electronAPI ||
+      window.electron ||
+      (window.process && window.process.versions && window.process.versions.electron) ||
+      localStorage.getItem('vault_client_mode') === 'desktop'
+    );
+  }
+
+  function createModalHtml(canClose = false, customMsg = null) {
     const vName = (currentLicense && currentLicense.vaultName) || document.title.replace(/[•|—].*$/, '').trim() || 'Studio Vault';
     const vCode = (currentLicense && currentLicense.vaultCode) || 'VIP';
+    const subtitleText = customMsg || `${vName} requires a verified product license key or master developer passphrase to unlock media streaming and archive features.`;
     return `
       <div class="activation-modal-backdrop" id="activationModalBackdrop">
         <div class="activation-modal-card">
-          ${canClose ? '<button class="act-close-btn" id="actCloseBtn" title="Close dialog">&times;</button>' : ''}
+          ${canClose ? '<button class="act-close-btn" id="actCloseBtn" title="Return to Showcase">&times;</button>' : ''}
           <div class="activation-header">
             <div class="activation-padlock">🔒</div>
             <h2 class="activation-title">Vault <span class="gold">Activation</span></h2>
-            <p class="activation-subtitle">
-              ${vName} requires a verified product license key or master developer passphrase to unlock media streaming and archive features.
-            </p>
+            <p class="activation-subtitle">${subtitleText}</p>
           </div>
 
           <div class="activation-modes-banner">
@@ -333,7 +348,7 @@
             <div id="actFeedback" style="display:none;"></div>
 
             <button type="submit" class="act-submit-btn" id="actSubmitBtn">
-              <span>⚡ Unlock InTheCrack Vault</span>
+              <span>⚡ Unlock ${vName}</span>
             </button>
           </form>
 
@@ -366,24 +381,21 @@
       currentLicense = status;
       updateUiBadges(status);
 
-      if (!status || !status.activated) {
-        openModal(false);
-      } else {
-        closeModal();
-      }
+      // Showcase Mode: Allow browsing home/catalog without trapping user on load!
+      closeModal();
     } catch (err) {
       console.warn('[ActivationGate] Failed to check status:', err);
       updateUiBadges({ activated: false });
-      openModal(false);
+      closeModal();
     }
   }
 
-  function openModal(canClose = false) {
+  function openModal(canClose = true, customMsg = null) {
     injectStyles();
     let backdrop = document.getElementById('activationModalBackdrop');
     if (!backdrop) {
       const wrapper = document.createElement('div');
-      wrapper.innerHTML = createModalHtml(canClose);
+      wrapper.innerHTML = createModalHtml(canClose, customMsg);
       document.body.appendChild(wrapper.firstElementChild);
       backdrop = document.getElementById('activationModalBackdrop');
       bindModalEvents(backdrop);
@@ -391,8 +403,13 @@
       backdrop.style.display = 'flex';
       const closeBtn = document.getElementById('actCloseBtn');
       if (closeBtn) closeBtn.style.display = canClose ? 'flex' : 'none';
+      if (customMsg) {
+        const sub = backdrop.querySelector('.activation-subtitle');
+        if (sub) sub.textContent = customMsg;
+      }
     }
 
+    backdrop.dataset.canClose = canClose ? 'true' : 'false';
     document.body.style.overflow = 'hidden';
     const input = document.getElementById('actKeyInput');
     if (input) setTimeout(() => input.focus(), 100);
@@ -404,6 +421,16 @@
       backdrop.style.display = 'none';
     }
     document.body.style.overflow = '';
+
+    // If dismissed while attempting to view a gated release or model in Showcase mode, return to home
+    const hash = window.location.hash || '';
+    const path = window.location.pathname || '';
+    const isGatedRoute = hash.startsWith('#/sets/') || hash.startsWith('#/models/') ||
+      path.startsWith('/scenes/') || path.startsWith('/performers/');
+    if (isGatedRoute && (!currentLicense || !currentLicense.activated)) {
+      if (window.navigateTo) window.navigateTo('/');
+      else window.location.hash = '#/';
+    }
   }
 
   function bindModalEvents(backdrop) {
@@ -498,27 +525,37 @@
         : 'Offline Asymmetric Signature Verification';
     }
 
-    // 2. Add subtle license status badge in header if not already present
+    // 2. Add subtle license status badge in header
     let headerPill = document.getElementById('headerLicensePill');
     const headerActions = document.querySelector('.header-actions') || document.querySelector('.nav-actions');
-    if (headerActions && !headerPill && status.activated) {
+    if (headerActions && !headerPill) {
       headerPill = document.createElement('div');
       headerPill.id = 'headerLicensePill';
-      headerPill.className = 'badge-type';
       headerPill.style.cursor = 'pointer';
       headerPill.style.fontSize = '11px';
-      headerPill.style.padding = '4px 8px';
+      headerPill.style.fontWeight = '600';
+      headerPill.style.padding = '4px 10px';
       headerPill.style.borderRadius = '999px';
-      headerPill.style.border = '1px solid rgba(212, 175, 55, 0.35)';
-      headerPill.style.background = 'rgba(212, 175, 55, 0.1)';
-      headerPill.style.color = '#f5d77f';
-      headerPill.title = 'Vault License Status — Click to manage';
       headerPill.onclick = () => openModal(true);
       headerActions.prepend(headerPill);
     }
 
     if (headerPill) {
-      headerPill.textContent = status.activated ? (status.badge || '🌟 VIP') : '🔒 Locked';
+      if (status.activated) {
+        headerPill.className = 'badge-type';
+        headerPill.style.border = '1px solid rgba(212, 175, 55, 0.4)';
+        headerPill.style.background = 'rgba(212, 175, 55, 0.12)';
+        headerPill.style.color = '#f5d77f';
+        headerPill.textContent = status.badge || '🌟 VIP';
+        headerPill.title = 'Vault License Active — Click to manage';
+      } else {
+        headerPill.className = 'badge-type showcase-pill';
+        headerPill.style.border = '1px solid rgba(245, 158, 11, 0.5)';
+        headerPill.style.background = 'rgba(245, 158, 11, 0.15)';
+        headerPill.style.color = '#fbbf24';
+        headerPill.innerHTML = '⚡ Showcase Mode • <span style="text-decoration:underline;">Unlock VIP</span>';
+        headerPill.title = 'Click to activate VIP license for full 4K streaming';
+      }
     }
   }
 
@@ -542,10 +579,12 @@
 
   window.ActivationGate = {
     init: checkStatus,
-    openModal: (canClose = true) => openModal(canClose),
+    openModal: (canClose = true, customMsg = null) => openModal(canClose, customMsg),
     closeModal,
     deactivate,
-    getStatus: () => currentLicense
+    getStatus: () => currentLicense,
+    isActivated: () => Boolean(currentLicense && currentLicense.activated),
+    isDesktop: isDesktopClient
   };
 
   // Run on DOM ready

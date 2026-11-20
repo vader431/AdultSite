@@ -113,10 +113,24 @@ function verifyKey(keyString) {
 }
 
 /**
- * Check if the instance was installed via installer distribution
+ * Detect Docker container environment (Docker / NAS / unRAID / TrueNAS)
+ * Docker environments run 100% unlocked by default with zero activation gate.
+ */
+function isDockerEnvironment() {
+  return fs.existsSync('/.dockerenv') || process.env.DOCKER_CONTAINER === 'true' || process.env.DOCKER === 'true';
+}
+
+/**
+ * Check if the instance was installed via installer distribution or desktop app
  * (Standalone local workspace / folder runs 100% unlocked by default)
  */
-function isInstallerEnforced() {
+function isInstallerEnforced(options = {}) {
+  // Docker is ALWAYS 100% unlocked with zero licensing required
+  if (isDockerEnvironment()) return false;
+
+  // Desktop client app check (passed via query or header)
+  if (options && (options.isDesktop || options.client === 'desktop')) return true;
+
   if (process.env.ENFORCE_LICENSE === 'true') return true;
   const flagPath = path.join(DATA_DIR, 'installed.flag');
   if (fs.existsSync(flagPath)) return true;
@@ -133,10 +147,28 @@ function isInstallerEnforced() {
 /**
  * Read saved license and verify integrity
  */
-function getLicenseStatus() {
+function getLicenseStatus(options = {}) {
+  // Docker container environments are 100% unlocked
+  if (isDockerEnvironment()) {
+    return {
+      activated: true,
+      vaultCode: VAULT_CODE,
+      vaultName: VAULT_NAME,
+      key: 'DOCKER-CONTAINER-FULL-ACCESS',
+      recipient: 'Docker Container Station',
+      activatedAt: new Date().toISOString(),
+      tier: 'VIP',
+      tierName: 'Docker Unrestricted Container',
+      badge: '🐳 DOCKER UNLOCKED',
+      mode: 'DOCKER_CONTAINER',
+      isDocker: true,
+      expiresAt: null
+    };
+  }
+
   if (!fs.existsSync(LICENSE_FILE)) {
     // Standalone local workspace / folder: 100% FULLY UNLOCKED BY DEFAULT!
-    if (!isInstallerEnforced()) {
+    if (!isInstallerEnforced(options)) {
       return {
         activated: true,
         vaultCode: VAULT_CODE,
@@ -156,9 +188,10 @@ function getLicenseStatus() {
 
     return {
       activated: false,
+      showcase: true,
       vaultCode: VAULT_CODE,
       vaultName: VAULT_NAME,
-      message: 'Vault not activated. Enter product key or master passphrase to unlock.'
+      message: 'Vault running in Desktop Showcase Mode. Product key required to unlock full media.'
     };
   }
 

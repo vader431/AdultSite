@@ -46,77 +46,24 @@ function computeSignatureTag(vCode, tCode, entropy, expiryDays) {
 }
 
 /**
- * Verify key offline without any network connectivity
+ * Detect Docker container environment (Docker / NAS / unRAID / TrueNAS)
+ * Docker environments run 100% unlocked by default with zero activation gate.
  */
-function verifyKey(keyString) {
-  if (!keyString || typeof keyString !== 'string') {
-    return { valid: false, reason: 'Key is empty or missing' };
-  }
-
-  const cleanKey = keyString.trim().toUpperCase();
-
-  // 1. Dev Master Password Bypass
-  if (cleanKey === DEV_MASTER_PASSWORD) {
-    return {
-      valid: true,
-      mode: 'DEV_MASTER_BYPASS',
-      vault: 'ALL',
-      vaultName: 'All Vaults (Dev Override)',
-      tier: 'DEV',
-      tierName: TIERS.DEV.name,
-      badge: TIERS.DEV.badge,
-      recipient: 'Developer Test Station',
-      isDevBypass: true,
-      isTrial: false,
-      expiresAt: null
-    };
-  }
-
-  // 2. Parse Serial Key: PREFIX-TIER-ENTROPY-SIG1-SIG2-SIG3
-  const parts = cleanKey.split('-');
-  if (parts.length !== 6) {
-    return { valid: false, reason: 'Invalid key format. Expected 6 hyphen-delimited segments (e.g. ITC-VIP-XXXX-YYYY-ZZZZ-WWWW).' };
-  }
-
-  const [vCode, tCode, entropy, sig1, sig2, sig3] = parts;
-
-  // Vault check: Must be for InTheCrack (ITC) or Master (ALL)
-  if (vCode !== VAULT_CODE && vCode !== 'ALL') {
-    return { valid: false, reason: `Serial key is issued for vault "${vCode}", but this installation is "${VAULT_CODE}" (${VAULT_NAME}).` };
-  }
-
-  if (!TIERS[tCode]) {
-    return { valid: false, reason: `Invalid license tier code: "${tCode}"` };
-  }
-
-  const expiryDays = tCode === 'TRL' ? 30 : 0;
-  const signatureSegment = `${sig1}${sig2}${sig3}`;
-  const expectedSigTag = computeSignatureTag(vCode, tCode, entropy, expiryDays);
-
-  if (signatureSegment !== expectedSigTag) {
-    return { valid: false, reason: 'Cryptographic signature verification failed. Key checksum does not match.' };
-  }
-
-  return {
-    valid: true,
-    mode: 'CRYPTOGRAPHIC_KEY',
-    vault: vCode,
-    vaultName: vCode === 'ALL' ? 'All-Access Studio Pass' : VAULT_NAME,
-    tier: tCode,
-    tierName: TIERS[tCode].name,
-    badge: TIERS[tCode].badge,
-    entropy,
-    isDevBypass: false,
-    isTrial: tCode === 'TRL',
-    expiryDays
-  };
+function isDockerEnvironment() {
+  return fs.existsSync('/.dockerenv') || process.env.DOCKER_CONTAINER === 'true' || process.env.DOCKER === 'true';
 }
 
 /**
- * Check if the instance was installed via installer distribution
+ * Check if the instance was installed via installer distribution or desktop app
  * (Standalone local workspace / folder runs 100% unlocked by default)
  */
-function isInstallerEnforced() {
+function isInstallerEnforced(options = {}) {
+  // Docker is ALWAYS 100% unlocked with zero licensing required
+  if (isDockerEnvironment()) return false;
+
+  // Desktop client app check (passed via query or header)
+  if (options && (options.isDesktop || options.client === 'desktop')) return true;
+
   if (process.env.ENFORCE_LICENSE === 'true') return true;
   const flagPath = path.join(DATA_DIR, 'installed.flag');
   if (fs.existsSync(flagPath)) return true;
@@ -133,10 +80,28 @@ function isInstallerEnforced() {
 /**
  * Read saved license and verify integrity
  */
-function getLicenseStatus() {
+function getLicenseStatus(options = {}) {
+  // Docker container environments are 100% unlocked
+  if (isDockerEnvironment()) {
+    return {
+      activated: true,
+      vaultCode: VAULT_CODE,
+      vaultName: VAULT_NAME,
+      key: 'DOCKER-CONTAINER-FULL-ACCESS',
+      recipient: 'Docker Container Station',
+      activatedAt: new Date().toISOString(),
+      tier: 'VIP',
+      tierName: 'Docker Unrestricted Container',
+      badge: '🐳 DOCKER UNLOCKED',
+      mode: 'DOCKER_CONTAINER',
+      isDocker: true,
+      expiresAt: null
+    };
+  }
+
   if (!fs.existsSync(LICENSE_FILE)) {
     // Standalone local workspace / folder: 100% FULLY UNLOCKED BY DEFAULT!
-    if (!isInstallerEnforced()) {
+    if (!isInstallerEnforced(options)) {
       return {
         activated: true,
         vaultCode: VAULT_CODE,
@@ -156,9 +121,10 @@ function getLicenseStatus() {
 
     return {
       activated: false,
+      showcase: true,
       vaultCode: VAULT_CODE,
       vaultName: VAULT_NAME,
-      message: 'Vault not activated. Enter product key or master passphrase to unlock.'
+      message: 'Vault running in Desktop Showcase Mode. Product key required to unlock full media.'
     };
   }
 

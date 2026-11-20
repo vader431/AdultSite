@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     StudioSites Windows System Tray Manager & Background Service Host
 .DESCRIPTION

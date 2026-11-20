@@ -1362,7 +1362,8 @@ app.post('/api/database/recreate', (req, res) => {
 // --- Cryptographic Vault Licensing & Activation Gate Endpoints ---
 app.get('/api/license/status', (req, res) => {
   try {
-    const status = licenseManager.getLicenseStatus();
+    const isDesktop = req.query.client === 'desktop' || req.query.platform === 'desktop' || req.headers['x-studiosites-client'] === 'desktop';
+    const status = licenseManager.getLicenseStatus({ isDesktop });
     res.json(status);
   } catch (err) {
     console.error('[API] /api/license/status error:', err);
