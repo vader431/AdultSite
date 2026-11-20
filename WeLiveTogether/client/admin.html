@@ -618,101 +618,17 @@
         </section>
 
         <!-- 6. AI VISION & RECOGNITION PANEL -->
+                <!-- 6. AI VISION & RECOGNITION PANEL -->
         <section id="panelAi" class="admin-panel">
           <div class="admin-page-header">
             <div>
-              <h1 class="admin-page-title">AI Vision, Tagger &amp; Biometrics</h1>
-              <p class="admin-page-desc">Automated scene tagging via local Ollama LLMs, WD-14 Danbooru computer vision, and facial recognition.</p>
+              <h1 class="admin-page-title">AI Vision Studio &amp; Editorial Assistant</h1>
+              <p class="admin-page-desc">Interactive local LLM vision inference, multimodal keyframe inspection, aesthetic scoring, and studio persona synopsis generator.</p>
             </div>
-            <button class="admin-btn-action admin-btn-accent" onclick="window.saveAllAiConfig()">💾 Save AI Settings</button>
+            <button class="admin-btn-action admin-btn-accent" onclick="window.saveAiStudioConfig()">💾 Save AI Settings</button>
           </div>
 
-          <div class="admin-grid-two-cols">
-            <!-- Ollama Vision Configuration -->
-            <div class="admin-card">
-              <div class="admin-card-header">
-                <h2 class="admin-card-title">Local Ollama LLM Vision Engine</h2>
-                <span class="admin-badge badge-healthy">Local Server</span>
-              </div>
-              <div style="padding:16px 0;">
-                <label class="admin-form-label">Ollama Host URL</label>
-                <input type="text" id="adminOllamaHost" class="admin-input" value="http://localhost:11434" style="margin-bottom:12px;">
-
-                <label class="admin-form-label">Vision Model</label>
-                <select id="adminOllamaModel" class="admin-select" style="width:100%; margin-bottom:16px;">
-                  <option value="llama3.2-vision:latest" selected>llama3.2-vision:latest (Recommended)</option>
-                  <option value="llava:latest">llava:latest</option>
-                  <option value="minicpm-v:latest">minicpm-v:latest</option>
-                </select>
-
-                <button type="button" class="admin-btn-action admin-btn-accent" onclick="window.saveAiVisionConfig()">
-                  Save AI Engine Settings
-                </button>
-              </div>
-            </div>
-
-            <!-- WD-14 Computer Vision Confidence -->
-            <div class="admin-card">
-              <div class="admin-card-header">
-                <h2 class="admin-card-title">WD-14 Danbooru Confidence Sliders</h2>
-              </div>
-              <div style="padding:16px 0;">
-                <div style="margin-bottom:16px;">
-                  <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
-                    <label class="admin-form-label" style="margin:0;">General Tags Threshold</label>
-                    <strong id="adminWdGeneralVal">0.35</strong>
-                  </div>
-                  <input type="range" id="adminWdGeneral" min="0.1" max="0.9" step="0.05" value="0.35" style="width:100%; cursor:pointer;" oninput="document.getElementById('adminWdGeneralVal').textContent=this.value">
-                </div>
-
-                <div style="margin-bottom:16px;">
-                  <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
-                    <label class="admin-form-label" style="margin:0;">Character / Model Threshold</label>
-                    <strong id="adminWdCharVal">0.65</strong>
-                  </div>
-                  <input type="range" id="adminWdChar" min="0.1" max="0.9" step="0.05" value="0.65" style="width:100%; cursor:pointer;" oninput="document.getElementById('adminWdCharVal').textContent=this.value">
-                </div>
-
-                <button type="button" class="admin-btn-action admin-btn-accent" onclick="window.saveWd14Config()">
-                  Save Thresholds
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Facial Recognition & Biometrics Card -->
-          <div class="admin-card" style="margin-top:20px;">
-            <div class="admin-card-header">
-              <h2 class="admin-card-title">Facial Recognition &amp; Biometric Clustering</h2>
-              <span class="admin-badge badge-info">Biometrics</span>
-            </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; padding:16px 0;">
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
-                  <label class="admin-form-label" style="margin:0;">Face Clustering Tolerance</label>
-                  <strong id="adminFaceToleranceVal">0.60</strong>
-                </div>
-                <input type="range" id="adminFaceTolerance" min="0.4" max="0.8" step="0.05" value="0.60" style="width:100%; cursor:pointer;" oninput="document.getElementById('adminFaceToleranceVal').textContent=this.value">
-                <div style="font-size:11px; color:var(--admin-text-muted); margin-top:4px;">Lower = stricter matching; Higher = looser clustering.</div>
-              </div>
-
-              <div>
-                <label class="admin-form-label">Hardware Execution Provider</label>
-                <select id="adminFaceProvider" class="admin-select" style="width:100%;">
-                  <option value="DirectML" selected>DirectML (DirectX 12 / GPU Acceleration)</option>
-                  <option value="CUDA">CUDA (NVIDIA TensorRT / GPU)</option>
-                  <option value="CPU">CPU Only (Standard)</option>
-                </select>
-              </div>
-
-              <div style="display:flex; align-items:center;">
-                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--admin-text-main); cursor:pointer;">
-                  <input type="checkbox" id="adminFaceAutoTag" checked>
-                  <span>Auto-cluster and tag performers during media directory scan</span>
-                </label>
-              </div>
-            </div>
-          </div>
+          <div id="aiStudioContainer"></div>
         </section>
 
         <!-- 7. DISPLAY & PREFERENCES PANEL -->
@@ -1408,6 +1324,7 @@
 
   <script src="/js/api_explorer.js"></script>
   <script src="/js/admin_permalinks.js"></script>
+  <script src="/js/admin_ai_studio.js"></script>
   <script src="/js/admin.js"></script>
 </body>
 </html>

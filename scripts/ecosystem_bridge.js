@@ -685,6 +685,19 @@ function attachEcosystemBridge(app, options = {}) {
     }
   });
 
+  app.post('/api/ai/save-editorial', (req, res) => {
+    try {
+      const { releaseId, description } = req.body || {};
+      if (!releaseId || typeof description !== 'string') {
+        return res.status(400).json({ success: false, error: 'releaseId and description are required' });
+      }
+      const saved = saveReleaseDescriptionToStudioDb(currentFolder, releaseId, description.trim());
+      res.json({ success: saved, studio: currentFolder, releaseId, savedToDb: saved });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   app.post('/api/ai/embeddings', async (req, res) => {
     try {
       const body = req.body || {};

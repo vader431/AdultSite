@@ -108,6 +108,7 @@ window.switchAdminTab = function(tabName) {
     if (typeof window.loadPermalinksAdmin === 'function') window.loadPermalinksAdmin();
   }
   else if (safeTab === 'vaultHealth') window.loadVaultHealth();
+  else if (safeTab === 'ai' && typeof window.loadAiStudio === 'function') window.loadAiStudio();
   else if (safeTab === 'api' && typeof window.renderApiSettings === 'function') window.renderApiSettings();
 };
 
