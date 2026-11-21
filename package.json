@@ -15,6 +15,7 @@
     "audit": "node scripts/audit_all.js",
     "desktop": "desktop\\StudioSitesTray.exe",
     "desktop:build": "node scripts/build_desktop_apps.js",
+    "desktop:installers": "powershell -ExecutionPolicy Bypass -File desktop/build_installers_local.ps1",
     "app": "desktop/launch_cinema_app.bat",
     "shortcuts": "powershell -ExecutionPolicy Bypass -File desktop/create_shortcuts.ps1"
   },
