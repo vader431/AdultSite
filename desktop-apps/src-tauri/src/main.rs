@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Deserialize;
-use std::fs;
+use std::fs::{self, OpenOptions};
 use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -45,6 +45,16 @@ impl Default for StudioConfig {
 
 struct ServerChildren(Mutex<Vec<Child>>);
 
+/// Strip Windows extended-length UNC prefix (`\\?\`) so Node.js & CreateProcess resolve paths cleanly
+fn clean_win_path(p: &Path) -> PathBuf {
+    let s = p.to_string_lossy();
+    if let Some(stripped) = s.strip_prefix(r"\\?\") {
+        PathBuf::from(stripped)
+    } else {
+        p.to_path_buf()
+    }
+}
+
 fn is_port_open(port: u16) -> bool {
     let addr: SocketAddr = ([127, 0, 0, 1], port).into();
     TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_ok()
@@ -53,11 +63,11 @@ fn is_port_open(port: u16) -> bool {
 fn load_studio_config(app: &tauri::AppHandle) -> StudioConfig {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(res_dir) = app.path().resource_dir() {
-        candidates.push(res_dir.join("studio.config.json"));
+        candidates.push(clean_win_path(&res_dir).join("studio.config.json"));
     }
     if let Ok(exe_dir) = std::env::current_exe() {
         if let Some(parent) = exe_dir.parent() {
-            candidates.push(parent.join("studio.config.json"));
+            candidates.push(clean_win_path(parent).join("studio.config.json"));
         }
     }
     if let Ok(cwd) = std::env::current_dir() {
@@ -85,18 +95,19 @@ fn find_node_executable(app: &tauri::AppHandle) -> PathBuf {
 
     if let Ok(exe_path) = std::env::current_exe() {
         if let Some(exe_dir) = exe_path.parent() {
-            let sidecar_exe = exe_dir.join(bin_name);
+            let clean_exe_dir = clean_win_path(exe_dir);
+            let sidecar_exe = clean_exe_dir.join(bin_name);
             if sidecar_exe.exists() {
                 return sidecar_exe;
             }
-            let triple_exe = exe_dir.join("node-x86_64-pc-windows-msvc.exe");
+            let triple_exe = clean_exe_dir.join("node-x86_64-pc-windows-msvc.exe");
             if triple_exe.exists() {
                 return triple_exe;
             }
         }
     }
     if let Ok(res_dir) = app.path().resource_dir() {
-        let res_node = res_dir.join("binaries").join(bin_name);
+        let res_node = clean_win_path(&res_dir).join("binaries").join(bin_name);
         if res_node.exists() {
             return res_node;
         }
@@ -107,7 +118,7 @@ fn find_node_executable(app: &tauri::AppHandle) -> PathBuf {
 fn find_server_root(app: &tauri::AppHandle, studio_folder: &str) -> Option<(PathBuf, Option<PathBuf>)> {
     // 1. Check bundled server-bundle inside resource_dir (Production Installer)
     if let Ok(res_dir) = app.path().resource_dir() {
-        let bundled_root = res_dir.join("server-bundle");
+        let bundled_root = clean_win_path(&res_dir).join("server-bundle");
         let bundled_entry = bundled_root.join(studio_folder).join("server").join("app.js");
         if bundled_entry.exists() {
             let node_modules = bundled_root.join("node_modules");
@@ -145,24 +156,60 @@ fn find_server_root(app: &tauri::AppHandle, studio_folder: &str) -> Option<(Path
     None
 }
 
-fn spawn_studio_server(app: &tauri::AppHandle, cfg: &StudioConfig) -> Option<Child> {
+fn spawn_studio_server(app: &tauri::AppHandle, cfg: &StudioConfig, log_file_path: &Path) -> Result<Option<Child>, String> {
     if is_port_open(cfg.port) {
-        return None;
+        return Ok(None);
     }
 
-    let (entry_js, node_modules_opt) = find_server_root(app, &cfg.folder)?;
+    let (entry_js, node_modules_opt) = find_server_root(app, &cfg.folder)
+        .ok_or_else(|| format!("Server entrypoint not found for studio folder '{}'", cfg.folder))?;
     let node_bin = find_node_executable(app);
     let working_dir = entry_js.parent().and_then(|p| p.parent()).unwrap_or_else(|| Path::new("."));
 
-    let mut cmd = Command::new(node_bin);
+    // Ensure writable per-user data/cache/config directories in AppLocalData (Program Files is read-only)
+    let app_data_base = app
+        .path()
+        .app_local_data_dir()
+        .map(|p| clean_win_path(&p))
+        .unwrap_or_else(|_| working_dir.to_path_buf());
+
+    let data_dir = app_data_base.join("data");
+    let cache_dir = app_data_base.join("cache");
+    let media_dir = app_data_base.join("media");
+    let config_path = app_data_base.join("config.json");
+
+    let _ = fs::create_dir_all(&data_dir);
+    let _ = fs::create_dir_all(&cache_dir);
+    let _ = fs::create_dir_all(&media_dir);
+    if let Some(log_parent) = log_file_path.parent() {
+        let _ = fs::create_dir_all(log_parent);
+    }
+
+    let mut cmd = Command::new(&node_bin);
     cmd.arg(&entry_js)
         .current_dir(working_dir)
         .env("PORT", cfg.port.to_string())
+        .env("HOST", "127.0.0.1")
         .env("ENFORCE_LICENSE", "true")
         .env("STUDIOSITES_CLIENT", "desktop")
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .env("DATA_DIR", &data_dir)
+        .env("CACHE_DIR", &cache_dir)
+        .env("MEDIA_DIR", &media_dir)
+        .env("CONFIG_PATH", &config_path)
+        .stdin(Stdio::null());
+
+    if let Ok(log_out) = OpenOptions::new().create(true).write(true).truncate(true).open(log_file_path) {
+        if let Ok(log_err) = log_out.try_clone() {
+            cmd.stdout(Stdio::from(log_out));
+            cmd.stderr(Stdio::from(log_err));
+        } else {
+            cmd.stdout(Stdio::null());
+            cmd.stderr(Stdio::null());
+        }
+    } else {
+        cmd.stdout(Stdio::null());
+        cmd.stderr(Stdio::null());
+    }
 
     if let Some(nm) = node_modules_opt {
         cmd.env("NODE_PATH", nm);
@@ -174,7 +221,9 @@ fn spawn_studio_server(app: &tauri::AppHandle, cfg: &StudioConfig) -> Option<Chi
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
 
-    cmd.spawn().ok()
+    cmd.spawn()
+        .map(Some)
+        .map_err(|e| format!("Failed to spawn Node ({:?}): {}", node_bin, e))
 }
 
 fn main() {
@@ -236,29 +285,56 @@ fn main() {
                 })
                 .build(app)?;
 
+            let log_path = handle
+                .path()
+                .app_local_data_dir()
+                .map(|p| clean_win_path(&p).join("logs").join("server.log"))
+                .unwrap_or_else(|_| PathBuf::from("server.log"));
+
             // Spawn Express server if not already listening
-            if let Some(child) = spawn_studio_server(&handle, &cfg) {
-                let state = handle.state::<ServerChildren>();
-                if let Ok(mut guard) = state.0.lock() {
-                    guard.push(child);
-                };
-            }
+            let spawn_err: Option<String> = match spawn_studio_server(&handle, &cfg, &log_path) {
+                Ok(Some(child)) => {
+                    let state = handle.state::<ServerChildren>();
+                    if let Ok(mut guard) = state.0.lock() {
+                        guard.push(child);
+                    };
+                    None
+                }
+                Ok(None) => None,
+                Err(e) => Some(e),
+            };
 
             // Wait for server port in background thread, then navigate & show window
             let nav_handle = handle.clone();
             let target_port = cfg.port;
             thread::spawn(move || {
-                for _ in 0..60 {
-                    if is_port_open(target_port) {
-                        break;
+                let mut ready = false;
+                if spawn_err.is_none() {
+                    for _ in 0..60 {
+                        if is_port_open(target_port) {
+                            ready = true;
+                            break;
+                        }
+                        thread::sleep(Duration::from_millis(250));
                     }
-                    thread::sleep(Duration::from_millis(250));
                 }
 
                 if let Some(window) = nav_handle.get_webview_window("main") {
-                    let target_url = format!("http://127.0.0.1:{}?client=desktop", target_port);
-                    if let Ok(parsed) = target_url.parse() {
-                        let _ = window.navigate(parsed);
+                    if ready {
+                        let target_url = format!("http://127.0.0.1:{}?client=desktop", target_port);
+                        if let Ok(parsed) = target_url.parse() {
+                            let _ = window.navigate(parsed);
+                        }
+                    } else {
+                        let log_tail = fs::read_to_string(&log_path).unwrap_or_default();
+                        let err_msg = spawn_err.unwrap_or_else(|| {
+                            format!("Server failed to start on port {} within 15s.\n\nLog ({}):\n{}", target_port, log_path.display(), log_tail)
+                        });
+                        let escaped = serde_json::to_string(&err_msg).unwrap_or_else(|_| "\"Server startup error\"".to_string());
+                        let _ = window.eval(&format!(
+                            "document.body.innerHTML = '<div style=\"padding:32px;max-width:760px;font-family:monospace;color:#f87171;\"><h2>Startup Error</h2><pre style=\"white-space:pre-wrap;background:#0f172a;padding:16px;border-radius:8px;color:#e2e8f0;\">' + {} + '</pre></div>';",
+                            escaped
+                        ));
                     }
                     let _ = window.show();
                     let _ = window.set_focus();
