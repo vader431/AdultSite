@@ -19,6 +19,7 @@ use std::os::windows::process::CommandExt;
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct StudioConfig {
     id: String,
     name: String,
