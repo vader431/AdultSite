@@ -1,6 +1,11 @@
 const path = require('node:path');
 const fs = require('node:fs');
-const ort = require('onnxruntime-node');
+let ort = null;
+try {
+  ort = require('onnxruntime-node');
+} catch (err) {
+  console.warn('[ONNX Hardware] onnxruntime-node unavailable:', err.message);
+}
 
 /**
  * Hardware Acceleration & Execution Provider configuration for ONNX Runtime Node.
@@ -36,7 +41,7 @@ function resetAllSessions() {
  */
 function getSupportedBackends() {
   try {
-    if (typeof ort.listSupportedBackends === 'function') {
+    if (ort && typeof ort.listSupportedBackends === 'function') {
       return ort.listSupportedBackends();
     }
   } catch (err) {

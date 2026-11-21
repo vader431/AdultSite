@@ -1,10 +1,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const ort = require('onnxruntime-node');
+let ort = null;
+try {
+  ort = require('onnxruntime-node');
+} catch (err) {
+  console.warn('[AI Tagger] onnxruntime-node unavailable:', err.message);
+}
 const onnxConfig = require('./onnxConfig');
 
-const MODEL_DIR = path.join(__dirname, '..', '..', 'cache', 'models', 'wd-v1-4-convnext-tagger-v2');
+const MODEL_DIR = path.join(process.env.CACHE_DIR || path.join(__dirname, '..', '..', 'cache'), 'models', 'wd-v1-4-convnext-tagger-v2');
 const MODEL_PATH = path.join(MODEL_DIR, 'model.onnx');
 const TAGS_PATH = path.join(MODEL_DIR, 'selected_tags.csv');
 

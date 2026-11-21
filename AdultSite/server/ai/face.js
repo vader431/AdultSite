@@ -10,11 +10,16 @@ function getAiConfig() {
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const ort = require('onnxruntime-node');
+let ort = null;
+try {
+  ort = require('onnxruntime-node');
+} catch (err) {
+  console.warn('[FaceAI] onnxruntime-node unavailable:', err.message);
+}
 const onnxConfig = require('./onnxConfig');
 const db = require('../db');
 
-const FACE_DIR = path.join(__dirname, '..', '..', 'cache', 'models', 'face');
+const FACE_DIR = path.join(process.env.CACHE_DIR || path.join(__dirname, '..', '..', 'cache'), 'models', 'face');
 const ULTRA_FACE_PATH = path.join(FACE_DIR, 'ultraface.onnx');
 const ARC_FACE_PATH = path.join(FACE_DIR, 'arcface.onnx');
 
