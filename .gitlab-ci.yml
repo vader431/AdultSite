@@ -131,7 +131,7 @@ desktop:linux-deb:
     name: "studiosites-${STUDIO_ID}-linux-${CI_COMMIT_SHORT_SHA}"
     paths:
       - dist/desktop/${STUDIO_ID}/*.deb
-    expire_in: 14 days
+    expire_in: 2 hours
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -166,7 +166,7 @@ desktop:windows-nsis:
     name: "studiosites-${STUDIO_ID}-windows-${CI_COMMIT_SHORT_SHA}"
     paths:
       - dist/desktop/${STUDIO_ID}/*.exe
-    expire_in: 14 days
+    expire_in: 2 hours
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
     - if: '$CI_COMMIT_BRANCH == "main"'
@@ -193,7 +193,7 @@ packages:upload:
   artifacts:
     paths:
       - uploaded_*.txt
-    expire_in: 7 days
+    expire_in: 2 hours
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
 
