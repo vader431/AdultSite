@@ -138,25 +138,34 @@ desktop:linux-deb:
       when: manual
       allow_failure: true
 
-desktop:windows:
+desktop:windows-nsis:
   stage: desktop
-  tags:
-    - saas-windows-medium-amd64
+  image: ubuntu:24.04
   <<: *studio_matrix
-  allow_failure: true
+  cache:
+    key: cargo-tauri-win-cross-${STUDIO_ID}
+    paths:
+      - .cargo/
+      - desktop-apps/src-tauri/target/
   before_script:
-    - choco install nodejs-lts rustup.install -y --no-progress
-    - $env:PATH = "C:\Program Files\nodejs;$env:USERPROFILE\.cargo\bin;" + $env:PATH
+    - apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates unzip build-essential pkg-config libssl-dev clang lld llvm nsis
+    - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    - apt-get install -y nodejs
+    - curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+    - export PATH="${CARGO_HOME}/bin:$HOME/.cargo/bin:$PATH"
+    - rustup target add x86_64-pc-windows-msvc
+    - cargo install --locked cargo-xwin
+    - curl -fsSL -o /tmp/node-win.zip https://nodejs.org/dist/v22.14.0/node-v22.14.0-win-x64.zip
+    - unzip -j /tmp/node-win.zip "node-v22.14.0-win-x64/node.exe" -d desktop-apps/src-tauri/binaries/
     - npm ci --omit=dev
-    - Set-Location desktop-apps; npm ci; Set-Location ..
+    - cd desktop-apps && npm ci && cd ..
   script:
-    - $env:PATH = "C:\Program Files\nodejs;$env:USERPROFILE\.cargo\bin;" + $env:PATH
-    - node scripts/build_desktop_apps.js --studio "$STUDIO_ID"
+    - export PATH="${CARGO_HOME}/bin:$HOME/.cargo/bin:$PATH"
+    - node scripts/build_desktop_apps.js --studio "$STUDIO_ID" --win-cross
   artifacts:
     name: "studiosites-${STUDIO_ID}-windows-${CI_COMMIT_SHORT_SHA}"
     paths:
       - dist/desktop/${STUDIO_ID}/*.exe
-      - dist/desktop/${STUDIO_ID}/*.msi
     expire_in: 14 days
   rules:
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'

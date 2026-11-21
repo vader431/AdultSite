@@ -23,6 +23,7 @@ const manifests = JSON.parse(fs.readFileSync(manifestsPath, 'utf8'));
 const args = process.argv.slice(2);
 const isAll = args.includes('--all');
 const isDebug = args.includes('--debug');
+const isWinCross = args.includes('--win-cross');
 const studioIdx = args.indexOf('--studio');
 const targetStudio = studioIdx !== -1 ? args[studioIdx + 1] : null;
 
@@ -57,13 +58,16 @@ function copyDirRecursive(src, dest, excludeSet = new Set(['data', 'media', 'cac
   }
 }
 
-const NODE_BIN_NAME = process.platform === 'win32' ? 'node.exe' : 'node';
+const NODE_BIN_NAME = (process.platform === 'win32' || isWinCross) ? 'node.exe' : 'node';
 
 function stageNodeBinary() {
   const binDir = path.join(srcTauriDir, 'binaries');
   fs.mkdirSync(binDir, { recursive: true });
   const nodeDest = path.join(binDir, NODE_BIN_NAME);
   if (!fs.existsSync(nodeDest)) {
+    if (isWinCross && process.platform !== 'win32') {
+      throw new Error(`Missing Windows node.exe sidecar at ${nodeDest} for --win-cross build.`);
+    }
     console.log(`  📦 Staging Node.js runtime (${process.execPath} -> ${NODE_BIN_NAME})...`);
     fs.copyFileSync(process.execPath, nodeDest);
     if (process.platform !== 'win32') {
@@ -120,7 +124,8 @@ function stageServerBundle(manifest) {
 
 function collectInstallers(manifest) {
   const profileDir = isDebug ? 'debug' : 'release';
-  const bundleOutDir = path.join(srcTauriDir, 'target', profileDir, 'bundle');
+  const targetSubdir = isWinCross ? path.join('x86_64-pc-windows-msvc', profileDir) : profileDir;
+  const bundleOutDir = path.join(srcTauriDir, 'target', targetSubdir, 'bundle');
   const distStudioDir = path.join(root, 'dist', 'desktop', manifest.id);
   fs.mkdirSync(distStudioDir, { recursive: true });
 
@@ -175,9 +180,15 @@ try {
       'server-bundle',
       `binaries/${NODE_BIN_NAME}`
     ];
+    if (isWinCross) {
+      conf.bundle.targets = ['nsis'];
+    }
     fs.writeFileSync(tauriConfPath, JSON.stringify(conf, null, 2), 'utf8');
 
-    const cmd = isDebug ? 'npx tauri build --debug' : 'npx tauri build';
+    const baseCmd = isWinCross
+      ? 'npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis'
+      : 'npx tauri build';
+    const cmd = isDebug ? `${baseCmd} --debug` : baseCmd;
     console.log(`  🚀 Running "${cmd}"...`);
     execSync(cmd, { cwd: desktopAppsDir, stdio: 'inherit' });
 
