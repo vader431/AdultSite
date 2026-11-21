@@ -30,7 +30,7 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
 }));
 
 // Static Thumbnail Cache
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 // Helper for dynamic SVG posters
 function generateSetPosterSvg(title, subtitle, badgeText = '4K UHD') {
@@ -92,7 +92,7 @@ app.get('/cache/thumbs/sets/:slug/:filename', (req, res, next) => {
   const set = db.getSetBySlug(slug);
 
   if (set && set.folder_path && fs.existsSync(set.folder_path)) {
-    const targetDir = path.join(__dirname, '..', 'cache', 'thumbs', set.id);
+    const targetDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', set.id);
     const targetFile = path.join(targetDir, filename);
 
     if (fs.existsSync(targetFile)) return res.sendFile(targetFile);

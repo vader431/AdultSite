@@ -25,7 +25,7 @@ const { spawnSync } = require('node:child_process');
 const { db } = require('./db');
 const performersProvider = require('./providers/performers');
 
-const CACHE_DIR = path.join(__dirname, '..', 'cache', 'thumbs');
+const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs');
 
 function slugify(text) {
   return (text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');

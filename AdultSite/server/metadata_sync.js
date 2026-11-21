@@ -12,7 +12,7 @@ const db = require('./db');
 const configManager = require('./config');
 const metadataStore = require('./metadata_store');
 
-const CACHE_DIR = path.join(__dirname, '..', 'cache', 'metadata');
+const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata');
 const CACHE_FILE = path.join(CACHE_DIR, 'collections.json');
 const CACHE_MODELS_FILE = path.join(CACHE_DIR, 'itc_models.json');
 const CACHE_REGIONS_FILE = path.join(CACHE_DIR, 'itc_regions.json');
@@ -623,8 +623,8 @@ async function getStatus() {
   };
 }
 
-const ITC_COVERS_DIR = path.join(__dirname, '..', 'cache', 'thumbs', 'itc_covers');
-const ITC_ASSETS_DIR = path.join(__dirname, '..', 'cache', 'metadata', 'itc_assets');
+const ITC_COVERS_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'itc_covers');
+const ITC_ASSETS_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata', 'itc_assets');
 const ITC_CONTACT_SHEETS_DIR = path.join(ITC_ASSETS_DIR, 'contact_sheets');
 const ITC_SAMPLES_DIR = path.join(ITC_ASSETS_DIR, 'samples');
 

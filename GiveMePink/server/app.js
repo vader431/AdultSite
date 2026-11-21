@@ -58,7 +58,7 @@ app.get('/cache/thumbs/*thumbPath', (req, res, next) => {
   </svg>`);
 });
 
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 // Seekable HTTP 206 video range streaming
 app.get('/media/:sourceId/*path', (req, res) => {

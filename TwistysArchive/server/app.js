@@ -19,7 +19,7 @@ app.use(express.json({ limit: '50mb' }));
 
 // Static assets
 app.use(express.static(path.join(__dirname, '..', 'client')));
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 // API Routes
 app.get('/api/stats', (req, res) => {
@@ -238,7 +238,7 @@ app.post('/api/scan-path', (req, res) => {
 // Clean DB Recreate
 app.post('/api/database/recreate', (req, res) => {
   try {
-    const dbPath = path.join(__dirname, '..', 'data', 'library.sqlite');
+    const dbPath = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'library.sqlite');
     if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
     res.json({ success: true, message: 'Database recreated successfully' });
   } catch (err) {
@@ -383,7 +383,7 @@ app.get('/assets/demo/:category/:filename', (req, res) => {
 app.get('/cache/thumbs/models/:modelSlug/:filename', (req, res, next) => {
   const { modelSlug, filename } = req.params;
   const theme = req.query.theme || req.headers['x-theme'] || 'theme-nexora';
-  const thumbPath = path.join(__dirname, '..', 'cache', 'thumbs', 'models', modelSlug, filename);
+  const thumbPath = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'models', modelSlug, filename);
 
   if (fs.existsSync(thumbPath)) {
     return res.sendFile(thumbPath);
@@ -429,7 +429,7 @@ app.get('/cache/thumbs/models/:modelSlug/:filename', (req, res, next) => {
 app.get('/cache/thumbs/sets/:setSlug/:filename', (req, res, next) => {
   const { setSlug, filename } = req.params;
   const theme = req.query.theme || req.headers['x-theme'] || 'theme-nexora';
-  const thumbPath = path.join(__dirname, '..', 'cache', 'thumbs', 'sets', setSlug, filename);
+  const thumbPath = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'sets', setSlug, filename);
 
   if (fs.existsSync(thumbPath)) {
     return res.sendFile(thumbPath);

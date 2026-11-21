@@ -109,7 +109,7 @@ function getOfficialCatalogSizeStats(forceRefresh = false) {
     return _cachedCatalogStats;
   }
 
-  const cacheDir = path.join(__dirname, '..', 'cache', 'metadata');
+  const cacheDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata');
   const catalogFile = path.join(cacheDir, 'collections.json');
   const detailsDir = path.join(cacheDir, 'collection_details');
 
@@ -321,7 +321,7 @@ function getOfficialCatalogSizeStats(forceRefresh = false) {
 
 async function scrapeCatalogSizes(batchLimit = 25) {
   const metadataSync = require('./metadata_sync');
-  const cacheDir = path.join(__dirname, '..', 'cache', 'metadata');
+  const cacheDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata');
   const catalogFile = path.join(cacheDir, 'collections.json');
   const detailsDir = path.join(cacheDir, 'collection_details');
 

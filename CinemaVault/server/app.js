@@ -33,7 +33,7 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
 }));
 
 // Static Thumbnail Cache
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 // Local Proxy & Generator for Theatrical 2:3 Posters (/api/gap/poster/:id)
 app.get('/api/gap/poster/:id', (req, res) => {
@@ -77,7 +77,7 @@ app.get('/cache/thumbs/movies/:movieId/:filename', (req, res, next) => {
 
   // If physical video file exists on disk, extract frame via ffmpeg
   if (movie.folder_path && fs.existsSync(movie.folder_path)) {
-    const targetDir = path.join(__dirname, '..', 'cache', 'thumbs', 'movies', movie.id);
+    const targetDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'movies', movie.id);
     const targetFile = path.join(targetDir, filename);
 
     if (fs.existsSync(targetFile)) return res.sendFile(targetFile);

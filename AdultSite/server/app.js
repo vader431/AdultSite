@@ -1400,7 +1400,7 @@ app.post('/api/license/deactivate', (req, res) => {
 // --- Database Snapshot & Disaster Recovery Endpoints ---
 app.get('/api/database/backup', (req, res) => {
   try {
-    const tempDir = path.join(__dirname, '..', 'data', 'backups');
+    const tempDir = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'backups');
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
@@ -1438,7 +1438,7 @@ app.post('/api/database/snapshot', (req, res) => {
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
       const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-      targetPath = path.join(__dirname, '..', 'data', 'backups', `inthecrack-vault-${safeName}-${timestamp}.sqlite`);
+      targetPath = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'backups', `inthecrack-vault-${safeName}-${timestamp}.sqlite`);
     }
     const result = db.createSnapshot(targetPath);
     res.json({ success: true, snapshot: result });
@@ -1451,7 +1451,7 @@ app.post('/api/database/snapshot/restore', (req, res) => {
   try {
     const { filename } = req.body || {};
     if (!filename) return res.status(400).json({ error: 'Filename is required' });
-    const fullPath = path.join(__dirname, '..', 'data', 'backups', path.basename(filename));
+    const fullPath = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'backups', path.basename(filename));
     const result = db.restoreFromSnapshot(fullPath);
     res.json({ success: true, ...result });
   } catch (err) {
@@ -1471,7 +1471,7 @@ app.delete('/api/database/snapshot/:filename', (req, res) => {
 });
 
 app.post('/api/database/restore', (req, res) => {
-  const backupsDir = path.join(__dirname, '..', 'data', 'backups');
+  const backupsDir = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'backups');
   if (!fs.existsSync(backupsDir)) fs.mkdirSync(backupsDir, { recursive: true });
   const tempRestoreFile = path.join(backupsDir, `temp-restore-${Date.now()}.sqlite`);
   const writeStream = fs.createWriteStream(tempRestoreFile);

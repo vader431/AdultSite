@@ -8,7 +8,7 @@ function getRawDb() {
     if (dbMod && typeof dbMod.prepare === 'function') return dbMod;
     if (dbMod && dbMod.db && typeof dbMod.db.prepare === 'function') return dbMod.db;
   } catch (_) {}
-  const dbPath = path.join(__dirname, '..', 'data', 'library.sqlite');
+  const dbPath = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'library.sqlite');
   return new DatabaseSync(dbPath);
 }
 

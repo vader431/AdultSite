@@ -8,7 +8,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { db, parsePerformerNames, rebuildPairingsMatrix } = require('./db');
 const configManager = require('./config');
 
-const CACHE_DIR = path.join(__dirname, '..', 'cache');
+const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')));
 const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs');
 
 let isScanRunning = false;

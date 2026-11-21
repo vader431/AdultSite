@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { db, slugify } = require('./db');
 const configManager = require('./config');
 
-const CACHE_DIR = path.join(__dirname, '..', 'cache');
+const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')));
 const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs', 'movies');
 
 let isScanRunning = false;

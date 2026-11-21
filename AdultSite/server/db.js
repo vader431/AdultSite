@@ -1472,7 +1472,7 @@ module.exports = {
     try { db.exec('VACUUM;'); } catch (_) {}
 
     if (clearCache) {
-      const thumbsDir = path.join(__dirname, '..', 'cache', 'thumbs');
+      const thumbsDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs');
       if (fs.existsSync(thumbsDir)) {
         try {
           fs.rmSync(thumbsDir, { recursive: true, force: true });

@@ -5,7 +5,7 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('node:path');
 const fs = require('node:fs');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')));
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DB_PATH = path.join(DATA_DIR, 'library.sqlite');
@@ -750,7 +750,7 @@ function getMissingSets({ subBrand, type, search, sortBy, limit, offset, totyOnl
   if (twistysProvider && typeof twistysProvider.fetchReleases === 'function') {
     try {
       // Synchronously read cached catalog if available, or empty
-      const cachePath = path.join(__dirname, '..', 'cache', 'metadata', 'twistys_catalog.json');
+      const cachePath = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata', 'twistys_catalog.json');
       if (fs.existsSync(cachePath)) {
         catalog = JSON.parse(fs.readFileSync(cachePath, 'utf8'));
       }

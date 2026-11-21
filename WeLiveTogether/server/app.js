@@ -64,12 +64,12 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
 }));
 
 // Static Thumbnail Cache
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 // Dynamic Thumbnail & 5-Point Scrubber Route with Instant SVG Fallback
 app.get('/cache/thumbs/scenes/:sceneId/:filename', (req, res, next) => {
   const { sceneId, filename } = req.params;
-  const targetDir = path.join(__dirname, '..', 'cache', 'thumbs', 'scenes', sceneId);
+  const targetDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'scenes', sceneId);
   const targetFile = path.join(targetDir, filename);
 
   if (fs.existsSync(targetFile)) return res.sendFile(targetFile);
@@ -115,7 +115,7 @@ app.get('/cache/thumbs/scenes/:sceneId/:filename', (req, res, next) => {
 // Dynamic Photo Scrubber Route
 app.get('/cache/thumbs/photos/:photoId/:filename', (req, res) => {
   const { photoId, filename } = req.params;
-  const targetDir = path.join(__dirname, '..', 'cache', 'thumbs', 'photos', photoId);
+  const targetDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'photos', photoId);
   const targetFile = path.join(targetDir, filename);
 
   if (fs.existsSync(targetFile)) return res.sendFile(targetFile);
@@ -226,7 +226,7 @@ app.get('/api/roommates/:slug/completion', (req, res) => {
 // 5. Official Poster Cover Proxy with Disk Cache
 app.get('/api/gap/cover/:id', async (req, res) => {
   const { id } = req.params;
-  const coversDir = path.join(__dirname, '..', 'cache', 'thumbs', 'gap_covers');
+  const coversDir = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'gap_covers');
   if (!fs.existsSync(coversDir)) fs.mkdirSync(coversDir, { recursive: true });
 
   const cachedFile = path.join(coversDir, `${id}.jpg`);

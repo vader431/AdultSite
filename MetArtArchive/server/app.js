@@ -73,7 +73,7 @@ app.get('/cache/thumbs/sets/:slug/:filename', (req, res, next) => {
   next();
 });
 
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 // Streaming media route with HTTP 206 Partial Content
 app.get('/media/:sourceId/*path', (req, res) => {

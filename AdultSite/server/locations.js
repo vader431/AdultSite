@@ -7,7 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CACHE_CATALOG_FILE = path.join(__dirname, '..', 'cache', 'metadata', 'collections.json');
+const CACHE_CATALOG_FILE = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata', 'collections.json');
 
 const CANONICAL_LOCATIONS = [
   {

@@ -10,7 +10,7 @@ const path = require('node:path');
 const db = require('./db');
 const configManager = require('./config');
 
-const CACHE_DIR = path.join(__dirname, '..', 'cache', 'upcoming');
+const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'upcoming');
 const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs');
 const CACHE_FILE = path.join(CACHE_DIR, 'upcoming.json');
 

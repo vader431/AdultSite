@@ -9,7 +9,7 @@ const { db } = require('./db');
 const { getResolvedMediaPaths } = require('./config');
 const providers = require('./providers');
 
-const CACHE_DIR = path.join(__dirname, '..', 'cache');
+const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')));
 const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs');
 
 if (!fs.existsSync(CACHE_DIR)) {

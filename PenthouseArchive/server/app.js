@@ -29,7 +29,7 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
 }));
 
 // Static Thumbnail Cache
-app.use('/cache', express.static(path.join(__dirname, '..', 'cache')));
+app.use('/cache', express.static(path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')))));
 
 function renderEditorialPlateSvg(setObj, pageNum = 1) {
   const title = (setObj?.title || 'Penthouse Editorial Pictorial').replace(/[&<>'"]/g, '');
