@@ -1289,7 +1289,7 @@ body.theme-obsidian {
 
 .movie-poster-card.is-missing .poster-img,
 .poster-wrapper.is-missing-preview .poster-img {
-  filter: grayscale(100%) opacity(0.62);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: filter 0.3s ease, transform 0.3s ease;
 }
 

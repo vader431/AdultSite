@@ -2090,7 +2090,7 @@ body:not(.theme-light) .btn-danger {
    ========================================================================== */
 
 .exhibit-card.is-gap-card {
-  filter: grayscale(100%) opacity(0.62);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: all 0.3s ease;
   border: 1px dashed rgba(212, 175, 55, 0.35);
   position: relative;

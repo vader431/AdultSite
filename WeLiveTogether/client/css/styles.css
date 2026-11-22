@@ -1835,7 +1835,7 @@ a {
 }
 
 .is-missing-gap-card .card-poster {
-  filter: grayscale(100%) opacity(0.62) contrast(1.08);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: filter 0.3s ease;
 }
 

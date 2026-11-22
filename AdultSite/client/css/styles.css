@@ -6767,7 +6767,7 @@ body.theme-light .upcoming-dot.active {
 
 .set-card-missing .itc-missing-thumb,
 .media-grid .set-card-missing .card-thumb.itc-missing-thumb.loaded {
-  filter: grayscale(100%) opacity(0.62) contrast(95%);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: filter 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, transform 0.4s ease;
 }
 
@@ -6994,7 +6994,7 @@ body.theme-cyber .catalog-scope-switcher .scope-btn.active {
 }
 
 .missing-cover-img.is-grayscale {
-  filter: grayscale(100%) opacity(0.7) contrast(95%);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
 }
 
 .missing-meta-table {
@@ -12514,7 +12514,7 @@ input:focus-visible {
 }
 
 .hero-banner.hero-missing .hero-showcase-img {
-  filter: grayscale(100%) opacity(0.72) contrast(95%);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: filter 0.35s ease, opacity 0.35s ease, transform 0.4s ease;
 }
 
@@ -12524,7 +12524,7 @@ input:focus-visible {
 }
 
 .set-card-missing .card-thumb {
-  filter: grayscale(100%) opacity(0.65) contrast(95%);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: filter 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, transform 0.4s ease;
 }
 
@@ -12549,7 +12549,7 @@ input:focus-visible {
 .model-card-luxe.is-missing .model-card-banner,
 .model-card-luxe .model-filmstrip-thumb.filmstrip-missing img,
 .model-card-luxe .model-filmstrip-thumb img.itc-missing-thumb {
-  filter: grayscale(100%) opacity(0.65) contrast(95%);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: filter 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, transform 0.4s ease;
 }
 
@@ -12583,7 +12583,7 @@ input:focus-visible {
 
 .featured-spotlight-card.missing-spotlight .featured-spotlight-avatar,
 .featured-spotlight-card.is-missing .featured-spotlight-avatar {
-  filter: grayscale(100%) opacity(0.72) contrast(95%) !important;
+  filter: grayscale(100%) contrast(104%) brightness(0.92) !important;
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
 
@@ -12629,7 +12629,7 @@ input:focus-visible {
 /* Performer Profile Signature Spotlight Grayscale Mode (Missing Spotlight) */
 .sig-spotlight-card.is-missing .sig-spotlight-thumb,
 .sig-spotlight-card.sig-spotlight-missing .sig-spotlight-thumb {
-  filter: grayscale(100%) opacity(0.72) contrast(95%) !important;
+  filter: grayscale(100%) contrast(104%) brightness(0.92) !important;
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
 

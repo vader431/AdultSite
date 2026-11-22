@@ -2398,7 +2398,7 @@ body {
 .set-card.is-missing-card .card-img,
 .set-card.missing-set-card .card-img,
 .missing-modal-cover {
-  filter: grayscale(100%) opacity(0.62);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 

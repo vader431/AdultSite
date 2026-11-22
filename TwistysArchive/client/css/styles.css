@@ -2189,7 +2189,7 @@ body.theme-light .val-gold {
 /* Glossy Raspberry Grayscale Cover Presentation for Missing Gaps */
 .set-card.is-missing-card .set-card-thumb,
 .set-card.is-missing-gap-card .set-card-thumb {
-  filter: grayscale(100%) opacity(0.62);
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
   transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
