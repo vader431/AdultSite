@@ -725,8 +725,35 @@ function attachEcosystemBridge(app, options = {}) {
   });
 
   // =========================================================================
-  // FIRST-RUN SETUP & DEMO DATA TOGGLE ENDPOINTS (ALL 9 STUDIOS)
+  // FIRST-RUN SETUP & BASIC CONFIG WIZARD ENDPOINTS (ALL 9 STUDIOS)
   // =========================================================================
+  app.post('/api/setup/validate-path', (req, res) => {
+    try {
+      const rawPath = String(req.body?.path || '').trim();
+      if (!rawPath) {
+        return res.json({ valid: false, exists: false, message: 'Path is empty' });
+      }
+      const resolved = path.isAbsolute(rawPath)
+        ? rawPath
+        : path.resolve(STUDIO_SITES_ROOT, currentFolder, rawPath);
+      const exists = fs.existsSync(resolved);
+      const isDir = exists ? fs.statSync(resolved).isDirectory() : false;
+      let itemCount = 0;
+      if (isDir) {
+        try { itemCount = fs.readdirSync(resolved).length; } catch (_) {}
+      }
+      res.json({
+        valid: isDir,
+        exists,
+        resolvedPath: resolved,
+        itemCount,
+        message: isDir ? `Folder found (${itemCount} entries)` : (exists ? 'Path is a file, not a folder' : 'Folder does not exist yet (will be created)')
+      });
+    } catch (err) {
+      res.status(500).json({ valid: false, error: err.message });
+    }
+  });
+
   app.get('/api/setup/status', (req, res) => {
     try {
       const cfgPath = getStudioConfigPath(currentFolder);
@@ -735,14 +762,24 @@ function attachEcosystemBridge(app, options = {}) {
         cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
       }
       const st = getStudioMeta(currentFolder);
-      const releaseCount = getStudioCount(st, st.releaseTable);
+      const dbPath = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : getStudioSqlitePath(st));
+      const releaseCount = withReadOnlyDb(dbPath, (db) => {
+        try { return db.prepare(`SELECT COUNT(*) as c FROM ${st.releaseTable}`).get()?.c || 0; } catch (_) { return 0; }
+      }) || 0;
       const setupCompleted = Boolean(cfg.setupCompleted || releaseCount > 0);
+      const defaultMedia = process.env.MEDIA_DIR || './media';
       res.json({
         success: true,
         studio: currentFolder,
         studioName: st.name,
         setupCompleted,
         enableDemoData: Boolean(cfg.enableDemoData),
+        mediaPath: cfg.mediaPaths?.[0]?.path || defaultMedia,
+        autoWatch: cfg.scanner?.autoWatch !== false,
+        autoSync: cfg.metadata?.autoSyncOnStartup !== false,
+        permalinkPreset: cfg.permalinks?.preset || 'numeric_slug',
+        theme: cfg.theme || 'theme-nexora',
+        biometricUnit: cfg.biometricUnit || 'metric',
         releaseCount
       });
     } catch (err) {
@@ -752,18 +789,46 @@ function attachEcosystemBridge(app, options = {}) {
 
   app.post('/api/setup/complete', (req, res) => {
     try {
-      const { enableDemoData } = req.body || {};
+      const {
+        enableDemoData,
+        mediaPath,
+        autoWatch,
+        autoSync,
+        permalinkPreset,
+        theme,
+        biometricUnit
+      } = req.body || {};
+
       const cfgPath = getStudioConfigPath(currentFolder);
       let cfg = {};
       if (fs.existsSync(cfgPath)) {
         cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
       }
+
       cfg.setupCompleted = true;
       cfg.enableDemoData = Boolean(enableDemoData);
+
+      if (typeof mediaPath === 'string' && mediaPath.trim()) {
+        if (!Array.isArray(cfg.mediaPaths) || cfg.mediaPaths.length === 0) {
+          cfg.mediaPaths = [{ id: 'primary', name: 'Default Media Folder', path: mediaPath.trim(), enabled: true, watch: true }];
+        } else {
+          cfg.mediaPaths[0].path = mediaPath.trim();
+          cfg.mediaPaths[0].enabled = true;
+        }
+      }
+
+      cfg.scanner = { ...(cfg.scanner || {}), autoWatch: autoWatch !== false };
+      cfg.metadata = { ...(cfg.metadata || {}), autoSyncOnStartup: autoSync !== false };
+      if (permalinkPreset) {
+        cfg.permalinks = { ...(cfg.permalinks || {}), preset: String(permalinkPreset) };
+      }
+      if (theme) cfg.theme = String(theme);
+      if (biometricUnit) cfg.biometricUnit = String(biometricUnit);
+
       const dir = path.dirname(cfgPath);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
-      res.json({ success: true, setupCompleted: true, enableDemoData: cfg.enableDemoData });
+      res.json({ success: true, setupCompleted: true, config: cfg });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });
     }

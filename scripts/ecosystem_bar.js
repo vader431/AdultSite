@@ -1012,53 +1012,150 @@
 
       const wrap = document.createElement('div');
       wrap.id = 'firstRunSetupModal';
-      wrap.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(6,8,13,0.9);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(6,8,13,0.92);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-y:auto;';
       wrap.innerHTML = `
-        <div style="background:linear-gradient(145deg,#131826,#0b0f19);border:1px solid rgba(212,175,55,0.4);border-radius:18px;max-width:480px;width:100%;padding:28px;color:#f1f5f9;box-shadow:0 24px 64px rgba(0,0,0,0.75);">
-          <div style="font-size:28px;margin-bottom:8px;">🎬</div>
-          <h2 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#fff;">Welcome to ${st.studioName || 'StudioSites'}</h2>
-          <p style="margin:0 0 20px;font-size:13.5px;color:#94a3b8;line-height:1.5;">
-            Configure your initial vault preferences before entering the archive. You can change this anytime in Settings.
-          </p>
-
-          <label style="display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);cursor:pointer;margin-bottom:22px;">
-            <input type="checkbox" id="setupDemoDataCheckbox" checked style="margin-top:3px;width:16px;height:16px;accent-color:#d4af37;cursor:pointer;">
+        <div style="background:linear-gradient(145deg,#131826,#0b0f19);border:1px solid rgba(212,175,55,0.4);border-radius:18px;max-width:540px;width:100%;padding:28px;color:#f1f5f9;box-shadow:0 24px 64px rgba(0,0,0,0.75);">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            <span style="font-size:28px;">🎬</span>
             <div>
-              <div style="font-size:13.5px;font-weight:600;color:#fbbf24;margin-bottom:3px;">Enable Demo Showcase Data</div>
-              <div style="font-size:12px;color:#94a3b8;line-height:1.4;">
-                Pre-populate sample releases, performer profiles, and biometric silhouettes so you can explore right away. Uncheck for a clean empty vault.
+              <h2 style="margin:0;font-size:20px;font-weight:700;color:#fff;">${st.studioName || 'StudioSites'} — Basic Setup</h2>
+              <div style="font-size:12px;color:#94a3b8;">Configure your initial vault preferences (editable anytime in Settings)</div>
+            </div>
+          </div>
+
+          <div style="margin-top:18px;display:flex;flex-direction:column;gap:14px;">
+            <!-- 1. Media Library Folder -->
+            <div style="padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);">
+              <label for="setupMediaPathInput" style="display:block;font-size:12px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">📁 Primary Media Library Folder</label>
+              <div style="display:flex;gap:8px;">
+                <input type="text" id="setupMediaPathInput" value="${String(st.mediaPath || './media').replace(/"/g, '&quot;')}" placeholder="e.g. D:\\Media\\Studio" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12.5px;font-family:monospace;">
+                <button type="button" id="setupCheckPathBtn" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(0,229,255,0.35);background:rgba(0,229,255,0.12);color:#67e8f9;font-size:12px;font-weight:600;cursor:pointer;">Check</button>
+              </div>
+              <div id="setupPathStatus" style="font-size:11px;color:#94a3b8;margin-top:5px;">Leave default if you haven't mounted local media yet.</div>
+            </div>
+
+            <!-- 2. Demo Showcase Data Checkbox -->
+            <label style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(212,175,55,0.06);border:1px solid rgba(212,175,55,0.28);cursor:pointer;">
+              <input type="checkbox" id="setupDemoDataCheckbox" checked style="margin-top:3px;width:16px;height:16px;accent-color:#d4af37;cursor:pointer;">
+              <div>
+                <div style="font-size:13px;font-weight:600;color:#fbbf24;margin-bottom:2px;">Enable Demo Showcase Data</div>
+                <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;">
+                  Pre-populate sample releases, performer profiles, and silhouettes. Uncheck for a clean empty vault.
+                </div>
+              </div>
+            </label>
+
+            <!-- 3. Look & Measurements -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div>
+                <label for="setupThemeSelect" style="display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">🎨 Visual Theme</label>
+                <select id="setupThemeSelect" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12.5px;">
+                  <option value="theme-nexora" ${st.theme === 'theme-nexora' ? 'selected' : ''}>🔮 Nexora Dark</option>
+                  <option value="theme-gold" ${st.theme === 'theme-gold' ? 'selected' : ''}>👑 Gold Luxury</option>
+                  <option value="theme-ruby" ${st.theme === 'theme-ruby' ? 'selected' : ''}>🌹 Ruby Crimson</option>
+                  <option value="theme-cyber" ${st.theme === 'theme-cyber' ? 'selected' : ''}>⚡ Cyber Neon</option>
+                  <option value="theme-emerald" ${st.theme === 'theme-emerald' ? 'selected' : ''}>💚 Emerald Glow</option>
+                  <option value="theme-light" ${st.theme === 'theme-light' ? 'selected' : ''}>☀️ Clean Light</option>
+                </select>
+              </div>
+              <div>
+                <label for="setupUnitsSelect" style="display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">📐 Biometric Units</label>
+                <select id="setupUnitsSelect" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12.5px;">
+                  <option value="metric" ${st.biometricUnit !== 'imperial' ? 'selected' : ''}>Metric (cm / kg)</option>
+                  <option value="imperial" ${st.biometricUnit === 'imperial' ? 'selected' : ''}>Imperial (in / lbs)</option>
+                </select>
               </div>
             </div>
-          </label>
 
-          <button type="button" id="setupCompleteBtn" style="width:100%;padding:12px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;font-size:14px;font-weight:700;cursor:pointer;">
-            🚀 Complete Setup &amp; Enter Vault
+            <!-- 4. Permalinks & Automation -->
+            <div style="display:grid;grid-template-columns:1fr;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);">
+              <div>
+                <label for="setupPermalinkSelect" style="display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">🔗 URL Permalink Style</label>
+                <select id="setupPermalinkSelect" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12px;">
+                  <option value="numeric_slug" ${st.permalinkPreset === 'numeric_slug' ? 'selected' : ''}>/scenes/111-performer-name (Recommended)</option>
+                  <option value="clean_slug" ${st.permalinkPreset === 'clean_slug' ? 'selected' : ''}>/scenes/performer-name (Clean Slug)</option>
+                  <option value="default" ${st.permalinkPreset === 'default' ? 'selected' : ''}>/scenes/111 (Numeric ID)</option>
+                </select>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;margin-top:4px;">
+                <input type="checkbox" id="setupAutoWatchCheckbox" ${st.autoWatch !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
+                <span>Auto-watch media folder for new drops</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="setupAutoSyncCheckbox" ${st.autoSync !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
+                <span>Auto-sync official metadata &amp; upcoming schedule</span>
+              </label>
+            </div>
+          </div>
+
+          <button type="button" id="setupCompleteBtn" style="margin-top:20px;width:100%;padding:12px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;font-size:14px;font-weight:700;cursor:pointer;">
+            🚀 Save Basic Config &amp; Enter Vault
           </button>
         </div>
       `;
       document.body.appendChild(wrap);
 
+      document.getElementById('setupCheckPathBtn').addEventListener('click', async () => {
+        const pathVal = document.getElementById('setupMediaPathInput').value.trim();
+        const statusEl = document.getElementById('setupPathStatus');
+        statusEl.textContent = 'Checking folder...';
+        try {
+          const r = await fetch('/api/setup/validate-path', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: pathVal })
+          }).then(x => x.json());
+          statusEl.style.color = r.valid ? '#34d399' : '#fbbf24';
+          statusEl.textContent = r.message || (r.valid ? 'Folder found' : 'Will be created');
+        } catch (e) {
+          statusEl.style.color = '#f87171';
+          statusEl.textContent = 'Could not validate path';
+        }
+      });
+
       document.getElementById('setupCompleteBtn').addEventListener('click', async () => {
         const btn = document.getElementById('setupCompleteBtn');
-        const cb = document.getElementById('setupDemoDataCheckbox');
-        const enableDemoData = Boolean(cb && cb.checked);
+        const enableDemoData = Boolean(document.getElementById('setupDemoDataCheckbox')?.checked);
+        const mediaPath = document.getElementById('setupMediaPathInput')?.value.trim() || './media';
+        const theme = document.getElementById('setupThemeSelect')?.value || 'theme-nexora';
+        const biometricUnit = document.getElementById('setupUnitsSelect')?.value || 'metric';
+        const permalinkPreset = document.getElementById('setupPermalinkSelect')?.value || 'numeric_slug';
+        const autoWatch = Boolean(document.getElementById('setupAutoWatchCheckbox')?.checked);
+        const autoSync = Boolean(document.getElementById('setupAutoSyncCheckbox')?.checked);
+
         btn.disabled = true;
-        btn.textContent = '⏳ Initializing Vault...';
+        btn.textContent = '⏳ Saving Configuration...';
         try {
           await fetch('/api/setup/complete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ enableDemoData })
+            body: JSON.stringify({
+              enableDemoData,
+              mediaPath,
+              theme,
+              biometricUnit,
+              permalinkPreset,
+              autoWatch,
+              autoSync
+            })
           });
+          try {
+            localStorage.setItem('vault_theme', theme);
+            localStorage.setItem('vault_biometric_units', biometricUnit);
+          } catch (_) {}
+
           if (enableDemoData) {
             await fetch('/api/demo/seed', { method: 'POST' }).catch(() => {});
           } else {
             await fetch('/api/demo/remove', { method: 'POST' }).catch(() => {});
           }
+          if (mediaPath && mediaPath !== './media') {
+            await fetch('/api/scan', { method: 'POST' }).catch(() => {});
+          }
           window.location.reload();
         } catch (err) {
           btn.disabled = false;
-          btn.textContent = '🚀 Complete Setup & Enter Vault';
+          btn.textContent = '🚀 Save Basic Config & Enter Vault';
         }
       });
     } catch (_) {}
