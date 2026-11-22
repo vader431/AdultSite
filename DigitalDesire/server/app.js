@@ -31,7 +31,9 @@ app.use(cors());
 app.use(express.json({ limit: '50mb' }));
 
 // Seed demo catalog, start live watcher, and initialize catalog auto-sync scheduler
-seedDemoDataIfEmpty();
+if (initialCfg.enableDemoData === true) {
+  seedDemoDataIfEmpty();
+}
 startMediaWatcher();
 ddProvider.initAutoSyncScheduler(db);
 
@@ -583,6 +585,16 @@ app.post('/api/ai/tag-all', (req, res) => {
     const result = taggerQueue.enqueueAllUntagged();
     res.json({ success: true, ...result, status: taggerQueue.getStatus() });
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/demo/seed', (req, res) => {
+  try {
+    seedDemoDataIfEmpty();
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error seeding demo showcase data:', err);
     res.status(500).json({ error: err.message });
   }
 });

@@ -32,8 +32,11 @@ app.use(express.json({ limit: '50mb' }));
 // REST API v1 Suite Mount
 app.use('/api/v1', apiV1Router);
 
-// Seed demo catalog, restore user ratings from metadata.json, start live watcher, and initialize metadata auto-sync scheduler
-seedDemoDataIfEmpty();
+// Seed demo catalog only if enabled in setup/config, restore user ratings from metadata.json, start live watcher
+const bootConfig = configManager.getConfig();
+if (bootConfig.enableDemoData === true) {
+  seedDemoDataIfEmpty();
+}
 metadataStore.restoreUserRatingsOnStartup(db);
 startMediaWatcher();
 metadataSync.initAutoSyncScheduler();
@@ -1513,6 +1516,16 @@ app.post('/api/scan', (req, res) => {
     taggerQueue.enqueueAllUntagged();
   }
   res.json(result);
+});
+
+app.post('/api/demo/seed', (req, res) => {
+  try {
+    seedDemoDataIfEmpty();
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error seeding demo showcase data:', err);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.post('/api/demo/remove', (req, res) => {

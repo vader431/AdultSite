@@ -454,9 +454,13 @@ function saveReleaseDescriptionToStudioDb(folder, releaseId, newText) {
   }
 }
 
+function getStudioConfigPath(folder) {
+  return process.env.CONFIG_PATH || path.join(STUDIO_SITES_ROOT, folder, 'config.json');
+}
+
 function readStudioAiConfig(folder) {
   try {
-    const cfgPath = path.join(STUDIO_SITES_ROOT, folder, 'config.json');
+    const cfgPath = getStudioConfigPath(folder);
     if (fs.existsSync(cfgPath)) {
       const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
       return parsed.ai || {};
@@ -467,7 +471,7 @@ function readStudioAiConfig(folder) {
 
 function writeStudioAiConfig(folder, partialAi = {}) {
   try {
-    const cfgPath = path.join(STUDIO_SITES_ROOT, folder, 'config.json');
+    const cfgPath = getStudioConfigPath(folder);
     let parsed = {};
     if (fs.existsSync(cfgPath)) {
       parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -715,6 +719,51 @@ function attachEcosystemBridge(app, options = {}) {
         dimensions: embedding.length,
         embedding
       });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // FIRST-RUN SETUP & DEMO DATA TOGGLE ENDPOINTS (ALL 9 STUDIOS)
+  // =========================================================================
+  app.get('/api/setup/status', (req, res) => {
+    try {
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) {
+        cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      }
+      const st = getStudioMeta(currentFolder);
+      const releaseCount = getStudioCount(st, st.releaseTable);
+      const setupCompleted = Boolean(cfg.setupCompleted || releaseCount > 0);
+      res.json({
+        success: true,
+        studio: currentFolder,
+        studioName: st.name,
+        setupCompleted,
+        enableDemoData: Boolean(cfg.enableDemoData),
+        releaseCount
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/setup/complete', (req, res) => {
+    try {
+      const { enableDemoData } = req.body || {};
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) {
+        cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      }
+      cfg.setupCompleted = true;
+      cfg.enableDemoData = Boolean(enableDemoData);
+      const dir = path.dirname(cfgPath);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      res.json({ success: true, setupCompleted: true, enableDemoData: cfg.enableDemoData });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });
     }

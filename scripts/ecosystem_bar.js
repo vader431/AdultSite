@@ -1001,14 +1001,79 @@
     }
   });
 
+  async function checkFirstRunSetup() {
+    if (window.location.pathname.startsWith('/admin')) return;
+    try {
+      const res = await fetch('/api/setup/status');
+      if (!res.ok) return;
+      const st = await res.json();
+      if (!st || st.setupCompleted) return;
+      if (document.getElementById('firstRunSetupModal')) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'firstRunSetupModal';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(6,8,13,0.9);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+      wrap.innerHTML = `
+        <div style="background:linear-gradient(145deg,#131826,#0b0f19);border:1px solid rgba(212,175,55,0.4);border-radius:18px;max-width:480px;width:100%;padding:28px;color:#f1f5f9;box-shadow:0 24px 64px rgba(0,0,0,0.75);">
+          <div style="font-size:28px;margin-bottom:8px;">🎬</div>
+          <h2 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#fff;">Welcome to ${st.studioName || 'StudioSites'}</h2>
+          <p style="margin:0 0 20px;font-size:13.5px;color:#94a3b8;line-height:1.5;">
+            Configure your initial vault preferences before entering the archive. You can change this anytime in Settings.
+          </p>
+
+          <label style="display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);cursor:pointer;margin-bottom:22px;">
+            <input type="checkbox" id="setupDemoDataCheckbox" checked style="margin-top:3px;width:16px;height:16px;accent-color:#d4af37;cursor:pointer;">
+            <div>
+              <div style="font-size:13.5px;font-weight:600;color:#fbbf24;margin-bottom:3px;">Enable Demo Showcase Data</div>
+              <div style="font-size:12px;color:#94a3b8;line-height:1.4;">
+                Pre-populate sample releases, performer profiles, and biometric silhouettes so you can explore right away. Uncheck for a clean empty vault.
+              </div>
+            </div>
+          </label>
+
+          <button type="button" id="setupCompleteBtn" style="width:100%;padding:12px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;font-size:14px;font-weight:700;cursor:pointer;">
+            🚀 Complete Setup &amp; Enter Vault
+          </button>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+
+      document.getElementById('setupCompleteBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('setupCompleteBtn');
+        const cb = document.getElementById('setupDemoDataCheckbox');
+        const enableDemoData = Boolean(cb && cb.checked);
+        btn.disabled = true;
+        btn.textContent = '⏳ Initializing Vault...';
+        try {
+          await fetch('/api/setup/complete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enableDemoData })
+          });
+          if (enableDemoData) {
+            await fetch('/api/demo/seed', { method: 'POST' }).catch(() => {});
+          } else {
+            await fetch('/api/demo/remove', { method: 'POST' }).catch(() => {});
+          }
+          window.location.reload();
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = '🚀 Complete Setup & Enter Vault';
+        }
+      });
+    } catch (_) {}
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       initEcosystemBar();
       checkAndRenderCrossStudioPerformer();
+      checkFirstRunSetup();
     });
   } else {
     initEcosystemBar();
     checkAndRenderCrossStudioPerformer();
+    checkFirstRunSetup();
   }
 })();
 
