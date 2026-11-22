@@ -44,6 +44,7 @@ media/
 
 # Temporary directories & build outputs
 dist/
+public/
 build/
 tmp/
 temp/

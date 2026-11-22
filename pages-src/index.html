@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudioSites v{{VERSION}} — Multi-Studio Archive &amp; Desktop Cinema Ecosystem</title>
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <img src="assets/icon.png" alt="StudioSites" />
+        <span>StudioSites</span>
+        <span class="version-pill">v{{VERSION}}</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#downloads">Installers</a>
+        <a href="#docker">Docker</a>
+        <a href="#silhouette-demo">Silhouette Lab</a>
+        <a href="#architecture">Platform</a>
+        <a href="#changelog">Changelog</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>StudioSites Archive Ecosystem</h1>
+      <p>
+        Unified 9-studio vault platform featuring Tauri v2 standalone desktop installers, 100% unlocked Docker containers, offline cryptographic licensing, local AI vision, and parametric biometric silhouettes.
+      </p>
+      <div class="hero-cta">
+        <a href="#downloads" class="btn-primary">⬇️ Download Desktop Installers</a>
+        <a href="#docker" class="btn-secondary">🐳 Self-Host with Docker</a>
+        <a href="#silhouette-demo" class="btn-secondary">📐 Try Live Silhouette Lab</a>
+      </div>
+    </section>
+
+    <section id="downloads" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Desktop App Installers (Tauri v2)</h2>
+          <p class="section-sub" id="releaseStatusLine">Loading latest release assets from GitLab Package Registry...</p>
+        </div>
+        <span class="version-pill" id="activeReleaseTag">v{{VERSION}}</span>
+      </div>
+      <div id="downloadsGrid" class="grid-3"></div>
+    </section>
+
+    <section id="docker" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Docker Self-Hosting (100% Unlocked)</h2>
+          <p class="section-sub">Container deployments run with zero activation gates — ideal for unRAID, TrueNAS, and home servers.</p>
+        </div>
+      </div>
+      <div class="code-box">
+        <code id="dockerPullCmd">docker pull registry.gitlab.com/cpt.jack/adultsite:latest</code>
+        <button type="button" class="copy-btn" onclick="copyText('dockerPullCmd', this)">Copy</button>
+      </div>
+    </section>
+
+    <section id="silhouette-demo" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Interactive Parametric Silhouette &amp; Anatomical Lab</h2>
+          <p class="section-sub">Live client-side vector demo powered by <code>silhouette.js</code> — preview Cup Sizes, Thigh Contour &amp; Gap, Body Mod Pins, and Styling Blueprints.</p>
+        </div>
+      </div>
+      <div id="silhouetteSandboxMount"></div>
+    </section>
+
+    <section id="architecture" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Platform Separation &amp; Capabilities</h2>
+          <p class="section-sub">Tailored experiences for self-hosted servers and standalone desktop distributions.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-top">
+            <h3 class="card-title">🐳 Docker Multi-Container Stack</h3>
+            <span class="badge">100% UNLOCKED</span>
+          </div>
+          <p style="color:var(--text-muted); font-size:13.5px; margin:0;">
+            Automatically exempts <code>/.dockerenv</code> containers from licensing. Includes dynamic Nginx reverse proxy (<code>*.localhost</code>), independent per-studio container lifecycles, and FFmpeg support.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <h3 class="card-title">🖥️ Tauri v2 Desktop Apps</h3>
+            <span class="badge">SHOWCASE MODE</span>
+          </div>
+          <p style="color:var(--text-muted); font-size:13.5px; margin:0;">
+            Self-contained <code>.exe</code>, <code>.msi</code>, and <code>.deb</code> installers with bundled Node.js sidecar, <code>%LOCALAPPDATA%</code> storage isolation, First-Run Basic Setup Wizard, and per-site VIP Showcase gating.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="changelog" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Release Notes &amp; Changelog</h2>
+          <p class="section-sub">Latest platform additions and fixes.</p>
+        </div>
+      </div>
+      <div class="changelog-box">
+        <pre>{{CHANGELOG_TEXT}}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      StudioSites Ecosystem v{{VERSION}} • Built with Node.js, Tauri v2 &amp; GitLab CI/CD
+    </div>
+  </footer>
+
+  <script src="js/silhouette.js"></script>
+  <script src="js/pages.js"></script>
+</body>
+</html>
