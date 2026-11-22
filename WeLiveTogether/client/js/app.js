@@ -8591,7 +8591,20 @@ async function openSettingsModal(tab) {
   // If tab is an event object (e.g. click/PointerEvent) or not a valid string, default to clean /admin
   const validTab = (typeof tab === 'string' && tab.trim() && !tab.includes('object') && !tab.includes('Event')) ? tab.trim() : '';
   const url = (validTab && validTab !== 'dashboard') ? `/admin?tab=${encodeURIComponent(validTab)}` : '/admin';
-  window.open(url, '_blank');
+  const isDesktop = Boolean(
+    window.__TAURI__ ||
+    window.__TAURI_INTERNALS__ ||
+    window.electronAPI ||
+    (window.ActivationGate && typeof window.ActivationGate.isDesktop === 'function' && window.ActivationGate.isDesktop())
+  );
+  if (isDesktop) {
+    window.location.href = url;
+    return;
+  }
+  const win = window.open(url, '_blank');
+  if (!win) {
+    window.location.href = url;
+  }
 }
 window.openSettingsModal = openSettingsModal;
 window.openSettings = openSettingsModal;
