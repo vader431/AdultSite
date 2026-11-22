@@ -250,14 +250,46 @@
       ? Math.round(Number(model.weight))
       : Math.round(((heightCm / 100) ** 2) * (18.2 + seed2 * 2.4));
 
-    // 2. Parse Bust-Waist-Hips string if available
-    const rawMeas = String(model.measurements || '').trim();
+    // 2. Parse Bust-Waist-Hips string, bra metrics, or bust_size if available
+    const rawMeas = String(model.measurements || model.bust_size || '').trim();
     let bustIn = null;
     let waistIn = null;
     let hipsIn = null;
     let cupLetter = null;
     let explicitBandIn = null;
     let isEstimatedBwh = false;
+
+    // Helper: inspect all possible model properties for bra size (e.g. "34C", "32B", "34DD")
+    const sources = [
+      model.bust_size,
+      model.measurements,
+      model.cup_size ? `${model.band_size || ''}${model.cup_size}` : null,
+      model.bio
+    ];
+    for (const src of sources) {
+      if (!src || typeof src !== 'string') continue;
+      const str = src.trim();
+      const mBra = str.match(/\b([234]\d)\s*[-]?\s*([A-Za-z]{1,3})\b/);
+      if (mBra) {
+        const band = parseInt(mBra[1], 10);
+        let cup = mBra[2].toUpperCase();
+        if (cup === 'DDD') cup = 'E';
+        if (CUP_VOLUME_MAP[cup]) {
+          if (!explicitBandIn) explicitBandIn = band;
+          if (!cupLetter) cupLetter = cup;
+          break;
+        }
+      }
+      const mCup = str.match(/\b([A-Ga-g]{1,2})\s*[-]?\s*cup\b/i) || str.match(/\bcup\s*[-]?\s*([A-Ga-g]{1,2})\b/i);
+      if (mCup) {
+        let cup = mCup[1].toUpperCase();
+        if (cup === 'DDD') cup = 'E';
+        if (CUP_VOLUME_MAP[cup] && !cupLetter) {
+          cupLetter = cup;
+          break;
+        }
+      }
+    }
 
     const match3 = rawMeas.match(/(\d{2,3})\s*([A-Za-z]{1,3})?\s*[-–—/\s]\s*(\d{2,3})\s*[-–—/\s]\s*(\d{2,3})/);
     if (match3) {
@@ -267,7 +299,7 @@
       let n3 = parseFloat(match3[4]);
 
       if (cupRaw && CUP_VOLUME_MAP[cupRaw]) {
-        cupLetter = cupRaw;
+        cupLetter = (cupRaw === 'DDD') ? 'E' : cupRaw;
       }
 
       // Detect whether numbers are in cm (> 52) or inches (<= 52)
@@ -275,19 +307,27 @@
         bustIn = n1 / 2.54;
         waistIn = n2 / 2.54;
         hipsIn = n3 / 2.54;
+        if (!explicitBandIn) explicitBandIn = Math.round((waistIn + 6) / 2) * 2;
       } else {
-        explicitBandIn = Math.round(n1 / 2) * 2;
+        if (!explicitBandIn) explicitBandIn = Math.round(n1 / 2) * 2;
         bustIn = n1;
         waistIn = n2;
         hipsIn = n3;
         // In bra sizing like "34D", 34 is band size; actual bust circumference adds cup offset
         if (cupLetter) {
-          const cupBonusIn = { AA: 0.5, A: 1.0, B: 1.5, C: 2.2, D: 3.0, DD: 3.6, E: 3.8, F: 4.4, G: 5.0 }[cupLetter] || 1.8;
+          const cupBonusIn = { AA: 0.5, A: 1.0, B: 2.0, C: 3.0, D: 4.0, DD: 5.0, E: 5.5, F: 6.5, G: 7.5 }[cupLetter] || 2.5;
           if (bustIn <= 38) {
             bustIn = bustIn + cupBonusIn * 0.55;
           }
         }
       }
+    } else if (explicitBandIn && cupLetter) {
+      // Model has explicit bra size like "34C" or "32B" but no 3-part waist/hips string
+      const band = explicitBandIn;
+      const cupBonusIn = { AA: 0.5, A: 1.0, B: 2.0, C: 3.0, D: 4.0, DD: 5.0, E: 5.5, F: 6.5, G: 7.5 }[cupLetter] || 2.5;
+      bustIn = band + cupBonusIn * 0.55;
+      waistIn = clamp(band - 8.5 + (seed - 0.5) * 1.0, 22.0, 27.0);
+      hipsIn = clamp(waistIn / 0.68 + (seed2 - 0.5) * 1.0, 33.0, 39.0);
     } else {
       // Derive proportional B-W-H from height, weight (BMI), and deterministic seed
       isEstimatedBwh = true;
@@ -295,26 +335,28 @@
       const bmiFactor = clamp((bmi - 18.8) * 0.45, -1.8, 3.2);
       const statureFactor = (heightCm - 168) * 0.09;
 
-      waistIn = clamp(23.2 + bmiFactor * 0.85 + statureFactor * 0.45 + (seed - 0.5) * 1.4, 21.5, 28.5);
-      const targetWhr = 0.675 + (seed2 - 0.5) * 0.045; // 0.65 - 0.70
-      hipsIn = clamp(waistIn / targetWhr, 32.5, 39.5);
-      bustIn = clamp(hipsIn - 0.8 + (seed - 0.45) * 2.6, 31.5, 38.5);
+      waistIn = clamp(23.2 + bmiFactor * 0.85 + statureFactor * 0.45 + (seed - 0.5) * 1.4, 21.8, 28.0);
+      const targetWhr = 0.68 + (seed2 - 0.5) * 0.04; // 0.66 - 0.70
+      hipsIn = clamp(waistIn / targetWhr, 33.0, 39.0);
 
-      const cupDiff = bustIn - (waistIn + 6.5);
-      if (cupDiff < 1.2) cupLetter = 'A';
-      else if (cupDiff < 2.2) cupLetter = 'B';
-      else if (cupDiff < 3.3) cupLetter = 'C';
-      else if (cupDiff < 4.4) cupLetter = 'D';
-      else cupLetter = 'DD';
+      const estimatedBand = clamp(Math.round((waistIn + 6.0) / 2) * 2, 30, 36);
+      explicitBandIn = estimatedBand;
+
+      if (!cupLetter) {
+        // Natural distribution: A (15%), B (35%), C (32%), D (14%), DD (4%)
+        if (seed < 0.15) cupLetter = 'A';
+        else if (seed < 0.50) cupLetter = 'B';
+        else if (seed < 0.82) cupLetter = 'C';
+        else if (seed < 0.96) cupLetter = 'D';
+        else cupLetter = 'DD';
+      }
+
+      const cupBonus = { AA: 0.5, A: 1.0, B: 2.0, C: 3.0, D: 4.0, DD: 5.0, E: 5.5, F: 6.5, G: 7.5 }[cupLetter] || 2.5;
+      bustIn = estimatedBand + cupBonus * 0.55 + (seed2 - 0.5) * 0.5;
     }
 
     if (!cupLetter) {
-      const diff = bustIn - waistIn;
-      if (diff < 8.5) cupLetter = 'A';
-      else if (diff < 10.0) cupLetter = 'B';
-      else if (diff < 11.4) cupLetter = 'C';
-      else if (diff < 12.8) cupLetter = 'D';
-      else cupLetter = 'DD';
+      cupLetter = 'C';
     }
 
     const naturalCupLetter = cupLetter;
@@ -931,6 +973,347 @@
     `;
   }
 
+  // ============================================================================
+  // ANATOMICAL ZONE VISUALIZERS: BODY MOD MAP, THIGH CONTOUR & INTIMATE SCHEMATIC
+  // ============================================================================
+
+  const THIGH_TIERS = {
+    gap:      { key: 'gap',      label: 'Athletic Gap',     innerGapPx: 14, outerScale: 0.88, desc: 'Defined inner thigh space & lean taper' },
+    slim:     { key: 'slim',     label: 'Slim Contour',     innerGapPx: 8,  outerScale: 0.94, desc: 'Sleek upper taper with subtle clearance' },
+    balanced: { key: 'balanced', label: 'Balanced Classic', innerGapPx: 3,  outerScale: 1.02, desc: 'Natural sculpted hip-to-thigh curve' },
+    lush:     { key: 'lush',     label: 'Lush / Curvy',     innerGapPx: 0,  outerScale: 1.12, desc: 'Full athletic/voluptuous upper-thigh sweep' }
+  };
+
+  const BODY_MOD_ZONES = [
+    { id: 'face',       label: 'Face / Tongue',  side: 'front', x: 96,  y: 44,  keywords: ['tongue', 'lip', 'nose', 'septum', 'eyebrow', 'monroe', 'medusa', 'cheek'] },
+    { id: 'collarbone', label: 'Collarbone',     side: 'front', x: 76,  y: 88,  keywords: ['collarbone', 'clavicle', 'neck', 'throat', 'chest'] },
+    { id: 'nipple',     label: 'Bust / Nipple',  side: 'front', x: 80,  y: 122, keywords: ['nipple', 'breast', 'boob', 'underboob', 'sternum'] },
+    { id: 'ribcage',    label: 'Ribcage / Side', side: 'front', x: 118, y: 144, keywords: ['rib', 'ribcage', 'side', 'torso', 'stomach'] },
+    { id: 'navel',      label: 'Navel',          side: 'front', x: 96,  y: 168, keywords: ['navel', 'belly', 'bellybutton', 'umbilicus'] },
+    { id: 'wrist',      label: 'Wrist / Arm',    side: 'front', x: 52,  y: 178, keywords: ['wrist', 'forearm', 'sleeve', 'bicep', 'arm', 'hand', 'finger'] },
+    { id: 'hip',        label: 'Hip / Pelvis',   side: 'front', x: 116, y: 194, keywords: ['hip', 'pelvis', 'pubic', 'vch', 'christina', 'bikini', 'groin'] },
+    { id: 'thigh',      label: 'Thigh',          side: 'front', x: 76,  y: 244, keywords: ['thigh', 'quad', 'leg', 'garter'] },
+    { id: 'ankle',      label: 'Ankle / Foot',   side: 'front', x: 78,  y: 344, keywords: ['ankle', 'foot', 'toe', 'calf'] },
+    { id: 'nape',       label: 'Nape / Shoulder',side: 'back',  x: 264, y: 74,  keywords: ['nape', 'upper back', 'shoulder', 'scapula', 'trapezius'] },
+    { id: 'lowerback',  label: 'Lower Back',     side: 'back',  x: 264, y: 174, keywords: ['lower back', 'spine', 'lumbar', 'tramp'] },
+    { id: 'glute',      label: 'Glute',          side: 'back',  x: 246, y: 208, keywords: ['glute', 'butt', 'buttock', 'cheek'] }
+  ];
+
+  function ensureAnatomicalExtraStyles() {
+    if (document.getElementById('silhouetteAnatomicalExtraStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'silhouetteAnatomicalExtraStyles';
+    st.textContent = `
+      .silhouette-anatomical-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+      }
+      @media (max-width: 1180px) {
+        .silhouette-anatomical-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 780px) {
+        .silhouette-anatomical-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .sil-zone-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 10px;
+      }
+      .sil-zone-chip {
+        font-size: 10.5px;
+        padding: 3px 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(15, 23, 42, 0.65);
+        color: rgba(203, 213, 225, 0.85);
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .sil-zone-chip:hover {
+        border-color: rgba(0, 229, 255, 0.5);
+        color: #fff;
+      }
+      .sil-zone-chip.active-tattoo {
+        border-color: rgba(0, 229, 255, 0.7);
+        background: rgba(0, 229, 255, 0.16);
+        color: #67e8f9;
+        font-weight: 600;
+      }
+      .sil-zone-chip.active-piercing {
+        border-color: rgba(244, 114, 182, 0.75);
+        background: rgba(244, 114, 182, 0.18);
+        color: #f9a8d4;
+        font-weight: 600;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function resolveThighMetrics(bio, model) {
+    const slug = model?.slug || bio.slug || 'default';
+    const override = window._silhouetteSimulatedThighBySlug?.[slug] || null;
+    const estCircumCm = Math.round(clamp(bio.hipsCm * 0.56 + (bio.weightKg - 53) * 0.14, 43, 68));
+
+    let autoKey = 'balanced';
+    if (estCircumCm <= 49) autoKey = 'gap';
+    else if (estCircumCm <= 53) autoKey = 'slim';
+    else if (estCircumCm >= 58) autoKey = 'lush';
+
+    const activeKey = override && THIGH_TIERS[override] ? override : autoKey;
+    const tier = THIGH_TIERS[activeKey];
+    const hipToThighRatio = Number((bio.hipsCm / Math.max(1, estCircumCm)).toFixed(2));
+
+    return {
+      activeKey,
+      autoKey,
+      isSimulated: Boolean(override && override !== autoKey),
+      tier,
+      estCircumCm,
+      hipToThighRatio
+    };
+  }
+
+  /**
+   * 5. Render Zoomed Thigh Contour & Inner-Gap Visualizer SVG
+   */
+  function renderThighContourVisualizerSvg(bio, model, options = {}) {
+    const settings = getSilhouetteSettings();
+    const theme = options.colorTheme || settings.colorTheme || SILHOUETTE_COLOR_THEMES.cyan;
+    const tm = resolveThighMetrics(bio, model);
+    const w = 340;
+    const h = 290;
+    const cx = 170;
+
+    // Outer hip-to-thigh curve scaled by active tier
+    const hipW = clamp(46 + (bio.hipsCm - 85) * 1.1, 40, 74) * tm.tier.outerScale;
+    const thighW = clamp(hipW * 0.88, 36, 68);
+    const kneeW = clamp(thighW * 0.58, 22, 38);
+    const gap = tm.tier.innerGapPx;
+
+    const leftPath = `
+      M ${(cx - hipW * 0.72).toFixed(1)} 36
+      C ${(cx - hipW * 1.05).toFixed(1)} 78, ${(cx - thighW * 1.08).toFixed(1)} 148, ${(cx - kneeW * 1.18).toFixed(1)} 256
+      L ${(cx - gap - 14).toFixed(1)} 256
+      C ${(cx - gap - 8).toFixed(1)} 178, ${(cx - gap * 0.75 - 4).toFixed(1)} 132, ${cx} 118
+    `;
+    const rightPath = `
+      M ${(cx + hipW * 0.72).toFixed(1)} 36
+      C ${(cx + hipW * 1.05).toFixed(1)} 78, ${(cx + thighW * 1.08).toFixed(1)} 148, ${(cx + kneeW * 1.18).toFixed(1)} 256
+      L ${(cx + gap + 14).toFixed(1)} 256
+      C ${(cx + gap + 8).toFixed(1)} 178, ${(cx + gap * 0.75 + 4).toFixed(1)} 132, ${cx} 118
+    `;
+
+    // Reference ghost curves for comparison
+    const ghostPaths = Object.values(THIGH_TIERS).map(t => {
+      if (t.key === tm.activeKey) return '';
+      const gHip = clamp(46 + (bio.hipsCm - 85) * 1.1, 40, 74) * t.outerScale;
+      const gThigh = gHip * 0.88;
+      const gKnee = gThigh * 0.58;
+      return `
+        <path d="M ${(cx - gHip * 0.72).toFixed(1)} 36 C ${(cx - gHip * 1.05).toFixed(1)} 78, ${(cx - gThigh * 1.08).toFixed(1)} 148, ${(cx - gKnee * 1.18).toFixed(1)} 256" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1" stroke-dasharray="3,4"/>
+        <path d="M ${(cx + gHip * 0.72).toFixed(1)} 36 C ${(cx + gHip * 1.05).toFixed(1)} 78, ${(cx + gThigh * 1.08).toFixed(1)} 148, ${(cx + gKnee * 1.18).toFixed(1)} 256" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1" stroke-dasharray="3,4"/>
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" class="silhouette-svg-canvas" role="img" aria-label="Thigh contour and gap visualizer">
+        <defs>
+          <linearGradient id="thighGlow_${escapeAttr(bio.slug || 'm')}" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="${theme.primary}" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="${theme.secondary}" stop-opacity="0.06"/>
+          </linearGradient>
+        </defs>
+        <rect x="8" y="8" width="${w - 16}" height="${h - 16}" rx="10" fill="rgba(7, 10, 18, 0.72)" stroke="rgba(255,255,255,0.07)"/>
+        <line x1="${cx}" y1="22" x2="${cx}" y2="266" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,4"/>
+        <text x="${cx}" y="26" text-anchor="middle" fill="${theme.primary}" font-size="9" font-weight="700" letter-spacing="1.2" font-family="var(--font-mono)">PELVIS-TO-MID-THIGH CONTOUR</text>
+
+        ${ghostPaths}
+        <path d="${leftPath}" fill="url(#thighGlow_${escapeAttr(bio.slug || 'm')})" stroke="${theme.primary}" stroke-width="1.8"/>
+        <path d="${rightPath}" fill="url(#thighGlow_${escapeAttr(bio.slug || 'm')})" stroke="${theme.primary}" stroke-width="1.8"/>
+
+        <!-- Hip & Thigh Calipers -->
+        <line x1="${(cx - hipW).toFixed(1)}" y1="86" x2="${(cx + hipW).toFixed(1)}" y2="86" stroke="rgba(244,63,94,0.45)" stroke-dasharray="2,3"/>
+        <text x="${cx}" y="81" text-anchor="middle" fill="#fda4af" font-size="8.5" font-family="var(--font-mono)">Hip Sweep: ${formatCircumference(bio.hipsCm, options.unit || settings.unit)}</text>
+
+        ${gap > 0 ? `
+          <line x1="${(cx - gap).toFixed(1)}" y1="168" x2="${(cx + gap).toFixed(1)}" y2="168" stroke="#34d399" stroke-width="1.4"/>
+          <text x="${cx}" y="182" text-anchor="middle" fill="#34d399" font-size="8.5" font-weight="700" font-family="var(--font-mono)">Gap: ${gap}px (${tm.tier.label})</text>
+        ` : `
+          <text x="${cx}" y="182" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-weight="700" font-family="var(--font-mono)">${tm.tier.label}</text>
+        `}
+
+        <text x="${cx}" y="274" text-anchor="middle" fill="rgba(203,213,225,0.85)" font-size="8.5" font-family="var(--font-mono)">${escapeAttr(tm.tier.desc)}</text>
+      </svg>
+    `;
+  }
+
+  function resolveBodyModPins(model) {
+    const slug = model?.slug || 'default';
+    const textBlob = [
+      model?.tattoos || '',
+      model?.piercings || '',
+      model?.bio || '',
+      ...(Array.isArray(model?.tags) ? model.tags.map(t => typeof t === 'string' ? t : (t.name || '')) : [])
+    ].join(' ').toLowerCase();
+
+    let savedPins = {};
+    try {
+      savedPins = JSON.parse(localStorage.getItem(`vault_bodymod_pins_${slug}`) || '{}') || {};
+    } catch (_) { savedPins = {}; }
+
+    const active = [];
+    for (const z of BODY_MOD_ZONES) {
+      let kind = savedPins[z.id] || null;
+      if (!kind && textBlob) {
+        const matched = z.keywords.some(kw => textBlob.includes(kw));
+        if (matched) {
+          kind = (textBlob.includes('pierc') && (z.id === 'navel' || z.id === 'nipple' || z.id === 'face' || z.id === 'hip'))
+            ? 'piercing'
+            : 'tattoo';
+        }
+      }
+      if (kind) active.push({ ...z, kind });
+    }
+    return { active, savedPins };
+  }
+
+  /**
+   * 6. Render Tattoo & Piercing Anatomical Zone Map SVG (Front + Back Silhouette)
+   */
+  function renderBodyModMapSvg(bio, model, options = {}) {
+    const settings = getSilhouetteSettings();
+    const theme = options.colorTheme || settings.colorTheme || SILHOUETTE_COLOR_THEMES.cyan;
+    const { active } = resolveBodyModPins(model);
+    const w = 360;
+    const h = 380;
+    const floorY = 356;
+    const pxPerCm = (floorY - 30) / 185;
+
+    const frontGeom = buildFrontalSilhouetteGeometry(bio, 96, floorY, pxPerCm);
+    const backGeom = buildFrontalSilhouetteGeometry(bio, 264, floorY, pxPerCm);
+
+    const pinsSvg = active.map(pin => {
+      const isPiercing = pin.kind === 'piercing';
+      const fill = isPiercing ? '#f472b6' : '#00e5ff';
+      const ring = isPiercing ? 'rgba(244,114,182,0.38)' : 'rgba(0,229,255,0.35)';
+      const labelX = pin.side === 'front' ? (pin.x >= 96 ? pin.x + 28 : pin.x - 28) : (pin.x >= 264 ? pin.x + 28 : pin.x - 28);
+      const anchor = labelX > pin.x ? 'start' : 'end';
+      return `
+        <g>
+          <circle cx="${pin.x}" cy="${pin.y}" r="8" fill="${ring}"/>
+          <circle cx="${pin.x}" cy="${pin.y}" r="3.6" fill="${fill}" stroke="#07090e" stroke-width="1.2"/>
+          <line x1="${pin.x}" y1="${pin.y}" x2="${labelX}" y2="${pin.y - 6}" stroke="${fill}" stroke-width="0.9" stroke-opacity="0.7"/>
+          <text x="${labelX + (anchor === 'start' ? 3 : -3)}" y="${pin.y - 3}" text-anchor="${anchor}" fill="${fill}" font-size="8" font-weight="700" font-family="var(--font-mono)">${escapeAttr(pin.label)}</text>
+        </g>
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" class="silhouette-svg-canvas" role="img" aria-label="Tattoo and piercing anatomical zone map">
+        <rect x="8" y="8" width="${w - 16}" height="${h - 16}" rx="10" fill="rgba(7, 10, 18, 0.72)" stroke="rgba(255,255,255,0.07)"/>
+        <text x="96" y="25" text-anchor="middle" fill="${theme.primary}" font-size="9" font-weight="700" letter-spacing="1.1" font-family="var(--font-mono)">FRONT ZONES</text>
+        <text x="264" y="25" text-anchor="middle" fill="${theme.lateral}" font-size="9" font-weight="700" letter-spacing="1.1" font-family="var(--font-mono)">BACK ZONES</text>
+
+        <path d="${frontGeom.bodyPath}" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.45)" stroke-width="1.3"/>
+        <path d="${backGeom.bodyPath}" fill="rgba(148,163,184,0.08)" stroke="rgba(148,163,184,0.45)" stroke-width="1.3"/>
+        ${pinsSvg}
+
+        <text x="180" y="${h - 14}" text-anchor="middle" fill="rgba(203,213,225,0.75)" font-size="8" font-family="var(--font-mono)">
+          ${active.length > 0 ? `${active.filter(a => a.kind === 'tattoo').length} Tattoos (Cyan) • ${active.filter(a => a.kind === 'piercing').length} Piercings (Rose)` : 'Click zone chips above to pin Tattoos or Piercings'}
+        </text>
+      </svg>
+    `;
+  }
+
+  function resolveIntimateProfile(model) {
+    const slug = model?.slug || 'default';
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem(`vault_intimate_profile_${slug}`) || 'null');
+    } catch (_) { saved = null; }
+
+    const blob = [
+      model?.bio || '',
+      ...(Array.isArray(model?.tags) ? model.tags.map(t => typeof t === 'string' ? t : (t.name || '')) : [])
+    ].join(' ').toLowerCase();
+
+    let grooming = saved?.grooming || 'smooth';
+    if (!saved?.grooming) {
+      if (blob.includes('bush') || blob.includes('hairy') || blob.includes('natural')) grooming = 'natural';
+      else if (blob.includes('landing strip') || blob.includes('strip')) grooming = 'strip';
+      else if (blob.includes('trimmed') || blob.includes('triangle')) grooming = 'triangle';
+    }
+
+    let contour = saved?.contour || 'balanced';
+    if (!saved?.contour) {
+      if (blob.includes('innie') || blob.includes('petite') || blob.includes('tight')) contour = 'minimalist';
+      else if (blob.includes('outie') || blob.includes('puffy') || blob.includes('prominent')) contour = 'prominent';
+    }
+
+    return { grooming, contour };
+  }
+
+  /**
+   * 7. Render Intimate Contour & Grooming Schematic SVG (Editorial Blueprint)
+   */
+  function renderIntimateContourSvg(bio, model, options = {}) {
+    const settings = getSilhouetteSettings();
+    const theme = options.colorTheme || settings.colorTheme || SILHOUETTE_COLOR_THEMES.cyan;
+    const prof = resolveIntimateProfile(model);
+    const w = 340;
+    const h = 290;
+    const cx = 170;
+
+    // Contour line width/openness based on symmetry profile
+    const outerSpread = prof.contour === 'minimalist' ? 14 : (prof.contour === 'prominent' ? 26 : 19);
+    const innerSpread = prof.contour === 'minimalist' ? 3 : (prof.contour === 'prominent' ? 10 : 6);
+
+    // Grooming pattern overlay
+    let groomingSvg = '';
+    if (prof.grooming === 'strip') {
+      groomingSvg = `<rect x="${cx - 6}" y="76" width="12" height="44" rx="4" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="2,2"/>`;
+    } else if (prof.grooming === 'triangle') {
+      groomingSvg = `<polygon points="${cx - 28},72 ${cx + 28},72 ${cx},124" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="2,2"/>`;
+    } else if (prof.grooming === 'natural') {
+      groomingSvg = `<path d="M ${cx - 42} 66 Q ${cx} 54 ${cx + 42} 66 Q ${cx + 32} 118 ${cx} 134 Q ${cx - 32} 118 ${cx - 42} 66 Z" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,2"/>`;
+    }
+
+    const groomingLabels = { smooth: 'Smooth / Bare', strip: 'Landing Strip', triangle: 'Trimmed Triangle', natural: 'Natural Full' };
+    const contourLabels = { minimalist: 'Minimalist / Tucked', balanced: 'Balanced Classic', prominent: 'Full / Prominent' };
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" class="silhouette-svg-canvas" role="img" aria-label="Intimate contour and grooming schematic">
+        <rect x="8" y="8" width="${w - 16}" height="${h - 16}" rx="10" fill="rgba(7, 10, 18, 0.72)" stroke="rgba(255,255,255,0.07)"/>
+        <text x="${cx}" y="26" text-anchor="middle" fill="${theme.primary}" font-size="9" font-weight="700" letter-spacing="1.2" font-family="var(--font-mono)">ANATOMICAL CONTOUR &amp; STYLING BLUEPRINT</text>
+
+        <!-- Pelvic Frame Silhouette -->
+        <path d="M 88 50 Q ${cx} 68 252 50 M 82 54 C 76 116 92 178 122 246 M 258 54 C 264 116 248 178 218 246" fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="1.3"/>
+        <path d="M ${cx - 56} 114 Q ${cx} 142 ${cx + 56} 114" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="2,3"/>
+
+        ${groomingSvg}
+
+        <!-- Stylized Vector Contour -->
+        <path d="M ${cx} 128 C ${cx - outerSpread} 144, ${cx - outerSpread} 198, ${cx} 222 C ${cx + outerSpread} 198, ${cx + outerSpread} 144, ${cx} 128 Z" fill="rgba(244,114,182,0.12)" stroke="#f472b6" stroke-width="1.8"/>
+        <path d="M ${cx} 138 C ${cx - innerSpread} 156, ${cx - innerSpread} 192, ${cx} 212 C ${cx + innerSpread} 192, ${cx + innerSpread} 156, ${cx} 138 Z" fill="rgba(0,229,255,0.12)" stroke="${theme.primary}" stroke-width="1.4"/>
+        <circle cx="${cx}" cy="136" r="3" fill="#fbbf24"/>
+
+        <text x="${cx}" y="252" text-anchor="middle" fill="#f9a8d4" font-size="8.5" font-weight="700" font-family="var(--font-mono)">
+          Contour: ${contourLabels[prof.contour]} • Styling: ${groomingLabels[prof.grooming]}
+        </text>
+        <text x="${cx}" y="268" text-anchor="middle" fill="rgba(148,163,184,0.75)" font-size="8" font-family="var(--font-mono)">
+          Saved per performer locally • Use pills above to customize
+        </text>
+      </svg>
+    `;
+  }
+
 
 
   /**
@@ -1109,6 +1492,10 @@
 
     const bio = parseModelBiometrics(model);
     const vaultAvg = computeVaultAverages(allModels.length > 0 ? allModels : [model]);
+    ensureAnatomicalExtraStyles();
+    const thighMetrics = resolveThighMetrics(bio, model);
+    const bodyModState = resolveBodyModPins(model);
+    const intimateProf = resolveIntimateProfile(model);
 
     // Determine active partner for Chemistry Matcher
     const candidatePartners = (allModels || []).filter(m => String(m.id) !== String(model.id) && m.slug !== model.slug);
@@ -1357,6 +1744,105 @@
                   `}
                 </div>
               ` : ''}
+            </div>
+
+            <!-- Anatomical Zone Visualizers Row: Body Mod Map, Thigh Contour & Intimate Schematic -->
+            <div class="silhouette-anatomical-grid">
+              <!-- PANEL A: Tattoo & Piercing Anatomical Zone Map -->
+              <div class="silhouette-panel">
+                <div class="silhouette-panel-head">
+                  <div>
+                    <h3 class="silhouette-panel-title">Tattoo &amp; Piercing Map</h3>
+                    <p class="silhouette-panel-sub">Click zone chips to cycle: Tattoo → Piercing → Off</p>
+                  </div>
+                  <span class="silhouette-source-tag">${bodyModState.active.length} Pinned</span>
+                </div>
+                <div class="sil-zone-chips">
+                  ${BODY_MOD_ZONES.map(z => {
+                    const match = bodyModState.active.find(a => a.id === z.id);
+                    const cls = match ? (match.kind === 'piercing' ? 'active-piercing' : 'active-tattoo') : '';
+                    const icon = match ? (match.kind === 'piercing' ? '💎 ' : '🖋️ ') : '';
+                    return `<button type="button" class="sil-zone-chip ${cls}" onclick="toggleBodyModPin('${escapeAttr(model.slug)}', '${z.id}')">${icon}${escapeAttr(z.label)}</button>`;
+                  }).join('')}
+                </div>
+                <div class="silhouette-canvas-wrap">
+                  ${renderBodyModMapSvg(bio, model, { colorTheme })}
+                </div>
+              </div>
+
+              <!-- PANEL B: Thigh Contour & Inner-Gap Visualizer -->
+              <div class="silhouette-panel">
+                <div class="silhouette-panel-head">
+                  <div>
+                    <h3 class="silhouette-panel-title">Thigh Contour &amp; Gap</h3>
+                    <p class="silhouette-panel-sub">Pelvis-to-Mid-Thigh Sweep &amp; Taper Spectrum</p>
+                  </div>
+                  ${thighMetrics.isSimulated ? `
+                    <button type="button" class="bust-sim-reset-btn" onclick="setSimulatedThighForModel('${escapeAttr(model.slug)}', null)">↺ Reset</button>
+                  ` : `
+                    <span class="silhouette-source-tag">${escapeAttr(thighMetrics.tier.label)}</span>
+                  `}
+                </div>
+                <div class="bust-simulator-toolbar">
+                  <div class="bust-cup-pills-group" role="group" aria-label="Thigh Contour Tier">
+                    ${Object.values(THIGH_TIERS).map(t => {
+                      const isAct = thighMetrics.activeKey === t.key;
+                      const isAuto = thighMetrics.autoKey === t.key;
+                      return `<button type="button" class="bust-cup-pill ${isAct ? 'active' : ''}" onclick="setSimulatedThighForModel('${escapeAttr(model.slug)}', '${t.key}')">${escapeAttr(t.label.split(' ')[0])}${isAuto ? '★' : ''}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div class="silhouette-canvas-wrap">
+                  ${renderThighContourVisualizerSvg(bio, model, { unit, colorTheme })}
+                </div>
+                <div class="silhouette-caliper-strip">
+                  <div class="sil-caliper-item">
+                    <span class="sil-caliper-lbl">Est. Thigh</span>
+                    <strong class="sil-caliper-val cyan">${formatCircumference(thighMetrics.estCircumCm, unit)}</strong>
+                  </div>
+                  <div class="sil-caliper-item">
+                    <span class="sil-caliper-lbl">Hip / Thigh</span>
+                    <strong class="sil-caliper-val gold">${thighMetrics.hipToThighRatio.toFixed(2)}x</strong>
+                  </div>
+                  <div class="sil-caliper-item">
+                    <span class="sil-caliper-lbl">Active Tier</span>
+                    <strong class="sil-caliper-val rose">${escapeAttr(thighMetrics.tier.label)}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PANEL C: Intimate Contour & Grooming Schematic -->
+              <div class="silhouette-panel">
+                <div class="silhouette-panel-head">
+                  <div>
+                    <h3 class="silhouette-panel-title">Intimate Contour &amp; Styling</h3>
+                    <p class="silhouette-panel-sub">Vector Anatomy &amp; Grooming Classification</p>
+                  </div>
+                  <span class="silhouette-source-tag">Blueprint</span>
+                </div>
+                <div class="bust-simulator-toolbar" style="flex-direction:column; align-items:flex-start; gap:6px;">
+                  <div class="bust-cup-pills-group" role="group" aria-label="Grooming Style">
+                    <span class="bust-sim-label">Style:</span>
+                    ${[
+                      { k: 'smooth', l: 'Smooth' },
+                      { k: 'strip', l: 'Strip' },
+                      { k: 'triangle', l: 'Triangle' },
+                      { k: 'natural', l: 'Natural' }
+                    ].map(g => `<button type="button" class="bust-cup-pill ${intimateProf.grooming === g.k ? 'active' : ''}" onclick="setIntimateProfileForModel('${escapeAttr(model.slug)}', 'grooming', '${g.k}')">${g.l}</button>`).join('')}
+                  </div>
+                  <div class="bust-cup-pills-group" role="group" aria-label="Contour Symmetry">
+                    <span class="bust-sim-label">Contour:</span>
+                    ${[
+                      { k: 'minimalist', l: 'Minimalist' },
+                      { k: 'balanced', l: 'Balanced' },
+                      { k: 'prominent', l: 'Prominent' }
+                    ].map(c => `<button type="button" class="bust-cup-pill ${intimateProf.contour === c.k ? 'active' : ''}" onclick="setIntimateProfileForModel('${escapeAttr(model.slug)}', 'contour', '${c.k}')">${c.l}</button>`).join('')}
+                  </div>
+                </div>
+                <div class="silhouette-canvas-wrap">
+                  ${renderIntimateContourSvg(bio, model, { colorTheme })}
+                </div>
+              </div>
             </div>
           `}
         </div>
@@ -1629,27 +2115,42 @@
   };
 
   /**
-   * Open the Settings Modal directly to the Parametric Silhouette & Bust Visualizer card
+   * Open the Settings & Admin Portal directly to the Parametric Silhouette & Bust Visualizer card
    */
   window.openSilhouetteSettingsModal = async function () {
     if (typeof window.openSettingsModal === 'function') {
-      await window.openSettingsModal();
+      await window.openSettingsModal('prefs');
     } else {
-      const modal = document.getElementById('settingsModal');
-      if (modal) modal.style.display = 'flex';
+      window.open('/admin?tab=prefs', '_blank');
     }
-    if (typeof window.switchSettingsTab === 'function') {
-      await window.switchSettingsTab('prefs');
-    }
-    window.syncSilhouetteSettingsUI();
-    setTimeout(() => {
-      const card = document.getElementById('silhouetteSettingsCard');
-      if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        card.classList.add('settings-card-pulse');
-        setTimeout(() => card.classList.remove('settings-card-pulse'), 1800);
-      }
-    }, 120);
+  };
+
+  window.setSimulatedThighForModel = function (modelSlug, tierKey) {
+    if (!window._silhouetteSimulatedThighBySlug) window._silhouetteSimulatedThighBySlug = {};
+    if (!tierKey) delete window._silhouetteSimulatedThighBySlug[modelSlug];
+    else window._silhouetteSimulatedThighBySlug[modelSlug] = tierKey;
+    refreshActiveSilhouetteSections();
+  };
+
+  window.toggleBodyModPin = function (modelSlug, zoneId) {
+    const key = `vault_bodymod_pins_${modelSlug || 'default'}`;
+    let pins = {};
+    try { pins = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { pins = {}; }
+    const cur = pins[zoneId] || null;
+    if (!cur) pins[zoneId] = 'tattoo';
+    else if (cur === 'tattoo') pins[zoneId] = 'piercing';
+    else delete pins[zoneId];
+    try { localStorage.setItem(key, JSON.stringify(pins)); } catch (_) {}
+    refreshActiveSilhouetteSections();
+  };
+
+  window.setIntimateProfileForModel = function (modelSlug, field, val) {
+    const key = `vault_intimate_profile_${modelSlug || 'default'}`;
+    let prof = {};
+    try { prof = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { prof = {}; }
+    prof[field] = val;
+    try { localStorage.setItem(key, JSON.stringify(prof)); } catch (_) {}
+    refreshActiveSilhouetteSections();
   };
 
   window.SilhouetteEngine = {
@@ -1658,6 +2159,9 @@
     computeVaultAverages,
     renderParametricSilhouetteSvg,
     renderBustSizeVisualizerSvg,
+    renderThighContourVisualizerSvg,
+    renderBodyModMapSvg,
+    renderIntimateContourSvg,
     renderChemistryMatcherSvg,
     renderModelSilhouetteStudioHtml,
     renderSetDuoChemistryWidgetHtml,
