@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.1.1] - 2026-11-23
+
+### Fixed
+- **Ubuntu / Linux Desktop Startup Freeze (`desktop-apps/src-tauri/src/main.rs`):** Dispatched all WebView/window navigation and show calls onto the GTK main thread via `run_on_main_thread(...)`, set `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Linux, and enabled initial window visibility so the loading splash displays cleanly without deadlocking Wayland/X11.
+
 ## [1.1.0] - 2026-11-22
 
 ### Added

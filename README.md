@@ -1,4 +1,4 @@
-# 🏛️ Studio Sites Archive Ecosystem (`v1.1.0`)
+# 🏛️ Studio Sites Archive Ecosystem (`v1.1.1`)
 
 Unified directory consolidating all 9 flagship studio vault portals into a single managed workspace with Docker containers, native Tauri v2 desktop apps, offline cryptographic licensing, local AI vision tools, and 1-click lifecycle scripts.
 
