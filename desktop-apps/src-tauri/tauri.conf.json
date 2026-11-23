@@ -15,7 +15,7 @@
         "height": 1000,
         "maximized": true,
         "resizable": true,
-        "visible": false
+        "visible": true
       }
     ],
     "security": {

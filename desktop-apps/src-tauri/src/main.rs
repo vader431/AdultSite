@@ -227,6 +227,13 @@ fn spawn_studio_server(app: &tauri::AppHandle, cfg: &StudioConfig, log_file_path
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
+    }
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
@@ -319,26 +326,29 @@ fn main() {
                     }
                 }
 
-                if let Some(window) = nav_handle.get_webview_window("main") {
-                    if ready {
-                        let target_url = format!("http://127.0.0.1:{}?client=desktop", target_port);
-                        if let Ok(parsed) = target_url.parse() {
-                            let _ = window.navigate(parsed);
+                let ui_handle = nav_handle.clone();
+                let _ = nav_handle.run_on_main_thread(move || {
+                    if let Some(window) = ui_handle.get_webview_window("main") {
+                        if ready {
+                            let target_url = format!("http://127.0.0.1:{}?client=desktop", target_port);
+                            if let Ok(parsed) = target_url.parse() {
+                                let _ = window.navigate(parsed);
+                            }
+                        } else {
+                            let log_tail = fs::read_to_string(&log_path).unwrap_or_default();
+                            let err_msg = spawn_err.unwrap_or_else(|| {
+                                format!("Server failed to start on port {} within 15s.\n\nLog ({}):\n{}", target_port, log_path.display(), log_tail)
+                            });
+                            let escaped = serde_json::to_string(&err_msg).unwrap_or_else(|_| "\"Server startup error\"".to_string());
+                            let _ = window.eval(&format!(
+                                "document.body.innerHTML = '<div style=\"padding:32px;max-width:760px;font-family:monospace;color:#f87171;\"><h2>Startup Error</h2><pre style=\"white-space:pre-wrap;background:#0f172a;padding:16px;border-radius:8px;color:#e2e8f0;\">' + {} + '</pre></div>';",
+                                escaped
+                            ));
                         }
-                    } else {
-                        let log_tail = fs::read_to_string(&log_path).unwrap_or_default();
-                        let err_msg = spawn_err.unwrap_or_else(|| {
-                            format!("Server failed to start on port {} within 15s.\n\nLog ({}):\n{}", target_port, log_path.display(), log_tail)
-                        });
-                        let escaped = serde_json::to_string(&err_msg).unwrap_or_else(|_| "\"Server startup error\"".to_string());
-                        let _ = window.eval(&format!(
-                            "document.body.innerHTML = '<div style=\"padding:32px;max-width:760px;font-family:monospace;color:#f87171;\"><h2>Startup Error</h2><pre style=\"white-space:pre-wrap;background:#0f172a;padding:16px;border-radius:8px;color:#e2e8f0;\">' + {} + '</pre></div>';",
-                            escaped
-                        ));
+                        let _ = window.show();
+                        let _ = window.set_focus();
                     }
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                });
             });
 
             Ok(())
