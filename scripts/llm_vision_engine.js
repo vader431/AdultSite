@@ -812,7 +812,187 @@ function pickByHash(arr, seedStr, offset = 0) {
 }
 
 /**
- * Studio-Aware Deterministic Editorial Synthesizer (Offline Fallback)
+ * 6 Built-In Editorial & Anatomical Prompt Templates
+ */
+const EDITORIAL_TEMPLATES = {
+  standard_editorial: {
+    id: 'standard_editorial',
+    name: '🎬 Standard Studio Editorial Synopsis',
+    shortDesc: 'Balanced 2–3 sentence studio review covering wardrobe, setting, lighting, and camera presence',
+    lengthPreset: 'medium',
+    promptTemplate: `Write a sophisticated 2 to 3 sentence studio editorial synopsis for "{{title}}" starring {{performer}} for {{studio}}.
+Editorial Tone: {{persona_tone}}
+Format: {{format_summary}}
+Performer Biometrics: {{biometrics}}
+Observed Styling & Attire: {{attire}}
+Observed Setting & Atmosphere: {{setting}}
+Lighting & Framing: {{lighting}} — {{pose}}
+Additional Focus: {{custom_focus}}
+Return ONLY the finalized editorial paragraph without quotes or preamble.`
+  },
+  anatomical_macro: {
+    id: 'anatomical_macro',
+    name: '🔬 Anatomical & Macro Close-Up Dossier',
+    shortDesc: 'High-detail anatomical breakdown incorporating biometrics, WHR, cup projection, and resting vs. spread close-up framing',
+    lengthPreset: 'detailed',
+    promptTemplate: `Write an anatomically articulate, macro-focused 3-sentence studio dossier for "{{title}}" starring {{performer}} ({{studio}}).
+Performer Biometrics & Proportions: {{biometrics}}
+Intimate Contour & Grooming Profile: {{intimate_profile}}
+Tattoos & Piercings: {{body_mods}}
+Wardrobe & Framing: {{attire}} with {{pose}} under {{lighting}}
+Additional Focus: {{custom_focus}}
+Highlight full-body standing proportions, bust/cleavage projection, thigh contour, and the contrast between resting and spread macro close-up camera angles. Return ONLY the finalized editorial prose.`
+  },
+  scene_chapters: {
+    id: 'scene_chapters',
+    name: '📑 Chapter-by-Chapter Scene Progression (3-Act)',
+    shortDesc: 'Structured 3-act breakdown: Act I Wardrobe Intro → Act II Mid-Scene Transition → Act III Macro Finale',
+    lengthPreset: 'detailed',
+    promptTemplate: `Write a structured 3-act chapter breakdown for "{{title}}" starring {{performer}} ({{studio}}, {{format_summary}}).
+Cover:
+- Act I (Introduction & Styling): {{attire}} within {{setting}}
+- Act II (Progression & Proportions): {{biometrics}} under {{lighting}}
+- Act III (Macro Climax & Framing): {{pose}} and {{intimate_profile}}
+Additional Focus: {{custom_focus}}
+Keep it concise, evocative, and formatted as a cohesive 3-part editorial review.`
+  },
+  wardrobe_couture: {
+    id: 'wardrobe_couture',
+    name: '👗 Lingerie, Hosiery & Haute Couture Audit',
+    shortDesc: 'Focuses on corsetry, sheer fabrics, stockings, footwear, jewelry, and set styling',
+    lengthPreset: 'medium',
+    promptTemplate: `Write a luxury fashion and lingerie editorial audit for "{{title}}" featuring {{performer}} ({{studio}}).
+Focus on tactile fabric textures ({{attire}}), hosiery/footwear details, body jewelry ({{body_mods}}), and how the wardrobe complements {{biometrics}} inside {{setting}} lit by {{lighting}}.
+Additional Focus: {{custom_focus}}
+Return ONLY the finalized 2–3 sentence fashion/glamour editorial.`
+  },
+  cinematography_critique: {
+    id: 'cinematography_critique',
+    name: '🏛️ Fine-Art & Cinematography Critique',
+    shortDesc: 'Curatorial analysis of focal length, chiaroscuro lighting ratios, and classical pose geometry',
+    lengthPreset: 'medium',
+    promptTemplate: `Write a museum-grade fine-art and cinematography critique of "{{title}}" featuring {{performer}} for {{studio}}.
+Analyze the interplay of {{lighting}}, spatial geometry in {{setting}}, classical figure proportions ({{biometrics}}), and camera composition ({{pose}}).
+Additional Focus: {{custom_focus}}
+Return ONLY the finalized curatorial paragraph.`
+  },
+  performer_dossier: {
+    id: 'performer_dossier',
+    name: '👤 Performer Biometric & Aesthetic Dossier',
+    shortDesc: 'VIP performer profile summary highlighting anthropometrics, signature style, and body modifications',
+    lengthPreset: 'medium',
+    promptTemplate: `Write a VIP Performer Biometric & Aesthetic Dossier for {{performer}} featured in "{{title}}" ({{studio}}).
+Synthesize their anthropometric profile ({{biometrics}}), intimate styling ({{intimate_profile}}), body modifications ({{body_mods}}), and signature camera presence ({{pose}}, {{attire}}).
+Additional Focus: {{custom_focus}}
+Return ONLY the finalized dossier paragraph.`
+  }
+};
+
+/**
+ * Default Tagging Taxonomy & Formatting Ruleset
+ */
+const DEFAULT_TAGGING_RULES = {
+  categories: ['anatomy', 'intimate', 'wardrobe', 'pose', 'lighting', 'setting', 'silhouette_zones'],
+  formatStyle: 'snake', // 'snake' (WD-14 / Silhouette), 'kebab', 'title'
+  maxTags: 10,
+  pinnedTags: [],
+  excludedWords: [],
+  includeSilhouetteZoneTags: true
+};
+
+/**
+ * Format a single tag string according to the active formatStyle ('snake' | 'kebab' | 'title')
+ */
+function formatSingleTag(tagStr, formatStyle = 'snake') {
+  const clean = String(tagStr || '').trim().replace(/^#+/, '').trim();
+  if (!clean) return '';
+  const words = clean
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (words.length === 0) return '';
+  if (formatStyle === 'snake') {
+    return words.join('_');
+  }
+  if (formatStyle === 'kebab') {
+    return words.join('-');
+  }
+  // 'title'
+  return words.map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+
+/**
+ * Apply Tagging Ruleset (category filtering, Silhouette 6-zone tags, pinned/excluded words, casing, maxTags)
+ */
+function formatTagsWithRules(rawTags = [], rules = {}, context = {}) {
+  const cfg = { ...DEFAULT_TAGGING_RULES, ...(rules || {}) };
+  const cats = Array.isArray(cfg.categories) ? cfg.categories : DEFAULT_TAGGING_RULES.categories;
+  const excluded = new Set(
+    (Array.isArray(cfg.excludedWords) ? cfg.excludedWords : String(cfg.excludedWords || '').split(','))
+      .map(w => String(w || '').trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const pinnedRaw = Array.isArray(cfg.pinnedTags)
+    ? cfg.pinnedTags
+    : String(cfg.pinnedTags || '').split(',').map(s => s.trim()).filter(Boolean);
+
+  const pool = [...pinnedRaw, ...(Array.isArray(rawTags) ? rawTags : [])];
+
+  // Inject category-specific deterministic tags if pool is sparse or categories requested
+  if (cats.includes('anatomy') && context.biometricsTag) pool.push(context.biometricsTag);
+  if (cats.includes('intimate') && context.intimateTag) pool.push(context.intimateTag);
+  if ((cats.includes('silhouette_zones') || cfg.includeSilhouetteZoneTags)) {
+    pool.push('full_body', 'breasts', 'thighs', 'pussy', 'close-up');
+    if (String(context.customFocus || '').toLowerCase().includes('spread')) {
+      pool.push('spread_pussy');
+    }
+  }
+
+  const seen = new Set();
+  const result = [];
+  for (const raw of pool) {
+    const formatted = formatSingleTag(raw, cfg.formatStyle);
+    if (!formatted) continue;
+    const lowerCheck = formatted.toLowerCase().replace(/[_-]/g, ' ');
+    let isBanned = false;
+    for (const ex of excluded) {
+      if (lowerCheck === ex || lowerCheck.includes(ex)) {
+        isBanned = true;
+        break;
+      }
+    }
+    if (isBanned) continue;
+    const key = formatted.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(formatted);
+    if (result.length >= Math.max(3, Math.min(24, Number(cfg.maxTags) || 10))) break;
+  }
+  return result;
+}
+
+/**
+ * Interpolate {{variable}} placeholders inside an Editorial Prompt Template
+ */
+function interpolatePromptTemplate(templateStr, vars = {}) {
+  const raw = String(templateStr || EDITORIAL_TEMPLATES.standard_editorial.promptTemplate);
+  return raw.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
+    const k = String(key).toLowerCase();
+    if (vars[key] !== undefined && vars[key] !== null && vars[key] !== '') return String(vars[key]);
+    if (vars[k] !== undefined && vars[k] !== null && vars[k] !== '') return String(vars[k]);
+    return 'N/A';
+  });
+}
+
+function resolveEditorialTemplate(templateId = 'standard_editorial', customTemplates = {}) {
+  if (customTemplates && customTemplates[templateId]) return customTemplates[templateId];
+  if (EDITORIAL_TEMPLATES[templateId]) return EDITORIAL_TEMPLATES[templateId];
+  return EDITORIAL_TEMPLATES.standard_editorial;
+}
+
+/**
+ * Studio-Aware Deterministic Editorial Synthesizer (Offline Fallback — Template-Aware)
  */
 function synthesizeEditorialDescription({
   set = {},
@@ -820,12 +1000,17 @@ function synthesizeEditorialDescription({
   tags = [],
   videoDuration = 0,
   resolution = '4K UHD',
-  studio = 'AdultSite'
+  studio = 'AdultSite',
+  templateId = 'standard_editorial',
+  biometrics = '',
+  intimateProfile = '',
+  bodyMods = '',
+  customFocus = ''
 }) {
   const persona = resolveStudioPersona(studio);
   const name = performerName || set.model_name || set.performer_name || set.pet_name || 'Featured Muse';
   const title = set.title || 'Studio Release';
-  const seed = `${persona.id}:${title}:${name}`;
+  const seed = `${persona.id}:${title}:${name}:${templateId}`;
   const type = set.type || (videoDuration > 0 ? 'video' : 'photo');
 
   const attireTags = tags.filter(t => t.category === 'attire').map(t => (t.humanName || t.name || '').toLowerCase());
@@ -845,16 +1030,37 @@ function synthesizeEditorialDescription({
     ? `${poseTags.slice(0, 2).join(' and ')} framing`
     : pickByHash(persona.vocabulary.pose, seed, 4);
 
+  const bioText = biometrics || '168 cm • 86-61-89 cm (34C, WHR 0.69)';
+  const intimateText = intimateProfile || 'smooth grooming with balanced contour symmetry';
+  const modsText = bodyMods || 'unadorned natural skin';
+  const focusClause = customFocus ? ` Special editorial focus highlights ${customFocus}.` : '';
+
+  if (templateId === 'anatomical_macro') {
+    return `[${persona.studioName} Anatomical Dossier] ${name} (${bioText}) commands "${title}" in a high-contrast macro study pairing ${lightingPhrase} with ${posePhrase}. Detailed framing transitions from full-body standing symmetry and bust projection to thigh gap taper and intimate close-up profiling (${intimateText}; ${modsText}).${focusClause}`;
+  }
+  if (templateId === 'scene_chapters') {
+    return `[${persona.studioName} 3-Act Breakdown] Act I (Introduction): ${name} opens "${title}" styled in ${attirePhrase} within a ${settingPhrase}. Act II (Progression): ${lightingPhrase} sculpts her ${bioText} silhouette across poised transitions. Act III (Macro Finale): Culminates in ${posePhrase} with ${intimateText}.${focusClause}`;
+  }
+  if (templateId === 'wardrobe_couture') {
+    return `[${persona.studioName} Couture Audit] Styled in ${attirePhrase} complemented by ${modsText}, ${name} showcases tactile fabric contrast in "${title}". Set inside a ${settingPhrase} under ${lightingPhrase}, the ensemble accentuates her ${bioText} proportions.${focusClause}`;
+  }
+  if (templateId === 'cinematography_critique') {
+    return `[${persona.studioName} Curatorial Critique] "${title}" captures ${name} through ${lightingPhrase} within a ${settingPhrase}. The camera choreography emphasizes ${posePhrase}, framing her ${bioText} geometry with archival clarity.${focusClause}`;
+  }
+  if (templateId === 'performer_dossier') {
+    return `[${persona.studioName} Performer Dossier] ${name} presents an iconic anthropometric profile (${bioText}, ${intimateText}, ${modsText}) in "${title}". Signature ${attirePhrase} and ${posePhrase} define this flagship appearance.${focusClause}`;
+  }
+
   if (type === 'video' || videoDuration > 0) {
     const mins = Math.max(12, Math.round((videoDuration || 1800) / 60));
-    return `[${persona.studioName} Editorial] An exclusive ${resolution || '4K UHD'} feature starring ${name} in "${title}", spanning ${mins} minutes of master-grade cinema. Styled in ${attirePhrase} within a ${settingPhrase}, the production pairs ${lightingPhrase} with ${posePhrase}.`;
+    return `[${persona.studioName} Editorial] An exclusive ${resolution || '4K UHD'} feature starring ${name} in "${title}", spanning ${mins} minutes of master-grade cinema. Styled in ${attirePhrase} within a ${settingPhrase}, the production pairs ${lightingPhrase} with ${posePhrase}.${focusClause}`;
   }
   const photoCount = set.photo_count || set.image_count || 65;
-  return `[${persona.studioName} Editorial] A curated ${photoCount}-still high-resolution gallery showcasing ${name} in "${title}". Captured in ${attirePhrase} against a ${settingPhrase}, the pictorial highlights ${lightingPhrase} and ${posePhrase}.`;
+  return `[${persona.studioName} Editorial] A curated ${photoCount}-still high-resolution gallery showcasing ${name} in "${title}". Captured in ${attirePhrase} against a ${settingPhrase}, the pictorial highlights ${lightingPhrase} and ${posePhrase}.${focusClause}`;
 }
 
 /**
- * Generate Description (Tries Ollama / Local OpenAI first with Studio Persona Preset, falls back to Studio Synthesizer)
+ * Generate Description (Tries Ollama / Local OpenAI first with Studio Persona & Template, falls back to Studio Synthesizer)
  */
 async function generateDescription({
   set = {},
@@ -864,15 +1070,34 @@ async function generateDescription({
   resolution = '4K UHD',
   studio = 'AdultSite',
   personaId = '',
+  templateId = 'standard_editorial',
+  customPromptTemplate = '',
+  customFocus = '',
+  biometrics = '',
+  intimateProfile = '',
+  bodyMods = '',
   imageBase64 = '',
   config = {}
 }) {
   const persona = resolveStudioPersona(personaId || studio || config.studio);
   const endpointUrl = String(config.ollamaUrl || config.endpointUrl || 'http://localhost:11434').replace(/\/+$/, '');
   const configuredModel = config.ollamaModel || config.model || 'llama3.2-vision:11b';
+  const tpl = resolveEditorialTemplate(templateId, config.customTemplates);
 
-  if (configuredModel === 'offline' || configuredModel === 'synthesizer') {
-    return synthesizeEditorialDescription({ set, performerName, tags, videoDuration, resolution, studio: persona.folder });
+  if (configuredModel === 'offline' || configuredModel === 'synthesizer' || configuredModel === 'offline-synthesizer') {
+    return synthesizeEditorialDescription({
+      set,
+      performerName,
+      tags,
+      videoDuration,
+      resolution,
+      studio: persona.folder,
+      templateId,
+      biometrics,
+      intimateProfile,
+      bodyMods,
+      customFocus
+    });
   }
 
   try {
@@ -894,17 +1119,27 @@ async function generateDescription({
       const topAttire = tags.filter(t => t.category === 'attire').slice(0, 5).map(t => t.humanName || t.name).join(', ');
       const topSetting = tags.filter(t => t.category === 'setting').slice(0, 4).map(t => t.humanName || t.name).join(', ');
       const topPoses = tags.filter(t => t.category === 'pose').slice(0, 5).map(t => t.humanName || t.name).join(', ');
+      const formatSummary = set.type === 'video'
+        ? `${resolution || '4K UHD'} Video (${Math.max(1, Math.round((videoDuration || 1500) / 60))} mins)`
+        : `${set.photo_count || 60}-Still High-Resolution Pictorial`;
 
-      const prompt = `Write a sophisticated 2 to 3 sentence studio editorial synopsis for this release.
-Studio Publication: ${persona.name}
-Editorial Tone & Persona: ${persona.tone}
-Performer: ${performerName || set.model_name || 'Featured Performer'}
-Release Title: ${set.title || 'Studio Feature'}
-Format: ${set.type === 'video' ? `${resolution || '4K UHD'} Video (${Math.max(1, Math.round((videoDuration || 1500) / 60))} mins)` : `${set.photo_count || 60}-Still High-Resolution Pictorial`}
-Observed Styling & Attire: ${topAttire || persona.vocabulary.attire[0]}
-Observed Setting & Atmosphere: ${topSetting || persona.vocabulary.setting[0]}
-Key Poses & Framing: ${topPoses || persona.vocabulary.pose[0]}
-Return ONLY the finalized editorial paragraph without quotes or preamble.`;
+      const prompt = interpolatePromptTemplate(customPromptTemplate || tpl.promptTemplate, {
+        performer: performerName || set.model_name || 'Featured Performer',
+        title: set.title || 'Studio Feature',
+        studio: persona.name,
+        persona_tone: persona.tone,
+        format_summary: formatSummary,
+        resolution: resolution || '4K UHD',
+        duration: `${Math.max(1, Math.round((videoDuration || 1500) / 60))} mins`,
+        biometrics: biometrics || '168 cm • 86-61-89 cm (34C, WHR 0.69)',
+        intimate_profile: intimateProfile || 'Smooth grooming, balanced contour',
+        body_mods: bodyMods || 'Unadorned natural skin',
+        attire: topAttire || persona.vocabulary.attire[0],
+        setting: topSetting || persona.vocabulary.setting[0],
+        lighting: persona.vocabulary.lighting[0],
+        pose: topPoses || persona.vocabulary.pose[0],
+        custom_focus: customFocus || 'None'
+      });
 
       return await callLocalLlmOrVision({
         endpointUrl,
@@ -926,7 +1161,12 @@ Return ONLY the finalized editorial paragraph without quotes or preamble.`;
     tags,
     videoDuration,
     resolution,
-    studio: persona.folder
+    studio: persona.folder,
+    templateId,
+    biometrics,
+    intimateProfile,
+    bodyMods,
+    customFocus
   });
 }
 
@@ -937,6 +1177,13 @@ Return ONLY the finalized editorial paragraph without quotes or preamble.`;
 async function inspectReleaseVision({
   studioFolder = 'AdultSite',
   personaId = '',
+  templateId = 'standard_editorial',
+  customPromptTemplate = '',
+  customFocus = '',
+  taggingRules = {},
+  biometrics = '',
+  intimateProfile = '',
+  bodyMods = '',
   release = {},
   performerName = '',
   tags = [],
@@ -948,7 +1195,9 @@ async function inspectReleaseVision({
   const studioRoot = path.join(STUDIO_SITES_ROOT, persona.folder);
   const title = release.title || 'Studio Release';
   const performer = performerName || release.model_name || release.performer_name || release.pet_name || 'Featured Performer';
-  const seed = `${persona.id}:${release.id || release.slug || title}:${performer}`;
+  const seed = `${persona.id}:${release.id || release.slug || title}:${performer}:${templateId}`;
+  const tpl = resolveEditorialTemplate(templateId);
+  const activeTagRules = { ...DEFAULT_TAGGING_RULES, ...(taggingRules || {}) };
 
   // Try loading cover or keyframe image
   const imgRef = imagePathOrUrl || release.cover_path || release.poster_url || release.cover_url || release.thumb_path || '';
@@ -974,7 +1223,23 @@ async function inspectReleaseVision({
   let usedMode = 'deterministic-studio-vision';
   let activeModel = model || 'llama3.2-vision:11b';
 
-  if (discovery.online && model !== 'offline' && model !== 'synthesizer') {
+  const interpolatedGuidance = interpolatePromptTemplate(customPromptTemplate || tpl.promptTemplate, {
+    performer,
+    title,
+    studio: persona.name,
+    persona_tone: persona.tone,
+    format_summary: release.resolution || '4K UHD',
+    biometrics: biometrics || '168 cm • 86-61-89 cm (34C, WHR 0.69)',
+    intimate_profile: intimateProfile || 'Smooth grooming, balanced contour',
+    body_mods: bodyMods || 'Unadorned natural skin',
+    attire: persona.vocabulary.attire[0],
+    setting: persona.vocabulary.setting[0],
+    lighting: persona.vocabulary.lighting[0],
+    pose: persona.vocabulary.pose[0],
+    custom_focus: customFocus || 'None'
+  });
+
+  if (discovery.online && model !== 'offline' && model !== 'synthesizer' && model !== 'offline-synthesizer') {
     const installed = discovery.models || [];
     if (model === 'auto' && installed.length > 0) {
       const matched = STANDARDIZED_MODELS_PREFERENCE.map(p => findMatchingInstalledModel(p, installed)).find(Boolean);
@@ -985,15 +1250,23 @@ async function inspectReleaseVision({
     }
 
     try {
+      const requestedCats = (activeTagRules.categories || []).join(', ');
       const visionPrompt = `Analyze this studio release (${performer} in "${title}") for ${persona.name}.
+Template Directive (${tpl.name}):
+${interpolatedGuidance}
+
+Tagging Categories Requested: ${requestedCats}
+Tag Casing Format: ${activeTagRules.formatStyle} (max ${activeTagRules.maxTags} tags)
+${activeTagRules.includeSilhouetteZoneTags ? 'Include applicable 6-zone anatomical classifier tags from: full_body, from_behind, breasts, thighs, pussy, spread_pussy.' : ''}
+
 Respond strictly in valid JSON with keys:
 {
   "attireAndFabrics": "detailed description of lingerie, fabrics, hosiery, or fine-art styling",
   "settingAndArchitecture": "architectural interior/exterior setting and props",
   "lightingAndColor": "lighting setup, color temperature, and contrast",
   "poseAndFraming": "pose geometry, camera angle, and focal framing",
-  "editorialSynopsis": "2-3 sentence ${persona.studioName} editorial review matching tone: ${persona.shortDesc}",
-  "suggestedTags": ["tag1", "tag2", "tag3", "tag4", "tag5", "tag6"]
+  "editorialSynopsis": "editorial review following the Template Directive above",
+  "suggestedTags": ["tag1", "tag2", "tag3", "tag4", "tag5", "tag6", "tag7", "tag8"]
 }`;
       const rawResponse = await callLocalLlmOrVision({
         endpointUrl,
@@ -1002,7 +1275,7 @@ Respond strictly in valid JSON with keys:
         prompt: visionPrompt,
         imagesBase64: loadedImage?.base64 ? [loadedImage.base64] : [],
         temperature: persona.options.temperature,
-        maxTokens: 380
+        maxTokens: 420
       });
       const jsonMatch = rawResponse.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
@@ -1022,19 +1295,30 @@ Respond strictly in valid JSON with keys:
     tags,
     videoDuration: release.video_duration || release.duration || 0,
     resolution: release.resolution || '4K UHD',
-    studio: persona.folder
+    studio: persona.folder,
+    templateId,
+    biometrics,
+    intimateProfile,
+    bodyMods,
+    customFocus
   });
 
-  const baseSuggestedTags = Array.isArray(llmVisionResult?.suggestedTags) && llmVisionResult.suggestedTags.length > 0
+  const rawPool = Array.isArray(llmVisionResult?.suggestedTags) && llmVisionResult.suggestedTags.length > 0
     ? llmVisionResult.suggestedTags
     : [
+        ...(activeTagRules.categories.includes('wardrobe') ? [attireAndFabrics.split(' ').slice(0, 3).join(' ')] : []),
+        ...(activeTagRules.categories.includes('setting') ? [settingAndArchitecture.split(' ').slice(0, 3).join(' ')] : []),
+        ...(activeTagRules.categories.includes('lighting') ? [lightingAndColor.split(' ').slice(0, 3).join(' ')] : []),
+        ...(activeTagRules.categories.includes('pose') ? [poseAndFraming.split(' ').slice(0, 3).join(' ')] : []),
         persona.studioName,
-        release.resolution || '4K UHD',
-        attireAndFabrics.split(' ').slice(0, 3).join(' '),
-        settingAndArchitecture.split(' ').slice(0, 3).join(' '),
-        lightingAndColor.split(' ').slice(0, 3).join(' '),
-        poseAndFraming.split(' ').slice(0, 3).join(' ')
+        release.resolution || '4K UHD'
       ];
+
+  const formattedTags = formatTagsWithRules(rawPool, activeTagRules, {
+    biometricsTag: biometrics ? 'hourglass_proportions' : 'athletic_contour',
+    intimateTag: intimateProfile ? intimateProfile.split(',')[0] : 'macro_closeup',
+    customFocus
+  });
 
   return {
     success: true,
@@ -1081,7 +1365,9 @@ Respond strictly in valid JSON with keys:
       lightingAndColor,
       poseAndFraming,
       editorialSynopsis,
-      suggestedTags: baseSuggestedTags
+      suggestedTags: formattedTags,
+      templateId: tpl.id,
+      templateName: tpl.name
     }
   };
 }
@@ -1147,6 +1433,12 @@ module.exports = {
   STANDARDIZED_MODELS_PREFERENCE,
   STUDIO_PERSONA_PRESETS,
   INTHECRACK_PERSONA_PRESET: STUDIO_PERSONA_PRESETS.AdultSite,
+  EDITORIAL_TEMPLATES,
+  DEFAULT_TAGGING_RULES,
+  formatSingleTag,
+  formatTagsWithRules,
+  interpolatePromptTemplate,
+  resolveEditorialTemplate,
   resolveStudioPersona,
   isVisionCapableModel,
   findMatchingInstalledModel,

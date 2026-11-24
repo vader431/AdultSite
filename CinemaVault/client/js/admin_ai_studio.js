@@ -18,7 +18,21 @@
     sampleReleases: [],
     selectedRelease: null,
     isProcessing: false,
-    lastResult: null
+    lastResult: null,
+    templates: {},
+    customTemplates: {},
+    activeTemplateId: 'standard_editorial',
+    customFocus: '',
+    showPromptEditor: false,
+    taggingRules: {
+      categories: ['anatomy', 'intimate', 'wardrobe', 'pose', 'lighting', 'setting', 'silhouette_zones'],
+      formatStyle: 'snake',
+      maxTags: 10,
+      pinnedTags: [],
+      excludedWords: [],
+      includeSilhouetteZoneTags: true
+    },
+    curatedTags: []
   };
 
   /**
@@ -48,9 +62,10 @@
     `;
 
     try {
-      const [modelsRes, sampleRes] = await Promise.all([
+      const [modelsRes, sampleRes, tplRes] = await Promise.all([
         fetch('/api/ai/models').then(r => r.json()).catch(err => ({ success: false, error: err.message })),
-        fetch('/api/ai/releases-sample?limit=50').then(r => r.json()).catch(() => ({ releases: [] }))
+        fetch('/api/ai/releases-sample?limit=50').then(r => r.json()).catch(() => ({ releases: [] })),
+        fetch('/api/ai/templates').then(r => r.json()).catch(() => ({ success: false }))
       ]);
 
       if (modelsRes.success) {
@@ -66,6 +81,16 @@
         state.online = false;
         state.personas = modelsRes.allPersonas || {};
         state.activePersona = modelsRes.personaPreset || null;
+      }
+
+      if (tplRes && tplRes.success) {
+        state.templates = tplRes.templates || {};
+        state.customTemplates = tplRes.customTemplates || {};
+        state.activeTemplateId = tplRes.activeTemplateId || 'standard_editorial';
+        state.customFocus = tplRes.customFocus || '';
+        if (tplRes.taggingRules) {
+          state.taggingRules = { ...state.taggingRules, ...tplRes.taggingRules };
+        }
       }
 
       state.sampleReleases = sampleRes.releases || [];
@@ -154,6 +179,100 @@
               </div>
             </div>
           </div>
+
+          <!-- Editorial Template & Tagging Ruleset Studio Card -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">📋 Editorial Template &amp; Tagging Ruleset</h2>
+              <span class="admin-badge badge-info">What &amp; How to Describe</span>
+            </div>
+            <div style="padding:16px 0;">
+              <label class="admin-form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>Editorial Narrative Template</span>
+                <button type="button" class="admin-btn-action" style="padding:2px 8px; font-size:11px;" onclick="window.toggleAiPromptEditor()">
+                  ${state.showPromptEditor ? '▲ Hide Prompt' : '✏️ Edit Prompt / Variables'}
+                </button>
+              </label>
+              <select id="aiTemplateSelect" class="admin-select" style="width:100%; margin-bottom:8px;" onchange="window.onAiTemplateChange(this.value)">
+                ${renderTemplateOptions()}
+              </select>
+              <div id="aiTemplateDescBox" class="ai-persona-hint-box" style="margin-bottom:12px; font-size:11.5px; color:var(--admin-text-muted);">
+                ${esc(getActiveTemplateObj().shortDesc || '')}
+              </div>
+
+              <!-- Collapsible Prompt Editor with {{variable}} Token Pills -->
+              <div id="aiPromptEditorWrap" style="display:${state.showPromptEditor ? 'block' : 'none'}; margin-bottom:14px; background:rgba(0,0,0,0.28); border:1px solid var(--admin-border-subtle,#333); border-radius:8px; padding:10px;">
+                <div style="font-size:11px; color:var(--admin-text-muted); margin-bottom:6px;">
+                  Click any token to insert into the template prompt:
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
+                  ${['{{performer}}', '{{title}}', '{{studio}}', '{{biometrics}}', '{{intimate_profile}}', '{{body_mods}}', '{{attire}}', '{{setting}}', '{{lighting}}', '{{pose}}', '{{custom_focus}}'].map(tok => `
+                    <button type="button" class="ai-var-token-btn" onclick="window.insertAiPromptToken('${tok}')">${tok}</button>
+                  `).join('')}
+                </div>
+                <textarea id="aiPromptTemplateTextarea" class="admin-input" rows="5" style="width:100%; box-sizing:border-box; font-size:11.5px; font-family:monospace; margin-bottom:8px;">${esc(getActiveTemplateObj().promptTemplate || '')}</textarea>
+                <div style="display:flex; gap:6px; justify-content:space-between;">
+                  <button type="button" class="admin-btn-action" style="font-size:11px; padding:4px 10px;" onclick="window.saveCustomAiTemplatePrompt()">
+                    + Save as Custom Template
+                  </button>
+                  ${state.customTemplates && state.customTemplates[state.activeTemplateId] ? `
+                    <button type="button" class="admin-btn-action" style="font-size:11px; padding:4px 10px; color:#fb7185;" onclick="window.deleteCustomAiTemplate('${esc(state.activeTemplateId)}')">
+                      🗑️ Delete Custom
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <label class="admin-form-label">Custom Focus / Directive Override</label>
+              <input type="text" id="aiCustomFocusInput" class="admin-input" value="${esc(state.customFocus)}" placeholder="e.g. Highlight resting vs. spread close-up framing &amp; sheer stockings" style="width:100%; box-sizing:border-box; margin-bottom:14px;">
+
+              <label class="admin-form-label">Tag Categories to Extract ("What to Tag")</label>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px; font-size:11.5px;">
+                ${[
+                  { k: 'anatomy', l: '📐 Anatomy & Proportions' },
+                  { k: 'intimate', l: '🌸 Intimate & Grooming' },
+                  { k: 'wardrobe', l: '👙 Wardrobe & Lingerie' },
+                  { k: 'pose', l: '📷 Pose & Camera Angle' },
+                  { k: 'lighting', l: '💡 Lighting & Contrast' },
+                  { k: 'setting', l: '🏛️ Setting & Architecture' },
+                  { k: 'silhouette_zones', l: '🎯 6-Zone Silhouette Tags' }
+                ].map(cat => {
+                  const checked = (state.taggingRules.categories || []).includes(cat.k);
+                  return `
+                    <label style="display:flex; align-items:center; gap:6px; cursor:pointer; background:rgba(255,255,255,0.03); padding:5px 8px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">
+                      <input type="checkbox" class="ai-tag-cat-chk" value="${cat.k}" ${checked ? 'checked' : ''} onchange="window.onTagRuleUiChange()">
+                      <span>${cat.l}</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 90px; gap:8px; margin-bottom:10px;">
+                <div>
+                  <label class="admin-form-label">Tag Casing &amp; Format</label>
+                  <select id="aiTagFormatSelect" class="admin-select" style="width:100%;" onchange="window.onTagRuleUiChange()">
+                    <option value="snake" ${state.taggingRules.formatStyle === 'snake' ? 'selected' : ''}>snake_case (WD-14 / Silhouette Zones)</option>
+                    <option value="kebab" ${state.taggingRules.formatStyle === 'kebab' ? 'selected' : ''}>kebab-case (URL / Slug Style)</option>
+                    <option value="title" ${state.taggingRules.formatStyle === 'title' ? 'selected' : ''}>Title Case (Editorial Pills)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="admin-form-label">Max Tags</label>
+                  <input type="number" id="aiMaxTagsInput" class="admin-input" min="3" max="24" value="${Number(state.taggingRules.maxTags) || 10}" style="width:100%; box-sizing:border-box;" onchange="window.onTagRuleUiChange()">
+                </div>
+              </div>
+
+              <label class="admin-form-label">Pinned / Mandatory Tags (comma-separated)</label>
+              <input type="text" id="aiPinnedTagsInput" class="admin-input" value="${esc(Array.isArray(state.taggingRules.pinnedTags) ? state.taggingRules.pinnedTags.join(', ') : (state.taggingRules.pinnedTags || ''))}" placeholder="e.g. 4k_uhd, exclusive" style="width:100%; box-sizing:border-box; margin-bottom:10px;" onchange="window.onTagRuleUiChange()">
+
+              <label class="admin-form-label">Excluded / Banned Words (comma-separated)</label>
+              <input type="text" id="aiExcludedWordsInput" class="admin-input" value="${esc(Array.isArray(state.taggingRules.excludedWords) ? state.taggingRules.excludedWords.join(', ') : (state.taggingRules.excludedWords || ''))}" placeholder="e.g. generic, placeholder, untitled" style="width:100%; box-sizing:border-box; margin-bottom:12px;" onchange="window.onTagRuleUiChange()">
+
+              <button type="button" class="admin-btn-action admin-btn-accent" style="width:100%;" onclick="window.saveAiTemplateAndTagRules()">
+                💾 Save Template &amp; Tagging Ruleset
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- RIGHT COLUMN: Interactive Scene Inspector & Editorial Studio -->
@@ -216,11 +335,15 @@
               <!-- Tags Strip -->
               <div style="margin-bottom:12px;">
                 <label class="admin-form-label" style="display:flex; justify-content:space-between;">
-                  <span>Detected Aesthetic Tags</span>
+                  <span>Detected &amp; Curated Aesthetic Tags</span>
                   <span id="aiAestheticScoreBadge" style="color:var(--admin-accent-gold); font-weight:bold;"></span>
                 </label>
                 <div id="aiTagsContainer" class="ai-tags-chip-bar">
                   <span style="color:var(--admin-text-muted); font-size:12px;">Click "Inspect Keyframe" or "Draft Synopsis" to generate tags...</span>
+                </div>
+                <div style="display:flex; gap:6px; margin-top:8px;">
+                  <input type="text" id="aiAddCustomTagInput" class="admin-input" placeholder="+ Add custom tag (press Enter)..." style="flex:1; font-size:12px; padding:5px 10px;" onkeydown="if(event.key==='Enter'){event.preventDefault();window.addCuratedAiTag();}">
+                  <button type="button" class="admin-btn-action" style="font-size:11.5px; padding:5px 12px;" onclick="window.addCuratedAiTag()">+ Add Tag</button>
                 </div>
               </div>
 
@@ -229,13 +352,18 @@
               <textarea id="aiSynopsisText" class="admin-input ai-synopsis-textarea" rows="6" placeholder="Generated editorial synopsis will appear here. You can freely edit this text before saving..."></textarea>
 
               <!-- Save CTA Bar -->
-              <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+              <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <div id="aiSaveNotice" style="font-size:12.5px; color:var(--admin-text-muted);">
                   Ready to inspect.
                 </div>
-                <button type="button" class="admin-btn-action admin-btn-accent" id="btnSaveToDb" onclick="window.saveEditorialToDb()" disabled>
-                  💾 Apply to Release Metadata &amp; SQLite
-                </button>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="admin-btn-action" onclick="window.syncPerformerZonesFromAiStudio()" title="Run 6-Zone Silhouette Auto-Classifier using performer's tagged gallery">
+                    📐 Sync 6-Zone Silhouette
+                  </button>
+                  <button type="button" class="admin-btn-action admin-btn-accent" id="btnSaveToDb" onclick="window.saveEditorialToDb()" disabled>
+                    💾 Apply Synopsis &amp; Tags to SQLite
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -296,6 +424,203 @@
       return `<option value="${esc(k)}" ${isSel}>${esc(p.name)} (${esc(p.tone || 'Aesthetic')})</option>`;
     }).join('');
   }
+
+  function getActiveTemplateObj() {
+    return (state.templates && state.templates[state.activeTemplateId]) || {
+      id: 'standard_editorial',
+      name: '🎬 Standard Studio Editorial Synopsis',
+      shortDesc: 'Balanced 2–3 sentence studio review covering wardrobe, setting, lighting, and camera presence',
+      promptTemplate: 'Write a sophisticated 2 to 3 sentence studio editorial synopsis for "{{title}}" starring {{performer}} for {{studio}}.'
+    };
+  }
+
+  function renderTemplateOptions() {
+    const tKeys = Object.keys(state.templates || {});
+    if (tKeys.length === 0) {
+      return `<option value="standard_editorial" selected>🎬 Standard Studio Editorial Synopsis</option>`;
+    }
+    return tKeys.map(k => {
+      const t = state.templates[k];
+      const isSel = k === state.activeTemplateId ? 'selected' : '';
+      return `<option value="${esc(k)}" ${isSel}>${esc(t.name)}${t.isCustom ? ' ★' : ''}</option>`;
+    }).join('');
+  }
+
+  function collectTaggingRulesFromUi() {
+    const catEls = document.querySelectorAll('.ai-tag-cat-chk');
+    const categories = [];
+    catEls.forEach(el => { if (el.checked) categories.push(el.value); });
+    const formatStyle = document.getElementById('aiTagFormatSelect')?.value || state.taggingRules.formatStyle || 'snake';
+    const maxTags = parseInt(document.getElementById('aiMaxTagsInput')?.value || '10', 10) || 10;
+    const pinnedRaw = document.getElementById('aiPinnedTagsInput')?.value || '';
+    const excludedRaw = document.getElementById('aiExcludedWordsInput')?.value || '';
+    const pinnedTags = pinnedRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const excludedWords = excludedRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const includeSilhouetteZoneTags = categories.includes('silhouette_zones');
+
+    state.taggingRules = {
+      categories,
+      formatStyle,
+      maxTags,
+      pinnedTags,
+      excludedWords,
+      includeSilhouetteZoneTags
+    };
+    const focusInput = document.getElementById('aiCustomFocusInput');
+    if (focusInput) state.customFocus = focusInput.value.trim();
+    return state.taggingRules;
+  }
+
+  function renderCuratedTagsStrip() {
+    const tagsContainer = document.getElementById('aiTagsContainer');
+    if (!tagsContainer) return;
+    if (!Array.isArray(state.curatedTags) || state.curatedTags.length === 0) {
+      tagsContainer.innerHTML = `<span style="color:var(--admin-text-muted); font-size:12px;">No tags selected. Click "Inspect Keyframe", "Draft Synopsis", or add a custom tag below.</span>`;
+      return;
+    }
+    tagsContainer.innerHTML = state.curatedTags.map((t, idx) => `
+      <span class="ai-tag-chip" style="display:inline-flex; align-items:center; gap:5px;">
+        <span>${esc(t)}</span>
+        <button type="button" onclick="window.removeCuratedAiTag(${idx})" style="background:none;border:none;color:#94a3b8;cursor:pointer;padding:0;font-size:11px;" title="Remove tag">✕</button>
+      </span>
+    `).join('');
+  }
+
+  window.removeCuratedAiTag = function (idx) {
+    if (!Array.isArray(state.curatedTags)) return;
+    state.curatedTags.splice(idx, 1);
+    renderCuratedTagsStrip();
+    const saveBtn = document.getElementById('btnSaveToDb');
+    if (saveBtn) saveBtn.disabled = false;
+  };
+
+  window.addCuratedAiTag = function () {
+    const input = document.getElementById('aiAddCustomTagInput');
+    if (!input || !input.value.trim()) return;
+    if (!Array.isArray(state.curatedTags)) state.curatedTags = [];
+    const val = input.value.trim();
+    if (!state.curatedTags.includes(val)) {
+      state.curatedTags.push(val);
+    }
+    input.value = '';
+    renderCuratedTagsStrip();
+    const saveBtn = document.getElementById('btnSaveToDb');
+    if (saveBtn) saveBtn.disabled = false;
+  };
+
+  window.onAiTemplateChange = function (tplId) {
+    state.activeTemplateId = tplId;
+    const t = getActiveTemplateObj();
+    const descBox = document.getElementById('aiTemplateDescBox');
+    if (descBox) descBox.textContent = t.shortDesc || '';
+    const promptArea = document.getElementById('aiPromptTemplateTextarea');
+    if (promptArea) promptArea.value = t.promptTemplate || '';
+  };
+
+  window.toggleAiPromptEditor = function () {
+    state.showPromptEditor = !state.showPromptEditor;
+    renderAiStudio();
+  };
+
+  window.insertAiPromptToken = function (tok) {
+    const ta = document.getElementById('aiPromptTemplateTextarea');
+    if (!ta) return;
+    const start = ta.selectionStart || ta.value.length;
+    const end = ta.selectionEnd || ta.value.length;
+    ta.value = ta.value.substring(0, start) + tok + ta.value.substring(end);
+    ta.focus();
+  };
+
+  window.onTagRuleUiChange = function () {
+    collectTaggingRulesFromUi();
+  };
+
+  window.saveCustomAiTemplatePrompt = async function () {
+    const name = window.prompt('Enter a name for your custom Editorial Template:', 'Custom Anatomical & Styling Template');
+    if (!name || !name.trim()) return;
+    const id = 'custom_' + name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const promptTemplate = document.getElementById('aiPromptTemplateTextarea')?.value || getActiveTemplateObj().promptTemplate;
+    collectTaggingRulesFromUi();
+    try {
+      const res = await fetch('/api/ai/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          activeTemplateId: id,
+          customFocus: state.customFocus,
+          taggingRules: state.taggingRules,
+          template: {
+            id,
+            name: '★ ' + name.trim(),
+            shortDesc: 'User-defined custom prompt template',
+            promptTemplate
+          }
+        })
+      }).then(r => r.json());
+      if (res && res.success) {
+        state.templates = res.templates || state.templates;
+        state.customTemplates = res.customTemplates || state.customTemplates;
+        state.activeTemplateId = id;
+        renderAiStudio();
+        showAiToast('✓ Saved custom editorial template!');
+      }
+    } catch (err) {
+      showAiToast('Failed to save template: ' + err.message);
+    }
+  };
+
+  window.deleteCustomAiTemplate = async function (id) {
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/ai/templates/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(r => r.json());
+      if (res && res.success) {
+        state.templates = res.templates || {};
+        state.customTemplates = res.customTemplates || {};
+        state.activeTemplateId = res.activeTemplateId || 'standard_editorial';
+        renderAiStudio();
+        showAiToast('Deleted custom template.');
+      }
+    } catch (err) {
+      showAiToast('Delete failed: ' + err.message);
+    }
+  };
+
+  window.saveAiTemplateAndTagRules = async function () {
+    collectTaggingRulesFromUi();
+    try {
+      const res = await fetch('/api/ai/templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          activeTemplateId: state.activeTemplateId,
+          customFocus: state.customFocus,
+          taggingRules: state.taggingRules
+        })
+      }).then(r => r.json());
+      if (res && res.success) {
+        showAiToast('✓ Editorial Template & Tagging Ruleset saved!');
+      }
+    } catch (err) {
+      showAiToast('Failed to save ruleset: ' + err.message);
+    }
+  };
+
+  window.syncPerformerZonesFromAiStudio = async function () {
+    const perfName = state.selectedRelease?.performer || state.selectedRelease?.performerName || state.selectedRelease?.model_name || '';
+    const slug = perfName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'default';
+    try {
+      const res = await fetch(`/api/silhouette/auto-classify/${encodeURIComponent(slug)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      }).then(r => r.json());
+      if (res && (res.ok || res.success)) {
+        showAiToast(`✓ Synced 6 Silhouette Anatomical Zones for ${perfName || slug}!`);
+      }
+    } catch (err) {
+      showAiToast('Zone sync failed: ' + err.message);
+    }
+  };
 
   function renderPersonaDetails() {
     const p = state.activePersona || state.personas[state.personaId];
@@ -435,6 +760,8 @@
     const t0 = performance.now();
 
     try {
+      collectTaggingRulesFromUi();
+      const customPromptTemplate = document.getElementById('aiPromptTemplateTextarea')?.value || '';
       const res = await fetch('/api/ai/vision-inspect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -442,6 +769,10 @@
           releaseId: state.selectedRelease.id,
           model: state.currentModel,
           personaId: state.personaId,
+          templateId: state.activeTemplateId,
+          customPromptTemplate,
+          customFocus: state.customFocus,
+          taggingRules: state.taggingRules,
           ollamaUrl: state.ollamaUrl
         })
       }).then(r => r.json());
@@ -467,6 +798,8 @@
     const t0 = performance.now();
 
     try {
+      collectTaggingRulesFromUi();
+      const customPromptTemplate = document.getElementById('aiPromptTemplateTextarea')?.value || '';
       const res = await fetch('/api/ai/generate-editorial', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -474,6 +807,10 @@
           releaseId: state.selectedRelease.id,
           model: state.currentModel,
           personaId: state.personaId,
+          templateId: state.activeTemplateId,
+          customPromptTemplate,
+          customFocus: state.customFocus,
+          taggingRules: state.taggingRules,
           ollamaUrl: state.ollamaUrl,
           saveToDb: false
         })
@@ -487,10 +824,15 @@
       const synopsisBox = document.getElementById('aiSynopsisText');
       if (synopsisBox) synopsisBox.value = res.description || '';
 
+      if (Array.isArray(res.suggestedTags)) {
+        state.curatedTags = [...res.suggestedTags];
+        renderCuratedTagsStrip();
+      }
+
       const telemetry = document.getElementById('aiTelemetryBadge');
       if (telemetry) {
         telemetry.style.display = 'inline-block';
-        telemetry.innerHTML = `⚡ ${elapsed}ms • Model: <strong>${esc(state.currentModel)}</strong> • Persona: <strong>${esc(state.personaId)}</strong>`;
+        telemetry.innerHTML = `⚡ ${elapsed}ms • Model: <strong>${esc(state.currentModel)}</strong> • Template: <strong>${esc(state.activeTemplateId)}</strong>`;
       }
 
       const saveBtn = document.getElementById('btnSaveToDb');
@@ -512,6 +854,7 @@
     const t0 = performance.now();
 
     try {
+      collectTaggingRulesFromUi();
       const res = await fetch('/api/ai/generate-editorial', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -519,6 +862,9 @@
           releaseId: state.selectedRelease.id,
           model: 'offline-synthesizer',
           personaId: state.personaId,
+          templateId: state.activeTemplateId,
+          customFocus: state.customFocus,
+          taggingRules: state.taggingRules,
           saveToDb: false
         })
       }).then(r => r.json());
@@ -526,6 +872,10 @@
       const elapsed = Math.round(performance.now() - t0);
       const synopsisBox = document.getElementById('aiSynopsisText');
       if (synopsisBox) synopsisBox.value = res.description || '';
+      if (Array.isArray(res.suggestedTags)) {
+        state.curatedTags = [...res.suggestedTags];
+        renderCuratedTagsStrip();
+      }
 
       const telemetry = document.getElementById('aiTelemetryBadge');
       if (telemetry) {
@@ -564,7 +914,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           releaseId: state.selectedRelease.id,
-          description: text
+          description: text,
+          tags: state.curatedTags
         })
       }).then(r => r.json());
 
@@ -574,9 +925,9 @@
         if (currentDesc) currentDesc.textContent = text;
 
         document.getElementById('aiSaveNotice').innerHTML = `
-          <span style="color:var(--admin-accent-emerald); font-weight:600;">✓ Saved to SQLite catalog and metadata.json!</span>
+          <span style="color:var(--admin-accent-emerald); font-weight:600;">✓ Saved synopsis &amp; ${state.curatedTags.length} tags to SQLite catalog!</span>
         `;
-        showAiToast('✓ Successfully saved to SQLite catalog!');
+        showAiToast(`✓ Saved synopsis & ${state.curatedTags.length} tags to SQLite!`);
       } else {
         throw new Error(res.error || 'Save failed');
       }
@@ -592,15 +943,8 @@
     if (synopsisBox) synopsisBox.value = va.editorialSynopsis || data.description || '';
 
     // Tags
-    const tagsContainer = document.getElementById('aiTagsContainer');
-    if (tagsContainer) {
-      const tags = va.suggestedTags || [];
-      if (tags.length > 0) {
-        tagsContainer.innerHTML = tags.map(t => `<span class="ai-tag-chip">${esc(t)}</span>`).join('');
-      } else {
-        tagsContainer.innerHTML = `<span style="color:var(--admin-text-muted); font-size:12px;">No specific tags extracted.</span>`;
-      }
-    }
+    state.curatedTags = Array.isArray(va.suggestedTags) ? [...va.suggestedTags] : [];
+    renderCuratedTagsStrip();
 
     // Aesthetic Score
     const scoreBadge = document.getElementById('aiAestheticScoreBadge');
@@ -766,6 +1110,19 @@
       padding: 3px 8px;
       border-radius: 4px;
       border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .ai-var-token-btn {
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      color: #67e8f9;
+      font-size: 10.5px;
+      font-family: monospace;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .ai-var-token-btn:hover {
+      background: rgba(0, 229, 255, 0.24);
     }
   `;
   document.head.appendChild(styleEl);

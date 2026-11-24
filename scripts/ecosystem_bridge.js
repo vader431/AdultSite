@@ -408,14 +408,26 @@ function lookupStudioReleaseRecord(folder, releaseIdOrSlug) {
     if (!row) return null;
 
     let performerName = row.model_name || row.pet_name || row.performer_name || '';
-    if (!performerName) {
-      const perfId = row.model_id || row.pet_id;
-      if (perfId) {
-        try {
-          const p = db.prepare(`SELECT name FROM ${st.performerTable} WHERE id = ?`).get(perfId);
-          if (p?.name) performerName = p.name;
-        } catch (_) {}
-      }
+    let performerRow = null;
+    const perfId = row.model_id || row.pet_id || row.performer_id || row.roommate_id;
+    if (perfId) {
+      try {
+        performerRow = db.prepare(`SELECT * FROM ${st.performerTable} WHERE id = ?`).get(perfId);
+        if (!performerName && performerRow?.name) performerName = performerRow.name;
+      } catch (_) {}
+    }
+    if (!performerRow && performerName) {
+      try {
+        performerRow = db.prepare(`SELECT * FROM ${st.performerTable} WHERE name = ? LIMIT 1`).get(performerName);
+      } catch (_) {}
+    }
+
+    let biometrics = '';
+    if (performerRow) {
+      const h = performerRow.height ? `${performerRow.height}` : '168 cm';
+      const m = performerRow.measurements || (performerRow.bust_size ? `${performerRow.bust_size}-24-35` : '34C-24-35');
+      const cup = performerRow.cup_size || performerRow.bust_size || '';
+      biometrics = `${h} • ${m}${cup ? ` (${cup})` : ''}`;
     }
 
     let tags = [];
@@ -431,21 +443,43 @@ function lookupStudioReleaseRecord(folder, releaseIdOrSlug) {
     return {
       studioMeta: st,
       row,
+      performerRow,
       performerName: performerName || 'Featured Performer',
+      biometrics,
       tags
     };
   });
 }
 
-function saveReleaseDescriptionToStudioDb(folder, releaseId, newText) {
+function saveReleaseDescriptionToStudioDb(folder, releaseId, newText, tagsList = null) {
   const st = getStudioMeta(folder);
   const dbPath = getStudioSqlitePath(st);
-  if (!dbPath || !fs.existsSync(dbPath) || !releaseId || !newText) return false;
+  if (!dbPath || !fs.existsSync(dbPath) || !releaseId) return false;
   let db = null;
   try {
     db = new DatabaseSync(dbPath);
-    const descCol = st.id === 'cv' ? 'synopsis' : 'description';
-    db.prepare(`UPDATE ${st.releaseTable} SET ${descCol} = ? WHERE id = ? OR slug = ?`).run(newText, releaseId, releaseId);
+    if (typeof newText === 'string' && newText.trim()) {
+      const descCol = st.id === 'cv' ? 'synopsis' : 'description';
+      db.prepare(`UPDATE ${st.releaseTable} SET ${descCol} = ? WHERE id = ? OR slug = ?`).run(newText, releaseId, releaseId);
+    }
+    if (Array.isArray(tagsList) && tagsList.length > 0) {
+      try {
+        const relRow = db.prepare(`SELECT id FROM ${st.releaseTable} WHERE id = ? OR slug = ? LIMIT 1`).get(releaseId, releaseId);
+        const numericId = relRow ? relRow.id : releaseId;
+        db.exec(`CREATE TABLE IF NOT EXISTS tags (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, slug TEXT, category TEXT DEFAULT 'ai')`);
+        db.exec(`CREATE TABLE IF NOT EXISTS set_tags (set_id INTEGER, tag_id INTEGER, PRIMARY KEY (set_id, tag_id))`);
+        for (const rawTag of tagsList) {
+          const cleanName = String(rawTag || '').trim();
+          if (!cleanName) continue;
+          const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          db.prepare(`INSERT OR IGNORE INTO tags (name, slug) VALUES (?, ?)`).run(cleanName, slug);
+          const tagRow = db.prepare(`SELECT id FROM tags WHERE name = ? LIMIT 1`).get(cleanName);
+          if (tagRow && numericId) {
+            db.prepare(`INSERT OR IGNORE INTO set_tags (set_id, tag_id) VALUES (?, ?)`).run(numericId, tagRow.id);
+          }
+        }
+      } catch (_) {}
+    }
     return true;
   } catch (_) {
     return false;
@@ -575,15 +609,115 @@ function attachEcosystemBridge(app, options = {}) {
 
   app.post('/api/ai/config', (req, res) => {
     try {
-      const { ollamaUrl, ollamaModel, personaId } = req.body || {};
+      const { ollamaUrl, ollamaModel, personaId, templateId, customFocus, taggingRules } = req.body || {};
       const updated = writeStudioAiConfig(currentFolder, {
         ...(ollamaUrl ? { ollamaUrl: String(ollamaUrl).trim() } : {}),
         ...(ollamaModel ? { ollamaModel: String(ollamaModel).trim() } : {}),
-        ...(personaId ? { personaId: String(personaId).trim() } : {})
+        ...(personaId ? { personaId: String(personaId).trim() } : {}),
+        ...(templateId ? { templateId: String(templateId).trim() } : {}),
+        ...(customFocus !== undefined ? { customFocus: String(customFocus).trim() } : {}),
+        ...(taggingRules ? { taggingRules } : {})
       });
       res.json({ success: true, ai: updated });
     } catch (err) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/ai/templates', (req, res) => {
+    try {
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const customTemplates = aiCfg.customTemplates || {};
+      const allTemplates = {
+        ...llmVision.EDITORIAL_TEMPLATES,
+        ...customTemplates
+      };
+      const activeTemplateId = aiCfg.templateId || 'standard_editorial';
+      const taggingRules = {
+        ...llmVision.DEFAULT_TAGGING_RULES,
+        ...(aiCfg.taggingRules || {})
+      };
+      res.json({
+        ok: true,
+        success: true,
+        studio: currentFolder,
+        activeTemplateId,
+        customFocus: aiCfg.customFocus || '',
+        builtInTemplates: llmVision.EDITORIAL_TEMPLATES,
+        customTemplates,
+        templates: allTemplates,
+        taggingRules
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/ai/templates', (req, res) => {
+    try {
+      const body = req.body || {};
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const customTemplates = { ...(aiCfg.customTemplates || {}) };
+
+      if (body.template && body.template.id) {
+        const t = body.template;
+        const cleanId = String(t.id).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        customTemplates[cleanId] = {
+          id: cleanId,
+          name: String(t.name || cleanId).trim(),
+          shortDesc: String(t.shortDesc || 'Custom user editorial prompt template').trim(),
+          lengthPreset: String(t.lengthPreset || 'medium'),
+          promptTemplate: String(t.promptTemplate || '').trim(),
+          isCustom: true
+        };
+      }
+
+      const nextTaggingRules = body.taggingRules
+        ? { ...llmVision.DEFAULT_TAGGING_RULES, ...(aiCfg.taggingRules || {}), ...body.taggingRules }
+        : (aiCfg.taggingRules || llmVision.DEFAULT_TAGGING_RULES);
+
+      const updated = writeStudioAiConfig(currentFolder, {
+        customTemplates,
+        ...(body.activeTemplateId ? { templateId: String(body.activeTemplateId).trim() } : {}),
+        ...(body.customFocus !== undefined ? { customFocus: String(body.customFocus).trim() } : {}),
+        taggingRules: nextTaggingRules
+      });
+
+      res.json({
+        ok: true,
+        success: true,
+        studio: currentFolder,
+        activeTemplateId: updated.templateId || 'standard_editorial',
+        customFocus: updated.customFocus || '',
+        templates: { ...llmVision.EDITORIAL_TEMPLATES, ...customTemplates },
+        customTemplates,
+        taggingRules: updated.taggingRules
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.delete('/api/ai/templates/:id', (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      const aiCfg = readStudioAiConfig(currentFolder);
+      const customTemplates = { ...(aiCfg.customTemplates || {}) };
+      delete customTemplates[id];
+      const nextActive = aiCfg.templateId === id ? 'standard_editorial' : (aiCfg.templateId || 'standard_editorial');
+      const updated = writeStudioAiConfig(currentFolder, {
+        customTemplates,
+        templateId: nextActive
+      });
+      res.json({
+        ok: true,
+        success: true,
+        activeTemplateId: updated.templateId,
+        templates: { ...llmVision.EDITORIAL_TEMPLATES, ...customTemplates },
+        customTemplates
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
     }
   });
 
@@ -604,6 +738,14 @@ function attachEcosystemBridge(app, options = {}) {
       const endpointUrl = body.endpointUrl || body.ollamaUrl || aiCfg.ollamaUrl || 'http://localhost:11434';
       const model = body.model || body.ollamaModel || aiCfg.ollamaModel || 'llama3.2-vision:11b';
       const personaId = body.personaId || aiCfg.personaId || currentFolder;
+      const templateId = body.templateId || aiCfg.templateId || 'standard_editorial';
+      const customPromptTemplate = body.customPromptTemplate || aiCfg.customTemplates?.[templateId]?.promptTemplate || '';
+      const customFocus = body.customFocus !== undefined ? body.customFocus : (aiCfg.customFocus || '');
+      const taggingRules = {
+        ...llmVision.DEFAULT_TAGGING_RULES,
+        ...(aiCfg.taggingRules || {}),
+        ...(body.taggingRules || {})
+      };
 
       const lookup = lookupStudioReleaseRecord(currentFolder, body.releaseId || body.slug || '');
       const releaseRow = lookup?.row || {
@@ -614,10 +756,20 @@ function attachEcosystemBridge(app, options = {}) {
       const performerName = body.performerName || lookup?.performerName || 'Featured Performer';
       const tags = lookup?.tags || [];
       const imagePathOrUrl = body.imageUrl || releaseRow.cover_image || releaseRow.poster_image || '';
+      const biometrics = body.biometrics || lookup?.biometrics || '';
+      const intimateProfile = body.intimateProfile || 'Smooth grooming, balanced contour symmetry';
+      const bodyMods = body.bodyMods || 'Unadorned natural skin';
 
       const report = await llmVision.inspectReleaseVision({
         studioFolder: currentFolder,
         personaId,
+        templateId,
+        customPromptTemplate,
+        customFocus,
+        taggingRules,
+        biometrics,
+        intimateProfile,
+        bodyMods,
         release: releaseRow,
         performerName,
         tags,
@@ -631,7 +783,8 @@ function attachEcosystemBridge(app, options = {}) {
         savedToDb = saveReleaseDescriptionToStudioDb(
           currentFolder,
           releaseRow.id,
-          report.visionAnalysis.editorialSynopsis
+          report.visionAnalysis.editorialSynopsis,
+          report.visionAnalysis.suggestedTags
         );
       }
 
@@ -648,6 +801,14 @@ function attachEcosystemBridge(app, options = {}) {
       const endpointUrl = body.endpointUrl || body.ollamaUrl || aiCfg.ollamaUrl || 'http://localhost:11434';
       const model = body.model || body.ollamaModel || aiCfg.ollamaModel || 'llama3.2-vision:11b';
       const personaId = body.personaId || aiCfg.personaId || currentFolder;
+      const templateId = body.templateId || aiCfg.templateId || 'standard_editorial';
+      const customPromptTemplate = body.customPromptTemplate || aiCfg.customTemplates?.[templateId]?.promptTemplate || '';
+      const customFocus = body.customFocus !== undefined ? body.customFocus : (aiCfg.customFocus || '');
+      const taggingRules = {
+        ...llmVision.DEFAULT_TAGGING_RULES,
+        ...(aiCfg.taggingRules || {}),
+        ...(body.taggingRules || {})
+      };
 
       const lookup = lookupStudioReleaseRecord(currentFolder, body.releaseId || body.slug || '');
       const releaseRow = lookup?.row || {
@@ -657,6 +818,9 @@ function attachEcosystemBridge(app, options = {}) {
       };
       const performerName = body.performerName || lookup?.performerName || 'Featured Performer';
       const tags = lookup?.tags || [];
+      const biometrics = body.biometrics || lookup?.biometrics || '';
+      const intimateProfile = body.intimateProfile || 'Smooth grooming, balanced contour symmetry';
+      const bodyMods = body.bodyMods || 'Unadorned natural skin';
 
       const description = await llmVision.generateDescription({
         set: releaseRow,
@@ -666,12 +830,32 @@ function attachEcosystemBridge(app, options = {}) {
         resolution: releaseRow.resolution || '4K UHD',
         studio: currentFolder,
         personaId,
-        config: { ollamaUrl: endpointUrl, ollamaModel: model }
+        templateId,
+        customPromptTemplate,
+        customFocus,
+        biometrics,
+        intimateProfile,
+        bodyMods,
+        config: {
+          ollamaUrl: endpointUrl,
+          ollamaModel: model,
+          customTemplates: aiCfg.customTemplates || {}
+        }
       });
+
+      const suggestedTags = llmVision.formatTagsWithRules(
+        tags.map(t => t.name || t.humanName).filter(Boolean),
+        taggingRules,
+        {
+          biometricsTag: biometrics ? 'hourglass_proportions' : 'athletic_contour',
+          intimateTag: intimateProfile.split(',')[0],
+          customFocus
+        }
+      );
 
       let savedToDb = false;
       if (body.saveToDb !== false && releaseRow.id) {
-        savedToDb = saveReleaseDescriptionToStudioDb(currentFolder, releaseRow.id, description);
+        savedToDb = saveReleaseDescriptionToStudioDb(currentFolder, releaseRow.id, description, suggestedTags);
       }
 
       res.json({
@@ -680,8 +864,10 @@ function attachEcosystemBridge(app, options = {}) {
         releaseId: releaseRow.id,
         title: releaseRow.title,
         performerName,
+        templateId,
         persona: llmVision.resolveStudioPersona(personaId),
         description,
+        suggestedTags,
         savedToDb
       });
     } catch (err) {
@@ -691,12 +877,17 @@ function attachEcosystemBridge(app, options = {}) {
 
   app.post('/api/ai/save-editorial', (req, res) => {
     try {
-      const { releaseId, description } = req.body || {};
-      if (!releaseId || typeof description !== 'string') {
-        return res.status(400).json({ success: false, error: 'releaseId and description are required' });
+      const { releaseId, description, tags } = req.body || {};
+      if (!releaseId || (typeof description !== 'string' && !Array.isArray(tags))) {
+        return res.status(400).json({ success: false, error: 'releaseId and description or tags are required' });
       }
-      const saved = saveReleaseDescriptionToStudioDb(currentFolder, releaseId, description.trim());
-      res.json({ success: saved, studio: currentFolder, releaseId, savedToDb: saved });
+      const saved = saveReleaseDescriptionToStudioDb(
+        currentFolder,
+        releaseId,
+        typeof description === 'string' ? description.trim() : '',
+        Array.isArray(tags) ? tags : null
+      );
+      res.json({ ok: saved, success: saved, studio: currentFolder, releaseId, savedToDb: saved, tagsSaved: Array.isArray(tags) ? tags.length : 0 });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });
     }
