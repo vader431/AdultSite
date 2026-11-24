@@ -1245,6 +1245,63 @@ function attachEcosystemBridge(app, options = {}) {
     }
   });
 
+  // =========================================================================
+  // INTERACTIVE VIDEO TIMELINE HEATMAP TELEMETRY (ALL 9 STUDIOS)
+  // =========================================================================
+  function getVideoHeatmapFile() {
+    const dataDir = process.env.DATA_DIR || path.join(STUDIO_SITES_ROOT, currentFolder, 'data');
+    if (!fs.existsSync(dataDir)) {
+      try { fs.mkdirSync(dataDir, { recursive: true }); } catch (_) {}
+    }
+    return path.join(dataDir, 'video_heatmaps.json');
+  }
+
+  function readHeatmapsMap() {
+    try {
+      const p = getVideoHeatmapFile();
+      if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8')) || {};
+    } catch (_) {}
+    return {};
+  }
+
+  function writeHeatmapsMap(map) {
+    try {
+      fs.writeFileSync(getVideoHeatmapFile(), JSON.stringify(map, null, 2), 'utf8');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  app.get('/api/video/heatmap', (req, res) => {
+    try {
+      const key = String(req.query.key || 'default').trim();
+      const map = readHeatmapsMap();
+      const buckets = Array.isArray(map[key]) && map[key].length === 40
+        ? map[key]
+        : new Array(40).fill(1);
+      res.json({ ok: true, key, buckets });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.post('/api/video/heatmap', (req, res) => {
+    try {
+      const key = String(req.body?.key || 'default').trim();
+      const bucket = Math.max(0, Math.min(39, parseInt(req.body?.bucket ?? 0, 10) || 0));
+      const map = readHeatmapsMap();
+      if (!Array.isArray(map[key]) || map[key].length !== 40) {
+        map[key] = new Array(40).fill(1);
+      }
+      map[key][bucket] = (map[key][bucket] || 0) + 1;
+      writeHeatmapsMap(map);
+      res.json({ ok: true, key, buckets: map[key] });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   app.get('/js/ecosystem_bar.js', (req, res) => {
     const barPath = path.join(__dirname, 'ecosystem_bar.js');
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');

@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0] - 2026-11-24
+
+### Added
+- **Real-Photo Silhouette & 6-Zone Anatomical Classification (`silhouette.js`, `ecosystem_bridge.js`, `lightbox.js`):** Added 3 display modes (`📐 Vector`, `🖼️ Photo + Calipers`, and live HTML5 `<canvas>` `✨ Sobel Edge Blueprint`), 6 anatomical photo slots (`fullBodyFront`, `fullBodyBack`, `bust`, `thighs`, `intimateResting`, `intimateSpread`), a **`Resting` | `Spread`** close-up toggle, tag + aspect-ratio auto-classification (`POST /api/silhouette/auto-classify/:slug`), and 1-click lightbox zone pinning (`#lbPinZoneSelect`).
+- **4-Step Interactive Silhouette Setup Wizard (`silhouette.js`):** Guided modal (`🧙 Setup Wizard`) for selecting rendering engine/theme, visually picking gallery photos for all 6 anatomical zones (`GET /api/silhouette/candidates/:slug`), configuring bust/thigh/intimate styling, and pinning tattoos & piercings.
+- **Customizable LLM Editorial & Tagging Template Engine (`llm_vision_engine.js`, `admin_ai_studio.js`):** Added 6 built-in editorial prompt templates + user-defined custom templates with `{{variable}}` interpolation (`{{biometrics}}`, `{{intimate_profile}}`, `{{body_mods}}`, etc.), configurable Tagging Taxonomy & Format Ruleset (`snake_case` WD-14 / Silhouette 6-zone tags, `kebab-case`, `Title Case`, pinned/excluded words), interactive tag curation, and SQLite `tags` + `set_tags` persistence.
+- **Batch AI Vision & 6-Zone Queue (`admin_ai_studio.js`):** Sequential batch processor for untagged releases, full catalogs, or performer filmographies with live progress tracking and automatic 6-zone Silhouette syncing.
+- **Interactive Video Timeline Heatmap & Hover Scrubbing Filmstrip (`ecosystem_bar.js`, `ecosystem_bridge.js`):** Universal `<video>` enhancer adding a 40-bucket engagement heatmap spline (`GET/POST /api/video/heatmap`), hover frame-preview `<canvas>` filmstrip tooltip, click-to-seek, and A-B segment looping.
+- **GitLab Pages Showcase, Docs & Releases Portal (`pages-src/`, `scripts/build_pages.js`):** Automated static portal with live GitLab Releases download cards, Docker self-hosting snippet, and interactive Silhouette Lab.
+
 ## [1.1.1] - 2026-11-23
 
 ### Fixed

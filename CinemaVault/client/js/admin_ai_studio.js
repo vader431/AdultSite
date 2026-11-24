@@ -367,6 +367,37 @@
               </div>
             </div>
           </div>
+
+          <!-- Batch AI Vision & 6-Zone Queue Card -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <h2 class="admin-card-title">⚡ Batch AI Vision &amp; 6-Zone Queue</h2>
+              <span class="admin-badge badge-info" id="aiBatchStatusPill">Idle</span>
+            </div>
+            <div style="padding:16px 0;">
+              <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
+                <select id="aiBatchScopeSelect" class="admin-select" style="min-width:210px;">
+                  <option value="missing">Releases Missing Synopsis (${state.sampleReleases.filter(r => !(r.description || r.synopsis || '').trim()).length})</option>
+                  <option value="all">All Loaded Releases (${state.sampleReleases.length})</option>
+                  <option value="performer">Selected Performer Only</option>
+                </select>
+                <label style="display:flex; align-items:center; gap:5px; font-size:12px; cursor:pointer;">
+                  <input type="checkbox" id="aiBatchSyncZonesChk" checked>
+                  <span>Sync 6-Zone Silhouette</span>
+                </label>
+                <div style="margin-left:auto; display:flex; gap:8px;">
+                  <button type="button" class="admin-btn-action admin-btn-accent" id="btnStartBatchAi" onclick="window.runBatchAiQueue()">▶ Run Batch Queue</button>
+                  <button type="button" class="admin-btn-action" id="btnStopBatchAi" onclick="window.stopBatchAiQueue()" disabled style="color:#fb7185;">⏹ Stop</button>
+                </div>
+              </div>
+              <div style="height:8px; background:rgba(255,255,255,0.08); border-radius:999px; overflow:hidden; margin-bottom:10px;">
+                <div id="aiBatchProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg,#00e5ff,#c084fc); transition:width 0.25s ease;"></div>
+              </div>
+              <div id="aiBatchLogBox" style="max-height:140px; overflow-y:auto; font-size:11.5px; color:var(--admin-text-muted); background:rgba(0,0,0,0.22); border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:8px 10px; line-height:1.5;">
+                Ready to batch-process releases using the active Editorial Template &amp; Tagging Ruleset.
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -620,6 +651,108 @@
     } catch (err) {
       showAiToast('Zone sync failed: ' + err.message);
     }
+  };
+
+  let batchStopRequested = false;
+  window.stopBatchAiQueue = function () {
+    batchStopRequested = true;
+    const pill = document.getElementById('aiBatchStatusPill');
+    if (pill) pill.textContent = 'Stopping...';
+  };
+
+  window.runBatchAiQueue = async function () {
+    if (state.isProcessing) return;
+    const scope = document.getElementById('aiBatchScopeSelect')?.value || 'missing';
+    const syncZones = Boolean(document.getElementById('aiBatchSyncZonesChk')?.checked);
+    let queue = [...(state.sampleReleases || [])];
+    if (scope === 'missing') {
+      queue = queue.filter(r => !(r.description || r.synopsis || '').trim());
+    } else if (scope === 'performer' && state.selectedRelease) {
+      const pName = (state.selectedRelease.performer || state.selectedRelease.performerName || state.selectedRelease.model_name || '').toLowerCase();
+      if (pName) {
+        queue = queue.filter(r => (r.performer || r.performerName || r.model_name || '').toLowerCase() === pName);
+      }
+    }
+
+    const logBox = document.getElementById('aiBatchLogBox');
+    const progBar = document.getElementById('aiBatchProgressBar');
+    const pill = document.getElementById('aiBatchStatusPill');
+    const btnStart = document.getElementById('btnStartBatchAi');
+    const btnStop = document.getElementById('btnStopBatchAi');
+
+    if (queue.length === 0) {
+      if (logBox) logBox.innerHTML = `<span style="color:#fbbf24;">No matching releases found for scope "${esc(scope)}".</span>`;
+      return;
+    }
+
+    batchStopRequested = false;
+    state.isProcessing = true;
+    if (btnStart) btnStart.disabled = true;
+    if (btnStop) btnStop.disabled = false;
+    if (logBox) logBox.innerHTML = '';
+    collectTaggingRulesFromUi();
+    const customPromptTemplate = document.getElementById('aiPromptTemplateTextarea')?.value || '';
+    const syncedPerformers = new Set();
+
+    for (let i = 0; i < queue.length; i++) {
+      if (batchStopRequested) {
+        if (logBox) logBox.innerHTML += `<div style="color:#fbbf24;">⏹ Batch stopped at ${i}/${queue.length}.</div>`;
+        break;
+      }
+      const rel = queue[i];
+      if (pill) pill.textContent = `Processing ${i + 1}/${queue.length}`;
+      if (progBar) progBar.style.width = `${Math.round(((i + 1) / queue.length) * 100)}%`;
+
+      try {
+        const t0 = performance.now();
+        const res = await fetch('/api/ai/vision-inspect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            releaseId: rel.id,
+            model: state.currentModel,
+            personaId: state.personaId,
+            templateId: state.activeTemplateId,
+            customPromptTemplate,
+            customFocus: state.customFocus,
+            taggingRules: state.taggingRules,
+            ollamaUrl: state.ollamaUrl,
+            saveToDb: true
+          })
+        }).then(r => r.json());
+        const elapsed = Math.round(performance.now() - t0);
+        if (res && res.success) {
+          rel.description = res.visionAnalysis?.editorialSynopsis || rel.description;
+          const tagCount = (res.visionAnalysis?.suggestedTags || []).length;
+          if (logBox) {
+            logBox.innerHTML += `<div style="color:#34d399;">✓ #${esc(rel.id)} ${esc(rel.title)} (${tagCount} tags, ${elapsed}ms)</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+          }
+          if (syncZones) {
+            const pName = rel.performer || rel.performerName || rel.model_name || '';
+            const slug = pName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            if (slug && !syncedPerformers.has(slug)) {
+              syncedPerformers.add(slug);
+              await fetch(`/api/silhouette/auto-classify/${encodeURIComponent(slug)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: '{}'
+              }).catch(() => {});
+            }
+          }
+        } else {
+          if (logBox) logBox.innerHTML += `<div style="color:#fb7185;">⚠️ #${esc(rel.id)} ${esc(rel.title)}: ${esc(res?.error || 'Failed')}</div>`;
+        }
+      } catch (err) {
+        if (logBox) logBox.innerHTML += `<div style="color:#fb7185;">⚠️ #${esc(rel.id)} ${esc(err.message)}</div>`;
+      }
+    }
+
+    state.isProcessing = false;
+    if (btnStart) btnStart.disabled = false;
+    if (btnStop) btnStop.disabled = true;
+    if (pill) pill.textContent = batchStopRequested ? 'Stopped' : `Done (${queue.length})`;
+    showAiToast(`✓ Batch AI Queue finished (${queue.length} releases)!`);
   };
 
   function renderPersonaDetails() {

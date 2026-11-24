@@ -1161,16 +1161,236 @@
     } catch (_) {}
   }
 
+  // =========================================================================
+  // INTERACTIVE VIDEO TIMELINE HEATMAP, HOVER SCRUBBING FILMSTRIP & A-B LOOP
+  // =========================================================================
+  function fmtTimecode(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    const pad = (n) => (n < 10 ? '0' + n : '' + n);
+    return h > 0 ? `${h}:${pad(m)}:${pad(rem)}` : `${m}:${pad(rem)}`;
+  }
+
+  function buildHeatmapSvgPath(buckets, width = 400, height = 34) {
+    const arr = Array.isArray(buckets) && buckets.length === 40 ? buckets : new Array(40).fill(1);
+    const maxVal = Math.max(1, ...arr);
+    const pts = arr.map((v, idx) => {
+      const x = (idx / 39) * width;
+      const y = height - 4 - ((v / maxVal) * (height - 10));
+      return [x, y];
+    });
+    let d = `M 0 ${height} L ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const xc = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1);
+      const yc = ((pts[i - 1][1] + pts[i][1]) / 2).toFixed(1);
+      d += ` Q ${pts[i - 1][0].toFixed(1)} ${pts[i - 1][1].toFixed(1)}, ${xc} ${yc}`;
+    }
+    d += ` L ${width} ${pts[pts.length - 1][1].toFixed(1)} L ${width} ${height} Z`;
+    return d;
+  }
+
+  function attachVideoHeatmapAndScrubber(videoEl) {
+    if (!videoEl || videoEl.dataset.ssHeatmapAttached === 'true') return;
+    videoEl.dataset.ssHeatmapAttached = 'true';
+
+    const srcEl = videoEl.querySelector('source');
+    const mediaKey = (srcEl?.getAttribute('src') || videoEl.currentSrc || videoEl.getAttribute('src') || window.location.pathname + window.location.hash).slice(-120);
+    let buckets = new Array(40).fill(1);
+    let loopA = null;
+    let loopB = null;
+    let lastRecordedBucket = -1;
+
+    const barWrap = document.createElement('div');
+    barWrap.className = 'ss-video-heatmap-wrap';
+    barWrap.style.cssText = 'position:relative;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(10,14,24,0.9);border:1px solid rgba(0,229,255,0.22);user-select:none;';
+    barWrap.innerHTML = `
+      <div class="ss-hm-track" style="position:relative;height:36px;border-radius:6px;background:rgba(255,255,255,0.04);overflow:hidden;cursor:pointer;">
+        <svg viewBox="0 0 400 34" preserveAspectRatio="none" style="width:100%;height:100%;display:block;">
+          <defs>
+            <linearGradient id="ssHmGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.65"/>
+              <stop offset="100%" stop-color="#c084fc" stop-opacity="0.08"/>
+            </linearGradient>
+          </defs>
+          <path class="ss-hm-area" d="${buildHeatmapSvgPath(buckets)}" fill="url(#ssHmGrad)" stroke="#00e5ff" stroke-width="1.2"/>
+        </svg>
+        <div class="ss-hm-playhead" style="position:absolute;top:0;bottom:0;left:0%;width:2px;background:#fbbf24;box-shadow:0 0 6px #fbbf24;pointer-events:none;"></div>
+        <div class="ss-hm-loop-band" style="display:none;position:absolute;top:0;bottom:0;background:rgba(251,191,36,0.22);border-left:2px solid #fbbf24;border-right:2px solid #fbbf24;pointer-events:none;"></div>
+      </div>
+      <div class="ss-hm-tooltip" style="display:none;position:absolute;bottom:52px;transform:translateX(-50%);background:#070a12;border:1px solid rgba(0,229,255,0.5);border-radius:8px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,0.75);pointer-events:none;z-index:100;">
+        <canvas width="144" height="81" style="display:block;border-radius:5px;background:#05070d;"></canvas>
+        <div class="ss-hm-tip-time" style="text-align:center;font-size:11px;font-weight:700;color:#67e8f9;margin-top:3px;">0:00</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:11px;color:#94a3b8;">
+        <span>🔥 Engagement Heatmap &amp; Hover Scrubbing Filmstrip (click bar to seek)</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="ss-eco-btn ss-hm-btn-a" title="Set Loop Start (A)">🔁 Set A</button>
+          <button type="button" class="ss-eco-btn ss-hm-btn-b" title="Set Loop End (B)">Set B</button>
+          <button type="button" class="ss-eco-btn ss-hm-btn-clr" style="display:none;color:#fb7185;">✕ Clear Loop</button>
+          <span class="ss-hm-loop-label" style="color:#fbbf24;font-weight:600;"></span>
+        </div>
+      </div>
+    `;
+
+    const parent = videoEl.parentElement || videoEl;
+    parent.insertAdjacentElement('afterend', barWrap);
+
+    const track = barWrap.querySelector('.ss-hm-track');
+    const areaPath = barWrap.querySelector('.ss-hm-area');
+    const playhead = barWrap.querySelector('.ss-hm-playhead');
+    const loopBand = barWrap.querySelector('.ss-hm-loop-band');
+    const tooltip = barWrap.querySelector('.ss-hm-tooltip');
+    const tipCanvas = tooltip.querySelector('canvas');
+    const tipCtx = tipCanvas.getContext('2d');
+    const tipTime = barWrap.querySelector('.ss-hm-tip-time');
+    const btnA = barWrap.querySelector('.ss-hm-btn-a');
+    const btnB = barWrap.querySelector('.ss-hm-btn-b');
+    const btnClr = barWrap.querySelector('.ss-hm-btn-clr');
+    const loopLbl = barWrap.querySelector('.ss-hm-loop-label');
+
+    // Hidden offscreen video for hover frame preview grabs
+    const previewVid = document.createElement('video');
+    previewVid.muted = true;
+    previewVid.preload = 'metadata';
+    previewVid.crossOrigin = 'anonymous';
+    const srcUrl = srcEl?.getAttribute('src') || videoEl.currentSrc || videoEl.getAttribute('src') || '';
+    if (srcUrl) previewVid.src = srcUrl;
+    let seekTimer = null;
+
+    previewVid.addEventListener('seeked', () => {
+      try {
+        tipCtx.drawImage(previewVid, 0, 0, tipCanvas.width, tipCanvas.height);
+      } catch (_) {}
+    });
+
+    // Fetch existing heatmap buckets
+    fetch(`/api/video/heatmap?key=${encodeURIComponent(mediaKey)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data && Array.isArray(data.buckets)) {
+          buckets = data.buckets;
+          areaPath.setAttribute('d', buildHeatmapSvgPath(buckets));
+        }
+      })
+      .catch(() => {});
+
+    const updateLoopUi = () => {
+      const dur = videoEl.duration || 0;
+      if (loopA !== null && loopB !== null && dur > 0 && loopB > loopA) {
+        loopBand.style.display = 'block';
+        loopBand.style.left = `${(loopA / dur) * 100}%`;
+        loopBand.style.width = `${((loopB - loopA) / dur) * 100}%`;
+        btnClr.style.display = 'inline-flex';
+        loopLbl.textContent = `Loop: ${fmtTimecode(loopA)} → ${fmtTimecode(loopB)}`;
+      } else if (loopA !== null) {
+        loopBand.style.display = 'none';
+        btnClr.style.display = 'inline-flex';
+        loopLbl.textContent = `A: ${fmtTimecode(loopA)} (click Set B)`;
+      } else {
+        loopBand.style.display = 'none';
+        btnClr.style.display = 'none';
+        loopLbl.textContent = '';
+      }
+    };
+
+    btnA.addEventListener('click', () => {
+      loopA = videoEl.currentTime || 0;
+      if (loopB !== null && loopB <= loopA) loopB = null;
+      updateLoopUi();
+    });
+    btnB.addEventListener('click', () => {
+      const cur = videoEl.currentTime || 0;
+      if (loopA === null) loopA = Math.max(0, cur - 5);
+      loopB = Math.max(loopA + 1, cur);
+      updateLoopUi();
+    });
+    btnClr.addEventListener('click', () => {
+      loopA = null;
+      loopB = null;
+      updateLoopUi();
+    });
+
+    track.addEventListener('mousemove', (e) => {
+      const rect = track.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const dur = videoEl.duration || previewVid.duration || 0;
+      const targetSec = pct * dur;
+      tooltip.style.display = 'block';
+      tooltip.style.left = `${pct * 100}%`;
+      tipTime.textContent = dur > 0 ? fmtTimecode(targetSec) : `${Math.round(pct * 100)}%`;
+      if (dur > 0 && previewVid.readyState >= 1) {
+        clearTimeout(seekTimer);
+        seekTimer = setTimeout(() => {
+          try { previewVid.currentTime = targetSec; } catch (_) {}
+        }, 65);
+      }
+    });
+
+    track.addEventListener('mouseleave', () => {
+      tooltip.style.display = 'none';
+    });
+
+    track.addEventListener('click', (e) => {
+      const rect = track.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      const dur = videoEl.duration || 0;
+      if (dur > 0) {
+        videoEl.currentTime = pct * dur;
+      }
+      const b = Math.max(0, Math.min(39, Math.floor(pct * 40)));
+      buckets[b] = (buckets[b] || 0) + 1;
+      areaPath.setAttribute('d', buildHeatmapSvgPath(buckets));
+      fetch('/api/video/heatmap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: mediaKey, bucket: b })
+      }).catch(() => {});
+    });
+
+    videoEl.addEventListener('timeupdate', () => {
+      const dur = videoEl.duration || 0;
+      if (dur <= 0) return;
+      const cur = videoEl.currentTime || 0;
+      playhead.style.left = `${(cur / dur) * 100}%`;
+      if (loopA !== null && loopB !== null && loopB > loopA && cur >= loopB) {
+        videoEl.currentTime = loopA;
+      }
+      const b = Math.max(0, Math.min(39, Math.floor((cur / dur) * 40)));
+      if (b !== lastRecordedBucket && !videoEl.paused) {
+        lastRecordedBucket = b;
+        buckets[b] = (buckets[b] || 0) + 1;
+        areaPath.setAttribute('d', buildHeatmapSvgPath(buckets));
+        fetch('/api/video/heatmap', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: mediaKey, bucket: b })
+        }).catch(() => {});
+      }
+    });
+  }
+
+  function initVideoHeatmapObserver() {
+    document.querySelectorAll('video').forEach(attachVideoHeatmapAndScrubber);
+    const obs = new MutationObserver(() => {
+      document.querySelectorAll('video').forEach(attachVideoHeatmapAndScrubber);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       initEcosystemBar();
       checkAndRenderCrossStudioPerformer();
       checkFirstRunSetup();
+      initVideoHeatmapObserver();
     });
   } else {
     initEcosystemBar();
     checkAndRenderCrossStudioPerformer();
     checkFirstRunSetup();
+    initVideoHeatmapObserver();
   }
 })();
 
