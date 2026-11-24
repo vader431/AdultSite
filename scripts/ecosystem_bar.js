@@ -14,6 +14,38 @@
     const style = document.createElement('style');
     style.id = 'studiosites-ecosystem-styles';
     style.textContent = `
+      /* Fix Linux WebKitGTK / GTK-3 white-on-white native <select> & <option> dropdowns */
+      :root {
+        color-scheme: dark;
+      }
+      body.theme-light {
+        color-scheme: light;
+      }
+      select,
+      select.admin-select,
+      select.ss-eco-select,
+      select.chemistry-partner-select {
+        color-scheme: dark;
+        background-color: #0f172a !important;
+        color: #f1f5f9 !important;
+      }
+      select option,
+      select optgroup {
+        background-color: #0b1120 !important;
+        color: #f1f5f9 !important;
+      }
+      select option:checked,
+      select option:hover {
+        background-color: #1e293b !important;
+        color: #38bdf8 !important;
+      }
+      body.theme-light select,
+      body.theme-light select option,
+      body.theme-light select optgroup {
+        color-scheme: light;
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+      }
       .ss-eco-bar {
         position: relative;
         z-index: 9990;

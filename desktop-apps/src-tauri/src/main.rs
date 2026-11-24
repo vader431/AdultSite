@@ -235,6 +235,9 @@ fn main() {
         if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
             std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
         }
+        if std::env::var_os("GTK_THEME").is_none() {
+            std::env::set_var("GTK_THEME", "Adwaita:dark");
+        }
     }
 
     let app = tauri::Builder::default()
