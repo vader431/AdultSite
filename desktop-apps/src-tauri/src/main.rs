@@ -232,6 +232,9 @@ fn main() {
         if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
             std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
         }
+        if std::env::var_os("WEBKIT_DISABLE_COMPOSITING_MODE").is_none() {
+            std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+        }
     }
 
     let app = tauri::Builder::default()
@@ -290,7 +293,7 @@ fn main() {
                     }
                     _ => {}
                 })
-                .build(app)?;
+                .build(app);
 
             let log_path = handle
                 .path()
@@ -298,23 +301,23 @@ fn main() {
                 .map(|p| clean_win_path(&p).join("logs").join("server.log"))
                 .unwrap_or_else(|_| PathBuf::from("server.log"));
 
-            // Spawn Express server if not already listening
-            let spawn_err: Option<String> = match spawn_studio_server(&handle, &cfg, &log_path) {
-                Ok(Some(child)) => {
-                    let state = handle.state::<ServerChildren>();
-                    if let Ok(mut guard) = state.0.lock() {
-                        guard.push(child);
-                    };
-                    None
-                }
-                Ok(None) => None,
-                Err(e) => Some(e),
-            };
-
-            // Wait for server port in background thread, then navigate & show window
+            // Spawn Express server and wait for port entirely off the GTK/main thread
             let nav_handle = handle.clone();
+            let cfg_clone = cfg.clone();
             let target_port = cfg.port;
             thread::spawn(move || {
+                let spawn_err: Option<String> = match spawn_studio_server(&nav_handle, &cfg_clone, &log_path) {
+                    Ok(Some(child)) => {
+                        let state = nav_handle.state::<ServerChildren>();
+                        if let Ok(mut guard) = state.0.lock() {
+                            guard.push(child);
+                        };
+                        None
+                    }
+                    Ok(None) => None,
+                    Err(e) => Some(e),
+                };
+
                 let mut ready = false;
                 if spawn_err.is_none() {
                     for _ in 0..60 {

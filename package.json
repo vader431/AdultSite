@@ -1,6 +1,6 @@
 {
   "name": "studio-sites-ecosystem",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Unified Multi-Studio Archive Vaults & Streaming Microservices Hub",
   "main": "scripts/start_all.js",
   "scripts": {

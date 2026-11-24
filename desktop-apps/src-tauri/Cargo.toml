@@ -1,6 +1,6 @@
 [package]
 name = "studiosites-desktop"
-version = "1.2.0"
+version = "1.2.1"
 description = "StudioSites Native Cinema Desktop Application"
 authors = ["StudioSites"]
 edition = "2021"

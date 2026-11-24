@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-11-24
+
+### Fixed
+- **Linux / Ubuntu WebKitGTK App Hang (`desktop-apps/src-tauri/src/main.rs`):** Set `WEBKIT_DISABLE_COMPOSITING_MODE=1` alongside `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Linux to prevent WebKitWebProcess compositing deadlocks in VMs and Wayland/X11 sessions, moved `spawn_studio_server` off the GTK main thread into the background worker, and made tray icon initialization non-fatal.
+
 ## [1.2.0] - 2026-11-24
 
 ### Added
