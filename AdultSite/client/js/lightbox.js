@@ -18,6 +18,7 @@ class Lightbox {
     this.zoomOutBtn = document.getElementById('lbZoomOutBtn');
     this.slideshowBtn = document.getElementById('lbSlideshowBtn');
     this.fullscreenBtn = document.getElementById('lbFullscreenBtn');
+    this.injectPinZoneSelector();
 
     this.photos = [];
     this.currentIndex = 0;
@@ -144,6 +145,39 @@ class Lightbox {
         this.toggleFullscreen();
       }
     });
+  }
+
+  injectPinZoneSelector() {
+    if (!this.fullscreenBtn || !this.fullscreenBtn.parentElement || document.getElementById('lbPinZoneSelect')) return;
+    const sel = document.createElement('select');
+    sel.id = 'lbPinZoneSelect';
+    sel.title = 'Pin current photo to Performer Silhouette Studio Zone';
+    sel.style.cssText = 'padding:5px 8px;border-radius:6px;background:rgba(15,23,42,0.88);border:1px solid rgba(0,229,255,0.4);color:#67e8f9;font-size:11.5px;font-weight:600;cursor:pointer;margin-right:6px;';
+    sel.innerHTML = `
+      <option value="">📐 Pin to Zone...</option>
+      <option value="fullBodyFront">Full Body (Front)</option>
+      <option value="fullBodyBack">Full Body (Back)</option>
+      <option value="bust">Bust Close-Up</option>
+      <option value="thighs">Thighs / Hips</option>
+      <option value="intimateResting">Intimate (Typical / Resting)</option>
+      <option value="intimateSpread">Intimate (Spread Close-Up)</option>
+    `;
+    sel.addEventListener('change', async () => {
+      const zone = sel.value;
+      sel.value = '';
+      if (!zone) return;
+      const curPhoto = this.photos[this.currentIndex] || {};
+      const imgUrl = curPhoto.relative_path || curPhoto.url || curPhoto.thumb_path || (this.mainImage && this.mainImage.src) || '';
+      const slug = window.currentModelData?.slug
+        || window._silhouetteStudioCtx?.model?.slug
+        || window.currentSetData?.models?.[0]?.slug
+        || window.currentSetData?.model_slug
+        || 'default';
+      if (typeof window.pinPhotoToSilhouetteZone === 'function') {
+        await window.pinPhotoToSilhouetteZone(slug, zone, imgUrl);
+      }
+    });
+    this.fullscreenBtn.parentElement.insertBefore(sel, this.fullscreenBtn);
   }
 
   isOpen() {

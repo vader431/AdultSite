@@ -834,6 +834,174 @@ function attachEcosystemBridge(app, options = {}) {
     }
   });
 
+  // =========================================================================
+  // REAL-PHOTO SILHOUETTE ZONES & AUTO-CLASSIFICATION (ALL 9 STUDIOS)
+  // =========================================================================
+  function getStudioZonesFile(folder) {
+    const dataDir = process.env.DATA_DIR || path.join(STUDIO_SITES_ROOT, folder, 'data');
+    if (!fs.existsSync(dataDir)) {
+      try { fs.mkdirSync(dataDir, { recursive: true }); } catch (_) {}
+    }
+    return path.join(dataDir, 'silhouette_zones.json');
+  }
+
+  function readStudioZonesMap(folder) {
+    try {
+      const p = getStudioZonesFile(folder);
+      if (fs.existsSync(p)) {
+        return JSON.parse(fs.readFileSync(p, 'utf8')) || {};
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function writeStudioZonesMap(folder, map) {
+    try {
+      const p = getStudioZonesFile(folder);
+      fs.writeFileSync(p, JSON.stringify(map, null, 2), 'utf8');
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  app.get('/api/silhouette/zones/:slug', (req, res) => {
+    try {
+      const slug = String(req.params.slug || '').trim();
+      const map = readStudioZonesMap(currentFolder);
+      const entry = map[slug] || {};
+
+      // Fallback fullBodyFront to performer avatar if unset
+      let avatarFallback = '';
+      const st = getStudioMeta(currentFolder);
+      const dbPath = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : getStudioSqlitePath(st));
+      withReadOnlyDb(dbPath, (db) => {
+        try {
+          const row = db.prepare(`SELECT avatar_url, banner_url FROM ${st.performerTable} WHERE slug = ? OR CAST(id AS TEXT) = ? LIMIT 1`).get(slug, slug);
+          if (row) avatarFallback = row.avatar_url || row.banner_url || '';
+        } catch (_) {}
+      });
+
+      res.json({
+        ok: true,
+        success: true,
+        studio: currentFolder,
+        slug,
+        zones: {
+          fullBodyFront: entry.fullBodyFront || (avatarFallback ? { imageUrl: avatarFallback, source: 'avatar' } : null),
+          fullBodyBack: entry.fullBodyBack || null,
+          bust: entry.bust || null,
+          thighs: entry.thighs || null,
+          intimateResting: entry.intimateResting || entry.intimate || null,
+          intimateSpread: entry.intimateSpread || null
+        }
+      });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/silhouette/zones/:slug', (req, res) => {
+    try {
+      const slug = String(req.params.slug || '').trim();
+      let { zone, imageUrl, source } = req.body || {};
+      if (zone === 'intimate') zone = 'intimateResting';
+      const validZones = ['fullBodyFront', 'fullBodyBack', 'bust', 'thighs', 'intimateResting', 'intimateSpread'];
+      if (!slug || !validZones.includes(zone)) {
+        return res.status(400).json({ success: false, error: 'Valid slug and zone are required' });
+      }
+      const map = readStudioZonesMap(currentFolder);
+      if (!map[slug]) map[slug] = {};
+      if (!imageUrl) {
+        delete map[slug][zone];
+      } else {
+        map[slug][zone] = {
+          imageUrl: String(imageUrl).trim(),
+          source: source || 'manual',
+          updatedAt: new Date().toISOString()
+        };
+      }
+      writeStudioZonesMap(currentFolder, map);
+      res.json({ ok: true, success: true, slug, zones: map[slug] });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/silhouette/auto-classify/:slug', async (req, res) => {
+    try {
+      const slug = String(req.params.slug || '').trim();
+      const st = getStudioMeta(currentFolder);
+      const dbPath = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : getStudioSqlitePath(st));
+      const map = readStudioZonesMap(currentFolder);
+      if (!map[slug]) map[slug] = {};
+
+      const candidates = [];
+      let avatarUrl = '';
+      withReadOnlyDb(dbPath, (db) => {
+        try {
+          const perf = db.prepare(`SELECT id, name, slug, avatar_url, banner_url FROM ${st.performerTable} WHERE slug = ? OR CAST(id AS TEXT) = ? LIMIT 1`).get(slug, slug);
+          if (!perf) return;
+          avatarUrl = perf.avatar_url || '';
+          if (perf.avatar_url) candidates.push({ url: perf.avatar_url, width: 600, height: 900, tags: 'full_body standing portrait' });
+          if (perf.banner_url) candidates.push({ url: perf.banner_url, width: 1200, height: 600, tags: 'upper_body breasts cleavage' });
+
+          // Collect set covers & media items with tags
+          const sets = db.prepare(`
+            SELECT s.id, s.cover_image, s.title
+            FROM ${st.releaseTable} s
+            WHERE s.model_id = ? OR s.slug LIKE ?
+            LIMIT 12
+          `).all(perf.id, `%${perf.slug}%`);
+
+          for (const s of sets) {
+            let tagText = String(s.title || '').toLowerCase();
+            try {
+              const tRows = db.prepare('SELECT t.name FROM tags t JOIN set_tags st ON t.id = st.tag_id WHERE st.set_id = ?').all(s.id);
+              tagText += ' ' + tRows.map(r => r.name).join(' ').toLowerCase();
+            } catch (_) {}
+            if (s.cover_image) {
+              candidates.push({ url: s.cover_image, width: 800, height: 1200, tags: tagText });
+            }
+            try {
+              const items = db.prepare("SELECT relative_path, thumb_path, width, height FROM media_items WHERE set_id = ? AND media_type = 'photo' LIMIT 24").all(s.id);
+              items.forEach((it, idx) => {
+                const u = it.thumb_path || it.relative_path;
+                if (u) candidates.push({ url: u, width: it.width || 800, height: it.height || 1200, tags: tagText, idx });
+              });
+            } catch (_) {}
+          }
+        } catch (_) {}
+      });
+
+      const pickForZone = (predicate, fallbackIdx) => {
+        const hit = candidates.find(predicate) || candidates[fallbackIdx] || candidates[0];
+        return hit ? hit.url : avatarUrl;
+      };
+
+      const assigned = {
+        fullBodyFront: pickForZone(c => (c.height >= c.width) && (c.tags.includes('full_body') || c.tags.includes('standing')), 0),
+        fullBodyBack:  pickForZone(c => c.tags.includes('from_behind') || c.tags.includes('back') || c.tags.includes('ass') || c.tags.includes('glute'), 1),
+        bust:          pickForZone(c => c.tags.includes('breast') || c.tags.includes('cleavage') || c.tags.includes('boob') || c.tags.includes('upper_body'), 2),
+        thighs:        pickForZone(c => c.tags.includes('thigh') || c.tags.includes('leg') || c.tags.includes('hip') || c.tags.includes('stocking'), 3),
+        intimateResting: pickForZone(c => (c.tags.includes('pussy') || c.tags.includes('close-up')) && !c.tags.includes('spread'), 4),
+        intimateSpread:  pickForZone(c => c.tags.includes('spread') || c.tags.includes('presenting'), 5)
+      };
+
+      const nowIso = new Date().toISOString();
+      for (const [zKey, url] of Object.entries(assigned)) {
+        if (url && (!map[slug][zKey] || !String(map[slug][zKey].source || '').startsWith('manual'))) {
+          map[slug][zKey] = { imageUrl: url, source: 'auto_classified', updatedAt: nowIso };
+        }
+      }
+
+      writeStudioZonesMap(currentFolder, map);
+      res.json({ ok: true, success: true, studio: currentFolder, slug, candidateCount: candidates.length, zones: map[slug] });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   app.get('/js/ecosystem_bar.js', (req, res) => {
     const barPath = path.join(__dirname, 'ecosystem_bar.js');
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
