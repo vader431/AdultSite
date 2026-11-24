@@ -1002,6 +1002,58 @@ function attachEcosystemBridge(app, options = {}) {
     }
   });
 
+  app.get('/api/silhouette/candidates/:slug', (req, res) => {
+    try {
+      const slug = String(req.params.slug || '').trim();
+      const st = getStudioMeta(currentFolder);
+      const dbPath = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : getStudioSqlitePath(st));
+      const candidates = [];
+      const seen = new Set();
+      const pushCand = (url, label, tags) => {
+        if (!url || seen.has(url)) return;
+        seen.add(url);
+        candidates.push({ url, label: label || 'Gallery Photo', tags: tags || '' });
+      };
+
+      withReadOnlyDb(dbPath, (db) => {
+        try {
+          const perf = db.prepare(`SELECT id, name, slug, avatar_url, banner_url FROM ${st.performerTable} WHERE slug = ? OR CAST(id AS TEXT) = ? LIMIT 1`).get(slug, slug);
+          if (!perf) return;
+          if (perf.avatar_url) pushCand(perf.avatar_url, 'Performer Avatar', 'full_body standing portrait');
+          if (perf.banner_url) pushCand(perf.banner_url, 'Profile Banner', 'upper_body breasts');
+
+          const sets = db.prepare(`
+            SELECT s.id, s.cover_image, s.title
+            FROM ${st.releaseTable} s
+            WHERE s.model_id = ? OR s.slug LIKE ?
+            LIMIT 16
+          `).all(perf.id, `%${perf.slug}%`);
+
+          for (const s of sets) {
+            let tagText = String(s.title || '').toLowerCase();
+            try {
+              const tRows = db.prepare('SELECT t.name FROM tags t JOIN set_tags st ON t.id = st.tag_id WHERE st.set_id = ?').all(s.id);
+              tagText += ' ' + tRows.map(r => r.name).join(' ').toLowerCase();
+            } catch (_) {}
+            if (s.cover_image) {
+              pushCand(s.cover_image, `${s.title || 'Set'} (Cover)`, tagText);
+            }
+            try {
+              const items = db.prepare("SELECT relative_path, thumb_path FROM media_items WHERE set_id = ? AND media_type = 'photo' LIMIT 16").all(s.id);
+              items.forEach((it, idx) => {
+                pushCand(it.thumb_path || it.relative_path, `${s.title || 'Set'} #${idx + 1}`, tagText);
+              });
+            } catch (_) {}
+          }
+        } catch (_) {}
+      });
+
+      res.json({ ok: true, success: true, slug, candidates: candidates.slice(0, 60) });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   app.get('/js/ecosystem_bar.js', (req, res) => {
     const barPath = path.join(__dirname, 'ecosystem_bar.js');
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');

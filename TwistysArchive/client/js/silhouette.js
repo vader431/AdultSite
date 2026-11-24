@@ -1198,7 +1198,7 @@
         ${fallbackVectorSvg}
         <div class="sil-photo-pin-bar">
           <span>No ${escapeAttr(zoneLabel)} photo pinned yet (showing vector)</span>
-          <button type="button" class="sil-photo-pin-btn" onclick="promptPinSilhouetteZonePhoto('${escapeAttr(slug)}', '${escapeAttr(zoneKey)}', '${escapeAttr(zoneLabel)}')">+ Pin Photo</button>
+          <button type="button" class="sil-photo-pin-btn" onclick="openSilhouetteSetupWizard('${escapeAttr(slug)}', 2, '${escapeAttr(zoneKey)}')">+ Pin Photo</button>
         </div>
       `;
     }
@@ -1218,7 +1218,7 @@
       </div>
       <div class="sil-photo-pin-bar">
         <span>📷 ${escapeAttr(zoneLabel)} (${escapeAttr(entry?.source || 'photo')})</span>
-        <button type="button" class="sil-photo-pin-btn" onclick="promptPinSilhouetteZonePhoto('${escapeAttr(slug)}', '${escapeAttr(zoneKey)}', '${escapeAttr(zoneLabel)}')">Change Photo</button>
+        <button type="button" class="sil-photo-pin-btn" onclick="openSilhouetteSetupWizard('${escapeAttr(slug)}', 2, '${escapeAttr(zoneKey)}')">Change Photo</button>
       </div>
     `;
   }
@@ -1721,6 +1721,10 @@
                 ✨ Edge Blueprint
               </button>
             </div>
+
+            <button type="button" class="sil-collapse-btn" onclick="openSilhouetteSetupWizard('${escapeAttr(model.slug)}')" title="Launch interactive 4-step Silhouette &amp; Anatomical Zone Setup Wizard" style="border-color:rgba(0,229,255,0.45); color:#67e8f9;">
+              🧙 Setup Wizard
+            </button>
 
             <button type="button" class="sil-collapse-btn" onclick="autoClassifySilhouettePhotos('${escapeAttr(model.slug)}')" title="Auto-detect and assign anatomical zone photos from performer gallery">
               🔍 Auto-Classify
@@ -2472,6 +2476,350 @@
     refreshActiveSilhouetteSections();
   };
 
+  // =========================================================================
+  // 4-STEP INTERACTIVE SILHOUETTE & ANATOMICAL ZONE SETUP WIZARD
+  // =========================================================================
+  const WIZARD_ZONES_META = [
+    { key: 'fullBodyFront', label: 'Full Body (Front)', desc: 'Standing frontal portrait for full spline & body mod map' },
+    { key: 'fullBodyBack',  label: 'Full Body (Back)',  desc: 'Posterior standing or glute profile photo' },
+    { key: 'bust',          label: 'Bust & Cleavage',   desc: 'Upper-body or cleavage close-up for cup projection' },
+    { key: 'thighs',        label: 'Thighs & Hips',     desc: 'Pelvis-to-mid-thigh sweep & inner-gap reference' },
+    { key: 'intimateResting', label: 'Intimate (Resting)', desc: 'Typical / resting close-up schematic reference' },
+    { key: 'intimateSpread',  label: 'Intimate (Spread)',  desc: 'Spread close-up comparison slot' }
+  ];
+
+  window.openSilhouetteSetupWizard = async function (slug, startStep = 1, initialZone = 'fullBodyFront') {
+    const model = window._silhouetteStudioCtx?.model || { slug: slug || 'default', name: slug || 'Performer' };
+    const targetSlug = slug || model.slug || 'default';
+
+    window._silWizardState = {
+      slug: targetSlug,
+      modelName: model.name || targetSlug,
+      step: Number(startStep) || 1,
+      activeZone: initialZone || 'fullBodyFront',
+      candidates: []
+    };
+
+    let overlay = document.getElementById('silSetupWizardOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'silSetupWizardOverlay';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(4,7,14,0.86);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) window.closeSilhouetteSetupWizard();
+      });
+      document.body.appendChild(overlay);
+    }
+    overlay.style.display = 'flex';
+    window.renderSilhouetteSetupWizardModal();
+
+    // Fetch zones + candidate gallery photos in parallel
+    try {
+      const [zResp, cResp] = await Promise.all([
+        fetch(`/api/silhouette/zones/${encodeURIComponent(targetSlug)}`).then(r => r.json()).catch(() => null),
+        fetch(`/api/silhouette/candidates/${encodeURIComponent(targetSlug)}`).then(r => r.json()).catch(() => null)
+      ]);
+      if (zResp && zResp.zones) {
+        if (!window._silhouetteZonesBySlug) window._silhouetteZonesBySlug = {};
+        window._silhouetteZonesBySlug[targetSlug] = zResp.zones;
+      }
+      if (cResp && Array.isArray(cResp.candidates)) {
+        window._silWizardState.candidates = cResp.candidates;
+      }
+      window.renderSilhouetteSetupWizardModal();
+    } catch (_) {}
+  };
+
+  window.closeSilhouetteSetupWizard = function () {
+    const overlay = document.getElementById('silSetupWizardOverlay');
+    if (overlay) overlay.style.display = 'none';
+    refreshActiveSilhouetteSections();
+  };
+
+  window.setSilWizardStep = function (step) {
+    if (!window._silWizardState) return;
+    window._silWizardState.step = Math.max(1, Math.min(4, Number(step) || 1));
+    window.renderSilhouetteSetupWizardModal();
+  };
+
+  window.setSilWizardActiveZone = function (zoneKey) {
+    if (!window._silWizardState) return;
+    window._silWizardState.activeZone = zoneKey;
+    window.renderSilhouetteSetupWizardModal();
+  };
+
+  window.assignSilWizardCandidatePhoto = async function (imageUrl) {
+    const st = window._silWizardState;
+    if (!st) return;
+    await window.pinPhotoToSilhouetteZone(st.slug, st.activeZone, imageUrl);
+    // Advance to next unassigned zone if available
+    const zones = window._silhouetteZonesBySlug?.[st.slug] || {};
+    const nextEmpty = WIZARD_ZONES_META.find(z => !zones[z.key]?.imageUrl);
+    if (nextEmpty) {
+      st.activeZone = nextEmpty.key;
+    }
+    window.renderSilhouetteSetupWizardModal();
+  };
+
+  window.runSilWizardAutoClassify = async function () {
+    const st = window._silWizardState;
+    if (!st) return;
+    await window.autoClassifySilhouettePhotos(st.slug);
+    window.renderSilhouetteSetupWizardModal();
+  };
+
+  window.renderSilhouetteSetupWizardModal = function () {
+    const overlay = document.getElementById('silSetupWizardOverlay');
+    const st = window._silWizardState;
+    if (!overlay || !st) return;
+
+    const settings = getSilhouetteSettings();
+    const model = window._silhouetteStudioCtx?.model || { slug: st.slug, name: st.modelName };
+    const bio = parseModelBiometrics(model);
+    const thighMetrics = resolveThighMetrics(bio, model);
+    const intimateProf = resolveIntimateProfile(model);
+    const bodyModState = resolveBodyModPins(model);
+    const zones = window._silhouetteZonesBySlug?.[st.slug] || {};
+
+    const steps = [
+      { n: 1, title: '1. Engine & Theme' },
+      { n: 2, title: '2. 6-Zone Photos' },
+      { n: 3, title: '3. Anatomy & Styling' },
+      { n: 4, title: '4. Tattoos & Piercings' }
+    ];
+
+    let bodyHtml = '';
+    if (st.step === 1) {
+      bodyHtml = `
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:8px;">Display Rendering Mode</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              ${[
+                { k: 'blueprint', icon: '📐', title: 'Vector Blueprint', desc: 'Pure parametric SVG spline schematics & calipers' },
+                { k: 'photo', icon: '🖼️', title: 'Photo + Calipers', desc: 'Real anatomical zone photography with SVG measurement overlays' },
+                { k: 'edge', icon: '✨', title: 'Sobel Edge Blueprint', desc: 'Live HTML5 Canvas Sobel edge-traced neon blueprint from real photos' }
+              ].map(m => {
+                const act = settings.displayStyle === m.k;
+                return `
+                  <button type="button" onclick="setSilhouetteDisplayStyle('${m.k}');renderSilhouetteSetupWizardModal();"
+                    style="text-align:left;padding:12px;border-radius:10px;cursor:pointer;background:${act ? 'rgba(0,229,255,0.14)' : 'rgba(15,23,42,0.75)'};border:1px solid ${act ? '#00e5ff' : 'rgba(148,163,184,0.22)'};color:#f8fafc;">
+                    <div style="font-size:15px;font-weight:700;margin-bottom:4px;">${m.icon} ${m.title}</div>
+                    <div style="font-size:11.5px;color:#94a3b8;line-height:1.35;">${m.desc}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:8px;">Neon Color Theme</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${Object.values(SILHOUETTE_COLOR_THEMES).map(t => {
+                  const act = settings.colorThemeKey === t.key;
+                  return `
+                    <button type="button" onclick="updateSilhouetteSettingFromUI('colorTheme','${t.key}');renderSilhouetteSetupWizardModal();"
+                      style="padding:7px 11px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;background:${act ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.7)'};border:1px solid ${act ? t.primary : 'rgba(148,163,184,0.25)'};color:${t.primary};">
+                      ● ${escapeAttr(t.label)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:8px;">Units &amp; Caliper Overlay</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="sil-photo-pin-btn" style="padding:7px 12px;font-size:12px;${settings.unit === 'metric' ? 'background:rgba(0,229,255,0.25);border-color:#00e5ff;' : ''}" onclick="setSilhouetteBiometricUnit('metric');renderSilhouetteSetupWizardModal();">Metric (cm / kg)</button>
+                <button type="button" class="sil-photo-pin-btn" style="padding:7px 12px;font-size:12px;${settings.unit === 'imperial' ? 'background:rgba(0,229,255,0.25);border-color:#00e5ff;' : ''}" onclick="setSilhouetteBiometricUnit('imperial');renderSilhouetteSetupWizardModal();">Imperial (in / lbs)</button>
+                <button type="button" class="sil-photo-pin-btn" style="padding:7px 12px;font-size:12px;${settings.showCalipers ? 'background:rgba(251,191,36,0.25);border-color:#fbbf24;color:#fde68a;' : ''}" onclick="toggleSilhouetteCalipers();renderSilhouetteSetupWizardModal();">📏 Calipers: ${settings.showCalipers ? 'ON' : 'OFF'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (st.step === 2) {
+      const curZoneMeta = WIZARD_ZONES_META.find(z => z.key === st.activeZone) || WIZARD_ZONES_META[0];
+      const curZoneEntry = zones[curZoneMeta.key] || null;
+      bodyHtml = `
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <div style="font-size:12.5px;color:#cbd5e1;">
+              Select an anatomical slot below, then click any gallery photo (or click <strong>🔍 Auto-Classify All 6 Zones</strong>).
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="sil-photo-pin-btn" style="padding:6px 12px;font-size:12px;" onclick="runSilWizardAutoClassify()">🔍 Auto-Classify All 6 Zones</button>
+              <button type="button" class="sil-photo-pin-btn" style="padding:6px 12px;font-size:12px;" onclick="promptPinSilhouetteZonePhoto('${escapeAttr(st.slug)}','${escapeAttr(curZoneMeta.key)}','${escapeAttr(curZoneMeta.label)}').then(()=>renderSilhouetteSetupWizardModal())">🔗 Custom URL</button>
+              ${curZoneEntry?.imageUrl ? `<button type="button" class="sil-photo-pin-btn" style="padding:6px 12px;font-size:12px;color:#fda4af;border-color:rgba(251,113,133,0.4);" onclick="assignSilWizardCandidatePhoto(null)">🗑️ Clear Slot</button>` : ''}
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;">
+            ${WIZARD_ZONES_META.map(z => {
+              const entry = zones[z.key];
+              const isSel = st.activeZone === z.key;
+              return `
+                <button type="button" onclick="setSilWizardActiveZone('${z.key}')"
+                  style="display:flex;flex-direction:column;align-items:center;padding:8px;border-radius:10px;cursor:pointer;background:${isSel ? 'rgba(0,229,255,0.16)' : 'rgba(15,23,42,0.75)'};border:2px solid ${isSel ? '#00e5ff' : (entry?.imageUrl ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.2)')};color:#f8fafc;text-align:center;">
+                  <div style="width:100%;height:74px;border-radius:6px;background:#05070d;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:6px;border:1px solid rgba(148,163,184,0.15);">
+                    ${entry?.imageUrl
+                      ? `<img src="${escapeAttr(entry.imageUrl)}" style="width:100%;height:100%;object-fit:cover;"/>`
+                      : `<span style="font-size:10px;color:#64748b;">Unassigned</span>`}
+                  </div>
+                  <div style="font-size:11px;font-weight:700;line-height:1.2;">${escapeAttr(z.label)}</div>
+                  <div style="font-size:9.5px;color:${entry?.imageUrl ? '#34d399' : '#94a3b8'};margin-top:2px;">${entry?.imageUrl ? '✓ Pinned' : 'Click to assign'}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.18);border-radius:10px;padding:10px;">
+            <div style="font-size:11.5px;font-weight:700;color:#67e8f9;margin-bottom:8px;">
+              Assigning to: ${escapeAttr(curZoneMeta.label)} — <span style="font-weight:400;color:#94a3b8;">${escapeAttr(curZoneMeta.desc)}</span>
+            </div>
+            ${st.candidates.length === 0 ? `
+              <div style="padding:18px;text-align:center;color:#94a3b8;font-size:12px;">
+                No gallery photos found in database for this performer. Use <strong>🔗 Custom URL</strong> or pin from any photo lightbox.
+              </div>
+            ` : `
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:210px;overflow-y:auto;padding-right:4px;">
+                ${st.candidates.map(c => {
+                  const isCur = curZoneEntry?.imageUrl === c.url;
+                  return `
+                    <button type="button" onclick="assignSilWizardCandidatePhoto('${escapeAttr(c.url)}')" title="${escapeAttr(c.label)}"
+                      style="padding:3px;border-radius:8px;cursor:pointer;background:${isCur ? 'rgba(0,229,255,0.25)' : 'rgba(5,7,13,0.8)'};border:2px solid ${isCur ? '#00e5ff' : 'rgba(148,163,184,0.2)'};overflow:hidden;">
+                      <img src="${escapeAttr(c.url)}" style="width:100%;height:78px;object-fit:cover;border-radius:5px;display:block;"/>
+                      <div style="font-size:9.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;">${escapeAttr(c.label)}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    } else if (st.step === 3) {
+      bodyHtml = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.18);border-radius:10px;padding:12px;">
+            <div style="font-size:12px;font-weight:700;color:#67e8f9;margin-bottom:8px;">👙 Bust Cup &amp; Slope Profile</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              <button type="button" class="bust-cup-pill ${!bio.isSimulatedCup ? 'active' : ''}" onclick="setSimulatedCupForModel('${escapeAttr(st.slug)}',null);renderSilhouetteSetupWizardModal();">Actual (${bio.naturalCupLetter}★)</button>
+              ${['A', 'B', 'C', 'D', 'DD', 'F'].map(c => `
+                <button type="button" class="bust-cup-pill ${bio.cupLetter === c && bio.isSimulatedCup ? 'active' : ''}" onclick="setSimulatedCupForModel('${escapeAttr(st.slug)}','${c}');renderSilhouetteSetupWizardModal();">${c}-Cup</button>
+              `).join('')}
+            </div>
+            <div style="display:flex;gap:6px;">
+              ${[
+                { k: 'auto', l: 'Auto Slope' },
+                { k: 'natural', l: 'Teardrop' },
+                { k: 'enhanced', l: 'Enhanced Upper-Pole' }
+              ].map(m => `
+                <button type="button" class="bust-slope-pill ${settings.bustCurveMode === m.k ? 'active' : ''}" onclick="updateSilhouetteSettingFromUI('bustCurveMode','${m.k}');renderSilhouetteSetupWizardModal();">${m.l}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.18);border-radius:10px;padding:12px;">
+            <div style="font-size:12px;font-weight:700;color:#67e8f9;margin-bottom:8px;">🦵 Thigh Contour &amp; Inner-Gap Tier</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="bust-cup-pill ${!thighMetrics.isSimulated ? 'active' : ''}" onclick="setSimulatedThighForModel('${escapeAttr(st.slug)}',null);renderSilhouetteSetupWizardModal();">Auto (${escapeAttr(THIGH_TIERS[thighMetrics.autoKey].label.split(' ')[0])}★)</button>
+              ${Object.values(THIGH_TIERS).map(t => `
+                <button type="button" class="bust-cup-pill ${thighMetrics.activeKey === t.key && thighMetrics.isSimulated ? 'active' : ''}" onclick="setSimulatedThighForModel('${escapeAttr(st.slug)}','${t.key}');renderSilhouetteSetupWizardModal();">${escapeAttr(t.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="grid-column:1 / -1;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.18);border-radius:10px;padding:12px;">
+            <div style="font-size:12px;font-weight:700;color:#67e8f9;margin-bottom:8px;">🌸 Intimate Contour &amp; Grooming Classification</div>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;">
+              <div>
+                <span style="font-size:11px;color:#94a3b8;margin-right:6px;">Grooming Style:</span>
+                ${[
+                  { k: 'smooth', l: 'Smooth' },
+                  { k: 'strip', l: 'Landing Strip' },
+                  { k: 'triangle', l: 'Triangle' },
+                  { k: 'natural', l: 'Natural' }
+                ].map(g => `
+                  <button type="button" class="bust-cup-pill ${intimateProf.grooming === g.k ? 'active' : ''}" onclick="setIntimateProfileForModel('${escapeAttr(st.slug)}','grooming','${g.k}');renderSilhouetteSetupWizardModal();">${g.l}</button>
+                `).join('')}
+              </div>
+              <div>
+                <span style="font-size:11px;color:#94a3b8;margin-right:6px;">Labia / Contour Symmetry:</span>
+                ${[
+                  { k: 'minimalist', l: 'Minimalist' },
+                  { k: 'balanced', l: 'Balanced' },
+                  { k: 'prominent', l: 'Prominent' }
+                ].map(c => `
+                  <button type="button" class="bust-cup-pill ${intimateProf.contour === c.k ? 'active' : ''}" onclick="setIntimateProfileForModel('${escapeAttr(st.slug)}','contour','${c.k}');renderSilhouetteSetupWizardModal();">${c.l}</button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (st.step === 4) {
+      bodyHtml = `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-size:12.5px;color:#cbd5e1;">
+            Click any anatomical region below to cycle through <strong>🖋️ Tattoo</strong> → <strong>💎 Piercing</strong> → <strong>Off</strong> for <strong>${escapeAttr(st.modelName)}</strong> (${bodyModState.active.length} active pins).
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            ${BODY_MOD_ZONES.map(z => {
+              const match = bodyModState.active.find(a => a.id === z.id);
+              const isPiercing = match && match.kind === 'piercing';
+              const isTattoo = match && match.kind === 'tattoo';
+              return `
+                <button type="button" onclick="toggleBodyModPin('${escapeAttr(st.slug)}','${z.id}');renderSilhouetteSetupWizardModal();"
+                  style="padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;background:${isPiercing ? 'rgba(251,191,36,0.16)' : (isTattoo ? 'rgba(251,113,133,0.16)' : 'rgba(15,23,42,0.75)')};border:1px solid ${isPiercing ? '#fbbf24' : (isTattoo ? '#fb7185' : 'rgba(148,163,184,0.22)')};color:#f8fafc;">
+                  <span style="font-size:12px;font-weight:600;">${escapeAttr(z.label)}</span>
+                  <span style="font-size:11px;font-weight:700;color:${isPiercing ? '#fde047' : (isTattoo ? '#fda4af' : '#64748b')};">
+                    ${isPiercing ? '💎 Piercing' : (isTattoo ? '🖋️ Tattoo' : 'Off')}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:780px;background:linear-gradient(165deg,#0b1120 0%,#070b14 100%);border:1px solid rgba(0,229,255,0.35);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.75);overflow:hidden;color:#f8fafc;font-family:inherit;">
+        <div style="padding:16px 20px;border-bottom:1px solid rgba(148,163,184,0.16);display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;color:#00e5ff;text-transform:uppercase;">BIOMETRIC SILHOUETTE &amp; ANATOMICAL ZONE WIZARD</div>
+            <h3 style="margin:3px 0 0;font-size:18px;font-weight:800;">🧙 Silhouette Setup Wizard — ${escapeAttr(st.modelName)}</h3>
+          </div>
+          <button type="button" onclick="closeSilhouetteSetupWizard()" style="background:transparent;border:1px solid rgba(148,163,184,0.3);color:#cbd5e1;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:13px;">✕</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid rgba(148,163,184,0.15);background:rgba(15,23,42,0.5);">
+          ${steps.map(s => `
+            <button type="button" onclick="setSilWizardStep(${s.n})"
+              style="padding:10px 8px;border:none;border-bottom:2px solid ${st.step === s.n ? '#00e5ff' : 'transparent'};background:${st.step === s.n ? 'rgba(0,229,255,0.1)' : 'transparent'};color:${st.step === s.n ? '#67e8f9' : '#94a3b8'};font-size:12px;font-weight:700;cursor:pointer;">
+              ${s.title}
+            </button>
+          `).join('')}
+        </div>
+
+        <div style="padding:18px 20px;min-height:290px;">
+          ${bodyHtml}
+        </div>
+
+        <div style="padding:13px 20px;border-top:1px solid rgba(148,163,184,0.16);background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:space-between;">
+          <button type="button" class="sil-photo-pin-btn" style="padding:7px 14px;font-size:12px;${st.step <= 1 ? 'visibility:hidden;' : ''}" onclick="setSilWizardStep(${st.step - 1})">← Previous</button>
+          <div style="font-size:11.5px;color:#94a3b8;">Step ${st.step} of 4</div>
+          ${st.step < 4
+            ? `<button type="button" class="sil-photo-pin-btn" style="padding:7px 16px;font-size:12px;background:rgba(0,229,255,0.22);border-color:#00e5ff;color:#fff;" onclick="setSilWizardStep(${st.step + 1})">Next Step →</button>`
+            : `<button type="button" class="sil-photo-pin-btn" style="padding:7px 18px;font-size:12px;background:rgba(52,211,153,0.25);border-color:#34d399;color:#ecfdf5;" onclick="closeSilhouetteSetupWizard()">✓ Finish &amp; Apply</button>`
+          }
+        </div>
+      </div>
+    `;
+  };
+
   window.SilhouetteEngine = {
     getSilhouetteSettings,
     parseModelBiometrics,
@@ -2484,6 +2832,7 @@
     renderChemistryMatcherSvg,
     renderModelSilhouetteStudioHtml,
     renderSetDuoChemistryWidgetHtml,
-    syncSilhouetteSettingsUI
+    syncSilhouetteSettingsUI,
+    openSilhouetteSetupWizard
   };
 })();
