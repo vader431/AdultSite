@@ -2504,7 +2504,7 @@
     if (!overlay) {
       overlay = document.createElement('div');
       overlay.id = 'silSetupWizardOverlay';
-      overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(4,7,14,0.86);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px;';
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:999995;background:rgba(4,7,14,0.86);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px;';
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) window.closeSilhouetteSetupWizard();
       });

@@ -237,6 +237,9 @@
         <button type="button" class="ss-eco-btn" id="ssBtnApiExplorer" title="Interactive REST API v1 Explorer (Alt+A)">
           🔍 API v1
         </button>
+        <button type="button" class="ss-eco-btn" id="ssBtnBasicSetup" title="Open Basic Setup Wizard">
+          ⚙️ Setup
+        </button>
         <button type="button" class="ss-eco-btn" id="ssBtnShortcuts" title="Keyboard Shortcuts Cheat-Sheet (?)">
           ⌨️ ?
         </button>
@@ -253,6 +256,7 @@
         window.open('/api/v1/vault/health', '_blank');
       }
     });
+    document.getElementById('ssBtnBasicSetup')?.addEventListener('click', () => window.openBasicSetupWizard());
     document.getElementById('ssBtnShortcuts')?.addEventListener('click', () => window.openKeyboardShortcutsModal());
     document.getElementById('ssSoloPortalsSelect')?.addEventListener('change', (e) => {
       if (e.target.value) {
@@ -1033,20 +1037,22 @@
     }
   });
 
-  async function checkFirstRunSetup() {
-    if (window.location.pathname.startsWith('/admin')) return;
+  async function checkFirstRunSetup(forceOpen = false) {
+    if (!forceOpen && window.location.pathname.startsWith('/admin')) return;
     try {
       const res = await fetch('/api/setup/status');
       if (!res.ok) return;
       const st = await res.json();
-      if (!st || st.setupCompleted) return;
+      if (!st) return;
+      if (!forceOpen && st.setupCompleted) return;
       if (document.getElementById('firstRunSetupModal')) return;
 
       const wrap = document.createElement('div');
       wrap.id = 'firstRunSetupModal';
-      wrap.style.cssText = 'position:fixed;inset:0;z-index:99995;background:rgba(6,8,13,0.92);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-y:auto;';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:999995;background:rgba(6,8,13,0.92);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-y:auto;';
       wrap.innerHTML = `
-        <div style="background:linear-gradient(145deg,#131826,#0b0f19);border:1px solid rgba(212,175,55,0.4);border-radius:18px;max-width:540px;width:100%;padding:28px;color:#f1f5f9;box-shadow:0 24px 64px rgba(0,0,0,0.75);">
+        <div style="background:linear-gradient(145deg,#131826,#0b0f19);border:1px solid rgba(212,175,55,0.4);border-radius:18px;max-width:540px;width:100%;padding:28px;color:#f1f5f9;box-shadow:0 24px 64px rgba(0,0,0,0.75);position:relative;">
+          <button type="button" id="setupDismissBtn" title="Close Setup Wizard" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px;">✕</button>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
             <span style="font-size:28px;">🎬</span>
             <div>
@@ -1126,6 +1132,10 @@
         </div>
       `;
       document.body.appendChild(wrap);
+
+      document.getElementById('setupDismissBtn')?.addEventListener('click', () => {
+        wrap.remove();
+      });
 
       document.getElementById('setupCheckPathBtn').addEventListener('click', async () => {
         const pathVal = document.getElementById('setupMediaPathInput').value.trim();
@@ -1410,6 +1420,10 @@
     });
     obs.observe(document.body, { childList: true, subtree: true });
   }
+
+  window.openBasicSetupWizard = function () {
+    checkFirstRunSetup(true);
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

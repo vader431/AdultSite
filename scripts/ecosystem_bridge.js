@@ -957,7 +957,7 @@ function attachEcosystemBridge(app, options = {}) {
       const releaseCount = withReadOnlyDb(dbPath, (db) => {
         try { return db.prepare(`SELECT COUNT(*) as c FROM ${st.releaseTable}`).get()?.c || 0; } catch (_) { return 0; }
       }) || 0;
-      const setupCompleted = Boolean(cfg.setupCompleted || releaseCount > 0);
+      const setupCompleted = Boolean(cfg.setupCompleted);
       const defaultMedia = process.env.MEDIA_DIR || './media';
       res.json({
         success: true,
