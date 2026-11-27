@@ -9,7 +9,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const net = require('node:net');
+const { execFile } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const llmVision = require('./llm_vision_engine');
 
@@ -968,6 +970,8 @@ function attachEcosystemBridge(app, options = {}) {
         mediaPath: cfg.mediaPaths?.[0]?.path || defaultMedia,
         autoWatch: cfg.scanner?.autoWatch !== false,
         autoSync: cfg.metadata?.autoSyncOnStartup !== false,
+        autostart: isAutostartEnabledSync(currentFolder, cfg),
+        notificationsEnabled: cfg.notifications?.enabled !== false,
         permalinkPreset: cfg.permalinks?.preset || 'numeric_slug',
         theme: cfg.theme || 'theme-nexora',
         biometricUnit: cfg.biometricUnit || 'metric',
@@ -978,13 +982,15 @@ function attachEcosystemBridge(app, options = {}) {
     }
   });
 
-  app.post('/api/setup/complete', (req, res) => {
+  app.post('/api/setup/complete', async (req, res) => {
     try {
       const {
         enableDemoData,
         mediaPath,
         autoWatch,
         autoSync,
+        autostart,
+        notificationsEnabled,
         permalinkPreset,
         theme,
         biometricUnit
@@ -1010,6 +1016,14 @@ function attachEcosystemBridge(app, options = {}) {
 
       cfg.scanner = { ...(cfg.scanner || {}), autoWatch: autoWatch !== false };
       cfg.metadata = { ...(cfg.metadata || {}), autoSyncOnStartup: autoSync !== false };
+      if (typeof autostart === 'boolean') {
+        cfg.autostart = autostart;
+        await applySystemAutostart(currentFolder, autostart).catch(() => {});
+      }
+      cfg.notifications = {
+        ...(cfg.notifications || {}),
+        enabled: notificationsEnabled !== false
+      };
       if (permalinkPreset) {
         cfg.permalinks = { ...(cfg.permalinks || {}), preset: String(permalinkPreset) };
       }
@@ -1022,6 +1036,179 @@ function attachEcosystemBridge(app, options = {}) {
       res.json({ success: true, setupCompleted: true, config: cfg });
     } catch (err) {
       res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  // =========================================================================
+  // CROSS-PLATFORM AUTOSTART & NATIVE DESKTOP NOTIFICATIONS (ALL 9 STUDIOS)
+  // =========================================================================
+  function getAutostartMeta(folder) {
+    const st = getStudioMeta(folder);
+    const appId = process.env.STUDIOSITES_APP_ID || st.id || folder.toLowerCase();
+    const appName = process.env.STUDIOSITES_APP_NAME || st.name || folder;
+    const exePath = process.env.STUDIOSITES_EXE_PATH || process.execPath;
+    const isDocker = fs.existsSync('/.dockerenv') && process.env.DOCKER !== 'false';
+    return { appId, appName, exePath, isDocker, platform: process.platform };
+  }
+
+  function getLinuxAutostartFile(appId) {
+    const xdg = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+    return path.join(xdg, 'autostart', `studiosites-${appId}.desktop`);
+  }
+
+  function isAutostartEnabledSync(folder, cfg = {}) {
+    const meta = getAutostartMeta(folder);
+    if (meta.platform === 'linux') {
+      if (fs.existsSync(getLinuxAutostartFile(meta.appId))) return true;
+    }
+    return Boolean(cfg.autostart);
+  }
+
+  function applySystemAutostart(folder, enabled) {
+    return new Promise((resolve) => {
+      const meta = getAutostartMeta(folder);
+      if (meta.isDocker) {
+        return resolve({ ok: true, supported: false, reason: 'Managed by Docker restart policy' });
+      }
+      if (meta.platform === 'linux') {
+        try {
+          const desktopFile = getLinuxAutostartFile(meta.appId);
+          if (enabled) {
+            fs.mkdirSync(path.dirname(desktopFile), { recursive: true });
+            const content = [
+              '[Desktop Entry]',
+              'Type=Application',
+              `Name=${meta.appName}`,
+              `Exec="${meta.exePath}"`,
+              'Terminal=false',
+              'X-GNOME-Autostart-enabled=true'
+            ].join('\n') + '\n';
+            fs.writeFileSync(desktopFile, content, 'utf8');
+          } else if (fs.existsSync(desktopFile)) {
+            fs.unlinkSync(desktopFile);
+          }
+          return resolve({ ok: true, supported: true, platform: 'linux', path: desktopFile });
+        } catch (err) {
+          return resolve({ ok: false, supported: true, error: err.message });
+        }
+      }
+      if (meta.platform === 'win32') {
+        const regKey = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+        const valName = `StudioSites_${meta.appId}`;
+        const args = enabled
+          ? ['add', regKey, '/v', valName, '/t', 'REG_SZ', '/d', `"${meta.exePath}"`, '/f']
+          : ['delete', regKey, '/v', valName, '/f'];
+        execFile('reg.exe', args, { windowsHide: true }, (err) => {
+          resolve({ ok: !err || !enabled, supported: true, platform: 'win32', key: valName });
+        });
+        return;
+      }
+      resolve({ ok: true, supported: false, platform: meta.platform });
+    });
+  }
+
+  app.get('/api/setup/autostart', (req, res) => {
+    try {
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      const meta = getAutostartMeta(currentFolder);
+      res.json({
+        ok: true,
+        supported: !meta.isDocker,
+        platform: meta.platform,
+        enabled: isAutostartEnabledSync(currentFolder, cfg)
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.post('/api/setup/autostart', async (req, res) => {
+    try {
+      const enabled = Boolean(req.body?.enabled);
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      cfg.autostart = enabled;
+      fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      const result = await applySystemAutostart(currentFolder, enabled);
+      res.json({ ok: true, enabled, ...result });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  function dispatchNativeOsNotification(title, body) {
+    const cleanTitle = String(title || 'StudioSites').slice(0, 120);
+    const cleanBody = String(body || '').slice(0, 260);
+    if (process.platform === 'linux') {
+      execFile('notify-send', ['-a', 'StudioSites', cleanTitle, cleanBody], () => {});
+    } else if (process.platform === 'win32') {
+      const psScript = [
+        'Add-Type -AssemblyName System.Windows.Forms;',
+        '$n = New-Object System.Windows.Forms.NotifyIcon;',
+        '$n.Icon = [System.Drawing.SystemIcons]::Information;',
+        '$n.Visible = $true;',
+        `$n.ShowBalloonTip(4000, '${cleanTitle.replace(/'/g, "''")}', '${cleanBody.replace(/'/g, "''")}', [System.Windows.Forms.ToolTipIcon]::Info);`,
+        'Start-Sleep -Milliseconds 4200; $n.Dispose();'
+      ].join(' ');
+      execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript], { windowsHide: true }, () => {});
+    }
+  }
+
+  app.get('/api/notifications/config', (req, res) => {
+    try {
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      res.json({
+        ok: true,
+        notifications: {
+          enabled: cfg.notifications?.enabled !== false,
+          onNewMedia: cfg.notifications?.onNewMedia !== false,
+          onBatchAi: cfg.notifications?.onBatchAi !== false,
+          onMetadataSync: cfg.notifications?.onMetadataSync !== false
+        }
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.post('/api/notifications/config', (req, res) => {
+    try {
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      cfg.notifications = {
+        enabled: req.body?.enabled !== false,
+        onNewMedia: req.body?.onNewMedia !== false,
+        onBatchAi: req.body?.onBatchAi !== false,
+        onMetadataSync: req.body?.onMetadataSync !== false
+      };
+      fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+      fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+      res.json({ ok: true, notifications: cfg.notifications });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
+  app.post('/api/notifications/send', (req, res) => {
+    try {
+      const { title, body } = req.body || {};
+      const cfgPath = getStudioConfigPath(currentFolder);
+      let cfg = {};
+      if (fs.existsSync(cfgPath)) cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+      if (cfg.notifications?.enabled === false) {
+        return res.json({ ok: true, dispatched: false, reason: 'disabled' });
+      }
+      dispatchNativeOsNotification(title || `${getStudioMeta(currentFolder).name}`, body || 'Notification');
+      res.json({ ok: true, dispatched: true, platform: process.platform });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
     }
   });
 

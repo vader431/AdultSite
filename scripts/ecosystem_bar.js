@@ -1123,6 +1123,17 @@
                 <input type="checkbox" id="setupAutoSyncCheckbox" ${st.autoSync !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
                 <span>Auto-sync official metadata &amp; upcoming schedule</span>
               </label>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+                <input type="checkbox" id="setupAutostartCheckbox" ${st.autostart ? 'checked' : ''} style="accent-color:#00e5ff;">
+                <span>🚀 Start automatically on system login (Autostart)</span>
+              </label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
+                  <input type="checkbox" id="setupNotificationsCheckbox" ${st.notificationsEnabled !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
+                  <span>🔔 Enable Desktop Notifications</span>
+                </label>
+                <button type="button" id="setupTestNotifBtn" style="padding:3px 9px;border-radius:6px;border:1px solid rgba(0,229,255,0.35);background:rgba(0,229,255,0.1);color:#67e8f9;font-size:11px;font-weight:600;cursor:pointer;">Test</button>
+              </div>
             </div>
           </div>
 
@@ -1135,6 +1146,12 @@
 
       document.getElementById('setupDismissBtn')?.addEventListener('click', () => {
         wrap.remove();
+      });
+
+      document.getElementById('setupTestNotifBtn')?.addEventListener('click', async () => {
+        if (typeof window.sendStudioNotification === 'function') {
+          await window.sendStudioNotification(`${st.studioName || 'StudioSites'}`, 'Desktop notifications are active and working!');
+        }
       });
 
       document.getElementById('setupCheckPathBtn').addEventListener('click', async () => {
@@ -1164,6 +1181,8 @@
         const permalinkPreset = document.getElementById('setupPermalinkSelect')?.value || 'numeric_slug';
         const autoWatch = Boolean(document.getElementById('setupAutoWatchCheckbox')?.checked);
         const autoSync = Boolean(document.getElementById('setupAutoSyncCheckbox')?.checked);
+        const autostart = Boolean(document.getElementById('setupAutostartCheckbox')?.checked);
+        const notificationsEnabled = Boolean(document.getElementById('setupNotificationsCheckbox')?.checked);
 
         btn.disabled = true;
         btn.textContent = '⏳ Saving Configuration...';
@@ -1178,7 +1197,9 @@
               biometricUnit,
               permalinkPreset,
               autoWatch,
-              autoSync
+              autoSync,
+              autostart,
+              notificationsEnabled
             })
           });
           try {
@@ -1391,6 +1412,18 @@
       }).catch(() => {});
     });
 
+    videoEl.addEventListener('loadedmetadata', () => {
+      const dur = videoEl.duration || 0;
+      if (dur > 0 && Math.round(dur) % 60 !== 0) {
+        const exactStr = fmtTimecode(dur);
+        document.querySelectorAll('.itc-col-tab-count, .itc-clips-selector-title').forEach(el => {
+          if (el.textContent && /\b\d+:00\b/.test(el.textContent)) {
+            el.textContent = el.textContent.replace(/\b\d+:00\b/, exactStr);
+          }
+        });
+      }
+    });
+
     videoEl.addEventListener('timeupdate', () => {
       const dur = videoEl.duration || 0;
       if (dur <= 0) return;
@@ -1423,6 +1456,28 @@
 
   window.openBasicSetupWizard = function () {
     checkFirstRunSetup(true);
+  };
+
+  window.sendStudioNotification = async function (title, body) {
+    try {
+      await fetch('/api/notifications/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body })
+      }).catch(() => {});
+
+      if ('Notification' in window) {
+        if (Notification.permission === 'default') {
+          await Notification.requestPermission().catch(() => {});
+        }
+        if (Notification.permission === 'granted') {
+          new Notification(title || 'StudioSites', { body: body || '' });
+        }
+      }
+      if (typeof window.showToast === 'function') {
+        window.showToast(`🔔 ${title}: ${body}`);
+      }
+    } catch (_) {}
   };
 
   if (document.readyState === 'loading') {

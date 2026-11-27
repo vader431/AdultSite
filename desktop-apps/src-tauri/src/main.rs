@@ -185,6 +185,10 @@ fn spawn_studio_server(app: &tauri::AppHandle, cfg: &StudioConfig, log_file_path
         let _ = fs::create_dir_all(log_parent);
     }
 
+    let exe_path_str = std::env::current_exe()
+        .map(|p| clean_win_path(&p).to_string_lossy().into_owned())
+        .unwrap_or_default();
+
     let mut cmd = Command::new(&node_bin);
     cmd.arg(&entry_js)
         .current_dir(working_dir)
@@ -192,6 +196,9 @@ fn spawn_studio_server(app: &tauri::AppHandle, cfg: &StudioConfig, log_file_path
         .env("HOST", "127.0.0.1")
         .env("ENFORCE_LICENSE", "true")
         .env("STUDIOSITES_CLIENT", "desktop")
+        .env("STUDIOSITES_EXE_PATH", &exe_path_str)
+        .env("STUDIOSITES_APP_NAME", &cfg.name)
+        .env("STUDIOSITES_APP_ID", &cfg.id)
         .env("DATA_DIR", &data_dir)
         .env("CACHE_DIR", &cache_dir)
         .env("MEDIA_DIR", &media_dir)

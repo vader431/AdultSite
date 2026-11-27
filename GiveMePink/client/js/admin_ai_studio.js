@@ -753,6 +753,9 @@
     if (btnStop) btnStop.disabled = true;
     if (pill) pill.textContent = batchStopRequested ? 'Stopped' : `Done (${queue.length})`;
     showAiToast(`✓ Batch AI Queue finished (${queue.length} releases)!`);
+    if (typeof window.sendStudioNotification === 'function') {
+      window.sendStudioNotification('Batch AI Vision Complete', `Processed ${queue.length} releases with active template & tagging ruleset.`);
+    }
   };
 
   function renderPersonaDetails() {

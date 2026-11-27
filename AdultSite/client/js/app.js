@@ -999,11 +999,12 @@ window.copyMissingSetInfo = function(text) {
 
 function formatDuration(seconds) {
   if (!seconds) return '00:00';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
+  const totalSec = Math.max(0, Math.round(Number(seconds) || 0));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
   if (h > 0) {
-    return `${h}h ${m}m`;
+    return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
   }
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
@@ -11869,7 +11870,7 @@ window.filterVaultHealthGapList = function() {
           <div class="vh-gap-sub">
             <span>Performer: <strong style="color:var(--text-main);">${item.model_name}</strong></span>
             ${item.photo_count ? `<span style="margin-left:8px;">• 📷 ${item.photo_count} photos</span>` : ''}
-            ${item.video_duration ? `<span style="margin-left:8px;">• ⏱️ ${Math.round(item.video_duration / 60)} min</span>` : ''}
+            ${item.video_duration ? `<span style="margin-left:8px;">• ⏱️ ${formatDuration(item.video_duration)}</span>` : ''}
           </div>
         </div>
 

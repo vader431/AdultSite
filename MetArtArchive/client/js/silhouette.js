@@ -2262,6 +2262,9 @@
         if (typeof window.showToast === 'function') {
           window.showToast(`✓ Auto-classified ${data.candidateCount || 0} candidate photos across 6 anatomical zones!`);
         }
+        if (typeof window.sendStudioNotification === 'function') {
+          window.sendStudioNotification('Silhouette 6-Zone Sync', `Auto-classified ${data.candidateCount || 0} photos for ${targetSlug}.`);
+        }
       }
     } catch (e) {
       if (typeof window.showToast === 'function') {
