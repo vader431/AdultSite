@@ -1454,6 +1454,138 @@
     obs.observe(document.body, { childList: true, subtree: true });
   }
 
+  async function injectAdminAutostartAndNotificationsCard() {
+    const panelPrefs = document.getElementById('panelPrefs');
+    if (!panelPrefs || document.getElementById('adminAutostartNotifCard')) return;
+
+    const card = document.createElement('div');
+    card.id = 'adminAutostartNotifCard';
+    card.className = 'admin-card';
+    card.style.marginTop = '20px';
+    card.innerHTML = `
+      <div class="admin-card-header">
+        <h2 class="admin-card-title">🚀 System Autostart &amp; Native Desktop Notifications</h2>
+        <span class="admin-badge badge-info" id="adminAutostartPlatformBadge">Loading...</span>
+      </div>
+      <div style="padding:16px 0; display:grid; grid-template-columns:1fr 1fr; gap:18px;">
+        <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:13px; font-weight:700; color:#f8fafc; margin-bottom:8px;">System Startup (Autostart)</div>
+          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:12.5px; color:#cbd5e1;">
+            <input type="checkbox" id="adminAutostartChk" style="margin-top:2px; width:16px; height:16px; accent-color:#00e5ff;">
+            <div>
+              <div style="font-weight:600; color:#fff;">Start automatically on system login</div>
+              <div id="adminAutostartHint" style="font-size:11.5px; color:#94a3b8; margin-top:3px;">Checking OS autostart support...</div>
+            </div>
+          </label>
+        </div>
+
+        <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <span style="font-size:13px; font-weight:700; color:#f8fafc;">Desktop Notifications</span>
+            <button type="button" id="adminTestNotifBtn" class="admin-btn-action" style="padding:3px 10px; font-size:11.5px;">🔔 Test Notification</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:7px; font-size:12px; color:#cbd5e1;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="adminNotifEnabledChk" style="accent-color:#00e5ff;">
+              <strong style="color:#fff;">Enable Native Desktop Notifications</strong>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-left:18px;">
+              <input type="checkbox" id="adminNotifNewMediaChk" style="accent-color:#00e5ff;">
+              <span>Notify on new media drops</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-left:18px;">
+              <input type="checkbox" id="adminNotifBatchAiChk" style="accent-color:#00e5ff;">
+              <span>Notify when Batch AI Vision / Silhouette Sync finishes</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-left:18px;">
+              <input type="checkbox" id="adminNotifMetaSyncChk" style="accent-color:#00e5ff;">
+              <span>Notify on metadata sync &amp; upcoming schedule alerts</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
+        <span id="adminAutostartNotifStatus" style="font-size:12px; color:#94a3b8;">Changes apply immediately to OS startup &amp; notification config.</span>
+        <button type="button" id="adminSaveAutostartNotifBtn" class="admin-btn-action admin-btn-accent">💾 Save Autostart &amp; Notifications</button>
+      </div>
+    `;
+    panelPrefs.appendChild(card);
+
+    try {
+      const [autoRes, notifRes] = await Promise.all([
+        fetch('/api/setup/autostart').then(r => r.json()).catch(() => null),
+        fetch('/api/notifications/config').then(r => r.json()).catch(() => null)
+      ]);
+      const badge = document.getElementById('adminAutostartPlatformBadge');
+      const hint = document.getElementById('adminAutostartHint');
+      const autoChk = document.getElementById('adminAutostartChk');
+      if (autoRes && autoRes.ok) {
+        if (badge) badge.textContent = autoRes.supported ? `OS: ${autoRes.platform}` : 'Docker Container';
+        if (autoChk) {
+          autoChk.checked = Boolean(autoRes.enabled);
+          if (!autoRes.supported) autoChk.disabled = true;
+        }
+        if (hint) {
+          hint.textContent = autoRes.supported
+            ? (autoRes.platform === 'linux'
+              ? 'Writes XDG ~/.config/autostart/studiosites-*.desktop'
+              : 'Writes HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run')
+            : 'Managed by Docker restart policy (restart: unless-stopped).';
+        }
+      }
+      if (notifRes && notifRes.ok && notifRes.notifications) {
+        const n = notifRes.notifications;
+        document.getElementById('adminNotifEnabledChk').checked = n.enabled !== false;
+        document.getElementById('adminNotifNewMediaChk').checked = n.onNewMedia !== false;
+        document.getElementById('adminNotifBatchAiChk').checked = n.onBatchAi !== false;
+        document.getElementById('adminNotifMetaSyncChk').checked = n.onMetadataSync !== false;
+      }
+    } catch (_) {}
+
+    document.getElementById('adminTestNotifBtn')?.addEventListener('click', async () => {
+      if (typeof window.sendStudioNotification === 'function') {
+        await window.sendStudioNotification('StudioSites Admin', 'Desktop notifications are enabled and working!');
+      }
+    });
+
+    document.getElementById('adminSaveAutostartNotifBtn')?.addEventListener('click', async () => {
+      const statusEl = document.getElementById('adminAutostartNotifStatus');
+      const autostart = Boolean(document.getElementById('adminAutostartChk')?.checked);
+      const notifPayload = {
+        enabled: Boolean(document.getElementById('adminNotifEnabledChk')?.checked),
+        onNewMedia: Boolean(document.getElementById('adminNotifNewMediaChk')?.checked),
+        onBatchAi: Boolean(document.getElementById('adminNotifBatchAiChk')?.checked),
+        onMetadataSync: Boolean(document.getElementById('adminNotifMetaSyncChk')?.checked)
+      };
+      try {
+        await Promise.all([
+          fetch('/api/setup/autostart', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: autostart })
+          }),
+          fetch('/api/notifications/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(notifPayload)
+          })
+        ]);
+        if (statusEl) {
+          statusEl.style.color = '#34d399';
+          statusEl.textContent = '✓ Saved Autostart & Desktop Notification settings!';
+        }
+        if (typeof window.showAdminToast === 'function') {
+          window.showAdminToast('✓ Saved Autostart & Desktop Notification settings!');
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.color = '#fb7185';
+          statusEl.textContent = 'Failed to save: ' + err.message;
+        }
+      }
+    });
+  }
+
   window.openBasicSetupWizard = function () {
     checkFirstRunSetup(true);
   };
@@ -1486,12 +1618,14 @@
       checkAndRenderCrossStudioPerformer();
       checkFirstRunSetup();
       initVideoHeatmapObserver();
+      injectAdminAutostartAndNotificationsCard();
     });
   } else {
     initEcosystemBar();
     checkAndRenderCrossStudioPerformer();
     checkFirstRunSetup();
     initVideoHeatmapObserver();
+    injectAdminAutostartAndNotificationsCard();
   }
 })();
 
