@@ -1,6 +1,6 @@
 {
   "name": "studiosites-desktop-apps",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "Tauri v2 Native Desktop App Shell & Multi-Studio Installer Pipeline for StudioSites",
   "scripts": {

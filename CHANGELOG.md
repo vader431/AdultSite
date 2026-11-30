@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.2] - 2026-11-30
+
+### Added
+- **Cross-Platform System Autostart (`ecosystem_bridge.js`, `ecosystem_bar.js`, `main.rs`):** Added `GET/POST /api/setup/autostart` (managing `~/.config/autostart/studiosites-*.desktop` on Linux and `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` on Windows) with tickboxes in both the Basic Setup Wizard and Admin Preferences (`#panelPrefs`).
+- **Native Desktop Notifications (`ecosystem_bridge.js`, `ecosystem_bar.js`, `admin_ai_studio.js`, `silhouette.js`):** Added `GET/POST /api/notifications/config` and `POST /api/notifications/send` (`notify-send` on Linux, PowerShell `NotifyIcon` on Windows, plus Web `Notification` API & in-app toast fallback), per-event settings in Admin Preferences, a **Test Notification** button, and completion alerts for Batch AI Vision Queue & 6-Zone Silhouette Auto-Classify.
+- **Linux `.deb` Builder Shell Scripts (`build_deb.sh`, `desktop/build_deb_local.sh`):** Interactive & CLI `.sh` builder mirroring the Windows `.ps1` / `.bat` installer workflow.
+
+### Fixed
+- **Exact `MM:SS` / `H:MM:SS` Runtime Display (`*/client/js/app.js`, `ecosystem_bar.js`):** Preserved exact seconds in `formatDuration(seconds)` across all 9 studios (no `${h}h ${m}m` truncation) and synced exact playback seconds on `<video>` `loadedmetadata`.
+- **Linux WebKitGTK Dark Dropdowns (`ecosystem_bar.js`, `main.rs`):** Fixed white-on-white `<select>` / `<option>` dropdowns on Linux by setting `color-scheme: dark`, explicit dark option rules, and `GTK_THEME=Adwaita:dark`.
+- **First-Run Basic Setup Wizard (`ecosystem_bridge.js`, `ecosystem_bar.js`):** Fixed `setupCompleted` being prematurely `true` when demo/bundled releases exist and added an always-accessible **`⚙️ Setup`** button in the top Ecosystem Bar.
+
 ## [1.2.1] - 2026-11-24
 
 ### Fixed
