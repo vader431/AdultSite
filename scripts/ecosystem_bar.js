@@ -228,6 +228,9 @@
         <a href="/admin" target="_blank" class="ss-eco-btn" id="ssBtnAdminCms" title="Open Studio CMS & Admin Portal (Quick Edit, Scanners, AI Vision, Database)" style="background:linear-gradient(135deg, rgba(234,179,8,0.25), rgba(249,115,22,0.2)); color:#fef08a; border:1px solid rgba(234,179,8,0.45); font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
           ⚡ Admin CMS
         </a>
+        <button type="button" class="ss-eco-btn" id="ssBtnSignatureSuite" title="Open Studio Bespoke Signature Features (3 tailored modules for this vault)" style="border-color:rgba(251,191,36,0.45); color:#fde68a;">
+          ✨ Signature Suite
+        </button>
         <button type="button" class="ss-eco-btn" id="ssBtnAiVisionStudio" title="Local LLM & Multimodal Vision Keyframe/Cover Inspector + Studio Persona Presets (Alt+V)" style="border-color:rgba(168,85,247,0.45); color:#e9d5ff;">
           🤖 AI Vision &amp; Persona
         </button>
@@ -247,6 +250,11 @@
     `;
     document.body.insertBefore(bar, document.body.firstChild);
 
+    document.getElementById('ssBtnSignatureSuite')?.addEventListener('click', () => {
+      if (typeof window.openStudioSignatureSuite === 'function') {
+        window.openStudioSignatureSuite(0);
+      }
+    });
     document.getElementById('ssBtnAiVisionStudio')?.addEventListener('click', () => window.openAiVisionStudioModal());
     document.getElementById('ssBtnBiometricCompare')?.addEventListener('click', () => window.openBiometricCompareModal());
     document.getElementById('ssBtnApiExplorer')?.addEventListener('click', () => {
@@ -1612,9 +1620,19 @@
     } catch (_) {}
   };
 
+  function loadStudioSignatureScript() {
+    if (document.getElementById('ssStudioSignatureScript')) return;
+    const s = document.createElement('script');
+    s.id = 'ssStudioSignatureScript';
+    s.src = '/js/studio_signature.js';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       initEcosystemBar();
+      loadStudioSignatureScript();
       checkAndRenderCrossStudioPerformer();
       checkFirstRunSetup();
       initVideoHeatmapObserver();
@@ -1622,6 +1640,7 @@
     });
   } else {
     initEcosystemBar();
+    loadStudioSignatureScript();
     checkAndRenderCrossStudioPerformer();
     checkFirstRunSetup();
     initVideoHeatmapObserver();

@@ -1495,6 +1495,89 @@ function attachEcosystemBridge(app, options = {}) {
     res.sendFile(barPath);
   });
 
+  app.get('/js/studio_signature.js', (req, res) => {
+    const sigPath = path.join(__dirname, 'studio_signature.js');
+    res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+    res.sendFile(sigPath);
+  });
+
+  app.get('/api/studio-features/summary', (req, res) => {
+    try {
+      const st = getStudioMeta(currentFolder);
+      const dbPath = process.env.DB_PATH || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'library.sqlite') : getStudioSqlitePath(st));
+      const payload = withReadOnlyDb(dbPath, (db) => {
+        let releases = [];
+        let performers = [];
+        try {
+          releases = db.prepare(`SELECT * FROM ${st.releaseTable} ORDER BY id DESC LIMIT 160`).all();
+        } catch (_) {}
+        try {
+          performers = db.prepare(`SELECT * FROM ${st.performerTable} ORDER BY id DESC LIMIT 160`).all();
+        } catch (_) {}
+
+        const perfById = new Map(performers.map(p => [p.id, p]));
+        const normReleases = releases.map(r => {
+          const pId = r.model_id || r.pet_id || r.performer_id || r.roommate_id;
+          const pRow = perfById.get(pId);
+          return {
+            id: r.id,
+            slug: r.slug || String(r.id),
+            setNumber: r.set_number || r.issue_number || r.id,
+            title: r.title || `Release #${r.id}`,
+            performer: r.model_name || r.pet_name || r.performer_name || pRow?.name || 'Featured Performer',
+            performerSlug: pRow?.slug || '',
+            date: r.shoot_date || r.release_date || r.date_added || '',
+            type: r.type || (r.video_duration > 0 ? 'video' : 'photo'),
+            resolution: r.resolution || '4K UHD',
+            duration: r.video_duration || r.duration || 0,
+            photoCount: r.photo_count || r.image_count || 0,
+            cover: r.cover_image || r.poster_image || r.cover_path || r.thumb_path || '',
+            director: r.director || '',
+            photographer: r.photographer || '',
+            location: r.location || '',
+            series: r.series || r.collection || '',
+            rating: r.rating || 0
+          };
+        });
+
+        const normPerformers = performers.map(p => ({
+          id: p.id,
+          slug: p.slug || String(p.id),
+          name: p.name || 'Performer',
+          country: p.country || p.nationality || '',
+          measurements: p.measurements || (p.bust_size ? `${p.bust_size}-24-35` : ''),
+          avatar: p.avatar_url || p.thumb_url || p.photo_url || '',
+          releaseCount: p.set_count || p.scene_count || p.movie_count || 0,
+          award: p.award || p.pet_of_the_month || p.treat_of_the_month || ''
+        }));
+
+        const totalDurationSec = normReleases.reduce((sum, r) => sum + (Number(r.duration) || 0), 0);
+        return { releases: normReleases, performers: normPerformers, totalDurationSec };
+      }) || { releases: [], performers: [], totalDurationSec: 0 };
+
+      res.json({
+        ok: true,
+        studio: {
+          id: st.id,
+          folder: st.folder,
+          name: st.name,
+          shortName: st.shortName,
+          accent: st.accent,
+          performerRoute: st.performerRoute
+        },
+        stats: {
+          releaseCount: payload.releases.length,
+          performerCount: payload.performers.length,
+          totalDurationSec: payload.totalDurationSec
+        },
+        releases: payload.releases,
+        performers: payload.performers
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   // =========================================================================
   // UNIVERSAL STANDALONE WORDPRESS-STYLE CMS ADMIN PORTAL (ALL 9 STUDIOS)
   // =========================================================================
