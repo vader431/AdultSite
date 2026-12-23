@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Cpt.Jack StudioSites Hub Icon">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F1419" />
+      <stop offset="100%" stop-color="#181F26" />
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bgGrad)" stroke="#3B82F6" stroke-width="8" />
+  <rect x="48" y="54" width="160" height="148" rx="20" fill="#181F26" stroke="url(#accentGrad)" stroke-width="12" />
+  <polygon points="108,94 170,128 108,162" fill="#E6EDF3" />
+  <circle cx="76" cy="82" r="9" fill="#3B82F6" />
+</svg>

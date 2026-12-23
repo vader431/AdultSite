@@ -6,6 +6,7 @@
 const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
+const { writeFileAtomic } = require('../atomic_fs');
 
 const CACHE_DIR = path.join(__dirname, '..', '..', 'cache', 'metadata', 'wikidata');
 if (!fs.existsSync(CACHE_DIR)) {
@@ -183,7 +184,7 @@ async function searchPerformer(name) {
 
     // Cache to disk
     try {
-      fs.writeFileSync(cacheFile, JSON.stringify(result, null, 2), 'utf8');
+      writeFileAtomic(cacheFile, JSON.stringify(result, null, 2), { encoding: 'utf8' });
     } catch (_) {}
 
     return result;

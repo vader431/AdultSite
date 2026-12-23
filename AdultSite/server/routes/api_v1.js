@@ -19,8 +19,8 @@ function filterFields(obj, fieldsString) {
   return filtered;
 }
 
-// Key Management API routes (Internal Admin interface)
-router.get('/keys', (req, res) => {
+// Key Management API routes (Protected by X-Admin-Passcode or existing valid API key)
+router.get('/keys', auth.authenticateAdminOrApiKey, (req, res) => {
   try {
     const keys = auth.listApiKeys();
     res.json({ success: true, keys });
@@ -29,7 +29,7 @@ router.get('/keys', (req, res) => {
   }
 });
 
-router.post('/keys', (req, res) => {
+router.post('/keys', auth.authenticateAdminOrApiKey, (req, res) => {
   try {
     const { name = 'API Key', scopes = 'read:sets,read:performers' } = req.body || {};
     const result = auth.generateApiKey(name, scopes);
@@ -39,7 +39,7 @@ router.post('/keys', (req, res) => {
   }
 });
 
-router.delete('/keys/:id', (req, res) => {
+router.delete('/keys/:id', auth.authenticateAdminOrApiKey, (req, res) => {
   try {
     const success = auth.revokeApiKey(req.params.id);
     if (!success) return res.status(404).json({ success: false, error: 'API key not found' });

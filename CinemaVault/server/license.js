@@ -1,11 +1,18 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { writeFileAtomic } = require('./atomic_fs');
 
 const VAULT_CODE = 'CV';
 const VAULT_NAME = 'CinemaVault';
-const VALIDATION_SALT = 'StudioVault-Cryptographic-Activation-Salt-2026-v1';
-const DEV_MASTER_PASSWORD = 'DEV-TEST-2026';
+function getValidationSalt() { return (process.env.LICENSE_VALIDATION_SALT || '').trim(); }
+function getDevMasterPassword() { return (process.env.LICENSE_DEV_PASSWORD || '').trim().toUpperCase(); }
+function safeStringEqual(a, b) {
+  if (!a || !b) return false;
+  const bufA = crypto.createHash('sha256').update(String(a)).digest();
+  const bufB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 const BASE32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
@@ -39,10 +46,76 @@ function encodeBase32(buffer) {
 
 function computeSignatureTag(vCode, tCode, entropy, expiryDays) {
   const payload = `${vCode}:${tCode}:${entropy}:${expiryDays}`;
-  const hmac = crypto.createHmac('sha256', VALIDATION_SALT);
+  const salt = getValidationSalt();
+  if (!salt) return null;
+  const hmac = crypto.createHmac('sha256', salt);
   hmac.update(payload);
   const digest = hmac.digest();
   return encodeBase32(digest).slice(0, 12);
+}
+
+
+/**
+ * Verify key offline without any network connectivity
+ */
+function verifyKey(keyString) {
+  if (!keyString || typeof keyString !== 'string') {
+    return { valid: false, reason: 'Key is empty or missing' };
+  }
+  const cleanKey = keyString.trim().toUpperCase();
+
+  // 1. Dev Master Password Bypass (only enabled when LICENSE_DEV_PASSWORD is set)
+  const devPassword = getDevMasterPassword();
+  if (devPassword && safeStringEqual(cleanKey, devPassword)) {
+    return {
+      valid: true,
+      mode: 'DEV_MASTER_BYPASS',
+      vault: 'ALL',
+      vaultName: 'All Vaults (Dev Override)',
+      tier: 'DEV',
+      tierName: TIERS.DEV.name,
+      badge: TIERS.DEV.badge,
+      recipient: 'Developer Test Station',
+      isDevBypass: true,
+      isTrial: false,
+      expiresAt: null
+    };
+  }
+
+  // 2. Parse Serial Key: PREFIX-TIER-ENTROPY-SIG1-SIG2-SIG3
+  const parts = cleanKey.split('-');
+  if (parts.length !== 6) {
+    return { valid: false, reason: 'Invalid key format. Expected 6 hyphen-delimited segments (e.g. ' + VAULT_CODE + '-VIP-XXXX-YYYY-ZZZZ-WWWW).' };
+  }
+  const [vCode, tCode, entropy, sig1, sig2, sig3] = parts;
+  if (vCode !== VAULT_CODE && vCode !== 'ALL') {
+    return { valid: false, reason: 'Serial key is issued for vault "' + vCode + '", but this installation is "' + VAULT_CODE + '" (' + VAULT_NAME + ').' };
+  }
+  if (!TIERS[tCode]) {
+    return { valid: false, reason: 'Invalid license tier code: "' + tCode + '"' };
+  }
+  const expiryDays = tCode === 'TRL' ? 30 : 0;
+  const signatureSegment = sig1 + sig2 + sig3;
+  const expectedSigTag = computeSignatureTag(vCode, tCode, entropy, expiryDays);
+  if (!expectedSigTag) {
+    return { valid: false, reason: 'Offline license verification salt is not configured (set LICENSE_VALIDATION_SALT).' };
+  }
+  if (!safeStringEqual(signatureSegment, expectedSigTag)) {
+    return { valid: false, reason: 'Cryptographic signature verification failed. Key checksum does not match.' };
+  }
+  return {
+    valid: true,
+    mode: 'CRYPTOGRAPHIC_KEY',
+    vault: vCode,
+    vaultName: vCode === 'ALL' ? 'All-Access Studio Pass' : VAULT_NAME,
+    tier: tCode,
+    tierName: TIERS[tCode].name,
+    badge: TIERS[tCode].badge,
+    entropy,
+    isDevBypass: false,
+    isTrial: tCode === 'TRL',
+    expiryDays
+  };
 }
 
 /**
@@ -205,7 +278,7 @@ function activateLicense(keyString, recipient = '') {
     mode: result.mode
   };
 
-  fs.writeFileSync(LICENSE_FILE, JSON.stringify(record, null, 2), 'utf8');
+  writeFileAtomic(LICENSE_FILE, JSON.stringify(record, null, 2), { encoding: 'utf8', backup: true });
 
   return {
     success: true,
@@ -226,7 +299,6 @@ function deactivateLicense() {
 module.exports = {
   VAULT_CODE,
   VAULT_NAME,
-  DEV_MASTER_PASSWORD,
   verifyKey,
   getLicenseStatus,
   activateLicense,

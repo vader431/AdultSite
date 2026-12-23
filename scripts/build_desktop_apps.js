@@ -12,7 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const desktopAppsDir = path.join(root, 'desktop-apps');
@@ -185,12 +185,13 @@ try {
     }
     fs.writeFileSync(tauriConfPath, JSON.stringify(conf, null, 2), 'utf8');
 
-    const baseCmd = isWinCross
-      ? 'npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis'
-      : 'npx tauri build';
-    const cmd = isDebug ? `${baseCmd} --debug` : baseCmd;
-    console.log(`  🚀 Running "${cmd}"...`);
-    execSync(cmd, { cwd: desktopAppsDir, stdio: 'inherit' });
+    const tauriArgs = isWinCross
+      ? ['tauri', 'build', '--runner', 'cargo-xwin', '--target', 'x86_64-pc-windows-msvc', '--bundles', 'nsis']
+      : ['tauri', 'build'];
+    if (isDebug) tauriArgs.push('--debug');
+    const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    console.log(`  🚀 Running "${npxBin} ${tauriArgs.join(' ')}"...`);
+    execFileSync(npxBin, tauriArgs, { cwd: desktopAppsDir, stdio: 'inherit' });
 
     const outputs = collectInstallers(manifest);
     console.log(`  ✅ Built installers for [${id}]:`);

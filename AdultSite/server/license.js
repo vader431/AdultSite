@@ -2,11 +2,26 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { writeFileAtomic } = require('./atomic_fs');
+
 const VAULT_CODE = 'ITC';
 const VAULT_NAME = 'InTheCrack Vault';
-const VALIDATION_SALT = 'StudioVault-Cryptographic-Activation-Salt-2026-v1';
-const DEV_MASTER_PASSWORD = 'DEV-TEST-2026';
 const BASE32_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+
+function getValidationSalt() {
+  return (process.env.LICENSE_VALIDATION_SALT || '').trim();
+}
+
+function getDevMasterPassword() {
+  return (process.env.LICENSE_DEV_PASSWORD || '').trim().toUpperCase();
+}
+
+function safeStringEqual(a, b) {
+  if (!a || !b) return false;
+  const bufA = crypto.createHash('sha256').update(String(a)).digest();
+  const bufB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const LICENSE_FILE = path.join(DATA_DIR, 'license.json');
@@ -38,8 +53,10 @@ function encodeBase32(buffer) {
 }
 
 function computeSignatureTag(vCode, tCode, entropy, expiryDays) {
+  const salt = getValidationSalt();
+  if (!salt) return null;
   const payload = `${vCode}:${tCode}:${entropy}:${expiryDays}`;
-  const hmac = crypto.createHmac('sha256', VALIDATION_SALT);
+  const hmac = crypto.createHmac('sha256', salt);
   hmac.update(payload);
   const digest = hmac.digest();
   return encodeBase32(digest).slice(0, 12);
@@ -55,8 +72,9 @@ function verifyKey(keyString) {
 
   const cleanKey = keyString.trim().toUpperCase();
 
-  // 1. Dev Master Password Bypass
-  if (cleanKey === DEV_MASTER_PASSWORD) {
+  // 1. Dev Master Password Bypass (only enabled when LICENSE_DEV_PASSWORD is set)
+  const devPassword = getDevMasterPassword();
+  if (devPassword && safeStringEqual(cleanKey, devPassword)) {
     return {
       valid: true,
       mode: 'DEV_MASTER_BYPASS',
@@ -92,8 +110,11 @@ function verifyKey(keyString) {
   const expiryDays = tCode === 'TRL' ? 30 : 0;
   const signatureSegment = `${sig1}${sig2}${sig3}`;
   const expectedSigTag = computeSignatureTag(vCode, tCode, entropy, expiryDays);
+  if (!expectedSigTag) {
+    return { valid: false, reason: 'Offline license verification salt is not configured (set LICENSE_VALIDATION_SALT).' };
+  }
 
-  if (signatureSegment !== expectedSigTag) {
+  if (!safeStringEqual(signatureSegment, expectedSigTag)) {
     return { valid: false, reason: 'Cryptographic signature verification failed. Key checksum does not match.' };
   }
 
@@ -272,7 +293,7 @@ function activateLicense(keyString, recipient = '') {
     mode: result.mode
   };
 
-  fs.writeFileSync(LICENSE_FILE, JSON.stringify(record, null, 2), 'utf8');
+  writeFileAtomic(LICENSE_FILE, JSON.stringify(record, null, 2), { encoding: 'utf8', backup: true });
 
   return {
     success: true,
@@ -293,7 +314,6 @@ function deactivateLicense() {
 module.exports = {
   VAULT_CODE,
   VAULT_NAME,
-  DEV_MASTER_PASSWORD,
   verifyKey,
   getLicenseStatus,
   activateLicense,

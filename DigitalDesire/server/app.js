@@ -22,12 +22,44 @@ const faceAi = require('./ai/face');
 const storage = require('./storage');
 const ddProvider = require('./providers/digitaldesire');
 
+const auth = require('./auth');
 const app = express();
+app.disable('x-powered-by');
 const initialCfg = typeof configManager.getConfig === 'function' ? configManager.getConfig() : (configManager.config || {});
 const PORT = parseInt(process.env.PORT || initialCfg.server?.port || '3001', 10);
 const HOST = process.env.HOST || '0.0.0.0';
 
-app.use(cors());
+const _configuredOrigins = new Set((process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const parsed = new URL(origin);
+    const reqHost = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const isSameOrigin = reqHost && parsed.host === reqHost;
+    const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1' || parsed.hostname.endsWith('.localhost');
+    if (isSameOrigin || isLocalHost || _configuredOrigins.has(origin)) {
+      return cors({ origin, credentials: true })(req, res, next);
+    }
+  } catch (_) {}
+  return next();
+});
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+app.get('/healthz', (req, res) => {
+  try {
+    const raw = auth.getRawDb();
+    raw.prepare('SELECT 1').get();
+    res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()), db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: 'error', error: err.message });
+  }
+});
 app.use(express.json({ limit: '50mb' }));
 
 // Seed demo catalog, start live watcher, and initialize catalog auto-sync scheduler
@@ -142,7 +174,7 @@ app.patch('/api/config', (req, res) => {
   }
 });
 
-app.post('/api/config/paths', (req, res) => {
+app.post('/api/config/paths', auth.requireAdminIfConfigured, (req, res) => {
   const { name, path: customPath, watch } = req.body;
   if (!customPath) return res.status(400).json({ error: 'Path is required' });
   const entry = configManager.addMediaPath(name, customPath, watch);
@@ -151,14 +183,14 @@ app.post('/api/config/paths', (req, res) => {
   res.json({ success: true, entry, config: configManager.getConfig() });
 });
 
-app.delete('/api/config/paths/:id', (req, res) => {
+app.delete('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const removed = configManager.removeMediaPath(req.params.id);
   if (!removed) return res.status(404).json({ error: 'Path not found' });
   startMediaWatcher();
   res.json({ success: true, removed, config: configManager.getConfig() });
 });
 
-app.patch('/api/config/paths/:id', (req, res) => {
+app.patch('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const updated = configManager.updateMediaPath(req.params.id, req.body);
   if (!updated) return res.status(404).json({ error: 'Path not found' });
   startMediaWatcher();
@@ -209,18 +241,32 @@ app.post('/api/models/:id/upload', (req, res) => {
 
     if (!fs.existsSync(modelDir)) fs.mkdirSync(modelDir, { recursive: true });
 
+    const ALLOWED_IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
     let ext = 'jpg';
-    if (filename && path.extname(filename)) {
-      ext = path.extname(filename).slice(1).toLowerCase();
-    } else {
-      const mimeMatch = image.match(/^data:image\/(\w+);base64,/);
-      if (mimeMatch) ext = mimeMatch[1] === 'jpeg' ? 'jpg' : mimeMatch[1];
+    const mimeMatch = typeof image === 'string' ? image.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,/) : null;
+    if (mimeMatch) {
+      const mimeExt = mimeMatch[1].toLowerCase() === 'jpeg' ? 'jpg' : mimeMatch[1].toLowerCase();
+      if (!ALLOWED_IMAGE_EXTS.has(mimeExt)) {
+        return res.status(400).json({ error: 'Unsupported image MIME type. Allowed: jpg, png, webp, gif.' });
+      }
+      ext = mimeExt;
+    } else if (filename && path.extname(filename)) {
+      const rawExt = path.extname(filename).slice(1).toLowerCase();
+      const normalizedExt = rawExt === 'jpeg' ? 'jpg' : rawExt;
+      if (!ALLOWED_IMAGE_EXTS.has(normalizedExt)) {
+        return res.status(400).json({ error: 'Unsupported file extension. Allowed: jpg, png, webp, gif.' });
+      }
+      ext = normalizedExt;
     }
 
-    const cleanBase64 = image.replace(/^data:image\/\w+;base64,/, '');
+    const cleanBase64 = image.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
     const buffer = Buffer.from(cleanBase64, 'base64');
-    const targetFile = path.join(modelDir, `${type}.${ext}`);
-    fs.writeFileSync(targetFile, buffer);
+    const resolvedModelDir = path.resolve(modelDir);
+    const targetFile = path.resolve(resolvedModelDir, `${type}.${ext}`);
+    if (!targetFile.startsWith(resolvedModelDir + path.sep)) {
+      return res.status(403).json({ error: 'Forbidden upload destination' });
+    }
+    require('./atomic_fs').writeFileAtomic(targetFile, buffer);
 
     const relativeUrl = `/media/${encodeURIComponent(primarySource ? primarySource.id : 'primary')}/models/${encodeURIComponent(model.slug)}/${type}.${ext}?t=${Date.now()}`;
     const updateField = type === 'avatar' ? 'avatar_url' : 'banner_url';
@@ -315,7 +361,7 @@ app.delete('/api/sets/:id/tags/:tagId', (req, res) => {
   res.json({ success: true, changes: result.changes });
 });
 
-app.post('/api/database/recreate', (req, res) => {
+app.post('/api/database/recreate', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const { clearCache = false, rescan = true } = req.body || {};
     const resetResult = db.recreateCleanDatabase({ clearCache });
@@ -589,7 +635,7 @@ app.post('/api/ai/tag-all', (req, res) => {
   }
 });
 
-app.post('/api/demo/seed', (req, res) => {
+app.post('/api/demo/seed', auth.requireAdminIfConfigured, (req, res) => {
   try {
     seedDemoDataIfEmpty();
     res.json({ success: true });
@@ -599,7 +645,7 @@ app.post('/api/demo/seed', (req, res) => {
   }
 });
 
-app.post('/api/demo/remove', (req, res) => {
+app.post('/api/demo/remove', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const result = removeDemoShowcaseData();
     res.json({ success: true, ...result });
@@ -726,7 +772,7 @@ app.use('/assets/demo', (req, res) => {
 
       <!-- Center Title -->
       <text x="${width / 2}" y="${height / 2 - 12}" fill="${textCol}" font-family="'Playfair Display', Georgia, serif" font-size="${isAvatar ? 34 : 32}" font-style="italic" font-weight="600" text-anchor="middle" letter-spacing="1">
-        ${isAvatar ? title.split(' ')[0] : title}
+        ${String(isAvatar ? title.split(' ')[0] : title).slice(0, 80).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')}
       </text>
 
       <text x="${width / 2}" y="${height / 2 + 24}" fill="${accent}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" font-weight="600" text-anchor="middle" letter-spacing="4">
@@ -873,8 +919,10 @@ app.get('/cache/thumbs/:setId/:filename', (req, res, next) => {
 // On-Demand 5-Point Hover Video Scrubber Keyframe Generator
 app.get('/cache/thumbs/sets/:slug/:filename', (req, res, next) => {
   const { slug, filename } = req.params;
-  const targetDir = path.join(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', 'sets', slug);
-  const thumbPath = path.join(targetDir, filename);
+  const _cacheBase = path.resolve(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', 'sets');
+  const targetDir = path.resolve(_cacheBase, slug);
+  const thumbPath = path.resolve(targetDir, filename);
+  if (!targetDir.startsWith(_cacheBase + path.sep) || !thumbPath.startsWith(targetDir + path.sep)) return res.status(403).send('Forbidden');
 
   if (fs.existsSync(thumbPath)) {
     return res.sendFile(thumbPath);
@@ -1007,7 +1055,7 @@ try {
     }
   });
 
-  app.post('/api/license/activate', (req, res) => {
+  app.post('/api/license/activate', auth.requireAdminIfConfigured, (req, res) => {
     try {
       const { key, recipient } = req.body || {};
       if (!key) return res.status(400).json({ success: false, reason: 'License key or master password is required' });
@@ -1023,7 +1071,7 @@ try {
     }
   });
 
-  app.post('/api/license/deactivate', (req, res) => {
+  app.post('/api/license/deactivate', auth.requireAdminIfConfigured, (req, res) => {
     try {
       const result = licenseManager.deactivateLicense();
       res.json(result);

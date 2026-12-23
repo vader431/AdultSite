@@ -2,6 +2,37 @@
  * Developer API Settings & Interactive API Explorer System
  */
 
+function escapeApiExplorerHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getApiExplorerAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (window._apiAdminPasscode) headers['X-Admin-Passcode'] = window._apiAdminPasscode;
+  if (window._apiExplorerKey || window._lastCreatedSecretKey) {
+    headers['X-API-Key'] = window._apiExplorerKey || window._lastCreatedSecretKey;
+  }
+  return headers;
+}
+
+window.promptApiExplorerAuth = function() {
+  const input = document.getElementById('apiExplorerAuthInput');
+  const mode = document.getElementById('apiExplorerAuthModeSelect')?.value || 'passcode';
+  const val = (input ? input.value : '').trim();
+  if (!val) return;
+  if (mode === 'passcode') {
+    window._apiAdminPasscode = val;
+  } else {
+    window._apiExplorerKey = val;
+  }
+  window.renderApiSettings();
+};
+
 window.renderApiSettings = async function() {
   const container = document.getElementById('apiKeysTableContainer');
   if (!container) return;
@@ -14,7 +45,24 @@ window.renderApiSettings = async function() {
   `;
 
   try {
-    const res = await fetch('/api/v1/keys');
+    const res = await fetch('/api/v1/keys', { headers: getApiExplorerAuthHeaders() });
+    if (res.status === 401) {
+      container.innerHTML = `
+        <div style="background:rgba(245,158,11,0.08); border:1px dashed rgba(245,158,11,0.4); border-radius:8px; padding:20px; text-align:center;">
+          <p style="font-size:13px; font-weight:700; color:var(--text-main); margin:0 0 6px;">Authentication Required</p>
+          <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">Enter your <code>ADMIN_PASSCODE</code> or an existing API key (kept in memory only for this tab).</p>
+          <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <select id="apiExplorerAuthModeSelect" style="padding:6px 10px; background:rgba(0,0,0,0.4); border:1px solid var(--border-light); border-radius:6px; color:#fff; font-size:12px;">
+              <option value="passcode">Admin Passcode</option>
+              <option value="apikey">API Key</option>
+            </select>
+            <input type="password" id="apiExplorerAuthInput" placeholder="Enter credential..." autocomplete="off" style="padding:6px 10px; min-width:220px; background:rgba(0,0,0,0.4); border:1px solid var(--border-light); border-radius:6px; color:#fff; font-size:12px;">
+            <button type="button" class="btn-primary" onclick="window.promptApiExplorerAuth()" style="font-size:12px; padding:6px 14px;">Unlock Keys</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data.success) throw new Error(data.error || 'Failed to load API keys');
@@ -40,14 +88,14 @@ window.renderApiSettings = async function() {
       const lastUsed = k.last_used_at ? new Date(k.last_used_at).toLocaleString() : 'Never';
       const scopePills = (k.scopes || 'read:sets').split(',').map(s => `
         <span style="background:rgba(56, 189, 248, 0.15); color:var(--accent-cyan); border:1px solid rgba(56, 189, 248, 0.3); font-size:10px; font-weight:700; padding:1px 5px; border-radius:3px; font-family:var(--font-mono);">
-          ${s.trim()}
+          ${escapeApiExplorerHtml(s.trim())}
         </span>
       `).join(' ');
 
       return `
         <tr style="border-bottom:1px solid var(--border-light);">
-          <td style="padding:10px 12px; font-weight:700; color:#fff;">${k.name}</td>
-          <td style="padding:10px 12px; font-family:var(--font-mono); color:var(--accent-cyan); font-size:12px;">${k.key_prefix}...</td>
+          <td style="padding:10px 12px; font-weight:700; color:#fff;">${escapeApiExplorerHtml(k.name)}</td>
+          <td style="padding:10px 12px; font-family:var(--font-mono); color:var(--accent-cyan); font-size:12px;">${escapeApiExplorerHtml(k.key_prefix)}...</td>
           <td style="padding:10px 12px;">${scopePills}</td>
           <td style="padding:10px 12px; font-size:12px; color:var(--text-muted);">${createdDate}</td>
           <td style="padding:10px 12px; font-size:12px; color:var(--text-muted);">${lastUsed}</td>
@@ -83,7 +131,7 @@ window.renderApiSettings = async function() {
     console.error('renderApiSettings error:', err);
     container.innerHTML = `
       <div style="padding:16px; text-align:center; color:#ef4444; font-size:13px;">
-        Failed to load API keys: ${err.message}
+        Failed to load API keys: ${escapeApiExplorerHtml(err.message)}
       </div>
     `;
   }
@@ -157,7 +205,7 @@ window.submitCreateApiKey = async function() {
   try {
     const res = await fetch('/api/v1/keys', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getApiExplorerAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ name, scopes: scopeStr })
     });
     const data = await res.json();
@@ -177,8 +225,8 @@ window.submitCreateApiKey = async function() {
         <div style="margin-bottom:16px;">
           <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">YOUR SECRET API KEY</label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="generatedSecretKeyInput" readonly value="${key.secret}" style="flex:1; padding:8px 12px; background:rgba(0,0,0,0.6); border:1px solid var(--accent-cyan); border-radius:6px; color:#38bdf8; font-family:var(--font-mono); font-size:12px; font-weight:700;">
-            <button type="button" class="btn-primary" onclick="navigator.clipboard.writeText('${key.secret}'); showToast('API key copied to clipboard!');">Copy</button>
+            <input type="text" id="generatedSecretKeyInput" readonly value="${escapeApiExplorerHtml(key.secret)}" style="flex:1; padding:8px 12px; background:rgba(0,0,0,0.6); border:1px solid var(--accent-cyan); border-radius:6px; color:#38bdf8; font-family:var(--font-mono); font-size:12px; font-weight:700;">
+            <button type="button" class="btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('generatedSecretKeyInput')?.value || ''); showToast('API key copied to clipboard!');">Copy</button>
           </div>
         </div>
 
@@ -196,7 +244,10 @@ window.revokeApiKeyFromUI = async function(id) {
   if (!confirm('Are you sure you want to revoke this API key? External applications using this key will immediately lose access.')) return;
 
   try {
-    const res = await fetch(`/api/v1/keys/${id}`, { method: 'DELETE' });
+    const res = await fetch(`/api/v1/keys/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getApiExplorerAuthHeaders()
+    });
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error(data.error || 'Failed to revoke key');
     showToast('API Key revoked');

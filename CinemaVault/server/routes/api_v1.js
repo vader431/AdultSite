@@ -22,7 +22,7 @@ function filterFields(obj, fieldsString) {
   return filtered;
 }
 
-router.get('/keys', (req, res) => {
+router.get('/keys', auth.authenticateAdminOrApiKey, (req, res) => {
   try {
     res.json({ success: true, keys: auth.listApiKeys() });
   } catch (err) {
@@ -30,7 +30,7 @@ router.get('/keys', (req, res) => {
   }
 });
 
-router.post('/keys', (req, res) => {
+router.post('/keys', auth.authenticateAdminOrApiKey, (req, res) => {
   try {
     const { name = 'API Key', scopes = 'read:sets,read:performers' } = req.body || {};
     res.json({ success: true, key: auth.generateApiKey(name, scopes) });
@@ -39,7 +39,7 @@ router.post('/keys', (req, res) => {
   }
 });
 
-router.delete('/keys/:id', (req, res) => {
+router.delete('/keys/:id', auth.authenticateAdminOrApiKey, (req, res) => {
   try {
     const success = auth.revokeApiKey(req.params.id);
     if (!success) return res.status(404).json({ success: false, error: 'API key not found' });

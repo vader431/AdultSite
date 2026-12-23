@@ -7,6 +7,7 @@
 const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
+const { writeFileAtomic } = require('../atomic_fs');
 const configManager = require('../config');
 
 const CACHE_DIR = path.join(__dirname, '..', '..', 'cache', 'metadata', 'stashdb');
@@ -158,7 +159,7 @@ async function searchScene(studio, title, setNumber = null) {
 
     // Cache result
     try {
-      fs.writeFileSync(cacheFile, JSON.stringify(result, null, 2), 'utf8');
+      writeFileAtomic(cacheFile, JSON.stringify(result, null, 2), { encoding: 'utf8' });
     } catch (_) {}
 
     return result;
@@ -292,7 +293,7 @@ async function searchPerformer(name, apiKey = null) {
 
     // Cache result
     try {
-      fs.writeFileSync(cacheFile, JSON.stringify(result, null, 2), 'utf8');
+      writeFileAtomic(cacheFile, JSON.stringify(result, null, 2), { encoding: 'utf8' });
     } catch (_) {}
 
     return result;

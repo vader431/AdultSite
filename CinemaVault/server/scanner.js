@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { db, slugify } = require('./db');
 const configManager = require('./config');
 
@@ -16,6 +16,23 @@ let lastScanStats = null;
 const thumbQueue = [];
 let activeThumbWorkers = 0;
 const MAX_CONCURRENT_THUMBS = Math.max(2, Math.min(6, os.cpus().length - 1));
+
+function probeVideoDurationSeconds(videoPath) {
+  try {
+    const res = spawnSync('ffprobe', [
+      '-v', 'quiet',
+      '-print_format', 'json',
+      '-show_format',
+      videoPath
+    ], { encoding: 'utf8', timeout: 15000 });
+    if (res.status !== 0 || !res.stdout) return 0;
+    const data = JSON.parse(res.stdout);
+    const dur = parseFloat(data.format?.duration || 0);
+    return dur > 0 ? Math.round(dur) : 0;
+  } catch (_) {
+    return 0;
+  }
+}
 
 function getScanStatus() {
   return {
@@ -176,6 +193,7 @@ function scanAllMedia(options = {}) {
             let plot = 'Theatrical feature presentation.';
             let tagline = null;
             let runtimeMins = 110;
+            let exactDurationSecs = 0;
             let director = 'Theatrical Director';
             let studio = 'Cinema Feature';
             let rating = 8.5;
@@ -206,8 +224,10 @@ function scanAllMedia(options = {}) {
               if (nfoPlot) plot = nfoPlot;
               const nfoTagline = extractNfoTag(nfoContent, 'tagline');
               if (nfoTagline) tagline = nfoTagline;
+              const nfoDurationSec = extractNfoTag(nfoContent, 'durationinseconds');
+              if (nfoDurationSec) exactDurationSecs = Math.round(parseFloat(nfoDurationSec) || 0);
               const nfoRuntime = extractNfoTag(nfoContent, 'runtime');
-              if (nfoRuntime) runtimeMins = parseInt(nfoRuntime, 10) || runtimeMins;
+              if (nfoRuntime) runtimeMins = parseFloat(nfoRuntime) || runtimeMins;
               const nfoDir = extractNfoTag(nfoContent, 'director');
               if (nfoDir) director = nfoDir;
               const nfoStudio = extractNfoTag(nfoContent, 'studio');
@@ -248,7 +268,9 @@ function scanAllMedia(options = {}) {
 
             const posterUrl = `/cache/thumbs/movies/${movieId}/poster.webp`;
             const backdropUrl = localFanart ? `/cache/thumbs/movies/${movieId}/fanart.webp` : posterUrl;
-            const durationSecs = runtimeMins * 60;
+            const durationSecs = exactDurationSecs > 0
+              ? exactDurationSecs
+              : (probeVideoDurationSeconds(videoFullPath) || Math.round(runtimeMins * 60));
 
             insertMovie.run(
               movieId,

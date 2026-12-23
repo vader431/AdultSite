@@ -1428,6 +1428,19 @@ async function generateEmbeddings({
   return vec.map(v => Number((v / norm).toFixed(5)));
 }
 
+/**
+ * Redacts likely secrets, bearer tokens, email addresses, and local credential paths
+ * before sending text to external/local LLM endpoints or logs.
+ */
+function scrubSensitiveText(input) {
+  if (typeof input !== 'string') return input;
+  return input
+    .replace(/\b(sk-[a-zA-Z0-9_-]{16,}|ghp_[a-zA-Z0-9]{20,}|itc_live_[a-f0-9]{16,})\b/gi, '[REDACTED_KEY]')
+    .replace(/\bBearer\s+[a-zA-Z0-9._-]{16,}\b/gi, 'Bearer [REDACTED_TOKEN]')
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, '[REDACTED_EMAIL]')
+    .replace(/([a-zA-Z0-9_]*(?:api_?key|secret|token|password|passcode)["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, '$1[REDACTED]');
+}
+
 module.exports = {
   MODEL_TIERS,
   STANDARDIZED_MODELS_PREFERENCE,
@@ -1450,6 +1463,7 @@ module.exports = {
   synthesizeEditorialDescription,
   generateDescription,
   inspectReleaseVision,
-  generateEmbeddings
+  generateEmbeddings,
+  scrubSensitiveText
 };
 

@@ -14,9 +14,92 @@
   const ENABLED_KEY = 'vault_age_gate_enabled';
   const DURATION_KEY = 'vault_age_gate_duration';
   const STRICT_DOB_KEY = 'vault_age_gate_strict_dob';
+  const STATELESS_KEY = 'vault_age_gate_stateless';
   const EXIT_REDIRECT_URL = 'https://www.google.com';
 
+  function escapeGateHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   const DEFAULT_DURATION_DAYS = 30;
+  const MIN_AGE = 18;
+  const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  function getDaysInMonth(year, month) {
+    const m = Number(month);
+    if (!Number.isInteger(m) || m < 1 || m > 12) return 31;
+    const y = Number.isInteger(Number(year)) && Number(year) > 0 ? Number(year) : 2000;
+    return new Date(y, m, 0).getDate();
+  }
+
+  function validateDob(yearRaw, monthRaw, dayRaw, options = {}) {
+    const minAge = Number(options.minAge) || MIN_AGE;
+    const now = options.now instanceof Date ? options.now : new Date();
+
+    if (!yearRaw || !monthRaw || !dayRaw) {
+      return {
+        valid: false,
+        code: 'incomplete',
+        message: 'Please select your full date of birth (month, day, and year).'
+      };
+    }
+
+    const year = Number(yearRaw);
+    const month = Number(monthRaw);
+    const day = Number(dayRaw);
+    const todayYear = now.getFullYear();
+    const todayMonth = now.getMonth() + 1;
+    const todayDay = now.getDate();
+
+    if (
+      !Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day) ||
+      year < todayYear - 120 ||
+      month < 1 || month > 12 ||
+      day < 1 || day > getDaysInMonth(year, month)
+    ) {
+      return {
+        valid: false,
+        code: 'invalid_date',
+        message: 'Please enter a valid calendar date of birth.'
+      };
+    }
+
+    if (
+      year > todayYear ||
+      (year === todayYear && month > todayMonth) ||
+      (year === todayYear && month === todayMonth && day > todayDay)
+    ) {
+      return {
+        valid: false,
+        code: 'future_date',
+        message: 'Date of birth cannot be in the future.'
+      };
+    }
+
+    let age = todayYear - year;
+    if (todayMonth < month || (todayMonth === month && todayDay < day)) {
+      age -= 1;
+    }
+
+    if (age < minAge) {
+      return {
+        valid: false,
+        code: 'underage',
+        age,
+        message: `Access denied: you must be at least ${minAge} years old to enter this archive.`
+      };
+    }
+
+    return { valid: true, age, code: 'ok', message: '' };
+  }
 
   // Multi-Studio Identity Profiles
   const STUDIO_PROFILES = {
@@ -135,7 +218,33 @@
       this.profile = this.detectStudioProfile();
       this.studioName = this.profile.name;
       this.themeObserver = null;
+      this.inMemoryVerified = false;
       this.initialized = false;
+    }
+
+    isStatelessMode() {
+      if (window.STATELESS_AGE_GATE === true) return true;
+      const search = (typeof window !== 'undefined' && window.location && window.location.search) || '';
+      if (search.includes('stateless_age_gate=1') || search.includes('stateless=1')) return true;
+      try {
+        return localStorage.getItem(STATELESS_KEY) === 'true';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    setStatelessMode(enabled) {
+      try {
+        if (enabled) {
+          localStorage.setItem(STATELESS_KEY, 'true');
+        } else {
+          localStorage.removeItem(STATELESS_KEY);
+        }
+      } catch (e) {}
+      if (enabled) {
+        this.revoke(false);
+      }
+      this.syncSettingsUI();
     }
 
     detectStudioProfile() {
@@ -225,7 +334,7 @@
     }
 
     isStrictDobEnabled() {
-      return localStorage.getItem(STRICT_DOB_KEY) === 'true';
+      return localStorage.getItem(STRICT_DOB_KEY) !== 'false';
     }
 
     setStrictDobEnabled(enabled) {
@@ -268,6 +377,9 @@
 
     isVerified() {
       if (!this.isEnabled()) return true;
+      if (this.isStatelessMode()) {
+        return this.inMemoryVerified === true;
+      }
 
       // 1. Check sessionStorage for session-only verifications
       try {
@@ -338,9 +450,23 @@
     }
 
     verify(durationArg, notify = true) {
-      const duration = durationArg || (this.durationSelect ? this.durationSelect.value : this.getDefaultDuration());
+      const duration = this.isStatelessMode()
+        ? 'stateless'
+        : (durationArg || (this.durationSelect ? this.durationSelect.value : this.getDefaultDuration()));
       const now = Date.now();
       let expiresAt = null;
+
+      if (duration === 'stateless') {
+        this.inMemoryVerified = true;
+        this.unlockDom();
+        this.hideGate();
+        this.syncSettingsUI();
+        if (notify && typeof window.showToast === 'function') {
+          window.showToast('18+ Adulthood verified ✓ (Stateless: memory only, no cookies saved)');
+        }
+        window.dispatchEvent(new CustomEvent('ageGateVerified', { detail: { verified: true, durationDays: 'stateless', stateless: true } }));
+        return;
+      }
 
       if (duration === 'session') {
         expiresAt = null;
@@ -386,6 +512,7 @@
     }
 
     revoke(notify = false) {
+      this.inMemoryVerified = false;
       try {
         localStorage.removeItem(STORAGE_KEY);
         sessionStorage.removeItem(STORAGE_KEY);
@@ -480,8 +607,13 @@
 
       const defaultDur = this.getDefaultDuration();
       const currentYear = new Date().getFullYear();
+      const monthOptions = MONTH_NAMES.map((name, idx) => `<option value="${idx + 1}">${name}</option>`).join('');
+      let dayOptions = '';
+      for (let d = 1; d <= 31; d++) {
+        dayOptions += `<option value="${d}">${d}</option>`;
+      }
       let yearOptions = '';
-      for (let y = currentYear - 18; y >= currentYear - 90; y--) {
+      for (let y = currentYear; y >= currentYear - 110; y--) {
         yearOptions += `<option value="${y}">${y}</option>`;
       }
 
@@ -490,17 +622,17 @@
           <!-- 18+ Icon Badge -->
           <div class="age-gate-badge-wrap">
             <div class="age-gate-icon-halo">
-              <span class="age-gate-icon-text">${this.profile.iconText}</span>
+              <span class="age-gate-icon-text">${escapeGateHtml(this.profile.iconText)}</span>
             </div>
           </div>
 
           <div class="age-gate-tag-pill">
             <span class="age-gate-tag-dot"></span>
-            <span>${this.profile.badge}</span>
+            <span>${escapeGateHtml(this.profile.badge)}</span>
           </div>
 
-          <h1 id="ageGateTitle" class="age-gate-title">${this.profile.brandTitle}</h1>
-          <div class="age-gate-subtitle">${this.profile.subtitle}</div>
+          <h1 id="ageGateTitle" class="age-gate-title">${escapeGateHtml(this.profile.brandTitle)}</h1>
+          <div class="age-gate-subtitle">${escapeGateHtml(this.profile.subtitle)}</div>
 
           <div id="ageGateStatement" class="age-gate-statement">
             <p>
@@ -509,13 +641,36 @@
               <strong>consenting adults of legal majority</strong> (18 years of age or older, or the age of majority in your jurisdiction).
             </p>
             <p>
-              By proceeding to the ${this.profile.statementStudio}, you affirm under penalty of perjury that you are at least 18 years of age, 
+              By proceeding to the ${escapeGateHtml(this.profile.statementStudio)}, you affirm under penalty of perjury that you are at least 18 years of age, 
               that accessing adult material is lawful in your community, and that you willingly choose to view such content.
             </p>
           </div>
 
-          <!-- Options & Duration -->
+          <!-- Options, Date of Birth & Duration -->
           <div class="age-gate-options-box">
+            <!-- Date of Birth Check (privacy-safe: validated locally, never stored) -->
+            <div class="age-gate-dob-row ${this.isStrictDobEnabled() ? 'active' : ''}" id="ageGateDobRow">
+              <div class="age-gate-dob-header">
+                <label class="age-gate-dob-label" for="ageGateBirthMonthSelect">Date of Birth</label>
+                <span class="age-gate-dob-privacy">Checked locally • Never stored</span>
+              </div>
+              <div class="age-gate-dob-grid">
+                <select id="ageGateBirthMonthSelect" class="age-gate-dob-select" aria-label="Birth Month" autocomplete="bday-month">
+                  <option value="">Month</option>
+                  ${monthOptions}
+                </select>
+                <select id="ageGateBirthDaySelect" class="age-gate-dob-select" aria-label="Birth Day" autocomplete="bday-day">
+                  <option value="">Day</option>
+                  ${dayOptions}
+                </select>
+                <select id="ageGateBirthYearSelect" class="age-gate-dob-select" aria-label="Birth Year" autocomplete="bday-year">
+                  <option value="">Year</option>
+                  ${yearOptions}
+                </select>
+              </div>
+              <div id="ageGateDobError" class="age-gate-dob-error" role="alert" aria-live="polite"></div>
+            </div>
+
             <div class="age-gate-duration-row">
               <label class="age-gate-duration-label" for="ageGateRememberChk">
                 <input type="checkbox" id="ageGateRememberChk" checked>
@@ -530,21 +685,13 @@
                 <option value="permanent" ${defaultDur === 'permanent' ? 'selected' : ''}>Permanent</option>
               </select>
             </div>
-
-            <!-- Optional Birth Year Check -->
-            <div class="age-gate-dob-row ${this.isStrictDobEnabled() ? 'active' : ''}" id="ageGateDobRow">
-              <span>Select Your Birth Year:</span>
-              <select id="ageGateBirthYearSelect" class="age-gate-dob-select" aria-label="Birth Year">
-                ${yearOptions}
-              </select>
-            </div>
           </div>
 
           <!-- Action Buttons -->
           <div class="age-gate-actions">
             <button type="button" id="ageGateConfirmBtn" class="age-gate-btn-enter">
               <span>🔞</span>
-              <span>I AM 18 OR OLDER — ENTER ${this.profile.shortName}</span>
+              <span>I AM 18 OR OLDER — ENTER ${escapeGateHtml(this.profile.shortName)}</span>
             </button>
             <button type="button" id="ageGateExitBtn" class="age-gate-btn-exit">
               <span>✕</span>
@@ -565,15 +712,88 @@
       this.durationSelect = modal.querySelector('#ageGateDurationSelect');
       this.rememberCheckbox = modal.querySelector('#ageGateRememberChk');
       this.dobRow = modal.querySelector('#ageGateDobRow');
+      this.dobMonthSelect = modal.querySelector('#ageGateBirthMonthSelect');
+      this.dobDaySelect = modal.querySelector('#ageGateBirthDaySelect');
       this.dobSelect = modal.querySelector('#ageGateBirthYearSelect');
+      this.dobErrorEl = modal.querySelector('#ageGateDobError');
 
       this.attachModalEvents();
       this.setupThemeObserver();
     }
 
+    syncDobDayOptions() {
+      if (!this.dobDaySelect) return;
+      const month = this.dobMonthSelect ? Number(this.dobMonthSelect.value) : 0;
+      const year = this.dobSelect ? Number(this.dobSelect.value) : 2000;
+      const maxDay = month >= 1 && month <= 12 ? getDaysInMonth(year || 2000, month) : 31;
+      const prevVal = this.dobDaySelect.value;
+
+      let opts = '<option value="">Day</option>';
+      for (let d = 1; d <= maxDay; d++) {
+        const selected = prevVal && Number(prevVal) === d ? ' selected' : '';
+        opts += `<option value="${d}"${selected}>${d}</option>`;
+      }
+      this.dobDaySelect.innerHTML = opts;
+      if (prevVal && Number(prevVal) > maxDay) {
+        this.dobDaySelect.value = '';
+      }
+    }
+
+    setDobError(message) {
+      if (this.dobErrorEl) {
+        this.dobErrorEl.textContent = message || '';
+        this.dobErrorEl.classList.toggle('visible', Boolean(message));
+      }
+      if (this.dobRow) {
+        this.dobRow.classList.toggle('has-error', Boolean(message));
+      }
+    }
+
+    validateCurrentDob() {
+      if (!this.isStrictDobEnabled() || !this.dobRow) {
+        return { valid: true, code: 'skipped', message: '' };
+      }
+      return validateDob(
+        this.dobSelect ? this.dobSelect.value : '',
+        this.dobMonthSelect ? this.dobMonthSelect.value : '',
+        this.dobDaySelect ? this.dobDaySelect.value : '',
+        { minAge: MIN_AGE }
+      );
+    }
+
     attachModalEvents() {
+      if (this.dobMonthSelect) {
+        this.dobMonthSelect.addEventListener('change', () => {
+          this.syncDobDayOptions();
+          this.setDobError('');
+        });
+      }
+      if (this.dobDaySelect) {
+        this.dobDaySelect.addEventListener('change', () => {
+          this.setDobError('');
+        });
+      }
+      if (this.dobSelect) {
+        this.dobSelect.addEventListener('change', () => {
+          this.syncDobDayOptions();
+          this.setDobError('');
+        });
+      }
+
       if (this.confirmBtn) {
         this.confirmBtn.addEventListener('click', () => {
+          const dobCheck = this.validateCurrentDob();
+          if (!dobCheck.valid) {
+            this.setDobError(dobCheck.message);
+            if (dobCheck.code === 'incomplete') {
+              const firstEmpty = !this.dobMonthSelect?.value
+                ? this.dobMonthSelect
+                : (!this.dobDaySelect?.value ? this.dobDaySelect : this.dobSelect);
+              if (firstEmpty) firstEmpty.focus();
+            }
+            return;
+          }
+          this.setDobError('');
           let duration = this.durationSelect ? this.durationSelect.value : '30';
           if (this.rememberCheckbox && !this.rememberCheckbox.checked) {
             duration = 'session';
@@ -694,6 +914,8 @@
 
   // Create global instance
   const ageGate = new AgeGateManager();
+  ageGate.validateDob = validateDob;
+  ageGate.getDaysInMonth = getDaysInMonth;
   window.AgeGate = ageGate;
 
   // Global helper functions for Settings UI & console
@@ -718,12 +940,17 @@
   window.resetAgeGateSettingsToDefault = function () {
     ageGate.setEnabled(true);
     ageGate.setDefaultDuration('30');
-    ageGate.setStrictDobEnabled(false);
+    ageGate.setStrictDobEnabled(true);
+    ageGate.setStatelessMode(false);
     ageGate.syncSettingsUI();
   };
 
   window.revokeAgeVerification = function () {
     ageGate.revokeAndTest();
+  };
+
+  window.toggleAgeGateStatelessMode = function (enabled) {
+    ageGate.setStatelessMode(Boolean(enabled));
   };
 
   // Auto-initialize when DOM is ready

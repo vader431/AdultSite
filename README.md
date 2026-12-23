@@ -1,6 +1,18 @@
-# 🏛️ Studio Sites Archive Ecosystem (`v1.1.1`)
+# 🏴‍☠️ Cpt.Jack — StudioSites Hub
 
-Unified directory consolidating all 9 flagship studio vault portals into a single managed workspace with Docker containers, native Tauri v2 desktop apps, offline cryptographic licensing, local AI vision tools, and 1-click lifecycle scripts.
+![StudioSites Hub Banner](docs/assets/banner.png)
+
+> **Unified local-first multi-studio archive hub and streaming vault ecosystem for desktop and Docker.**
+
+![Version](https://img.shields.io/badge/version-1.2.2-blue)
+![License](https://img.shields.io/badge/license-ISC-green)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-lightgrey)
+
+* **Repo / Package:** `studio-sites-ecosystem` *(target ecosystem name: `cptjack-web-studiosites`)*
+* **Log Prefix:** `[🏴‍☠️ Cpt.Jack/Hub]`
+* **Status:** Active
+
+Consolidates all 9 flagship studio vault portals into a single managed workspace with Docker containers, native Tauri v2 desktop apps, offline cryptographic licensing, local AI vision tools, and 1-click lifecycle scripts.
 
 ---
 
@@ -54,8 +66,10 @@ Build self-contained **NSIS (`.exe` setup)**, **MSI (`.msi`)**, and **Debian (`.
 
 ## 🚀 Lifecycle & CI/CD Scripts
 
-- `npm start` / `start_all.bat`: Concurrently launches all 9 studio vault servers on ports `3000`–`3010`.
-- `npm stop` / `stop_all.bat`: Cleanly terminates all running studio processes across ports `3000`–`3010`.
+- `npm start` / `npm run dev`: Starts the primary `AdultSite` vault server on port `3000`.
+- `npm run start:all` / `start_all.bat`: Concurrently launches all 9 studio vault servers on ports `3000`–`3010`.
+- `npm stop` / `stop_all.bat`: Cross-platform shutdown across ports `3000`–`3010` (`SIGTERM` on POSIX, `taskkill` on Windows).
 - `npm run status`: Checks live HTTP status and catalog counts across all 9 studio ports.
-- `npm run audit`: Validates JS syntax (291+ files), SQLite schema parity, and shared `node_modules` resolution.
+- `npm run audit`: Validates JS syntax, SQLite schema parity, and shared `node_modules` resolution.
+- `GET /healthz`: Lightweight unauthenticated liveness/database health endpoint (used by Docker `HEALTHCHECK`).
 - **GitLab CI/CD Release Pipeline (`.gitlab-ci.yml`):** Automatically runs `audit`, builds & pushes Docker images via Kaniko, cross-compiles all 10 `.deb` & Windows NSIS `.exe` installers on `v*` tags, uploads to Generic Package Registry, and publishes a GitLab Release.

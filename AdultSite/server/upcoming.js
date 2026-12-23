@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const db = require('./db');
 const configManager = require('./config');
+const { writeFileAtomic } = require('./atomic_fs');
 
 const CACHE_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'upcoming');
 const THUMBS_DIR = path.join(CACHE_DIR, 'thumbs');
@@ -84,7 +85,7 @@ async function cacheTeaserImage(id) {
   try {
     const buffer = await httpsGet(remoteUrl, 8000);
     if (buffer && buffer.length > 1000) {
-      fs.writeFileSync(localFile, buffer);
+      writeFileAtomic(localFile, buffer);
       return localFile;
     }
     return null;
@@ -384,10 +385,10 @@ async function getUpcomingReleases(forceRefresh = false, overrides = {}) {
 
         ensureUpcomingDirs();
         try {
-          fs.writeFileSync(CACHE_FILE, JSON.stringify({
+          writeFileAtomic(CACHE_FILE, JSON.stringify({
             timestamp: now,
             releases: rawData
-          }, null, 2), 'utf8');
+          }, null, 2), { encoding: 'utf8' });
         } catch (writeErr) {
           console.warn('[Upcoming] Failed to write upcoming.json cache file:', writeErr.message);
         }
@@ -448,7 +449,7 @@ async function getUpcomingImage(id) {
   try {
     const remoteUrl = `https://api.inthecrack.com/FileStore/images/coming_soon/${id}.jpg`;
     const buffer = await httpsGet(remoteUrl, 6000);
-    fs.writeFileSync(localFile, buffer);
+    writeFileAtomic(localFile, buffer);
     return buffer;
   } catch (err) {
     // If download fails and local file exists, return it

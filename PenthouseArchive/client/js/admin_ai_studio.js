@@ -782,8 +782,13 @@
 
   function formatDur(sec) {
     if (!sec) return '';
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
+    const totalSec = Math.max(0, Math.round(Number(sec) || 0));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) {
+      return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   }
 

@@ -9,6 +9,21 @@
   let ecosystemData = null;
   let performersIndexCache = null;
 
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeHref(url) {
+    const raw = String(url ?? '').trim();
+    if (/^(https?:\/\/|\/|#)/i.test(raw)) return escapeHtml(raw);
+    return '#';
+  }
+
   function injectStyles() {
     if (document.getElementById('studiosites-ecosystem-styles')) return;
     const style = document.createElement('style');
@@ -287,17 +302,17 @@
     if (strip && Array.isArray(data.studios)) {
       strip.innerHTML = `<span class="ss-eco-hub-badge">StudioSites Hub</span>` +
         data.studios.map(st => `
-          <a href="${st.url}" class="ss-studio-pill ${st.isCurrent ? 'is-current' : ''}" title="${st.name} (Port :${st.port}) • ${st.releaseCount} Releases • ${st.performerCount} Performers">
+          <a href="${safeHref(st.url)}" class="ss-studio-pill ${st.isCurrent ? 'is-current' : ''}" title="${escapeHtml(st.name)} (Port :${escapeHtml(st.port)}) • ${escapeHtml(st.releaseCount)} Releases • ${escapeHtml(st.performerCount)} Performers">
             <span class="ss-dot ${st.online ? 'online' : ''}"></span>
-            <span>${st.shortName}</span>
-            <span style="opacity:0.65; font-size:10px;">:${st.port}</span>
+            <span>${escapeHtml(st.shortName)}</span>
+            <span style="opacity:0.65; font-size:10px;">:${escapeHtml(st.port)}</span>
           </a>
         `).join('');
     }
     if (soloSel && Array.isArray(data.soloPortals)) {
       soloSel.innerHTML = `<option value="">👑 Solo Portals (${data.soloPortals.length})...</option>` +
         data.soloPortals.map(sp => `
-          <option value="${sp.url}">${sp.online ? '🟢' : '⚪'} ${sp.name} (:${sp.port})</option>
+          <option value="${safeHref(sp.url)}">${sp.online ? '🟢' : '⚪'} ${escapeHtml(sp.name)} (:${escapeHtml(sp.port)})</option>
         `).join('');
     }
   }
@@ -344,17 +359,17 @@
         const badgesHtml = [];
         if (data.soloPortal) {
           badgesHtml.push(`
-            <a href="${data.soloPortal.url}" target="_blank" class="ss-cross-pill" style="background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.55); color:#fde047;">
-              👑 Dedicated Solo Portal (:${data.soloPortal.port}) &rarr;
+            <a href="${safeHref(data.soloPortal.url)}" target="_blank" rel="noopener noreferrer" class="ss-cross-pill" style="background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.55); color:#fde047;">
+              👑 Dedicated Solo Portal (:${escapeHtml(data.soloPortal.port)}) &rarr;
             </a>
           `);
         }
         for (const st of otherStudios) {
           badgesHtml.push(`
-            <a href="${st.deepLink}" target="_blank" class="ss-cross-pill" style="border-color:${st.accent}66;">
-              <span style="color:${st.accent};">●</span>
-              <span>${st.studioName}</span>
-              <span style="opacity:0.75; font-size:11px;">(${st.releaseCount} releases)</span>
+            <a href="${safeHref(st.deepLink)}" target="_blank" rel="noopener noreferrer" class="ss-cross-pill" style="border-color:${escapeHtml(st.accent)}66;">
+              <span style="color:${escapeHtml(st.accent)};">●</span>
+              <span>${escapeHtml(st.studioName)}</span>
+              <span style="opacity:0.75; font-size:11px;">(${escapeHtml(st.releaseCount)} releases)</span>
             </a>
           `);
         }
@@ -362,7 +377,7 @@
         banner.innerHTML = `
           <div>
             <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:#38bdf8; margin-bottom:3px;">
-              🌐 StudioSites Cross-Vault Network • ${performerName}
+              🌐 StudioSites Cross-Vault Network • ${escapeHtml(performerName)}
             </div>
             <div style="font-size:12px; color:#94a3b8;">
               ${otherStudios.length > 0 || data.soloPortal
@@ -372,12 +387,15 @@
           </div>
           <div class="ss-cross-badges">
             ${badgesHtml.join('')}
-            <button type="button" class="ss-eco-btn" style="padding:5px 12px; font-size:11.5px; border-color:rgba(236,72,153,0.5); color:#f472b6;" onclick="window.openBiometricCompareModal('${slug.replace(/'/g, "\\'")}')">
+            <button type="button" id="ssCrossCompareBtn" class="ss-eco-btn" style="padding:5px 12px; font-size:11.5px; border-color:rgba(236,72,153,0.5); color:#f472b6;">
               💃 Compare Silhouette vs Another Performer
             </button>
           </div>
         `;
 
+        banner.querySelector('#ssCrossCompareBtn')?.addEventListener('click', () => {
+          window.openBiometricCompareModal(slug);
+        });
         targetContainer.insertAdjacentElement('afterend', banner);
       } catch (_) {}
     }, 320);
@@ -449,8 +467,8 @@
         <ellipse cx="${cx}" cy="${topY + 46}" rx="${bRx}" ry="8" fill="none" stroke="${color}" stroke-dasharray="3 2" stroke-width="1.2"/>
         <ellipse cx="${cx}" cy="${topY + 108}" rx="${wRx}" ry="7" fill="none" stroke="${color}" stroke-width="1.3"/>
         <ellipse cx="${cx}" cy="${topY + 162}" rx="${hRx}" ry="9" fill="none" stroke="${color}" stroke-dasharray="3 2" stroke-width="1.2"/>
-        <text x="${cx}" y="432" text-anchor="middle" fill="${color}" font-size="12" font-weight="800">${label}</text>
-        <text x="${cx}" y="448" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="11">${bio.raw} • ${bio.heightCm}cm • WHR ${bio.whr}</text>
+        <text x="${cx}" y="432" text-anchor="middle" fill="${color}" font-size="12" font-weight="800">${escapeHtml(label)}</text>
+        <text x="${cx}" y="448" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="11">${escapeHtml(bio.raw)} • ${escapeHtml(bio.heightCm)}cm • WHR ${escapeHtml(bio.whr)}</text>
       </g>
     `;
   }
@@ -504,13 +522,13 @@
           <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); padding:10px 14px; border-radius:10px;">
             <label style="font-size:11px; font-weight:700; color:#38bdf8; display:block; margin-bottom:5px;">PERFORMER A (CYAN CONTOUR)</label>
             <select id="ssBioSelectA" style="width:100%; padding:7px 10px; background:#090d16; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:8px; font-size:13px;">
-              ${performersIndexCache.map((p, i) => `<option value="${i}" ${i === idxA ? 'selected' : ''}>${p.name} (${p.measurements || '34C-24-35'} • ${p.studios.map(s => s.name).join(', ')})</option>`).join('')}
+              ${performersIndexCache.map((p, i) => `<option value="${i}" ${i === idxA ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.measurements || '34C-24-35')} • ${escapeHtml((p.studios || []).map(s => s.name).join(', '))})</option>`).join('')}
             </select>
           </div>
           <div style="background:rgba(244,63,94,0.08); border:1px solid rgba(244,63,94,0.3); padding:10px 14px; border-radius:10px;">
             <label style="font-size:11px; font-weight:700; color:#fb7185; display:block; margin-bottom:5px;">PERFORMER B (ROSE CONTOUR)</label>
             <select id="ssBioSelectB" style="width:100%; padding:7px 10px; background:#090d16; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:8px; font-size:13px;">
-              ${performersIndexCache.map((p, i) => `<option value="${i}" ${i === idxB ? 'selected' : ''}>${p.name} (${p.measurements || '34C-24-35'} • ${p.studios.map(s => s.name).join(', ')})</option>`).join('')}
+              ${performersIndexCache.map((p, i) => `<option value="${i}" ${i === idxB ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.measurements || '34C-24-35')} • ${escapeHtml((p.studios || []).map(s => s.name).join(', '))})</option>`).join('')}
             </select>
           </div>
         </div>
@@ -548,8 +566,8 @@
             <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
               <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Stature &amp; Height Delta</div>
               <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;">
-                <span style="color:#38bdf8;">${pA.name}: ${bA.heightCm} cm</span>
-                <span style="color:#fb7185;">${pB.name}: ${bB.heightCm} cm</span>
+                <span style="color:#38bdf8;">${escapeHtml(pA.name)}: ${escapeHtml(bA.heightCm)} cm</span>
+                <span style="color:#fb7185;">${escapeHtml(pB.name)}: ${escapeHtml(bB.heightCm)} cm</span>
               </div>
               <div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">Difference: ${Math.abs(bA.heightCm - bB.heightCm)} cm</div>
             </div>
@@ -557,24 +575,24 @@
             <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
               <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Bust-Waist-Hip Proportions</div>
               <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-family:monospace;">
-                <span style="color:#38bdf8;">${bA.raw}</span>
-                <span style="color:#fb7185;">${bB.raw}</span>
+                <span style="color:#38bdf8;">${escapeHtml(bA.raw)}</span>
+                <span style="color:#fb7185;">${escapeHtml(bB.raw)}</span>
               </div>
             </div>
 
             <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
               <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Golden Waist-to-Hip Ratio (WHR)</div>
               <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-family:monospace;">
-                <span style="color:#38bdf8;">WHR ${bA.whr}</span>
-                <span style="color:#fb7185;">WHR ${bB.whr}</span>
+                <span style="color:#38bdf8;">WHR ${escapeHtml(bA.whr)}</span>
+                <span style="color:#fb7185;">WHR ${escapeHtml(bB.whr)}</span>
               </div>
-              <div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">Classical 0.70 Hourglass Closeness: <strong>${Math.abs(bA.whr - 0.7) <= Math.abs(bB.whr - 0.7) ? pA.name : pB.name}</strong></div>
+              <div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">Classical 0.70 Hourglass Closeness: <strong>${escapeHtml(Math.abs(bA.whr - 0.7) <= Math.abs(bB.whr - 0.7) ? pA.name : pB.name)}</strong></div>
             </div>
 
             <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
               <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Studio Vault Presence</div>
-              <div style="font-size:12px; color:#38bdf8; margin-bottom:4px;"><strong>${pA.name}:</strong> ${(pA.studios || []).map(s => s.name).join(', ')}</div>
-              <div style="font-size:12px; color:#fb7185;"><strong>${pB.name}:</strong> ${(pB.studios || []).map(s => s.name).join(', ')}</div>
+              <div style="font-size:12px; color:#38bdf8; margin-bottom:4px;"><strong>${escapeHtml(pA.name)}:</strong> ${escapeHtml((pA.studios || []).map(s => s.name).join(', '))}</div>
+              <div style="font-size:12px; color:#fb7185;"><strong>${escapeHtml(pB.name)}:</strong> ${escapeHtml((pB.studios || []).map(s => s.name).join(', '))}</div>
             </div>
           </div>
         </div>
@@ -647,7 +665,7 @@
       if (installedModels.length > 0) {
         html += `<optgroup label="🟢 Installed on Local Endpoint (${installedModels.length})">`;
         for (const m of installedModels) {
-          html += `<option value="${m}" ${selectedModel === m ? 'selected' : ''}>🟢 ${m} (Installed)</option>`;
+          html += `<option value="${escapeHtml(m)}" ${selectedModel === m ? 'selected' : ''}>🟢 ${escapeHtml(m)} (Installed)</option>`;
         }
         html += `</optgroup>`;
       }
@@ -660,10 +678,10 @@
       for (const [key, label] of groupDefs) {
         const list = tiers[key] || [];
         if (list.length === 0) continue;
-        html += `<optgroup label="${label}">`;
+        html += `<optgroup label="${escapeHtml(label)}">`;
         for (const item of list) {
           const isInst = instSet.has(item.id) || installedModels.some(x => x.startsWith(item.id.split(':')[0]));
-          html += `<option value="${item.id}" ${selectedModel === item.id ? 'selected' : ''}>${isInst ? '🟢 ' : ''}${item.name} — ${item.id} (${item.vram})</option>`;
+          html += `<option value="${escapeHtml(item.id)}" ${selectedModel === item.id ? 'selected' : ''}>${isInst ? '🟢 ' : ''}${escapeHtml(item.name)} — ${escapeHtml(item.id)} (${escapeHtml(item.vram)})</option>`;
         }
         html += `</optgroup>`;
       }
@@ -703,7 +721,7 @@
               </div>
             </div>
             <div style="display:flex; gap:8px;">
-              <input type="text" id="ssAiEndpointInput" value="${modelsPayload?.url || 'http://localhost:11434'}" style="flex:1; padding:7px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:12.5px; font-family:monospace;"/>
+              <input type="text" id="ssAiEndpointInput" value="${escapeHtml(modelsPayload?.url || 'http://localhost:11434')}" style="flex:1; padding:7px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:12.5px; font-family:monospace;"/>
               <button type="button" class="ss-eco-btn" id="ssAiProbeBtn" style="padding:7px 12px; background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.45); color:#38bdf8;">🔄 Auto-Discover</button>
             </div>
           </div>
@@ -724,20 +742,20 @@
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
               <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#e9d5ff;">3. Studio-Specific Aesthetic Persona Preset</span>
-              <span id="ssAiPersonaMetaBadge" style="margin-left:8px; font-size:11px; color:#c084fc; font-family:monospace;">temp: ${defaultPersona.options?.temperature || 0.70}</span>
+              <span id="ssAiPersonaMetaBadge" style="margin-left:8px; font-size:11px; color:#c084fc; font-family:monospace;">temp: ${escapeHtml(defaultPersona.options?.temperature || 0.70)}</span>
             </div>
             <button type="button" class="ss-eco-btn" id="ssAiSaveConfigBtn" style="padding:3px 10px; font-size:11px; border-color:rgba(16,185,129,0.45); color:#34d399;">💾 Save Default AI Config for Vault</button>
           </div>
           <div style="display:grid; grid-template-columns: 1fr 1.6fr; gap:12px; align-items:center;">
             <select id="ssAiPersonaSelect" style="width:100%; padding:8px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.18); border-radius:8px; font-size:12.5px; font-weight:600;">
               ${personaEntries.map(p => `
-                <option value="${p.folder}" ${p.folder === defaultPersona.folder ? 'selected' : ''}>
-                  🏛️ ${p.studioName} — ${p.shortDesc.slice(0, 48)} (temp: ${p.options?.temperature})
+                <option value="${escapeHtml(p.folder)}" ${p.folder === defaultPersona.folder ? 'selected' : ''}>
+                  🏛️ ${escapeHtml(p.studioName)} — ${escapeHtml(String(p.shortDesc || '').slice(0, 48))} (temp: ${escapeHtml(p.options?.temperature)})
                 </option>
               `).join('')}
             </select>
             <div id="ssAiPersonaToneBox" style="font-size:12px; color:#cbd5e1; background:rgba(0,0,0,0.35); padding:8px 12px; border-radius:8px; border-left:3px solid #c084fc;">
-              <strong>${defaultPersona.name}:</strong> ${defaultPersona.tone || defaultPersona.shortDesc}
+              <strong>${escapeHtml(defaultPersona.name)}:</strong> ${escapeHtml(defaultPersona.tone || defaultPersona.shortDesc)}
             </div>
           </div>
         </div>
@@ -750,7 +768,7 @@
               <select id="ssAiReleaseSelect" style="width:100%; padding:8px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:13px;">
                 ${releasesSample.map((r, idx) => `
                   <option value="${idx}" ${idx === selectedRelIdx ? 'selected' : ''}>
-                    ${r.title} — ${r.performer} (${r.date || 'Vault Release'} • ${r.resolution || '4K UHD'})
+                    ${escapeHtml(r.title)} — ${escapeHtml(r.performer)} (${escapeHtml(r.date || 'Vault Release')} • ${escapeHtml(r.resolution || '4K UHD')})
                   </option>
                 `).join('')}
               </select>
@@ -804,7 +822,7 @@
       const badge = document.getElementById('ssAiPersonaMetaBadge');
       const box = document.getElementById('ssAiPersonaToneBox');
       if (badge) badge.textContent = `temp: ${p.options?.temperature || 0.70}`;
-      if (box) box.innerHTML = `<strong>${p.name}:</strong> ${p.tone || p.shortDesc}`;
+      if (box) box.innerHTML = `<strong>${escapeHtml(p.name)}:</strong> ${escapeHtml(p.tone || p.shortDesc)}`;
     });
 
     // Probe / Auto-Discover Models
@@ -859,7 +877,7 @@
       const personaId = document.getElementById('ssAiPersonaSelect')?.value || activeStudio;
 
       if (stage) {
-        stage.innerHTML = `<div style="padding:28px; text-align:center; color:#38bdf8; font-weight:700;">🔍 Running Multimodal Vision Keyframe &amp; Studio Persona Analysis on "${rel.title}"...</div>`;
+        stage.innerHTML = `<div style="padding:28px; text-align:center; color:#38bdf8; font-weight:700;">🔍 Running Multimodal Vision Keyframe &amp; Studio Persona Analysis on "${escapeHtml(rel.title)}"...</div>`;
       }
 
       try {
@@ -886,41 +904,41 @@
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
               <div style="background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:10px 12px;">
                 <div style="font-size:10.5px; font-weight:800; color:#38bdf8; text-transform:uppercase; margin-bottom:4px;">👗 Lingerie, Attire &amp; Fabrics</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${va.attireAndFabrics || 'Studio couture'}</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.attireAndFabrics || 'Studio couture')}</div>
               </div>
               <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:10px 12px;">
                 <div style="font-size:10.5px; font-weight:800; color:#fbbf24; text-transform:uppercase; margin-bottom:4px;">🏛️ Architectural Setting &amp; Backdrop</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${va.settingAndArchitecture || 'Private studio set'}</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.settingAndArchitecture || 'Private studio set')}</div>
               </div>
               <div style="background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.25); border-radius:10px; padding:10px 12px;">
                 <div style="font-size:10.5px; font-weight:800; color:#c084fc; text-transform:uppercase; margin-bottom:4px;">💡 Lighting &amp; Cinematography</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${va.lightingAndColor || 'High-contrast 4K studio key-lighting'}</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.lightingAndColor || 'High-contrast 4K studio key-lighting')}</div>
               </div>
               <div style="background:rgba(244,63,94,0.06); border:1px solid rgba(244,63,94,0.25); border-radius:10px; padding:10px 12px;">
                 <div style="font-size:10.5px; font-weight:800; color:#fb7185; text-transform:uppercase; margin-bottom:4px;">📐 Pose Geometry &amp; Framing</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${va.poseAndFraming || 'Expressive close-up portraiture'}</div>
+                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.poseAndFraming || 'Expressive close-up portraiture')}</div>
               </div>
             </div>
 
             <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px 14px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                 <span style="font-size:11px; font-weight:800; color:#34d399; text-transform:uppercase;">
-                  ✍️ ${report.persona?.name || 'Studio'} Editorial Synopsis (${report.modelUsed || 'Synthesizer'})
+                  ✍️ ${escapeHtml(report.persona?.name || 'Studio')} Editorial Synopsis (${escapeHtml(report.modelUsed || 'Synthesizer')})
                 </span>
                 <span style="font-size:11px; color:#94a3b8; font-family:monospace;">
-                  Frame: ${tel.format || 'COVER'} ${tel.width || 1400}×${tel.height || 933} • Scrubber Frames: ${tel.scrubberKeyframesFound || 0} ${report.savedToDb ? '• ✅ Saved to SQLite DB' : ''}
+                  Frame: ${escapeHtml(tel.format || 'COVER')} ${escapeHtml(tel.width || 1400)}×${escapeHtml(tel.height || 933)} • Scrubber Frames: ${escapeHtml(tel.scrubberKeyframesFound || 0)} ${report.savedToDb ? '• ✅ Saved to SQLite DB' : ''}
                 </span>
               </div>
-              <div style="font-size:13px; line-height:1.55; color:#f8fafc; margin-bottom:8px;">${va.editorialSynopsis || ''}</div>
+              <div style="font-size:13px; line-height:1.55; color:#f8fafc; margin-bottom:8px;">${escapeHtml(va.editorialSynopsis || '')}</div>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                ${(va.suggestedTags || []).map(t => `<span style="font-size:11px; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,0.08); color:#cbd5e1;">#${t}</span>`).join('')}
+                ${(va.suggestedTags || []).map(t => `<span style="font-size:11px; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,0.08); color:#cbd5e1;">#${escapeHtml(t)}</span>`).join('')}
               </div>
             </div>
           `;
         }
       } catch (err) {
         if (stage) {
-          stage.innerHTML = `<div style="padding:16px; color:#fb7185;">Error running vision inspection: ${err.message}</div>`;
+          stage.innerHTML = `<div style="padding:16px; color:#fb7185;">Error running vision inspection: ${escapeHtml(err.message)}</div>`;
         }
       }
     }
@@ -1064,7 +1082,7 @@
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
             <span style="font-size:28px;">🎬</span>
             <div>
-              <h2 style="margin:0;font-size:20px;font-weight:700;color:#fff;">${st.studioName || 'StudioSites'} — Basic Setup</h2>
+              <h2 style="margin:0;font-size:20px;font-weight:700;color:#fff;">${escapeHtml(st.studioName || 'StudioSites')} — Basic Setup</h2>
               <div style="font-size:12px;color:#94a3b8;">Configure your initial vault preferences (editable anytime in Settings)</div>
             </div>
           </div>

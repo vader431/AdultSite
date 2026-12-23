@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { writeFileAtomic } = require('./atomic_fs');
 
 const ROOT_DIR = process.env.APP_ROOT || path.resolve(__dirname, '..');
 const CONFIG_PATH = process.env.CONFIG_PATH || path.join(ROOT_DIR, 'config.json');
@@ -149,7 +150,7 @@ class ConfigManager {
   save(newConfig = this.config) {
     this.config = newConfig;
     try {
-      fs.writeFileSync(CONFIG_PATH, JSON.stringify(this.config, null, 2), 'utf8');
+      writeFileAtomic(CONFIG_PATH, JSON.stringify(this.config, null, 2), { encoding: 'utf8', backup: true });
     } catch (err) {
       console.error('Failed to write config.json:', err);
     }

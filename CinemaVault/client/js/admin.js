@@ -51,6 +51,18 @@ function formatDate(dateStr) {
   return dateStr;
 }
 
+function formatDuration(seconds) {
+  if (!seconds) return '0:00';
+  const totalSec = Math.max(0, Math.round(Number(seconds) || 0));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) {
+    return `${h}:${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
 // Studio Switcher
 window.switchStudio = function(port) {
   if (!port) return;
@@ -245,7 +257,11 @@ window.loadSetsTable = async function() {
     tbody.innerHTML = sets.map(s => {
       const isSelected = state.selectedSets.has(String(s.id));
       const modelNames = (s.models || []).map(m => m.name).join(', ') || '—';
-      const mediaCount = s.type === 'video' ? `${Math.round((s.video_duration || 0) / 60)}m Video` : `${s.photo_count || 0} Photos`;
+      const mediaCount = s.type === 'video'
+        ? `${formatDuration(s.video_duration)} Video`
+        : (s.type === 'hybrid' && (s.video_duration || 0) > 0
+            ? `${s.photo_count || 0} Photos • ${formatDuration(s.video_duration)}`
+            : `${s.photo_count || 0} Photos`);
 
       return `
         <tr data-set-id="${s.id}">

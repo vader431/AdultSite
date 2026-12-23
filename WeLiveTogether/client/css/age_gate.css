@@ -435,8 +435,13 @@ body.theme-light .age-gate-title {
   color: #0f172a !important;
 }
 
-body.theme-light .age-gate-duration-row {
+body.theme-light .age-gate-duration-row,
+body.theme-light .age-gate-dob-row {
   color: #334155 !important;
+}
+
+body.theme-light .age-gate-dob-privacy {
+  color: #64748b !important;
 }
 
 body.theme-light .age-gate-footer-note {
@@ -692,32 +697,92 @@ body.theme-light .age-gate-footer-note {
   box-shadow: 0 0 10px var(--ag-primary-glow);
 }
 
-/* Birth Year Row */
+/* Date of Birth Row */
 .age-gate-dob-row {
   display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 12.5px;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
+  text-align: left;
 }
 
 .age-gate-dob-row.active {
   display: flex;
 }
 
+.age-gate-dob-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.age-gate-dob-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.age-gate-dob-privacy {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.age-gate-dob-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 0.85fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
 .age-gate-dob-select {
+  width: 100%;
   background: var(--ag-input-bg);
   border: 1px solid var(--ag-input-border);
   color: var(--ag-input-color);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  border-radius: 6px;
-  padding: 4px 10px;
+  border-radius: 8px;
+  padding: 9px 10px;
   outline: none;
   cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.age-gate-dob-select:hover,
+.age-gate-dob-select:focus {
+  border-color: var(--ag-primary);
+  box-shadow: 0 0 10px var(--ag-primary-glow);
+}
+
+.age-gate-dob-row.has-error .age-gate-dob-select {
+  border-color: rgba(248, 113, 113, 0.75);
+}
+
+.age-gate-dob-error {
+  display: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 8px;
+  padding: 8px 10px;
+  line-height: 1.4;
+}
+
+.age-gate-dob-error.visible {
+  display: block;
+}
+
+body.theme-light .age-gate-dob-error {
+  color: #b91c1c;
+  background: rgba(239, 68, 68, 0.08);
 }
 
 /* ==========================================================================
@@ -864,5 +929,11 @@ body.theme-light .age-gate-footer-note {
   }
   .age-gate-duration-select {
     width: 100%;
+  }
+  .age-gate-dob-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .age-gate-dob-grid #ageGateBirthMonthSelect {
+    grid-column: 1 / -1;
   }
 }

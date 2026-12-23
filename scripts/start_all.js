@@ -57,11 +57,13 @@ for (const p of portals) {
   running.push({ name: p.name, child });
 }
 
-process.on('SIGINT', () => {
+function shutdownAll() {
   console.log('\n[Start All] Shutting down all studio portals...');
   for (const r of running) {
-    try { r.child.kill(); } catch (e) {}
+    try { r.child.kill('SIGTERM'); } catch (e) {}
   }
   process.exit(0);
-});
+}
 
+process.on('SIGINT', shutdownAll);
+process.on('SIGTERM', shutdownAll);

@@ -18,16 +18,59 @@ const providers = require('./providers');
 const metadataStore = require('./metadata_store');
 const storage = require('./storage');
 const licenseManager = require('./license');
+const auth = require('./auth');
+const { writeFileAtomic } = require('./atomic_fs');
 const apiV1Router = require('./routes/api_v1');
 
 const app = express();
+app.disable('x-powered-by');
 
 // Dev server port with environment override support
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = process.env.HOST || '0.0.0.0';
 
-app.use(cors());
+// Restricted CORS (allows same-origin, localhost/*.localhost, and configured ALLOWED_ORIGINS)
+const configuredOrigins = new Set(
+  (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean)
+);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const parsed = new URL(origin);
+    const reqHost = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const isSameOrigin = reqHost && parsed.host === reqHost;
+    const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1' || parsed.hostname.endsWith('.localhost');
+    if (isSameOrigin || isLocalHost || configuredOrigins.has(origin)) {
+      return cors({ origin, credentials: true })(req, res, next);
+    }
+  } catch (_) {}
+  return next();
+});
+
+// Lightweight security headers (iframe-compatible for desktop/preview hosting)
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+
 app.use(express.json({ limit: '50mb' }));
+
+// Lightweight unauthenticated liveness/readiness endpoint
+app.get('/healthz', (req, res) => {
+  try {
+    db.db.prepare('SELECT 1').get();
+    res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()), db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: 'error', error: err.message });
+  }
+});
 
 // REST API v1 Suite Mount
 app.use('/api/v1', apiV1Router);
@@ -420,21 +463,6 @@ const handleContactSheet = async (req, res) => {
 };
 app.get('/api/itc/contactsheet/:setNumber', handleContactSheet);
 app.get('/api/itc/contactsheet/:setNumber/:clipNumber', handleContactSheet);
-if (false) app.get('/api/itc/contactsheet/:dummy', async (req, res) => {
-  try {
-    const { setNumber, clipNumber = 1 } = req.params;
-    const buffer = await metadataSync.getItcContactSheet(setNumber, clipNumber);
-    if (buffer) {
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
-      return res.send(buffer);
-    }
-    return res.status(404).json({ error: 'Contact sheet not found for this release' });
-  } catch (err) {
-    console.error('[API] /api/itc/contactsheet error:', err);
-    res.status(500).json({ error: 'Failed to serve contact sheet: ' + err.message });
-  }
-});
 
 // Official InTheCrack Gallery Sample Preview Stills Manifest (15 Photos)
 app.get('/api/itc/samples/:setNumber', async (req, res) => {
@@ -644,7 +672,7 @@ app.get('/api/config', (req, res) => {
   res.json(configManager.getConfig());
 });
 
-app.post('/api/config/paths', (req, res) => {
+app.post('/api/config/paths', auth.requireAdminIfConfigured, (req, res) => {
   const { name, path: customPath, watch, enabled } = req.body;
   if (!customPath) return res.status(400).json({ error: 'Path is required' });
   const entry = configManager.addMediaPath(name, customPath, watch, enabled);
@@ -653,14 +681,14 @@ app.post('/api/config/paths', (req, res) => {
   res.json({ success: true, entry, config: configManager.getConfig() });
 });
 
-app.delete('/api/config/paths/:id', (req, res) => {
+app.delete('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const removed = configManager.removeMediaPath(req.params.id);
   if (!removed) return res.status(404).json({ error: 'Path not found' });
   startMediaWatcher();
   res.json({ success: true, removed, config: configManager.getConfig() });
 });
 
-app.patch('/api/config/paths/:id', (req, res) => {
+app.patch('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const updated = configManager.updateMediaPath(req.params.id, req.body);
   if (!updated) return res.status(404).json({ error: 'Path not found' });
   startMediaWatcher();
@@ -829,7 +857,7 @@ app.patch('/api/models/:id', (req, res) => {
           try { profile = JSON.parse(fs.readFileSync(profilePath, 'utf8')); } catch (e) {}
         }
         Object.assign(profile, req.body || {});
-        fs.writeFileSync(profilePath, JSON.stringify(profile, null, 2), 'utf8');
+        writeFileAtomic(profilePath, JSON.stringify(profile, null, 2), { encoding: 'utf8', backup: true });
       }
     } catch (fsErr) {
       console.warn('[Model Update] Could not persist profile.json:', fsErr.message);
@@ -866,18 +894,32 @@ app.post('/api/models/:id/upload', (req, res) => {
       fs.mkdirSync(modelDir, { recursive: true });
     }
 
+    const ALLOWED_IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
     let ext = 'jpg';
-    if (filename && path.extname(filename)) {
-      ext = path.extname(filename).slice(1).toLowerCase();
-    } else {
-      const mimeMatch = image.match(/^data:image\/(\w+);base64,/);
-      if (mimeMatch) ext = mimeMatch[1] === 'jpeg' ? 'jpg' : mimeMatch[1];
+    const mimeMatch = typeof image === 'string' ? image.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,/) : null;
+    if (mimeMatch) {
+      const mimeExt = mimeMatch[1].toLowerCase() === 'jpeg' ? 'jpg' : mimeMatch[1].toLowerCase();
+      if (!ALLOWED_IMAGE_EXTS.has(mimeExt)) {
+        return res.status(400).json({ error: 'Unsupported image MIME type. Allowed: jpg, png, webp, gif.' });
+      }
+      ext = mimeExt;
+    } else if (filename && path.extname(filename)) {
+      const rawExt = path.extname(filename).slice(1).toLowerCase();
+      const normalizedExt = rawExt === 'jpeg' ? 'jpg' : rawExt;
+      if (!ALLOWED_IMAGE_EXTS.has(normalizedExt)) {
+        return res.status(400).json({ error: 'Unsupported file extension. Allowed: jpg, png, webp, gif.' });
+      }
+      ext = normalizedExt;
     }
 
-    const cleanBase64 = image.replace(/^data:image\/\w+;base64,/, '');
+    const cleanBase64 = image.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
     const buffer = Buffer.from(cleanBase64, 'base64');
-    const targetFile = path.join(modelDir, `${type}.${ext}`);
-    fs.writeFileSync(targetFile, buffer);
+    const resolvedModelDir = path.resolve(modelDir);
+    const targetFile = path.resolve(resolvedModelDir, `${type}.${ext}`);
+    if (!targetFile.startsWith(resolvedModelDir + path.sep)) {
+      return res.status(403).json({ error: 'Forbidden upload destination' });
+    }
+    writeFileAtomic(targetFile, buffer, { backup: false });
 
     const relativeUrl = `/media/${encodeURIComponent(primarySource ? primarySource.id : 'primary')}/models/${encodeURIComponent(model.slug)}/${type}.${ext}?t=${Date.now()}`;
     const updateField = type === 'avatar' ? 'avatar_url' : 'banner_url';
@@ -1298,10 +1340,6 @@ app.get('/api/config/ai/ollama-models', async (req, res) => {
   }
 });
 
-app.get('/api/config', (req, res) => {
-  res.json(configManager.getConfig());
-});
-
 app.patch('/api/config/metadata', (req, res) => {
   try {
     const updated = configManager.updateMetadataConfig(req.body || {});
@@ -1342,7 +1380,7 @@ app.post('/api/config/ai/benchmark', async (req, res) => {
   }
 });
 
-app.post('/api/database/recreate', (req, res) => {
+app.post('/api/database/recreate', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const { clearCache = false, rescan = true } = req.body || {};
     const resetResult = db.recreateCleanDatabase({ clearCache });
@@ -1374,7 +1412,7 @@ app.get('/api/license/status', (req, res) => {
   }
 });
 
-app.post('/api/license/activate', (req, res) => {
+app.post('/api/license/activate', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const { key, recipient } = req.body || {};
     if (!key) return res.status(400).json({ success: false, reason: 'License key or master password is required' });
@@ -1390,7 +1428,7 @@ app.post('/api/license/activate', (req, res) => {
   }
 });
 
-app.post('/api/license/deactivate', (req, res) => {
+app.post('/api/license/deactivate', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const result = licenseManager.deactivateLicense();
     res.json(result);
@@ -1450,7 +1488,7 @@ app.post('/api/database/snapshot', (req, res) => {
   }
 });
 
-app.post('/api/database/snapshot/restore', (req, res) => {
+app.post('/api/database/snapshot/restore', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const { filename } = req.body || {};
     if (!filename) return res.status(400).json({ error: 'Filename is required' });
@@ -1463,7 +1501,7 @@ app.post('/api/database/snapshot/restore', (req, res) => {
   }
 });
 
-app.delete('/api/database/snapshot/:filename', (req, res) => {
+app.delete('/api/database/snapshot/:filename', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const filename = path.basename(req.params.filename);
     const result = db.deleteSnapshot(filename);
@@ -1473,7 +1511,7 @@ app.delete('/api/database/snapshot/:filename', (req, res) => {
   }
 });
 
-app.post('/api/database/restore', (req, res) => {
+app.post('/api/database/restore', auth.requireAdminIfConfigured, (req, res) => {
   const backupsDir = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'backups');
   if (!fs.existsSync(backupsDir)) fs.mkdirSync(backupsDir, { recursive: true });
   const tempRestoreFile = path.join(backupsDir, `temp-restore-${Date.now()}.sqlite`);
@@ -1518,7 +1556,7 @@ app.post('/api/scan', (req, res) => {
   res.json(result);
 });
 
-app.post('/api/demo/seed', (req, res) => {
+app.post('/api/demo/seed', auth.requireAdminIfConfigured, (req, res) => {
   try {
     seedDemoDataIfEmpty();
     res.json({ success: true });
@@ -1528,7 +1566,7 @@ app.post('/api/demo/seed', (req, res) => {
   }
 });
 
-app.post('/api/demo/remove', (req, res) => {
+app.post('/api/demo/remove', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const result = removeDemoShowcaseData();
     res.json({ success: true, ...result });
@@ -1538,12 +1576,21 @@ app.post('/api/demo/remove', (req, res) => {
   }
 });
 
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // 2. High-performance Dynamic Visual Asset Generator (for demo sets, avatars & banners)
 // Generates sleek dark-theme studio visual cards if real assets aren't yet placed on disk
 app.use('/assets/demo', (req, res) => {
   const subPath = req.url || '';
   const filename = path.basename(subPath.split('?')[0]);
-  const title = filename.replace(/\.(webp|jpg|png|mp4|svg)$/, '').replace(/[-_]/g, ' ');
+  const title = filename.replace(/\.(webp|jpg|png|mp4|svg)$/, '').replace(/[-_]/g, ' ').slice(0, 80);
 
   // Return crisp SVG graphic with studio aesthetic (vertical 400x600 portrait for avatars)
   const isAvatar = subPath.includes('avatar') || subPath.includes('portrait');
@@ -1595,7 +1642,7 @@ app.use('/assets/demo', (req, res) => {
 
       <!-- Center Typography -->
       <text x="${width / 2}" y="${height / 2 - 10}" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="${isAvatar ? 32 : 28}" font-weight="700" text-anchor="middle" letter-spacing="1.5" text-transform="uppercase">
-        ${isAvatar ? title.split(' ')[0] : title}
+        ${escapeXml(isAvatar ? title.split(' ')[0] : title)}
       </text>
 
       <text x="${width / 2}" y="${height / 2 + 25}" fill="${accent}" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600" text-anchor="middle" letter-spacing="3">
@@ -1633,10 +1680,11 @@ app.use('/media', (req, res, next) => {
     subPath = parts.map(decodeURIComponent).join(path.sep);
   }
 
-  const fullPath = path.resolve(targetRoot, subPath);
+  const resolvedRoot = path.resolve(targetRoot);
+  const fullPath = path.resolve(resolvedRoot, subPath);
 
-  // Security: prevent path traversal attacks
-  if (!fullPath.startsWith(path.resolve(targetRoot))) {
+  // Security: prevent path traversal attacks (including sibling-prefix bypass)
+  if (!fullPath.startsWith(resolvedRoot + path.sep)) {
     return res.status(403).send('Forbidden');
   }
 
@@ -1657,16 +1705,22 @@ function resolveMediaRelativePath(relativePath) {
   const allSources = configManager.getResolvedMediaPaths(false);
   const matchedSource = allSources.find(s => s.id === sourceId);
   if (!matchedSource || !matchedSource.resolvedPath) return null;
+  const resolvedRoot = path.resolve(matchedSource.resolvedPath);
   const subPath = parts.slice(2).map(decodeURIComponent).join(path.sep);
-  const fullPath = path.resolve(matchedSource.resolvedPath, subPath);
+  const fullPath = path.resolve(resolvedRoot, subPath);
+  if (!fullPath.startsWith(resolvedRoot + path.sep)) return null;
   return fs.existsSync(fullPath) ? fullPath : null;
 }
 
 // On-Demand 5-Point Hover Video Scrubber Keyframe Generator
 app.get('/cache/thumbs/sets/:slug/:filename', (req, res, next) => {
   const { slug, filename } = req.params;
-  const targetDir = path.join(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', 'sets', slug);
-  const thumbPath = path.join(targetDir, filename);
+  const cacheBase = path.resolve(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', 'sets');
+  const targetDir = path.resolve(cacheBase, slug);
+  const thumbPath = path.resolve(targetDir, filename);
+  if (!targetDir.startsWith(cacheBase + path.sep) || !thumbPath.startsWith(targetDir + path.sep)) {
+    return res.status(403).send('Forbidden');
+  }
 
   if (fs.existsSync(thumbPath)) {
     return res.sendFile(thumbPath);
@@ -1840,7 +1894,12 @@ try {
 
 // Explicit 404 handler for API routes to prevent returning HTML index.html to JSON callers
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
+  const { sendApiError } = require(path.join(__dirname, '..', '..', 'scripts', 'rfc9457'));
+  return sendApiError(req, res, {
+    status: 404,
+    title: 'Not Found',
+    detail: `API route not found: ${req.method} ${req.originalUrl}`
+  });
 });
 
 // Standalone WordPress-Style CMS Admin Portal Route
@@ -1860,42 +1919,36 @@ app.use((req, res) => {
 });
 
 // Start Server
+const { createLogger } = require(path.join(__dirname, '..', '..', 'scripts', 'logger'));
+const hubLog = createLogger('Hub');
 const server = app.listen(PORT, HOST, () => {
   const displayHost = HOST === '0.0.0.0' ? 'localhost' : HOST;
-  console.log(`
-  ======================================================
-  🔥 Local Media Gallery & Studio Streaming Server
-  ======================================================
-  🚀 Web App running at: http://${displayHost}:${PORT}
-  📁 Media Folder:       ${process.env.MEDIA_DIR || path.join(__dirname, '..', 'media')}
-  📦 SQLite Database:    ${process.env.DB_PATH || path.join(__dirname, '..', 'data', 'library.sqlite')}
-  ======================================================
-  `);
+  hubLog.ok(`StudioSites Hub listening at http://${displayHost}:${PORT} | Media: ${process.env.MEDIA_DIR || path.join(__dirname, '..', 'media')} | DB: ${process.env.DB_PATH || path.join(__dirname, '..', 'data', 'library.sqlite')}`);
 });
 
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`[Server Error] Port ${PORT} is already in use by another process.`);
+    hubLog.error(`Port ${PORT} is already in use by another process.`);
   } else {
-    console.error('[Server Error]:', err);
+    hubLog.error(err.message || String(err));
   }
 });
 
 // Graceful container shutdown
 function gracefulShutdown(signal) {
-  console.log(`\n[Server] Received ${signal}. Shutting down gracefully...`);
+  hubLog.info(`Received ${signal}. Shutting down gracefully...`);
   server.close(() => {
     try {
       db.closeDatabase();
     } catch (err) {
-      console.error('[Server] Error during database shutdown:', err);
+      hubLog.error(`Error during database shutdown: ${err.message}`);
     }
-    console.log('[Server] HTTP server and database closed. Exiting.');
+    hubLog.info('HTTP server and database closed. Exiting.');
     process.exit(0);
   });
 
   setTimeout(() => {
-    console.error('[Server] Forcefully terminating after timeout.');
+    hubLog.error('Forcefully terminating after timeout.');
     process.exit(1);
   }, 5000).unref();
 }

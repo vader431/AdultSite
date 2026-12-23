@@ -20,7 +20,7 @@ services:
   # 0. Nginx High-Performance Reverse Proxy & Subdomain Router
   # ----------------------------------------------------------------------------
   proxy:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: studiosites-proxy
     restart: unless-stopped
     ports:
@@ -56,6 +56,14 @@ services:
       - ./AdultSite/cache:/app/AdultSite/cache
       - ./AdultSite/media:/app/AdultSite/media
       - ./AdultSite/config.json:/app/AdultSite/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:

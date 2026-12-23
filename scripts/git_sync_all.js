@@ -2,16 +2,12 @@
  * StudioSites Master Git Sync CLI (`npm run sync`)
  * Fetches, inspects status, and optionally commits & pushes across the unified StudioSites
  * monorepo, SinglePerformers, StudioGateway, and StudioPortalDesktop.
- *
- * Usage:
- *   node scripts/git_sync_all.js                  (Fetch all remotes + report status table)
- *   node scripts/git_sync_all.js --commit "msg"   (Stage & commit dirty repos)
- *   node scripts/git_sync_all.js --push           (Push ahead commits to origin)
+ * Uses execFileSync with argument arrays to prevent shell injection.
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { execSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 
 const STUDIO_SITES_ROOT = path.resolve(__dirname, '..');
 const DESKTOP_ROOT = path.resolve(STUDIO_SITES_ROOT, '..');
@@ -29,10 +25,10 @@ const commitMsg = commitIdx >= 0 ? (args[commitIdx + 1] || 'chore: ecosystem syn
 const doPush = args.includes('--push');
 const noFetch = args.includes('--no-fetch');
 
-function runGit(cwd, cmd) {
+function runGit(cwd, gitArgs) {
   try {
-    return execSync(`git ${cmd}`, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 45000 }).trim();
-  } catch (err) {
+    return execFileSync('git', gitArgs, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 45000 }).trim();
+  } catch (_) {
     return null;
   }
 }
@@ -48,25 +44,25 @@ for (const repo of REPOS) {
   }
 
   if (!noFetch) {
-    runGit(repo.dir, 'fetch origin --prune');
+    runGit(repo.dir, ['fetch', 'origin', '--prune']);
   }
 
-  const branch = runGit(repo.dir, 'rev-parse --abbrev-ref HEAD') || 'main';
-  let statusLines = (runGit(repo.dir, 'status --porcelain') || '').split(/\r?\n/).filter(Boolean);
+  const branch = runGit(repo.dir, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'main';
+  let statusLines = (runGit(repo.dir, ['status', '--porcelain']) || '').split(/\r?\n/).filter(Boolean);
 
   if (commitMsg && statusLines.length > 0) {
-    runGit(repo.dir, 'add -A');
-    runGit(repo.dir, `commit -m "${commitMsg.replace(/"/g, '\\"')}"`);
-    statusLines = (runGit(repo.dir, 'status --porcelain') || '').split(/\r?\n/).filter(Boolean);
+    runGit(repo.dir, ['add', '-A']);
+    runGit(repo.dir, ['commit', '-m', commitMsg]);
+    statusLines = (runGit(repo.dir, ['status', '--porcelain']) || '').split(/\r?\n/).filter(Boolean);
   }
 
   if (doPush) {
-    runGit(repo.dir, `push origin ${branch}`);
+    runGit(repo.dir, ['push', 'origin', branch]);
   }
 
-  const shortSha = runGit(repo.dir, 'rev-parse --short HEAD') || '-------';
+  const shortSha = runGit(repo.dir, ['rev-parse', '--short', 'HEAD']) || '-------';
   const dirtyBadge = statusLines.length === 0 ? 'CLEAN' : `${statusLines.length} modified`;
-  const originUrl = runGit(repo.dir, 'remote get-url origin') || 'local-only';
+  const originUrl = runGit(repo.dir, ['remote', 'get-url', 'origin']) || 'local-only';
 
   console.log(
     `[REPO] ${repo.name.padEnd(24)} | ${branch.padEnd(6)} @ ${shortSha} | ${dirtyBadge.padEnd(14)} | ${originUrl}`

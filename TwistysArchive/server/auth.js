@@ -30,7 +30,20 @@ function ensureApiKeysTable() {
 }
 
 function hashKey(key) {
-  return crypto.createHash('sha256').update(key).digest('hex');
+  return crypto.createHash('sha256').update(String(key)).digest('hex');
+}
+
+function timingSafeHexEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  try { return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex')); } catch (_) { return false; }
+}
+
+function isValidAdminPasscode(req) {
+  const configured = process.env.ADMIN_PASSCODE;
+  if (!configured || !configured.trim()) return false;
+  const supplied = req.headers['x-admin-passcode'];
+  if (!supplied || typeof supplied !== 'string') return false;
+  return timingSafeHexEqual(hashKey(supplied.trim()), hashKey(configured.trim()));
 }
 
 function generateApiKey(name = 'API Key', scopes = 'read:sets,read:performers') {
@@ -58,14 +71,14 @@ function verifyApiKey(secret) {
   if (!secret || typeof secret !== 'string') return null;
   const rawDb = ensureApiKeysTable();
   const keyHash = hashKey(secret.trim());
-  const row = rawDb.prepare('SELECT * FROM api_keys WHERE key_hash = ? AND is_active = 1').get(keyHash);
-  if (!row) return null;
-
-  try {
-    rawDb.prepare('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?').run(row.id);
-  } catch (_) {}
-
-  return row;
+  const rows = rawDb.prepare('SELECT * FROM api_keys WHERE is_active = 1').all();
+  let matched = null;
+  for (const row of rows) {
+    if (timingSafeHexEqual(row.key_hash, keyHash)) { matched = row; break; }
+  }
+  if (!matched) return null;
+  try { rawDb.prepare('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?').run(matched.id); } catch (_) {}
+  return matched;
 }
 
 function listApiKeys() {
@@ -89,9 +102,6 @@ function authenticateApiKey(req, res, next) {
       token = parts[1];
     }
   }
-  if (!token && req.query && req.query.api_key) {
-    token = req.query.api_key;
-  }
 
   if (!token) {
     return res.status(401).json({
@@ -112,11 +122,19 @@ function authenticateApiKey(req, res, next) {
   next();
 }
 
-module.exports = {
-  getRawDb,
-  generateApiKey,
-  verifyApiKey,
-  listApiKeys,
-  revokeApiKey,
-  authenticateApiKey
+function authenticateAdminOrApiKey(req, res, next) {
+  if (isValidAdminPasscode(req)) { req.isAdmin = true; return next(); }
+  return authenticateApiKey(req, res, next);
+}
+
+function requireAdminIfConfigured(req, res, next) {
+  const configured = process.env.ADMIN_PASSCODE;
+  if (!configured || !configured.trim()) return next();
+  if (isValidAdminPasscode(req)) { req.isAdmin = true; return next(); }
+  return res.status(401).json({ success: false, error: 'Unauthorized: Valid X-Admin-Passcode header required' });
+}
+
+module.exports = {authenticateApiKey,
+  authenticateAdminOrApiKey,
+  requireAdminIfConfigured
 };

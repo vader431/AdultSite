@@ -2,10 +2,41 @@ const crypto = require('node:crypto');
 const db = require('./db');
 
 function hashKey(key) {
-  return crypto.createHash('sha256').update(key).digest('hex');
+  return crypto.createHash('sha256').update(String(key)).digest('hex');
+}
+
+function timingSafeHexEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  if (a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+  } catch (_) {
+    return false;
+  }
+}
+
+function isValidAdminPasscode(req) {
+  const configured = process.env.ADMIN_PASSCODE;
+  if (!configured || !configured.trim()) return false;
+  const supplied = req.headers['x-admin-passcode'];
+  if (!supplied || typeof supplied !== 'string') return false;
+  return timingSafeHexEqual(hashKey(supplied.trim()), hashKey(configured.trim()));
+}
+
+function extractApiToken(req) {
+  let token = req.headers['x-api-key'];
+  if (!token && req.headers['authorization']) {
+    const parts = req.headers['authorization'].split(' ');
+    if (parts.length === 2 && /^Bearer$/i.test(parts[0])) {
+      token = parts[1];
+    }
+  }
+  return token && typeof token === 'string' ? token.trim() : null;
 }
 
 function generateApiKey(name = 'API Key', scopes = 'read:sets,read:performers') {
+  const safeName = String(name || 'API Key').trim().slice(0, 120) || 'API Key';
+  const safeScopes = String(scopes || 'read:sets,read:performers').trim().slice(0, 500) || 'read:sets,read:performers';
   const secret = 'itc_live_' + crypto.randomBytes(24).toString('hex');
   const keyPrefix = secret.substring(0, 12);
   const keyHash = hashKey(secret);
@@ -14,13 +45,13 @@ function generateApiKey(name = 'API Key', scopes = 'read:sets,read:performers') 
     INSERT INTO api_keys (name, key_prefix, key_hash, scopes, created_at, is_active)
     VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP, 1)
   `);
-  const result = stmt.run(name, keyPrefix, keyHash, scopes);
+  const result = stmt.run(safeName, keyPrefix, keyHash, safeScopes);
 
   return {
     id: result.lastInsertRowid,
-    name,
+    name: safeName,
     keyPrefix,
-    scopes,
+    scopes: safeScopes,
     secret
   };
 }
@@ -28,14 +59,21 @@ function generateApiKey(name = 'API Key', scopes = 'read:sets,read:performers') 
 function verifyApiKey(secret) {
   if (!secret || typeof secret !== 'string') return null;
   const keyHash = hashKey(secret.trim());
-  const row = db.db.prepare(`SELECT * FROM api_keys WHERE key_hash = ? AND is_active = 1`).get(keyHash);
-  if (!row) return null;
+  const rows = db.db.prepare(`SELECT * FROM api_keys WHERE is_active = 1`).all();
+  let matched = null;
+  for (const row of rows) {
+    if (timingSafeHexEqual(row.key_hash, keyHash)) {
+      matched = row;
+      break;
+    }
+  }
+  if (!matched) return null;
 
   try {
-    db.db.prepare(`UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?`).run(row.id);
+    db.db.prepare(`UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?`).run(matched.id);
   } catch (_) {}
 
-  return row;
+  return matched;
 }
 
 function listApiKeys() {
@@ -50,18 +88,7 @@ function revokeApiKey(id) {
 }
 
 function authenticateApiKey(req, res, next) {
-  let token = req.headers['x-api-key'];
-  if (!token && req.headers['authorization']) {
-    const parts = req.headers['authorization'].split(' ');
-    if (parts.length === 2 && /^Bearer$/i.test(parts[0])) {
-      token = parts[1];
-    }
-  }
-
-  // Also check query param fallback e.g. ?api_key=... for convenience in browser testing
-  if (!token && req.query?.api_key) {
-    token = req.query.api_key;
-  }
+  const token = extractApiToken(req);
 
   if (!token) {
     return res.status(401).json({
@@ -82,10 +109,33 @@ function authenticateApiKey(req, res, next) {
   next();
 }
 
+function authenticateAdminOrApiKey(req, res, next) {
+  if (isValidAdminPasscode(req)) {
+    req.isAdmin = true;
+    return next();
+  }
+  return authenticateApiKey(req, res, next);
+}
+
+function requireAdminIfConfigured(req, res, next) {
+  const configured = process.env.ADMIN_PASSCODE;
+  if (!configured || !configured.trim()) return next();
+  if (isValidAdminPasscode(req)) {
+    req.isAdmin = true;
+    return next();
+  }
+  return res.status(401).json({
+    success: false,
+    error: 'Unauthorized: Valid X-Admin-Passcode header required'
+  });
+}
+
 module.exports = {
   generateApiKey,
   verifyApiKey,
   listApiKeys,
   revokeApiKey,
-  authenticateApiKey
+  authenticateApiKey,
+  authenticateAdminOrApiKey,
+  requireAdminIfConfigured
 };

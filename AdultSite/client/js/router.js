@@ -249,16 +249,26 @@
         // Skip targets that open in new window/tab
         if (anchor.target && anchor.target !== '_self') return;
 
-        // Skip download attributes or mailto/tel
-        if (anchor.hasAttribute('download') || anchor.href.startsWith('mailto:') || anchor.href.startsWith('tel:')) return;
+        // Skip download attributes
+        if (anchor.hasAttribute('download')) return;
 
-        const href = anchor.getAttribute('href');
-        if (!href) return;
+        const rawHref = anchor.getAttribute('href');
+        if (!rawHref) return;
+        const href = rawHref.trim();
+        if (!href || href === '#') return;
+
+        // Skip javascript:, mailto:, tel:, data:, blob:, vbscript: and non-route fragment links
+        if (/^(javascript|mailto|tel|data|blob|vbscript):/i.test(href)) return;
+        if (href.startsWith('#') && !href.startsWith('#/')) return;
 
         // Skip non-internal routes
-        if (href.startsWith('http://') || href.startsWith('https://') || href.startsWith('//')) {
-          const urlObj = new URL(anchor.href);
-          if (urlObj.origin !== window.location.origin) return;
+        if (/^(https?:)?\/\//i.test(href)) {
+          try {
+            const urlObj = new URL(anchor.href);
+            if (urlObj.origin !== window.location.origin) return;
+          } catch (_) {
+            return;
+          }
         }
 
         // Skip admin and API links
@@ -276,15 +286,28 @@
      * Programmatic navigation
      */
     navigate(targetUrl, replace = false) {
-      if (!targetUrl) return;
+      if (!targetUrl || typeof targetUrl !== 'string') return;
 
-      let finalUrl = targetUrl;
+      let finalUrl = targetUrl.trim();
+      if (!finalUrl || finalUrl === '#' || /^(javascript|mailto|tel|data|blob|vbscript):/i.test(finalUrl)) {
+        return;
+      }
+      if (finalUrl.startsWith('#') && !finalUrl.startsWith('#/')) {
+        return;
+      }
 
       // In history mode, strip unnecessary hash prefixes if present
       if (this.config.mode === 'history' && finalUrl.startsWith('#/')) {
         finalUrl = finalUrl.slice(1);
       } else if (this.config.mode === 'hash' && !finalUrl.startsWith('#')) {
         finalUrl = '#' + (finalUrl.startsWith('/') ? finalUrl : '/' + finalUrl);
+      }
+
+      try {
+        const resolved = new URL(finalUrl, window.location.href);
+        if (resolved.origin !== window.location.origin) return;
+      } catch (_) {
+        return;
       }
 
       if (replace) {
@@ -300,11 +323,20 @@
      * Upgrade address bar to canonical clean URL if user arrived via legacy link
      */
     upgradeToCanonical(canonicalUrl) {
-      if (!canonicalUrl) return;
+      if (!canonicalUrl || typeof canonicalUrl !== 'string') return;
+      const trimmed = canonicalUrl.trim();
+      if (!trimmed || trimmed === '#' || /^(javascript|mailto|tel|data|blob|vbscript):/i.test(trimmed)) return;
+      if (trimmed.startsWith('#') && !trimmed.startsWith('#/')) return;
+      try {
+        const resolved = new URL(trimmed, window.location.href);
+        if (resolved.origin !== window.location.origin) return;
+      } catch (_) {
+        return;
+      }
       if (this.config.mode === 'history' && window.location.hash) {
-        window.history.replaceState(null, '', canonicalUrl);
-      } else if (this.config.mode === 'history' && window.location.pathname !== canonicalUrl.split('?')[0]) {
-        window.history.replaceState(null, '', canonicalUrl);
+        window.history.replaceState(null, '', trimmed);
+      } else if (this.config.mode === 'history' && window.location.pathname !== trimmed.split('?')[0]) {
+        window.history.replaceState(null, '', trimmed);
       }
     },
 

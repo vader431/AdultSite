@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const configManager = require('./config');
+const { writeFileAtomic } = require('./atomic_fs');
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const GLOBAL_METADATA_PATH = path.join(DATA_DIR, 'metadata.json');
@@ -42,7 +43,7 @@ function saveGlobalMetadata(data) {
   ensureDataDir();
   try {
     data.last_updated = new Date().toISOString();
-    fs.writeFileSync(GLOBAL_METADATA_PATH, JSON.stringify(data, null, 2), 'utf8');
+    writeFileAtomic(GLOBAL_METADATA_PATH, JSON.stringify(data, null, 2), { encoding: 'utf8', backup: true });
     return true;
   } catch (err) {
     console.error('[MetadataStore] Failed to write global metadata.json:', err.message);

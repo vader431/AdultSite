@@ -181,14 +181,18 @@
    */
   function formatCvDuration(sec) {
     if (!sec || sec <= 0) return '';
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    if (m >= 60) {
-      const h = Math.floor(m / 60);
-      const remM = m % 60;
-      return `${h}h ${remM}m`;
+    const totalSec = Math.max(0, Math.round(Number(sec) || 0));
+    if (totalSec === 0) return '';
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) {
+      return `${h}h ${m}m${s > 0 ? ` ${s}s` : ''}`;
     }
-    return `${m}m ${s > 0 ? `${s}s` : ''}`.trim();
+    if (m > 0) {
+      return `${m}m${s > 0 ? ` ${s}s` : ''}`;
+    }
+    return `${s}s`;
   }
 
   /**

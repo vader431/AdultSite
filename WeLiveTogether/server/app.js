@@ -12,11 +12,43 @@ const db = require('./db');
 const configManager = require('./config');
 const scanner = require('./scanner');
 
+const auth = require('./auth');
 const app = express();
+app.disable('x-powered-by');
 const config = configManager.getConfig();
 const PORT = parseInt(process.env.PORT || config?.server?.port || '3007', 10);
 
-app.use(cors());
+const _configuredOrigins = new Set((process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const parsed = new URL(origin);
+    const reqHost = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const isSameOrigin = reqHost && parsed.host === reqHost;
+    const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1' || parsed.hostname.endsWith('.localhost');
+    if (isSameOrigin || isLocalHost || _configuredOrigins.has(origin)) {
+      return cors({ origin, credentials: true })(req, res, next);
+    }
+  } catch (_) {}
+  return next();
+});
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+app.get('/healthz', (req, res) => {
+  try {
+    const raw = auth.getRawDb();
+    raw.prepare('SELECT 1').get();
+    res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()), db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: 'error', error: err.message });
+  }
+});
 app.use(express.json());
 
 // SVG Poster generator for instant preview and fallback
@@ -314,7 +346,7 @@ app.post('/api/scan', (req, res) => {
 });
 app.get('/api/scan/status', (req, res) => res.json(scanner.getScanStatus()));
 
-app.post('/api/database/recreate', (req, res) => {
+app.post('/api/database/recreate', auth.requireAdminIfConfigured, (req, res) => {
   db.db.exec('DELETE FROM pairings; DELETE FROM scene_roommates; DELETE FROM scenes; DELETE FROM roommates;');
   const result = scanner.scanAllMedia({ force: true });
   if (db.getStats().sceneCount === 0) {
@@ -367,20 +399,20 @@ try {
 } catch (_) {}
 
 // Media Library Paths API
-app.post('/api/config/paths', (req, res) => {
+app.post('/api/config/paths', auth.requireAdminIfConfigured, (req, res) => {
   const { name, path: customPath, watch, enabled } = req.body || {};
   if (!customPath) return res.status(400).json({ error: 'Path is required' });
   const entry = configManager.addMediaPath ? configManager.addMediaPath(name, customPath, watch, enabled) : null;
   res.json({ success: true, entry, config: configManager.getConfig() });
 });
 
-app.delete('/api/config/paths/:id', (req, res) => {
+app.delete('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const removed = configManager.removeMediaPath ? configManager.removeMediaPath(req.params.id) : null;
   if (!removed) return res.status(404).json({ error: 'Path not found' });
   res.json({ success: true, removed, config: configManager.getConfig() });
 });
 
-app.patch('/api/config/paths/:id', (req, res) => {
+app.patch('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const updated = configManager.updateMediaPath ? configManager.updateMediaPath(req.params.id, req.body) : null;
   if (!updated) return res.status(404).json({ error: 'Path not found' });
   res.json({ success: true, updated, config: configManager.getConfig() });
@@ -398,7 +430,7 @@ try {
     }
   });
 
-  app.post('/api/license/activate', (req, res) => {
+  app.post('/api/license/activate', auth.requireAdminIfConfigured, (req, res) => {
     try {
       const { key, recipient } = req.body || {};
       if (!key) return res.status(400).json({ success: false, reason: 'License key or master password is required' });
@@ -414,7 +446,7 @@ try {
     }
   });
 
-  app.post('/api/license/deactivate', (req, res) => {
+  app.post('/api/license/deactivate', auth.requireAdminIfConfigured, (req, res) => {
     try {
       const result = licenseManager.deactivateLicense();
       res.json(result);

@@ -9,12 +9,44 @@ const db = require('./db');
 const configManager = require('./config');
 const scanner = require('./scanner');
 
+const auth = require('./auth');
 const app = express();
+app.disable('x-powered-by');
 const cfgData = configManager.getConfig ? configManager.getConfig() : {};
 const PORT = parseInt(process.env.PORT || (cfgData.server && cfgData.server.port) || '3003', 10);
 const HOST = process.env.HOST || (cfgData.server && cfgData.server.host) || '0.0.0.0';
 
-app.use(cors());
+const _configuredOrigins = new Set((process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean));
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    const parsed = new URL(origin);
+    const reqHost = (req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const isSameOrigin = reqHost && parsed.host === reqHost;
+    const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '::1' || parsed.hostname.endsWith('.localhost');
+    if (isSameOrigin || isLocalHost || _configuredOrigins.has(origin)) {
+      return cors({ origin, credentials: true })(req, res, next);
+    }
+  } catch (_) {}
+  return next();
+});
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  next();
+});
+app.get('/healthz', (req, res) => {
+  try {
+    const raw = auth.getRawDb();
+    raw.prepare('SELECT 1').get();
+    res.status(200).json({ status: 'ok', uptime: Math.round(process.uptime()), db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: 'error', error: err.message });
+  }
+});
 app.use(express.json({ limit: '50mb' }));
 
 // Static assets
@@ -236,7 +268,7 @@ app.post('/api/scan-path', (req, res) => {
 });
 
 // Clean DB Recreate
-app.post('/api/database/recreate', (req, res) => {
+app.post('/api/database/recreate', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const dbPath = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'library.sqlite');
     if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
@@ -365,11 +397,24 @@ function generatePlaceholderSvg(title, subtitle = '', width = 480, height = 320,
 app.get('/assets/demo/:category/:filename', (req, res) => {
   const { category, filename } = req.params;
   const theme = req.query.theme || req.headers['x-theme'] || 'theme-nexora';
-  const filePath = path.join(__dirname, '..', 'client', 'assets', 'demo', category, filename);
+  const demoBase = path.resolve(__dirname, '..', 'client', 'assets', 'demo');
+  const filePath = path.resolve(demoBase, category, filename);
+  if (!filePath.startsWith(demoBase + path.sep)) {
+    return res.status(403).send('Forbidden');
+  }
   if (fs.existsSync(filePath)) {
     return res.sendFile(filePath);
   }
-  const cleanName = filename.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ').toUpperCase();
+  const cleanName = filename
+    .replace(/\.[^.]+$/, '')
+    .replace(/[-_]/g, ' ')
+    .toUpperCase()
+    .slice(0, 80)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
   if (category === 'avatars') {
     return res.type('image/svg+xml').send(generatePlaceholderSvg(cleanName, 'Twistys Legend', 400, 600, theme));
   }
@@ -383,7 +428,12 @@ app.get('/assets/demo/:category/:filename', (req, res) => {
 app.get('/cache/thumbs/models/:modelSlug/:filename', (req, res, next) => {
   const { modelSlug, filename } = req.params;
   const theme = req.query.theme || req.headers['x-theme'] || 'theme-nexora';
-  const thumbPath = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'thumbs', 'models', modelSlug, filename);
+  const modelsCacheBase = path.resolve(process.env.CACHE_DIR || path.join(__dirname, '..', 'cache'), 'thumbs', 'models');
+  const modelCacheDir = path.resolve(modelsCacheBase, modelSlug);
+  const thumbPath = path.resolve(modelCacheDir, filename);
+  if (!modelCacheDir.startsWith(modelsCacheBase + path.sep) || !thumbPath.startsWith(modelCacheDir + path.sep)) {
+    return res.status(403).send('Forbidden');
+  }
 
   if (fs.existsSync(thumbPath)) {
     return res.sendFile(thumbPath);
@@ -576,20 +626,20 @@ try {
 } catch (_) {}
 
 // Media Library Paths API
-app.post('/api/config/paths', (req, res) => {
+app.post('/api/config/paths', auth.requireAdminIfConfigured, (req, res) => {
   const { name, path: customPath, watch, enabled } = req.body || {};
   if (!customPath) return res.status(400).json({ error: 'Path is required' });
   const entry = configManager.addMediaPath ? configManager.addMediaPath(name, customPath, watch, enabled) : null;
   res.json({ success: true, entry, config: configManager.getConfig() });
 });
 
-app.delete('/api/config/paths/:id', (req, res) => {
+app.delete('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const removed = configManager.removeMediaPath ? configManager.removeMediaPath(req.params.id) : null;
   if (!removed) return res.status(404).json({ error: 'Path not found' });
   res.json({ success: true, removed, config: configManager.getConfig() });
 });
 
-app.patch('/api/config/paths/:id', (req, res) => {
+app.patch('/api/config/paths/:id', auth.requireAdminIfConfigured, (req, res) => {
   const updated = configManager.updateMediaPath ? configManager.updateMediaPath(req.params.id, req.body) : null;
   if (!updated) return res.status(404).json({ error: 'Path not found' });
   res.json({ success: true, updated, config: configManager.getConfig() });
@@ -607,7 +657,7 @@ try {
     }
   });
 
-  app.post('/api/license/activate', (req, res) => {
+  app.post('/api/license/activate', auth.requireAdminIfConfigured, (req, res) => {
     try {
       const { key, recipient } = req.body || {};
       if (!key) return res.status(400).json({ success: false, reason: 'License key or master password is required' });
@@ -623,7 +673,7 @@ try {
     }
   });
 
-  app.post('/api/license/deactivate', (req, res) => {
+  app.post('/api/license/deactivate', auth.requireAdminIfConfigured, (req, res) => {
     try {
       const result = licenseManager.deactivateLicense();
       res.json(result);

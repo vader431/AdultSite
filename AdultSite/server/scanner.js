@@ -847,6 +847,7 @@ function parseVideoNfo(folderPath, videoFilename, fallbackIdx = 0) {
       description: '',
       releaseDate: null,
       duration: 0,
+      hasExactDuration: false,
       width: 0,
       height: 0,
       resolution: null,
@@ -890,9 +891,11 @@ function parseVideoNfo(folderPath, videoFilename, fallbackIdx = 0) {
       cleanTitle = stripped || rawTitle;
     }
 
-    const duration = durationSecStr
-      ? parseInt(durationSecStr, 10) || 0
-      : (runtimeMinStr ? (parseInt(runtimeMinStr, 10) || 0) * 60 : 0);
+    const exactDurationSec = durationSecStr ? Math.round(parseFloat(durationSecStr) || 0) : 0;
+    const hasExactDuration = exactDurationSec > 0;
+    const duration = hasExactDuration
+      ? exactDurationSec
+      : (runtimeMinStr ? Math.round((parseFloat(runtimeMinStr) || 0) * 60) : 0);
     const width = parseInt(widthStr, 10) || 0;
     const height = parseInt(heightStr, 10) || 0;
     const resolution = height >= 2160 ? '4K UHD' : height >= 1440 ? '2K QHD' : height >= 1080 ? '1080p Full HD' : (height > 0 ? 'HD' : null);
@@ -903,6 +906,7 @@ function parseVideoNfo(folderPath, videoFilename, fallbackIdx = 0) {
       description: plot || '',
       releaseDate: premiered ? premiered.slice(0, 10) : null,
       duration,
+      hasExactDuration,
       width,
       height,
       resolution,
@@ -915,6 +919,7 @@ function parseVideoNfo(folderPath, videoFilename, fallbackIdx = 0) {
       description: '',
       releaseDate: null,
       duration: 0,
+      hasExactDuration: false,
       width: 0,
       height: 0,
       resolution: null,
@@ -1282,7 +1287,7 @@ function scanLocalMediaDirectory(options = {}) {
                   const vFile = videoFiles[j];
                   const vSrc = path.join(folderPath, vFile);
                   const nfoMeta = parseVideoNfo(folderPath, vFile, j);
-                  const vMeta = (nfoMeta.duration > 0 && nfoMeta.width > 0) ? nfoMeta : (getVideoMetadata(vSrc) || nfoMeta);
+                  const vMeta = (nfoMeta.hasExactDuration && nfoMeta.width > 0) ? nfoMeta : (getVideoMetadata(vSrc) || nfoMeta);
                   const thumbName = `video_thumb_${path.parse(vFile).name}.webp`;
                   const thumbDest = path.join(setCacheDir, thumbName);
 
@@ -1294,7 +1299,7 @@ function scanLocalMediaDirectory(options = {}) {
                   const relativeVideoPath = `/media/${encodeURIComponent(source.id)}/${encodeURIComponent(setFolder)}/${encodeURIComponent(vFile)}`;
                   const relativeThumbPath = `/cache/thumbs/${targetSetId}/${thumbName}`;
 
-                  const clipDuration = nfoMeta.duration || vMeta?.duration || 0;
+                  const clipDuration = vMeta?.duration || nfoMeta.duration || 0;
                   const clipResolution = nfoMeta.resolution || vMeta?.resolution || '1080p Full HD';
                   addedVideoDuration += clipDuration;
                   if (clipResolution === '4K UHD' || !addedResolution) {
@@ -1422,7 +1427,7 @@ function scanLocalMediaDirectory(options = {}) {
               const vFile = videoFiles[j];
               const vSrc = path.join(folderPath, vFile);
               const nfoMeta = parseVideoNfo(folderPath, vFile, j);
-              const vMeta = (nfoMeta.duration > 0 && nfoMeta.width > 0) ? nfoMeta : (getVideoMetadata(vSrc) || nfoMeta);
+              const vMeta = (nfoMeta.hasExactDuration && nfoMeta.width > 0) ? nfoMeta : (getVideoMetadata(vSrc) || nfoMeta);
               const thumbName = `video_thumb_${path.parse(vFile).name}.webp`;
               const thumbDest = path.join(setCacheDir, thumbName);
 
@@ -1437,7 +1442,7 @@ function scanLocalMediaDirectory(options = {}) {
               const relativeThumbPath = `/cache/thumbs/${setId}/${thumbName}`;
 
               if (!coverImage) coverImage = relativeThumbPath;
-              const clipDuration = nfoMeta.duration || vMeta?.duration || 0;
+              const clipDuration = vMeta?.duration || nfoMeta.duration || 0;
               const clipResolution = nfoMeta.resolution || vMeta?.resolution || '1080p Full HD';
               videoDuration += clipDuration;
               if (clipResolution === '4K UHD' || !resolution) {
@@ -1745,7 +1750,7 @@ function rescanSingleSet(setId) {
       const vIdx = totalVideosCount;
       const vSrc = path.join(folderPath, vFile);
       const nfoMeta = parseVideoNfo(folderPath, vFile, vIdx - 1);
-      const vMeta = (nfoMeta.duration > 0 && nfoMeta.width > 0) ? nfoMeta : (getVideoMetadata(vSrc) || nfoMeta);
+      const vMeta = (nfoMeta.hasExactDuration && nfoMeta.width > 0) ? nfoMeta : (getVideoMetadata(vSrc) || nfoMeta);
       const thumbName = `video_thumb_${path.parse(vFile).name}.webp`;
       const thumbDest = path.join(setCacheDir, thumbName);
 
@@ -1760,7 +1765,7 @@ function rescanSingleSet(setId) {
       const relativeThumbPath = `/cache/thumbs/${set.id}/${thumbName}`;
 
       if (!coverImage) coverImage = relativeThumbPath;
-      const clipDuration = nfoMeta.duration || vMeta?.duration || 0;
+      const clipDuration = vMeta?.duration || nfoMeta.duration || 0;
       const clipResolution = nfoMeta.resolution || vMeta?.resolution || '1080p Full HD';
       videoDuration += clipDuration;
       if (clipResolution === '4K UHD' || !resolution) {

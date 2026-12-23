@@ -571,7 +571,7 @@ function generateTheatricalSvgPoster(movie, options = {}) {
   const pal = palettes[(hash + Math.max(0, frameIndex)) % palettes.length];
 
   const actLabel = frameIndex >= 0
-    ? `ACT ${frameIndex + 1} KEYFRAME PREVIEW • ${Math.floor(((movie.duration || 7200) * ((frameIndex + 1) * 0.18)) / 60)} MIN`
+    ? `ACT ${frameIndex + 1} KEYFRAME PREVIEW • ${formatExactRuntime((movie.duration || 7200) * ((frameIndex + 1) * 0.18))}`
     : (isMissing ? 'UNARCHIVED THEATRICAL CATALOG ENTRY' : 'OFFICIAL ARCHIVE EDITION');
 
   if (isBackdrop) {
@@ -650,9 +650,20 @@ function generateTheatricalSvgPoster(movie, options = {}) {
     <text x="300" y="695" text-anchor="middle" fill="#94a3b8" font-family="Cinzel, Georgia, serif" font-size="13" font-weight="700" letter-spacing="3">A FILM BY ${director.toUpperCase()}</text>
 
     <!-- Footer Specs -->
-    <text x="300" y="785" text-anchor="middle" fill="${pal.accent}" font-family="Outfit, sans-serif" font-size="12" font-weight="700" letter-spacing="4">${resBadge}  •  ${Math.floor((movie.duration || 7200) / 60)} MIN  •  ${(movie.scenes || []).length || 5} CHAPTERS</text>
+    <text x="300" y="785" text-anchor="middle" fill="${pal.accent}" font-family="Outfit, sans-serif" font-size="12" font-weight="700" letter-spacing="4">${resBadge}  •  ${formatExactRuntime(movie.duration || 7200)}  •  ${(movie.scenes || []).length || 5} CHAPTERS</text>
     <text x="300" y="820" text-anchor="middle" fill="#64748b" font-family="Outfit, sans-serif" font-size="10" letter-spacing="2.5">${escapeXml((movie.awards || 'OFFICIAL THEATRICAL SELECTION').slice(0, 60)).toUpperCase()}</text>
   </svg>`;
+}
+
+function formatExactRuntime(seconds) {
+  const totalSec = Math.max(0, Math.round(Number(seconds) || 0));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function escapeXml(unsafe) {

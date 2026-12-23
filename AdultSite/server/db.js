@@ -1542,7 +1542,10 @@ module.exports = {
     if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
 
     try { db.exec('PRAGMA wal_checkpoint(PASSIVE);'); } catch (_) {}
-    const sanitizedPath = targetPath.replace(/\\/g, '/');
+    if (String(targetPath).includes('\0')) {
+      throw new Error('Invalid snapshot target path');
+    }
+    const sanitizedPath = String(targetPath).replace(/\\/g, '/').replace(/'/g, "''");
     db.exec(`VACUUM INTO '${sanitizedPath}';`);
 
     const stat = fs.statSync(targetPath);
@@ -1600,7 +1603,11 @@ module.exports = {
     if (!filename || path.basename(filename) !== filename) {
       throw new Error('Invalid snapshot filename');
     }
-    const fullPath = path.join(BACKUP_DIR, filename);
+    const resolvedBackupDir = path.resolve(BACKUP_DIR);
+    const fullPath = path.resolve(resolvedBackupDir, filename);
+    if (!fullPath.startsWith(resolvedBackupDir + path.sep)) {
+      throw new Error('Invalid snapshot path');
+    }
     if (fs.existsSync(fullPath)) {
       fs.unlinkSync(fullPath);
       return { success: true, filename };

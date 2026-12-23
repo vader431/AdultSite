@@ -5,6 +5,21 @@ const tagger = require('./tagger');
 const { processVideo } = require('./video_processor');
 const { generateDescription } = require('./describer');
 const configManager = require('../config');
+const DLQ_PATH = path.join(process.env.DATA_DIR || path.join(__dirname, '..', '..', 'data'), 'ai_dlq.jsonl');
+
+function appendDeadLetter(task, err) {
+  try {
+    const dir = path.dirname(DLQ_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const entry = JSON.stringify({
+      ts: new Date().toISOString(),
+      setId: task.setId,
+      title: task.title,
+      error: String(err && err.message ? err.message : err)
+    });
+    fs.appendFileSync(DLQ_PATH, entry + '\n', 'utf8');
+  } catch (_) {}
+}
 
 class TaggerQueue {
   constructor() {
@@ -82,6 +97,7 @@ class TaggerQueue {
     } catch (err) {
       this.failedCount++;
       console.error(`[AI Queue] ❌ Failed analyzing set "${task.title}":`, err);
+      appendDeadLetter(task, err);
       db.prepare(`UPDATE sets SET ai_status = 'failed' WHERE id = ?`).run(task.setId);
     } finally {
       this.activeTask = null;

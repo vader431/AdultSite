@@ -13,8 +13,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Install monorepo root dependencies
-COPY package.json ./
-RUN npm install --omit=dev
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
 # Copy shared utilities and ecosystem bridge
 COPY scripts/ ./scripts/
@@ -33,8 +33,15 @@ COPY WeLiveTogether/ ./WeLiveTogether/
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 
+# Ensure non-root runtime user owns application and writable data/cache dirs
+RUN chown -R node:node /app
+USER node
+
 # Expose official studio ports (3000 to 3010)
 EXPOSE 3000 3001 3002 3003 3004 3005 3006 3007 3010
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:3000/healthz || exit 1
 
 # Default command launches all portals concurrently if run standalone
 CMD ["node", "scripts/start_all.js"]
