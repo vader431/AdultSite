@@ -215,7 +215,7 @@
       </div>
     `;
 
-    const locParam = urlParams ? (urlParams.get('location') || urlParams.get('city') || urlParams.get('q')) : null;
+    const locParam = urlParams ? (urlParams.get('location') || urlParams.get('pin') || urlParams.get('city') || urlParams.get('q')) : null;
     const regParam = urlParams ? urlParams.get('region') : null;
     const themeParam = urlParams ? urlParams.get('theme') : null;
     if (themeParam) {
@@ -261,12 +261,13 @@
         activePin = ITC_PINS.find(p => p.regionId === rId) || null;
       } else if (locParam) {
         const lower = locParam.toLowerCase().trim();
-        activePin = ITC_PINS.find(p =>
-          p.id === lower ||
-          p.name.toLowerCase() === lower ||
-          p.name.toLowerCase().includes(lower) ||
-          p.match.some(m => lower.includes(m) || m.includes(lower))
-        ) || null;
+        const slug = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        activePin =
+          ITC_PINS.find(p => p.id === lower || p.id === slug || p.name.toLowerCase() === lower) ||
+          ITC_PINS.find(p => p.match.some(m => m === lower)) ||
+          ITC_PINS.find(p => p.name.toLowerCase().includes(lower)) ||
+          ITC_PINS.find(p => p.match.some(m => lower.includes(m) || m.includes(lower))) ||
+          null;
       } else {
         activePin = null;
       }

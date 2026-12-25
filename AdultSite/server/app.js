@@ -488,6 +488,34 @@ const handleContactSheet = async (req, res) => {
 };
 app.get('/api/itc/contactsheet/:setNumber', handleContactSheet);
 app.get('/api/itc/contactsheet/:setNumber/:clipNumber', handleContactSheet);
+app.get('/api/itc/contact-sheet/:setNumber', handleContactSheet);
+app.get('/api/itc/contact-sheet/:setNumber/:clipNumber', handleContactSheet);
+
+// Official InTheCrack Clip Preview Thumbnail Proxy & Disk Cache (1-based active clip index)
+app.get('/api/itc/clip-thumb/:setNumber/:clipIndex', async (req, res) => {
+  const rawSet = String(req.params.setNumber || '').trim();
+  const rawIdx = String(req.params.clipIndex || '').trim();
+  if (!/^\d{1,6}$/.test(rawSet) || !/^\d{1,3}$/.test(rawIdx)) {
+    return res.status(400).json({ error: 'Invalid set number or clip index' });
+  }
+  const setNum = Number.parseInt(rawSet, 10);
+  const clipIdx = Number.parseInt(rawIdx, 10);
+  if (setNum <= 0 || clipIdx < 1 || clipIdx > 100) {
+    return res.status(400).json({ error: 'Set number or clip index out of range' });
+  }
+  try {
+    const result = await metadataSync.getItcClipThumb(setNum, clipIdx);
+    if (result && result.buffer) {
+      res.setHeader('Content-Type', result.contentType || 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+      return res.send(result.buffer);
+    }
+    return res.status(404).send('Clip thumbnail not found');
+  } catch (err) {
+    console.error('[API] /api/itc/clip-thumb error:', err);
+    res.status(500).send('Failed to serve clip thumbnail');
+  }
+});
 
 // Official InTheCrack Gallery Sample Preview Stills Manifest (15 Photos)
 app.get('/api/itc/samples/:setNumber', async (req, res) => {

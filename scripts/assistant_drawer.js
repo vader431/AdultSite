@@ -51,7 +51,7 @@
     { name: 'years', aliases: ['year'], syntax: '/years [YYYY]', example: '/years', category: 'Discovery', requiresArg: false, description: 'Show release counts by year.' },
     { name: 'stats', aliases: ['status', 'overview'], syntax: '/stats', example: '/stats', category: 'Discovery', requiresArg: false, description: 'Show vault release, performer, and collection counts.' },
     { name: 'gaps', aliases: ['missing'], syntax: '/gaps [year]', example: '/gaps', category: 'Discovery', requiresArg: false, description: 'Check missing or unarchived release numbers.' },
-    { name: 'open', aliases: ['go', 'nav', 'view'], syntax: '/open <destination|model name>', example: '/open Luxe La Fox', category: 'Navigation', requiresArg: true, description: 'Open a specific model page (e.g. /open Luxe La Fox) or view (home, photos, videos, map, performers, favorites).' },
+    { name: 'open', aliases: ['go', 'nav', 'view'], syntax: '/open <destination|model name|map pin <location>>', example: '/open map pin New Zealand', category: 'Navigation', requiresArg: true, description: 'Open a specific model page, view (home, photos, videos, map, favorites), or World Map pin (e.g. /open map pin New Zealand).' },
     { name: 'theme', aliases: ['color'], syntax: '/theme [name|dark|light|system|cycle|list]', example: '/theme fluent dark', category: 'Navigation', requiresArg: false, description: 'Switch gallery and assistant theme.' },
     { name: 'mode', aliases: ['engine'], syntax: '/mode [gemini|offline|ollama|toggle]', example: '/mode offline', category: 'Navigation', requiresArg: false, description: 'Switch between Gemini AI, Offline Catalog, and Local Ollama.' },
     { name: 'speak', aliases: ['read', 'tts'], syntax: '/speak [text]', example: '/speak', category: 'Voice', requiresArg: false, description: 'Read the latest reply or custom text aloud via Local Qwen3-TTS.' },
@@ -192,6 +192,7 @@
   const OPEN_DESTINATION_SUGGESTIONS = [
     { value: 'home', label: 'Home', desc: 'Return to studio vault home' },
     { value: 'map', label: 'World Map', desc: 'Explore filming locations on the World Map' },
+    { value: 'map pin ', label: 'Map Pin…', desc: 'Open World Map focused on a specific pin (e.g. New Zealand)', keepOpen: true },
     { value: 'models', label: 'Models Directory', desc: 'Browse all models in this vault' },
     { value: 'photos', label: 'Photo Sets', desc: 'Browse photo galleries with image counts' },
     { value: 'videos', label: 'Videos', desc: 'Browse video releases with exact runtimes' },
@@ -200,6 +201,15 @@
     { value: 'collections', label: 'Collections', desc: 'Explore tags, years, and collections' },
     { value: 'age', label: 'Age Explorer', desc: 'Browse performer age timeline' },
     { value: 'search ', label: 'Search…', desc: 'Search releases and performers by keyword', keepOpen: true }
+  ];
+
+  const OPEN_MAP_PIN_SUGGESTIONS = [
+    'New Zealand', 'Italy', 'Czech Republic', 'Greece', 'Croatia', 'France',
+    'Spain', 'Hungary', 'Faroe Islands', 'Caribbean', 'Jamaica', 'Colombia',
+    'Costa Rica', 'Puerto Vallarta, Mexico', 'Mayan Riviera, Mexico',
+    'Miami, Florida', 'Los Angeles', 'Palm Springs, California', 'Las Vegas',
+    'Calgary, Canada', 'Vancouver, Canada', 'Montreal, Canada',
+    'French Polynesia', 'Palau'
   ];
 
   const state = {
@@ -1136,8 +1146,24 @@
     const perfTitle = perfSing.charAt(0).toUpperCase() + perfSing.slice(1);
     const relPlural = state.labels?.releasePlural || 'sets';
 
-    // 1. /open <destination | model name>
+    // 1. /open <destination | model name | map pin <location>>
     if (cmdToken === 'open' || cmdToken === 'go' || cmdToken === 'nav' || cmdToken === 'view') {
+      const mapPinTyping = argTrim.match(/^(?:world\s+)?map(?:\s+(?:pin|location|city|country|at|to))?\s*(.*)$/i);
+      if (mapPinTyping && /^world\s+map\s|^map\s/i.test(argRaw)) {
+        const pinNeedle = String(mapPinTyping[1] || '').trim().toLowerCase();
+        const matches = OPEN_MAP_PIN_SUGGESTIONS.filter(name => !pinNeedle || name.toLowerCase().includes(pinNeedle));
+        return matches.slice(0, 7).map(name => ({
+          id: `vaSlashOpt-open-map-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+          kind: 'argument',
+          primary: `${displayPrefix} map pin ${name}`,
+          secondary: 'Pin',
+          category: 'World Map',
+          description: `Open World Map focused on ${name}`,
+          insertText: `${displayPrefix} map pin ${name}`,
+          executeOnEnter: true
+        }));
+      }
+
       const explicitPrefixMatch = argTrim.match(/^(model|models|performer|performers|roommate|roommates|pet|pets)\s+(.*)$/i);
       const perfNeedle = explicitPrefixMatch ? explicitPrefixMatch[2].trim() : argTrim;
       const prefixStr = explicitPrefixMatch ? `${explicitPrefixMatch[1]} ` : '';

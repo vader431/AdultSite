@@ -121,7 +121,7 @@ test('Live Express AdultSite vault boots against seeded SQLite archive and serve
 
     // 1. Core shared assets + HTML shell + dynamic service worker + CMS admin
     for (const [routePath, expectedCt, snippet] of [
-      ['/', 'text/html', 'app.js?v=7.0'],
+      ['/', 'text/html', 'app.js?v=7.2'],
       ['/admin', 'text/html', 'adminPrefDynPortraitsEnabled'],
       ['/sw.js', 'javascript', 'cptjack-shell-studiosites-v2'],
       ['/js/app.js', 'javascript', 'window._routeRenderSeq'],

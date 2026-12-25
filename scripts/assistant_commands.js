@@ -2120,6 +2120,51 @@ function createCommandRunner(ctx) {
     return bestRank < 99 ? best : null;
   }
 
+  const MAP_PIN_CATALOG = [
+    { id: 'colombia', regionId: 36, name: 'Colombia', match: ['colombia', 'medellin'] },
+    { id: 'costa-rica', regionId: 27, name: 'Costa Rica', match: ['costa rica', 'dominical', 'malpais', 'quepos', 'tamarindo', 'herradura'] },
+    { id: 'puerto-vallarta', regionId: 29, name: 'Puerto Vallarta, Mexico', match: ['puerto vallarta', 'zihuatanejo'] },
+    { id: 'mayan-riviera', regionId: 26, name: 'Mayan Riviera, Mexico', match: ['mayan riviera', 'tulum', 'cozumel'] },
+    { id: 'jamaica', regionId: 34, name: 'Jamaica', match: ['jamaica', 'montego bay', 'trelawny'] },
+    { id: 'caribbean', regionId: 2, name: 'Caribbean', match: ['caribbean', 'st martin', 'sint maarten', 'saint martin', 'turks & caicos', 'st. martin', 'virgin islands', 'bahamas', 'puerto rico'] },
+    { id: 'miami', regionId: 10, name: 'Miami, Florida', match: ['miami', 'florida'] },
+    { id: 'los-angeles', regionId: 1, name: 'Los Angeles', match: ['los angeles', 'malibu'] },
+    { id: 'palm-springs', regionId: 31, name: 'Palm Springs, California', match: ['palm springs', 'la quinta', 'rancho mirage'] },
+    { id: 'las-vegas', regionId: 15, name: 'Las Vegas', match: ['las vegas'] },
+    { id: 'calgary', regionId: 4, name: 'Calgary, Canada', match: ['calgary', 'banff', 'edmonton'] },
+    { id: 'vancouver', regionId: 30, name: 'Vancouver, Canada', match: ['vancouver', 'nanaimo', 'kelowna', 'ucluelet'] },
+    { id: 'montreal', regionId: 8, name: 'Montreal, Canada', match: ['montreal'] },
+    { id: 'faroe-islands', regionId: 33, name: 'Faroe Islands', match: ['faroe', 'faroe islands'] },
+    { id: 'france', regionId: 35, name: 'France', match: ['france', 'provence'] },
+    { id: 'spain', regionId: 32, name: 'Spain', match: ['spain', 'barcelona', 'catalonia'] },
+    { id: 'czech-republic', regionId: 3, name: 'Czech Republic', match: ['czech', 'czech republic', 'prague', 'brno', 'luka nad jihlavou'] },
+    { id: 'hungary', regionId: 5, name: 'Hungary', match: ['hungary', 'budapest'] },
+    { id: 'italy', regionId: 16, name: 'Italy', match: ['italy', 'tuscany', 'umbria', 'amalfi', 'cortona', 'orvieto', 'san giovanni', 'venturina', 'positano', 'puglia', 'lecce'] },
+    { id: 'croatia', regionId: 37, name: 'Croatia', match: ['croatia', 'dubrovnik'] },
+    { id: 'greece', regionId: 24, name: 'Greece', match: ['greece', 'mykonos', 'santorini', 'zakynthos'] },
+    { id: 'french-polynesia', regionId: 14, name: 'French Polynesia', match: ['french polynesia', 'rangiroa', 'tahiti'] },
+    { id: 'palau', regionId: 25, name: 'Palau', match: ['palau'] },
+    { id: 'new-zealand', regionId: 22, name: 'New Zealand', match: ['new zealand', 'queenstown', 'auckland', 'wanaka', 'russell', 'whangarei'] }
+  ];
+
+  function resolveMapPin(rawQuery) {
+    const lower = String(rawQuery || '').trim().toLowerCase();
+    if (!lower) return null;
+    const slug = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (/^\d+$/.test(lower)) {
+      const rId = Number(lower);
+      const byRegion = MAP_PIN_CATALOG.find(p => p.regionId === rId);
+      if (byRegion) return byRegion;
+    }
+    return (
+      MAP_PIN_CATALOG.find(p => p.id === lower || p.id === slug || p.name.toLowerCase() === lower) ||
+      MAP_PIN_CATALOG.find(p => p.match.some(m => m === lower)) ||
+      MAP_PIN_CATALOG.find(p => p.name.toLowerCase().includes(lower)) ||
+      MAP_PIN_CATALOG.find(p => p.match.some(m => lower.includes(m) || m.includes(lower))) ||
+      null
+    );
+  }
+
   async function runOpenCommand(rawArgs) {
     const text = String(rawArgs || '').trim();
     if (!text) {
@@ -2127,7 +2172,7 @@ function createCommandRunner(ctx) {
         data: { error: 'Missing destination' },
         cards: [],
         actions: [],
-        reply: `Specify where to navigate: \`/open <${labels.performerSingular} name>\` (e.g. \`/open Luxe La Fox\`), \`/open home\`, \`/open ${labels.releasePlural}\`, \`/open photos\`, \`/open videos\`, \`/open ${labels.performerPlural}\`, \`/open map\`, \`/open favorites\`, \`/open age\`, or \`/open search <query>\`.`
+        reply: `Specify where to navigate: \`/open <${labels.performerSingular} name>\` (e.g. \`/open Luxe La Fox\`), \`/open map pin New Zealand\`, \`/open home\`, \`/open ${labels.releasePlural}\`, \`/open photos\`, \`/open videos\`, \`/open ${labels.performerPlural}\`, \`/open map\`, \`/open favorites\`, \`/open age\`, or \`/open search <query>\`.`
       };
     }
 
@@ -2142,6 +2187,45 @@ function createCommandRunner(ctx) {
         cards: [],
         actions: [{ type: 'navigate', target, label: `Opened Search for "${q}"` }],
         reply: `Opening search results for **"${q}"**.`
+      };
+    }
+
+    // Targeted World Map pin: "/open map pin New Zealand", "/open map New Zealand", "/open map region 22"
+    const mapPinMatch = text.match(/^(?:world\s+)?map\s+(?:(pin|location|city|country|region|at|to)\s+)?(.+)$/i);
+    if (mapPinMatch) {
+      const modeWord = String(mapPinMatch[1] || '').toLowerCase();
+      const rawPlace = sanitizeText(mapPinMatch[2], 80);
+      if (modeWord === 'region' && /^\d+$/.test(rawPlace)) {
+        const regionPin = resolveMapPin(rawPlace);
+        const target = regionPin
+          ? `#/map?region=${encodeURIComponent(String(regionPin.regionId))}`
+          : `#/map?region=${encodeURIComponent(rawPlace)}`;
+        const label = regionPin ? regionPin.name : `Region #${rawPlace}`;
+        return {
+          data: { target, label, pin: regionPin || null },
+          cards: [],
+          actions: [{ type: 'navigate', target, label: `Opened World Map — ${label}` }],
+          reply: `Opening **World Map** focused on **${label}**.`
+        };
+      }
+
+      const matchedPin = resolveMapPin(rawPlace);
+      if (matchedPin) {
+        const target = `#/map?location=${encodeURIComponent(matchedPin.id)}`;
+        return {
+          data: { target, label: matchedPin.name, pin: matchedPin },
+          cards: [],
+          actions: [{ type: 'navigate', target, label: `Opened World Map — ${matchedPin.name}` }],
+          reply: `Opening **World Map** focused on **${matchedPin.name}**.`
+        };
+      }
+
+      const fallbackTarget = `#/map?location=${encodeURIComponent(rawPlace)}`;
+      return {
+        data: { target: fallbackTarget, label: rawPlace, pin: null },
+        cards: [],
+        actions: [{ type: 'navigate', target: fallbackTarget, label: `Opened World Map — ${rawPlace}` }],
+        reply: `Opening **World Map** filtered for **"${rawPlace}"**.`
       };
     }
 

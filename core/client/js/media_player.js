@@ -226,9 +226,7 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
           ${clips.map((c, idx) => {
             const startSec = Math.max(0, Number(c.startSeconds) || 0);
             const pct = Math.min(100, (startSec / dur) * 100);
-            const displayLabel = formatClipLabel(c.scene || 1, c.clip || (idx + 1), clips.length);
-            const displayTitle = c.title || displayLabel;
-            const tooltip = displayTitle !== displayLabel ? `${displayLabel}: ${displayTitle}` : displayLabel;
+            const tooltip = formatClipLabel(c.scene || 1, c.clip || (idx + 1), clips.length, null, c.title || '');
             return `<div class="itc-chapter-timeline-notch" style="left:${pct}%;" data-title="${escapeHtml(tooltip)} (${escapeHtml(formatDuration(startSec))})" onclick="jumpToSceneTimestamp(${startSec})"></div>`;
           }).join('')}
         </div>
@@ -248,18 +246,18 @@ window.loadSetPlayerChapters = async function(setNumber, totalRuntime) {
           <div class="itc-chapters-drawer-list">
             ${clips.map((c, idx) => {
               const startSec = Math.max(0, Number(c.startSeconds) || 0);
-              const displayLabel = formatClipLabel(c.scene || 1, c.clip || (idx + 1), clips.length);
-              const displayTitle = c.title || displayLabel;
+              const fullLabel = formatClipLabel(c.scene || 1, c.clip || (idx + 1), clips.length, null, c.title || '');
+              const badgeCode = `#${String(c.clip || (idx + 1)).padStart(2, '0')}`;
               const safeCsUrl = sanitizeHtmlUrl(c.contactSheetUrl, PLACEHOLDER_THUMB_SVG);
               return `
                 <div class="itc-chapter-drawer-item" onclick="jumpToSceneTimestamp(${startSec})">
                   <div class="itc-chapter-cs-thumb-wrap lazy-loading">
-                    <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${safeCsUrl}" alt="${escapeHtml(displayLabel)}" class="lazy-thumb" loading="lazy" onerror="this.style.display='none';">
+                    <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${safeCsUrl}" alt="${escapeHtml(fullLabel)}" class="lazy-thumb" loading="lazy" onerror="this.style.display='none';">
                   </div>
                   <div class="itc-chapter-info">
                     <div class="itc-chapter-info-title">
-                      <span class="itc-chapter-badge">${escapeHtml(displayLabel)}</span>
-                      <span class="itc-chapter-title-text">${escapeHtml(displayTitle)}</span>
+                      <span class="itc-chapter-badge">${escapeHtml(badgeCode)}</span>
+                      <span class="itc-chapter-title-text">${escapeHtml(fullLabel)}</span>
                     </div>
                     ${c.description ? `<div class="itc-chapter-info-desc">${escapeHtml(c.description)}</div>` : ''}
                   </div>

@@ -628,6 +628,7 @@ const ITC_COVERS_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, 
 const ITC_ASSETS_DIR = path.join((process.env.CACHE_DIR || path.join(__dirname, '..', 'cache')), 'metadata', 'itc_assets');
 const ITC_CONTACT_SHEETS_DIR = path.join(ITC_ASSETS_DIR, 'contact_sheets');
 const ITC_SAMPLES_DIR = path.join(ITC_ASSETS_DIR, 'samples');
+const ITC_CLIP_THUMBS_DIR = path.join(ITC_ASSETS_DIR, 'clip_thumbs');
 
 if (!fs.existsSync(ITC_COVERS_DIR)) {
   try {
@@ -642,6 +643,11 @@ if (!fs.existsSync(ITC_CONTACT_SHEETS_DIR)) {
 if (!fs.existsSync(ITC_SAMPLES_DIR)) {
   try {
     fs.mkdirSync(ITC_SAMPLES_DIR, { recursive: true });
+  } catch (e) {}
+}
+if (!fs.existsSync(ITC_CLIP_THUMBS_DIR)) {
+  try {
+    fs.mkdirSync(ITC_CLIP_THUMBS_DIR, { recursive: true });
   } catch (e) {}
 }
 
@@ -803,6 +809,100 @@ async function getItcContactSheet(setNumber, clipNumber = 1) {
           writeFileAtomic(localFile, buffer);
         } catch (_) {}
         return buffer;
+      }
+    } catch (_) {}
+  }
+
+  return null;
+}
+
+const CLIP_THUMB_EXT_MIME = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp'
+};
+
+/**
+ * Derive a strictly validated alphanumeric filename stem from a clip's video entry
+ * (e.g. "2096_01_higheranassskort1280x720.mp4" -> "2096_01_higheranassskort")
+ */
+function extractClipThumbStem(clip) {
+  const videos = Array.isArray(clip?.videos) ? clip.videos : [];
+  const rawFn = videos.map((v) => (v && typeof v.filename === 'string' ? v.filename.trim() : '')).find(Boolean) || '';
+  if (!rawFn) return '';
+  const stem = rawFn
+    .replace(/\.(mp4|mkv|webm|mov|avi)$/i, '')
+    .replace(/\d{3,4}x\d{3,4}$/i, '')
+    .replace(/[_-]+$/, '');
+  return /^[A-Za-z0-9_-]{1,120}$/.test(stem) ? stem : '';
+}
+
+function normalizeClipThumbExt(clip) {
+  const raw = String(clip?.thumbnail || '').trim().toLowerCase().replace(/^\./, '');
+  return Object.prototype.hasOwnProperty.call(CLIP_THUMB_EXT_MIME, raw) ? raw : 'jpg';
+}
+
+function resolveSafeClipThumbPath(fileName) {
+  const baseDir = path.resolve(ITC_CLIP_THUMBS_DIR);
+  const fullPath = path.resolve(baseDir, path.basename(fileName));
+  if (!fullPath.startsWith(baseDir + path.sep)) return null;
+  return fullPath;
+}
+
+/**
+ * Fetch and cache an official InTheCrack clip preview thumbnail (1-based index of active clips).
+ * Uses the resized ?w=400 poster (~25 KB) with full-size poster fallback.
+ */
+async function getItcClipThumb(setNumber, clipIndex = 1) {
+  const num = Number.parseInt(String(setNumber), 10);
+  const idx = Number.parseInt(String(clipIndex), 10);
+  if (!Number.isInteger(num) || num <= 0 || num > 999999) return null;
+  if (!Number.isInteger(idx) || idx < 1 || idx > 100) return null;
+
+  const padded = String(num).padStart(3, '0');
+  for (const ext of Object.keys(CLIP_THUMB_EXT_MIME)) {
+    const cached = resolveSafeClipThumbPath(`${padded}_${idx}.${ext}`);
+    if (cached && fs.existsSync(cached)) {
+      try {
+        if (fs.statSync(cached).size > 500) {
+          return {
+            buffer: fs.readFileSync(cached),
+            contentType: CLIP_THUMB_EXT_MIME[ext]
+          };
+        }
+      } catch (_) {}
+    }
+  }
+
+  const detail = await fetchCollectionDetail(num, false);
+  const activeClips = Array.isArray(detail?.clips)
+    ? detail.clips.filter((c) => c && c.active !== false)
+    : [];
+  const targetClip = activeClips[idx - 1];
+  if (!targetClip) return null;
+
+  const stem = extractClipThumbStem(targetClip);
+  if (!stem) return null;
+  const ext = normalizeClipThumbExt(targetClip);
+  const contentType = CLIP_THUMB_EXT_MIME[ext] || 'image/jpeg';
+  const localFile = resolveSafeClipThumbPath(`${padded}_${idx}.${ext}`);
+
+  const candidateUrls = [
+    `https://api.inthecrack.com/image/resize/images/posters/clips/${stem}.${ext}?w=400`,
+    `https://api.inthecrack.com/FileStore/images/posters/clips/${stem}.${ext}`
+  ];
+
+  for (const remoteUrl of candidateUrls) {
+    try {
+      const buffer = await httpsGet(remoteUrl, 10000);
+      if (buffer && buffer.length > 500) {
+        if (localFile) {
+          try {
+            writeFileAtomic(localFile, buffer);
+          } catch (_) {}
+        }
+        return { buffer, contentType };
       }
     } catch (_) {}
   }
@@ -1977,9 +2077,14 @@ async function syncSetEditorialSynopses(options = {}) {
         }
 
         const rawTitle = (clip.title || '').trim();
-        const fullTitle = rawTitle && !rawTitle.toLowerCase().startsWith('scene')
-          ? `${sceneLabel}: ${rawTitle}`
-          : (rawTitle || sceneLabel);
+        const strippedTitle = rawTitle
+          .replace(/^Scene\s+\d+(?:\s*(?:•|\.|)\s*(?:Clip|Part)\s*#?\d+)?\s*[-:•–—]?\s*/i, '')
+          .replace(/^(?:Clip|Part|Chapter)\s*#?\d+\s*[-:•–—]?\s*/i, '')
+          .trim();
+        const cleanTitle = strippedTitle && !/^(?:scene|clip|part|chapter)\s*#?\d+(?:\s*(?:clip|part)\s*#?\d+)?$/i.test(strippedTitle)
+          ? strippedTitle
+          : '';
+        const fullTitle = cleanTitle ? `${sceneLabel} ${cleanTitle}` : sceneLabel;
 
         return {
           scene: sceneNum,
@@ -2383,6 +2488,9 @@ module.exports = {
   getUnifiedSets,
   getItcCover,
   getItcContactSheet,
+  extractClipThumbStem,
+  normalizeClipThumbExt,
+  getItcClipThumb,
   getItcSampleStill,
   getItcVerticalSampleStill,
   parseImageBufferDimensions,

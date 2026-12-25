@@ -94,40 +94,68 @@ function getActiveRouteMediaType() {
   return null;
 }
 
-function formatClipLabel(sceneNum = 1, clipNum = 1, totalClips = 1, formatKey = null) {
+function cleanClipTitle(rawTitle = '') {
+  const cleaned = String(rawTitle || '')
+    .trim()
+    .replace(/^Scene\s+\d+(?:\s*(?:•|\.|)\s*(?:Clip|Part)\s*#?\d+)?\s*[-:•–—]?\s*/i, '')
+    .replace(/^(?:Clip|Part|Chapter)\s*#?\d+\s*[-:•–—]?\s*/i, '')
+    .trim();
+  if (!cleaned) return '';
+  if (/^(?:scene|clip|part|chapter)\s*#?\d+(?:\s*(?:clip|part)\s*#?\d+)?$/i.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+window.cleanClipTitle = cleanClipTitle;
+
+function formatClipLabel(sceneNum = 1, clipNum = 1, totalClips = 1, formatKey = null, clipTitle = '') {
   const format = formatKey || state?.clipLabelFormat || localStorage.getItem('vault_clip_label_format') || 'scene_clip';
   const s = Number(sceneNum) || 1;
   const c = Number(clipNum) || 1;
   const padC = String(c).padStart(2, '0');
 
+  let base = `Scene ${s}`;
   if (totalClips <= 1) {
-    if (format === 'clip_pad') return `Clip #01`;
-    if (format === 'clip_num') return `Clip 1`;
-    if (format === 'part_pad') return `Part #01`;
-    if (format === 'part_num') return `Part 1`;
-    if (format === 'chapter_num') return `Chapter 1`;
-    return `Scene ${s}`;
+    if (format === 'clip_pad') base = `Clip #01`;
+    else if (format === 'clip_num') base = `Clip 1`;
+    else if (format === 'part_pad') base = `Part #01`;
+    else if (format === 'part_num') base = `Part 1`;
+    else if (format === 'chapter_num') base = `Chapter 1`;
+  } else {
+    switch (format) {
+      case 'scene_part':
+        base = `Scene ${s} • Part ${c}`;
+        break;
+      case 'clip_num':
+        base = `Clip ${c}`;
+        break;
+      case 'clip_pad':
+        base = `Clip #${padC}`;
+        break;
+      case 'part_num':
+        base = `Part ${c}`;
+        break;
+      case 'part_pad':
+        base = `Part #${padC}`;
+        break;
+      case 'chapter_num':
+        base = `Chapter ${c}`;
+        break;
+      case 'decimal':
+        base = `Scene ${s}.${c}`;
+        break;
+      case 'scene_clip':
+      default:
+        base = `Scene ${s} Clip ${c}`;
+        break;
+    }
   }
 
-  switch (format) {
-    case 'scene_part':
-      return `Scene ${s} • Part ${c}`;
-    case 'clip_num':
-      return `Clip ${c}`;
-    case 'clip_pad':
-      return `Clip #${padC}`;
-    case 'part_num':
-      return `Part ${c}`;
-    case 'part_pad':
-      return `Part #${padC}`;
-    case 'chapter_num':
-      return `Chapter ${c}`;
-    case 'decimal':
-      return `Scene ${s}.${c}`;
-    case 'scene_clip':
-    default:
-      return `Scene ${s} Clip ${c}`;
+  const cleanedTitle = cleanClipTitle(clipTitle);
+  if (cleanedTitle && cleanedTitle.toLowerCase() !== base.toLowerCase()) {
+    return `${base} ${cleanedTitle}`;
   }
+  return base;
 }
 window.formatClipLabel = formatClipLabel;
 
@@ -2445,6 +2473,32 @@ async function renderSets(container, typeFilter = null, search = '', tagFilter =
   if (window.DiscoveryStudio && typeof window.DiscoveryStudio.registerPrefillRelease === 'function') {
     sets.forEach(s => window.DiscoveryStudio.registerPrefillRelease(s));
   }
+  if (window.CollectionLinking && typeof window.CollectionLinking.recordBrowseContext === 'function') {
+    const browseMode = typeFilter === 'photo' ? 'photo' : (typeFilter === 'video' ? 'video' : 'collections');
+    const browseLabel = typeFilter === 'photo' ? 'Photo Sets' : (typeFilter === 'video' ? 'Videos' : 'Collections');
+    const currentOriginUrl = (window.location.hash && window.location.hash.length > 1)
+      ? window.location.hash
+      : (window.location.pathname + (window.location.search || ''));
+    window.CollectionLinking.recordBrowseContext({
+      mode: browseMode,
+      label: browseLabel,
+      originUrl: currentOriginUrl,
+      scope,
+      query: {
+        type: typeFilter || undefined,
+        search: search || undefined,
+        tag: tagFilter || undefined,
+        year: yearFilter !== 'all' ? yearFilter : undefined,
+        country: activeCountry,
+        sortBy,
+        ...facetQuery
+      },
+      total: totalSetsCount,
+      offset: sets.length,
+      hasMore,
+      items: sets
+    });
+  }
 
   const topTags = (allTags || []).slice(0, 16);
 
@@ -2849,6 +2903,13 @@ window.loadMoreSets = async function() {
     window.currentSetsTotal = (nextBatch && typeof nextBatch.total === 'number') ? nextBatch.total : window.currentSetsTotal;
     window.currentSetsOffset += newSets.length;
     window.currentSetsHasMore = Boolean(nextBatch && nextBatch.hasMore);
+    if (window.CollectionLinking && typeof window.CollectionLinking.appendBrowseContextItems === 'function' && newSets.length > 0) {
+      window.CollectionLinking.appendBrowseContextItems(newSets, {
+        total: window.currentSetsTotal,
+        offset: window.currentSetsOffset,
+        hasMore: window.currentSetsHasMore
+      });
+    }
 
     const grid = document.getElementById('setsMediaGrid');
     if (grid && newSets.length > 0) {
@@ -2991,14 +3052,14 @@ async function renderSetDetail(container, slug, urlParams = null) {
       parsedScenes.find(s => Number(s.scene) === clipNum) || null;
     const clipCode = String(clipNum).padStart(2, '0');
 
-    // Configurable scene & clip labeling (e.g. "Scene 1 Clip 1", "Clip 1", "Part #01")
-    const sceneLabel = formatClipLabel(matchedScene?.scene || 1, matchedScene?.clip || clipNum, rawVideos.length);
+    // Configurable scene & clip labeling (e.g. "Scene 1 Clip 1 {Title}", "Clip 1 {Title}")
+    const sceneNum = matchedScene?.scene || 1;
+    const clipInScene = matchedScene?.clip || clipNum;
+    const sceneLabel = formatClipLabel(sceneNum, clipInScene, rawVideos.length);
 
     const rawTitle = v.title || matchedScene?.rawTitle || matchedScene?.title || humanizeClipFilename(v.filename, clipNum);
-    const cleanRawTitle = rawTitle.replace(/^Scene\s+\d+(\s+Clip\s+\d+)?\s*:\s*/i, '').trim();
-    const title = (cleanRawTitle && !cleanRawTitle.toLowerCase().startsWith('scene ') && !cleanRawTitle.toLowerCase().startsWith('clip ') && !cleanRawTitle.toLowerCase().startsWith('part ') && rawVideos.length > 1)
-      ? `${sceneLabel}: ${cleanRawTitle}`
-      : (cleanRawTitle || sceneLabel);
+    const cleanRawTitle = cleanClipTitle(rawTitle);
+    const title = formatClipLabel(sceneNum, clipInScene, rawVideos.length, null, cleanRawTitle);
 
     const description = v.description || matchedScene?.description || '';
     const duration = v.duration || matchedScene?.length || 0;
@@ -3031,7 +3092,9 @@ async function renderSetDetail(container, slug, urlParams = null) {
     const startSec = accumSeconds;
     accumSeconds += (sc.length || 0);
     const sceneLabel = formatClipLabel(sc.scene || 1, sc.clip || (idx + 1), parsedScenes.length);
-    return { ...sc, idx, clipNum: idx + 1, sceneLabel, startSec };
+    const cleanScTitle = cleanClipTitle(sc.rawTitle || sc.title || '');
+    const displayLabel = formatClipLabel(sc.scene || 1, sc.clip || (idx + 1), parsedScenes.length, null, cleanScTitle);
+    return { ...sc, idx, clipNum: idx + 1, sceneLabel, rawTitle: cleanScTitle || sc.rawTitle || sc.title || '', displayLabel, startSec };
   });
 
   // Determine initial active collection tab ('photos', 'videos', or 'both') and active clip index
@@ -3526,7 +3589,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
               ${activeClip && activeClip.description ? `
                 <div class="itc-active-clip-synopsis-box" id="activeClipSynopsisBox">
                   <div class="itc-active-clip-synopsis-label" id="activeClipSynopsisLabel">
-                    🎬 ${escapeHtml(activeClip.sceneLabel || `Active Clip #${activeClip.clipCode}`)}: <strong>${escapeHtml(activeClip.rawTitle || activeClip.title)}</strong>
+                    🎬 <strong>${escapeHtml(activeClip.title || activeClip.sceneLabel || `Active Clip #${activeClip.clipCode}`)}</strong>
                   </div>
                   <p class="itc-active-clip-synopsis-text" id="activeClipSynopsisText">${escapeHtml(activeClip.description)}</p>
                 </div>
@@ -3559,15 +3622,13 @@ async function renderSetDetail(container, slug, urlParams = null) {
                   </div>
                   <div class="set-scenes-grid">
                     ${scenesWithTimestamps.map((sc, scIdx) => {
-                      const sLabel = sc.sceneLabel || `Scene ${sc.scene || 1} Clip ${scIdx + 1}`;
-                      const dTitle = sc.rawTitle || sc.title || sLabel;
+                      const sLabel = sc.displayLabel || sc.sceneLabel || `Scene ${sc.scene || 1} Clip ${scIdx + 1}`;
                       return `
-                        <div class="scene-timeline-item" onclick="jumpToSceneTimestamp(${Number(sc.startSec) || 0})" title="Jump to ${escapeHtml(sLabel)}: ${escapeHtml(dTitle)}">
+                        <div class="scene-timeline-item" onclick="jumpToSceneTimestamp(${Number(sc.startSec) || 0})" title="Jump to ${escapeHtml(sLabel)}">
                           <div class="scene-header-row">
                             <span class="scene-number-badge">🎬 ${escapeHtml(sLabel)}</span>
                             ${sc.length ? `<span class="scene-duration-pill">${formatDuration(sc.length)}</span>` : ''}
                           </div>
-                          <div class="scene-title-text">${escapeHtml(dTitle)}</div>
                           ${sc.description ? `<p class="scene-desc-text">${escapeHtml(sc.description)}</p>` : ''}
                           <div class="scene-play-cue" style="font-size:11px; color:var(--accent-cyan); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
                             <span>▶ Start at ${formatDuration(sc.startSec)}</span>
@@ -3820,7 +3881,7 @@ window.selectCollectionClip = function(clipIdx, autoPlay = true) {
   if (synBox && synLabel && synText) {
     if (clip.description) {
       synBox.style.display = 'block';
-      synLabel.innerHTML = `🎬 Active Clip #${clip.clipCode}: <strong>${clip.title}</strong>`;
+      synLabel.innerHTML = `🎬 <strong>${escapeHtml(clip.title || `Clip #${clip.clipCode}`)}</strong>`;
       synText.textContent = clip.description;
     } else {
       synBox.style.display = 'none';

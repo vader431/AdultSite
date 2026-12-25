@@ -1122,8 +1122,13 @@
   function showAiToast(msg) {
     if (typeof window.showAdminToast === 'function') {
       window.showAdminToast(msg);
-    } else {
-      console.log('[AI Studio Toast]', msg);
+      return;
+    }
+    const toast = document.getElementById('adminToast');
+    if (toast) {
+      toast.textContent = String(msg || '');
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3500);
     }
   }
 

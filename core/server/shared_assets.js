@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { isAdminPasscodeConfigured, isValidAdminPasscode, verifySuppliedPasscode } = require('./auth');
+const { attachAdminExtensions } = require('./admin_extensions');
 
 const CORE_CLIENT_DIR = path.resolve(__dirname, '..', 'client');
 
@@ -137,6 +138,9 @@ function attachSharedClientAssets(app, { folder = 'AdultSite', studioSitesRoot }
     res.send(renderServiceWorkerScript(folder));
   });
 
+  // 1a. Shared Admin Backend Extensions (Config, Cache & Assets, DLQ, Security Posture, Audit Log)
+  attachAdminExtensions(app, { folder, studioSitesRoot: rootDir });
+
   // 1b. Admin passcode status & verification handshake (safe when ADMIN_PASSCODE is unset or set)
   app.get('/api/admin/auth/status', (req, res) => {
     const passcodeRequired = isAdminPasscodeConfigured();
@@ -152,7 +156,13 @@ function attachSharedClientAssets(app, { folder = 'AdultSite', studioSitesRoot }
     }
     const candidate = (req.headers['x-admin-passcode'] || (req.body && req.body.passcode) || '');
     if (verifySuppliedPasscode(candidate)) {
+      if (app.locals.auditLog) {
+        app.locals.auditLog.append({ category: 'security', action: 'passcode_verify', status: 'ok', summary: 'Admin session unlocked' });
+      }
       return res.json({ success: true, passcodeRequired: true, unlocked: true });
+    }
+    if (app.locals.auditLog) {
+      app.locals.auditLog.append({ category: 'security', action: 'passcode_failed', status: 'warning', summary: 'Invalid admin passcode attempt' });
     }
     return res.status(401).json({
       success: false,

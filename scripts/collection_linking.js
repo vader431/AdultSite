@@ -3,18 +3,22 @@
  * Features:
  *  - Unified canonical URL helpers (zero javascript: dead links)
  *  - Session-scoped origin breadcrumbs & smart Back links
- *  - Performer Spotlight Card(s) + chronological Prev/Next discography switcher
- *  - Alt+Left / Alt+Right keyboard discography navigation
- *  - Full studio-preview Collection Detail Page for catalog / unmounted releases
+ *  - Context-aware Prev/Next navigation switching between Photo Sets, Videos/Collections, and Performer Discography
+ *  - Active browse-list filter/sort snapshot persistence with seamless pagination continuation
+ *  - Alt+Left / Alt+Right keyboard navigation following the active mode
+ *  - Compact 16:9 monochrome Catalog Studio Chapters thumbnails with sample-still & cover fallback
  *  - Connected "More by Performer" strip
  */
 (function (global) {
   'use strict';
 
   const ORIGIN_STORAGE_KEY = 'vault_nav_origin_v1';
+  const BROWSE_CONTEXT_STORAGE_KEY = 'vault_browse_context_v1';
+  const MAX_BROWSE_ITEMS = 240;
   const contextCache = new Map();
   let activeDiscographyHotkeys = null;
   let keyboardAttached = false;
+  let activeNavState = null;
 
   function escapeHtml(value) {
     return String(value == null ? '' : value)
@@ -109,6 +113,20 @@
     return '/sets';
   }
 
+  function compactReleaseStub(item) {
+    if (!item) return null;
+    const setNum = item.set_number ? Number(item.set_number) : null;
+    return {
+      id: String(item.id || item.slug || setNum || ''),
+      slug: String(item.slug || (setNum ? `itc-missing-${setNum}` : item.id || '')),
+      set_number: Number.isFinite(setNum) && setNum > 0 ? setNum : null,
+      title: String(item.title || (setNum ? `Set #${setNum}` : 'Release')).slice(0, 140),
+      cover_image: sanitizeStudioUrl(item.cover_image) || (setNum ? `/api/itc/cover/${setNum}` : null),
+      type: item.type || 'hybrid',
+      is_missing: Boolean(item.is_missing)
+    };
+  }
+
   function recordOrigin(origin) {
     if (!origin || !origin.url) return;
     try {
@@ -147,6 +165,84 @@
     } catch (_) {}
   }
 
+  function recordBrowseContext(snapshot) {
+    if (!snapshot || !Array.isArray(snapshot.items)) return;
+    try {
+      if (!global.sessionStorage) return;
+      const seen = new Set();
+      const items = [];
+      for (const rawItem of snapshot.items) {
+        if (items.length >= MAX_BROWSE_ITEMS) break;
+        const stub = compactReleaseStub(rawItem);
+        if (!stub || (!stub.id && !stub.slug && !stub.set_number)) continue;
+        const k = stub.set_number ? `num:${stub.set_number}` : `slug:${stub.slug.toLowerCase()}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        items.push(stub);
+      }
+      const mode = snapshot.mode === 'photo' ? 'photo' : (snapshot.mode === 'video' ? 'video' : 'collections');
+      const label = String(snapshot.label || (mode === 'photo' ? 'Photo Sets' : (mode === 'video' ? 'Videos' : 'Collections'))).slice(0, 60);
+      const record = {
+        mode,
+        label,
+        originUrl: String(snapshot.originUrl || (mode === 'photo' ? '/sets?type=photo' : '/sets')),
+        scope: String(snapshot.scope || 'vault'),
+        query: snapshot.query && typeof snapshot.query === 'object' ? snapshot.query : {},
+        total: Math.max(items.length, Number(snapshot.total) || items.length),
+        offset: Number(snapshot.offset) || items.length,
+        hasMore: Boolean(snapshot.hasMore),
+        items,
+        timestamp: Date.now()
+      };
+      global.sessionStorage.setItem(BROWSE_CONTEXT_STORAGE_KEY, JSON.stringify(record));
+    } catch (_) {}
+  }
+
+  function getBrowseContext() {
+    try {
+      const raw = global.sessionStorage ? global.sessionStorage.getItem(BROWSE_CONTEXT_STORAGE_KEY) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.items)) return null;
+      if (Date.now() - (Number(parsed.timestamp) || 0) > 60 * 60 * 1000) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function appendBrowseContextItems(newItems, meta = {}) {
+    const existing = getBrowseContext();
+    if (!existing || !Array.isArray(newItems) || !newItems.length) return;
+    recordBrowseContext({
+      ...existing,
+      total: typeof meta.total === 'number' ? meta.total : existing.total,
+      offset: typeof meta.offset === 'number' ? meta.offset : (existing.offset + newItems.length),
+      hasMore: typeof meta.hasMore === 'boolean' ? meta.hasMore : existing.hasMore,
+      items: [...existing.items, ...newItems]
+    });
+  }
+
+  function clearBrowseContext() {
+    try {
+      if (global.sessionStorage) global.sessionStorage.removeItem(BROWSE_CONTEXT_STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  function matchesRelease(item, release) {
+    if (!item || !release) return false;
+    if (release.set_number && item.set_number && Number(item.set_number) === Number(release.set_number)) {
+      return true;
+    }
+    if (item.slug && release.slug && String(item.slug).toLowerCase() === String(release.slug).toLowerCase()) {
+      return true;
+    }
+    if (item.id && release.id && String(item.id) === String(release.id)) {
+      return true;
+    }
+    return false;
+  }
+
   async function fetchCollectionContext(identifier) {
     const key = String(identifier || '').trim();
     if (!key) return null;
@@ -165,8 +261,8 @@
     }
   }
 
-  function bindDiscographyHotkeys(prevUrl, nextUrl) {
-    activeDiscographyHotkeys = (prevUrl || nextUrl) ? { prevUrl, nextUrl } : null;
+  function bindDiscographyHotkeys(prevUrl, nextUrl, onNextPaginate = null) {
+    activeDiscographyHotkeys = (prevUrl || nextUrl || onNextPaginate) ? { prevUrl, nextUrl, onNextPaginate } : null;
     if (keyboardAttached || !global.document) return;
     keyboardAttached = true;
 
@@ -178,9 +274,14 @@
       if (ev.key === 'ArrowLeft' && activeDiscographyHotkeys.prevUrl) {
         ev.preventDefault();
         navigateToUrl(activeDiscographyHotkeys.prevUrl);
-      } else if (ev.key === 'ArrowRight' && activeDiscographyHotkeys.nextUrl) {
-        ev.preventDefault();
-        navigateToUrl(activeDiscographyHotkeys.nextUrl);
+      } else if (ev.key === 'ArrowRight') {
+        if (activeDiscographyHotkeys.nextUrl) {
+          ev.preventDefault();
+          navigateToUrl(activeDiscographyHotkeys.nextUrl);
+        } else if (typeof activeDiscographyHotkeys.onNextPaginate === 'function') {
+          ev.preventDefault();
+          activeDiscographyHotkeys.onNextPaginate();
+        }
       }
     });
   }
@@ -198,6 +299,139 @@
     }
   }
 
+  async function fetchNextPageAndNavigate(browseCtx) {
+    if (!browseCtx || !browseCtx.hasMore || !global.API) return;
+    const q = browseCtx.query || {};
+    const params = {
+      ...q,
+      limit: 36,
+      offset: Number(browseCtx.offset) || browseCtx.items.length
+    };
+    let batch = null;
+    try {
+      if (browseCtx.scope === 'unified' && typeof global.API.getUnifiedSets === 'function') {
+        batch = await global.API.getUnifiedSets(params);
+      } else if (browseCtx.scope === 'missing' && typeof global.API.getMissingSets === 'function') {
+        batch = await global.API.getMissingSets(params);
+      } else if (typeof global.API.getSets === 'function') {
+        batch = await global.API.getSets({ ...params, includeTotal: true });
+      }
+    } catch (_) {
+      return;
+    }
+    const newSets = Array.isArray(batch) ? batch : (Array.isArray(batch?.sets) ? batch.sets : []);
+    if (!newSets.length) return;
+    appendBrowseContextItems(newSets, {
+      total: typeof batch?.total === 'number' ? batch.total : browseCtx.total,
+      offset: (Number(browseCtx.offset) || browseCtx.items.length) + newSets.length,
+      hasMore: Boolean(batch?.hasMore)
+    });
+    const nextItem = compactReleaseStub(newSets[0]);
+    if (nextItem) {
+      navigateToUrl(getCanonicalSetUrl(nextItem));
+    }
+  }
+
+  function resolveNavModes(ctx) {
+    const release = ctx.release || {};
+    const primary = (ctx.performers && ctx.performers[0]) || null;
+    const origin = getOrigin();
+    const browseCtx = getBrowseContext();
+
+    // 1. Performer discography mode
+    const disc = ctx.discography || {};
+    const performerMode = (primary && Number(disc.total) > 1)
+      ? {
+          key: 'performer',
+          pillLabel: 'Performer',
+          heading: `${primary.name} Discography`,
+          prevLabel: '← Older',
+          nextLabel: 'Newer →',
+          prevEmptyDir: '← Debut',
+          prevEmptyTitle: 'First studio shoot',
+          nextEmptyDir: 'Latest →',
+          nextEmptyTitle: 'Most recent release',
+          index: disc.index,
+          total: disc.total,
+          prev: disc.prev || null,
+          next: disc.next || null,
+          canPaginateNext: false,
+          sourceSnapshot: null
+        }
+      : null;
+
+    // 2. Browse list mode: prefer active session snapshot (follows exact filters & sort)
+    let browseMode = null;
+    if (browseCtx && Array.isArray(browseCtx.items) && browseCtx.items.length > 0) {
+      const idx = browseCtx.items.findIndex((it) => matchesRelease(it, release));
+      if (idx >= 0) {
+        const singular = browseCtx.mode === 'photo'
+          ? 'Photo Set'
+          : (browseCtx.mode === 'video' ? 'Video' : 'Collection');
+        const hasMoreNext = idx === browseCtx.items.length - 1 && Boolean(browseCtx.hasMore);
+        browseMode = {
+          key: 'browse',
+          pillLabel: browseCtx.mode === 'photo' ? 'Photo Sets' : (browseCtx.mode === 'video' ? 'Videos' : 'Collections'),
+          heading: browseCtx.label || (browseCtx.mode === 'photo' ? 'Photo Sets' : (browseCtx.mode === 'video' ? 'Videos' : 'Collections')),
+          prevLabel: `← Prev ${singular}`,
+          nextLabel: `Next ${singular} →`,
+          prevEmptyDir: '← Start',
+          prevEmptyTitle: `First ${singular.toLowerCase()} in list`,
+          nextEmptyDir: 'End →',
+          nextEmptyTitle: `Last ${singular.toLowerCase()} in list`,
+          index: idx + 1,
+          total: Math.max(browseCtx.total || browseCtx.items.length, browseCtx.items.length),
+          prev: idx > 0 ? browseCtx.items[idx - 1] : null,
+          next: idx < browseCtx.items.length - 1 ? browseCtx.items[idx + 1] : null,
+          canPaginateNext: hasMoreNext,
+          sourceSnapshot: browseCtx
+        };
+      }
+    }
+
+    // Fallback to server global media-type neighbors when no session snapshot matches
+    if (!browseMode && ctx.browseNav && Number(ctx.browseNav.total) > 1) {
+      const bn = ctx.browseNav;
+      const singular = bn.scope === 'photo'
+        ? 'Photo Set'
+        : (bn.scope === 'video' ? 'Video' : 'Collection');
+      browseMode = {
+        key: 'browse',
+        pillLabel: bn.label || 'Collections',
+        heading: bn.label || 'Collections',
+        prevLabel: `← Prev ${singular}`,
+        nextLabel: `Next ${singular} →`,
+        prevEmptyDir: '← Start',
+        prevEmptyTitle: `Newest ${singular.toLowerCase()}`,
+        nextEmptyDir: 'End →',
+        nextEmptyTitle: `Oldest ${singular.toLowerCase()}`,
+        index: bn.index,
+        total: bn.total,
+        prev: bn.prev || null,
+        next: bn.next || null,
+        canPaginateNext: false,
+        sourceSnapshot: null
+      };
+    }
+
+    let defaultKey = 'browse';
+    if (origin && origin.type === 'performer' && performerMode) {
+      defaultKey = 'performer';
+    } else if (browseMode) {
+      defaultKey = 'browse';
+    } else if (performerMode) {
+      defaultKey = 'performer';
+    }
+
+    return {
+      defaultKey,
+      modes: {
+        browse: browseMode,
+        performer: performerMode
+      }
+    };
+  }
+
   function buildBreadcrumbHtml(ctx) {
     const release = ctx.release || {};
     const primary = (ctx.performers && ctx.performers[0]) || null;
@@ -206,7 +440,10 @@
     const collectionsUrl = getCollectionsIndexUrl();
 
     const crumbs = [];
-    if (primary) {
+    if (origin && origin.type === 'directory' && origin.url && origin.label && origin.label !== 'Home') {
+      crumbs.push(`<a href="${escapeHtml(origin.url)}" class="cl-crumb-link">${escapeHtml(origin.label)}</a>`);
+      crumbs.push(`<span class="cl-crumb-sep" aria-hidden="true">/</span>`);
+    } else if (primary) {
       crumbs.push(`<a href="${escapeHtml(performersUrl)}" class="cl-crumb-link">Performers</a>`);
       crumbs.push(`<span class="cl-crumb-sep" aria-hidden="true">/</span>`);
       crumbs.push(
@@ -245,13 +482,138 @@
     `;
   }
 
-  function buildContextBandHtml(ctx) {
-    const performers = Array.isArray(ctx.performers) ? ctx.performers : [];
-    const disc = ctx.discography || {};
-    const primary = performers[0] || null;
-    const hasDiscog = Boolean(primary && disc.total > 1);
+  function buildNavColInnerHtml(ctx, navState) {
+    const active = navState.modes[navState.activeKey];
+    if (!active) return '';
+    const hasBoth = Boolean(navState.modes.browse && navState.modes.performer);
+    const posText = active.index && active.total ? `${active.index} of ${active.total}` : `${active.total} releases`;
 
-    if (performers.length === 0 && !hasDiscog) return '';
+    const toggleHtml = hasBoth
+      ? `
+        <div class="cl-nav-mode-toggle" role="tablist" aria-label="Previous and Next order">
+          <button type="button" role="tab" aria-selected="${navState.activeKey === 'browse' ? 'true' : 'false'}" class="cl-nav-mode-btn${navState.activeKey === 'browse' ? ' is-active' : ''}" data-cl-nav-mode="browse">${escapeHtml(navState.modes.browse.pillLabel)}</button>
+          <button type="button" role="tab" aria-selected="${navState.activeKey === 'performer' ? 'true' : 'false'}" class="cl-nav-mode-btn${navState.activeKey === 'performer' ? ' is-active' : ''}" data-cl-nav-mode="performer">${escapeHtml(navState.modes.performer.pillLabel)}</button>
+        </div>
+      `
+      : `<span>${escapeHtml(active.heading)}</span>`;
+
+    const prevUrl = active.prev ? getCanonicalSetUrl(active.prev) : null;
+    const nextUrl = active.next ? getCanonicalSetUrl(active.next) : null;
+
+    const prevBtn = active.prev
+      ? `
+        <a href="${escapeHtml(prevUrl)}" class="cl-discog-btn is-prev" title="${escapeHtml(active.prevLabel.replace(/^←\s*/, ''))} (Alt+Left)">
+          ${active.prev.cover_image ? `<img src="${escapeHtml(active.prev.cover_image)}" alt="" class="cl-discog-thumb${(active.prev.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
+          <div class="cl-discog-text">
+            <div class="cl-discog-dir">${escapeHtml(active.prevLabel)}</div>
+            <div class="cl-discog-title">${escapeHtml(active.prev.title)}</div>
+          </div>
+        </a>
+      `
+      : `
+        <div class="cl-discog-btn is-prev is-disabled" aria-disabled="true">
+          <div class="cl-discog-text">
+            <div class="cl-discog-dir">${escapeHtml(active.prevEmptyDir)}</div>
+            <div class="cl-discog-title">${escapeHtml(active.prevEmptyTitle)}</div>
+          </div>
+        </div>
+      `;
+
+    let nextBtn;
+    if (active.next) {
+      nextBtn = `
+        <a href="${escapeHtml(nextUrl)}" class="cl-discog-btn is-next" title="${escapeHtml(active.nextLabel.replace(/\s*→$/, ''))} (Alt+Right)">
+          ${active.next.cover_image ? `<img src="${escapeHtml(active.next.cover_image)}" alt="" class="cl-discog-thumb${(active.next.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
+          <div class="cl-discog-text">
+            <div class="cl-discog-dir">${escapeHtml(active.nextLabel)}</div>
+            <div class="cl-discog-title">${escapeHtml(active.next.title)}</div>
+          </div>
+        </a>
+      `;
+    } else if (active.canPaginateNext) {
+      nextBtn = `
+        <button type="button" class="cl-discog-btn is-next" data-cl-next-page="1" title="Load next page (Alt+Right)">
+          <div class="cl-discog-text">
+            <div class="cl-discog-dir">${escapeHtml(active.nextLabel)}</div>
+            <div class="cl-discog-title">Load next in list</div>
+          </div>
+        </button>
+      `;
+    } else {
+      nextBtn = `
+        <div class="cl-discog-btn is-next is-disabled" aria-disabled="true">
+          <div class="cl-discog-text">
+            <div class="cl-discog-dir">${escapeHtml(active.nextEmptyDir)}</div>
+            <div class="cl-discog-title">${escapeHtml(active.nextEmptyTitle)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="cl-discog-head">
+        ${toggleHtml}
+        <span class="cl-discog-pos">${escapeHtml(posText)}</span>
+      </div>
+      <div class="cl-discog-grid">
+        ${prevBtn}
+        ${nextBtn}
+      </div>
+    `;
+  }
+
+  function applyActiveNavHotkeys(navState) {
+    const active = navState?.modes?.[navState.activeKey];
+    if (!active) {
+      clearDiscographyHotkeys();
+      return;
+    }
+    const prevUrl = active.prev ? getCanonicalSetUrl(active.prev) : null;
+    const nextUrl = active.next ? getCanonicalSetUrl(active.next) : null;
+    const onNextPaginate = (!nextUrl && active.canPaginateNext && active.sourceSnapshot)
+      ? () => fetchNextPageAndNavigate(active.sourceSnapshot)
+      : null;
+    bindDiscographyHotkeys(prevUrl, nextUrl, onNextPaginate);
+  }
+
+  function wireNavColInteractions(container, ctx, navState) {
+    const col = container.querySelector('.cl-discography-col');
+    if (!col) return;
+
+    const bindInside = () => {
+      col.querySelectorAll('[data-cl-nav-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.getAttribute('data-cl-nav-mode');
+          if (!nextMode || !navState.modes[nextMode] || nextMode === navState.activeKey) return;
+          navState.activeKey = nextMode;
+          col.innerHTML = buildNavColInnerHtml(ctx, navState);
+          bindInside();
+          applyActiveNavHotkeys(navState);
+        });
+      });
+
+      const nextPageBtn = col.querySelector('[data-cl-next-page="1"]');
+      if (nextPageBtn) {
+        nextPageBtn.addEventListener('click', async () => {
+          const snap = navState.modes[navState.activeKey]?.sourceSnapshot;
+          if (!snap) return;
+          nextPageBtn.disabled = true;
+          const titleEl = nextPageBtn.querySelector('.cl-discog-title');
+          if (titleEl) titleEl.textContent = 'Loading...';
+          await fetchNextPageAndNavigate(snap);
+        });
+      }
+    };
+
+    bindInside();
+  }
+
+  function buildContextBandHtml(ctx, navState) {
+    const performers = Array.isArray(ctx.performers) ? ctx.performers : [];
+    const active = navState?.modes?.[navState.activeKey] || null;
+    const hasNav = Boolean(active);
+
+    if (performers.length === 0 && !hasNav) return '';
 
     const performersHtml = performers.map((p, idx) => {
       const profileUrl = getCanonicalModelUrl(p);
@@ -290,68 +652,14 @@
       `;
     }).join('');
 
-    let discogHtml = '';
-    if (hasDiscog) {
-      const prevUrl = disc.prev ? getCanonicalSetUrl(disc.prev) : null;
-      const nextUrl = disc.next ? getCanonicalSetUrl(disc.next) : null;
-      const posText = disc.index && disc.total ? `${disc.index} of ${disc.total}` : `${disc.total} releases`;
-
-      const prevBtn = disc.prev
-        ? `
-          <a href="${escapeHtml(prevUrl)}" class="cl-discog-btn is-prev" title="Older release by ${escapeHtml(primary.name)} (Alt+Left)">
-            ${disc.prev.cover_image ? `<img src="${escapeHtml(disc.prev.cover_image)}" alt="" class="cl-discog-thumb${(disc.prev.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
-            <div class="cl-discog-text">
-              <div class="cl-discog-dir">← Older</div>
-              <div class="cl-discog-title">${escapeHtml(disc.prev.title)}</div>
-            </div>
-          </a>
-        `
-        : `
-          <div class="cl-discog-btn is-prev is-disabled" aria-disabled="true">
-            <div class="cl-discog-text">
-              <div class="cl-discog-dir">← Debut</div>
-              <div class="cl-discog-title">First studio shoot</div>
-            </div>
-          </div>
-        `;
-
-      const nextBtn = disc.next
-        ? `
-          <a href="${escapeHtml(nextUrl)}" class="cl-discog-btn is-next" title="Newer release by ${escapeHtml(primary.name)} (Alt+Right)">
-            ${disc.next.cover_image ? `<img src="${escapeHtml(disc.next.cover_image)}" alt="" class="cl-discog-thumb${(disc.next.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
-            <div class="cl-discog-text">
-              <div class="cl-discog-dir">Newer →</div>
-              <div class="cl-discog-title">${escapeHtml(disc.next.title)}</div>
-            </div>
-          </a>
-        `
-        : `
-          <div class="cl-discog-btn is-next is-disabled" aria-disabled="true">
-            <div class="cl-discog-text">
-              <div class="cl-discog-dir">Latest →</div>
-              <div class="cl-discog-title">Most recent release</div>
-            </div>
-          </div>
-        `;
-
-      discogHtml = `
-        <div class="cl-discography-col">
-          <div class="cl-discog-head">
-            <span>${escapeHtml(primary.name)} Discography</span>
-            <span>${escapeHtml(posText)}</span>
-          </div>
-          <div class="cl-discog-grid">
-            ${prevBtn}
-            ${nextBtn}
-          </div>
-        </div>
-      `;
-    }
+    const navColHtml = hasNav
+      ? `<div class="cl-discography-col">${buildNavColInnerHtml(ctx, navState)}</div>`
+      : '';
 
     return `
-      <div class="cl-context-band ${hasDiscog && performers.length ? '' : 'cl-single-col'}">
+      <div class="cl-context-band ${hasNav && performers.length ? '' : 'cl-single-col'}">
         ${performers.length ? `<div class="cl-performers-list">${performersHtml}</div>` : ''}
-        ${discogHtml}
+        ${navColHtml}
       </div>
     `;
   }
@@ -359,7 +667,7 @@
   function buildMoreByPerformerHtml(ctx) {
     const primary = (ctx.performers && ctx.performers[0]) || null;
     const more = Array.isArray(ctx.moreByPerformer) ? ctx.moreByPerformer : [];
-    if (!primary || more.length === 0) return '';
+    if (!primary || !more.length) return '';
 
     const profileUrl = getCanonicalModelUrl(primary);
     const totalCount = ctx.discography?.total || primary.releaseCount || more.length;
@@ -367,34 +675,34 @@
     const cardsHtml = more.map((item) => {
       const href = getCanonicalSetUrl(item);
       const cover = sanitizeStudioUrl(item.cover_image) || '/assets/demo/covers/default.webp';
-      const metaParts = [];
-      if (item.release_date) metaParts.push(String(item.release_date).slice(0, 4));
-      if (item.video_duration > 0) metaParts.push(formatDurationSec(item.video_duration));
-      if (item.is_missing) metaParts.push('Catalog');
-      else metaParts.push('In Vault');
+      const dateStr = formatDateDisplay(item.shoot_date || item.release_date);
+      const runtimeStr = formatDurationSec(item.video_duration);
+      const metaBits = [];
+      if (dateStr) metaBits.push(dateStr);
+      if (runtimeStr) metaBits.push(runtimeStr);
+      else if (item.is_missing) metaBits.push('Catalog Preview');
 
-      const isMissingItem = Boolean(item.is_missing || ctx.isCatalogOnly);
       return `
-        <a href="${escapeHtml(href)}" class="cl-more-card${isMissingItem ? ' is-missing' : ''}">
+        <a href="${escapeHtml(href)}" class="cl-more-card">
           <div class="cl-more-thumb-wrap">
             <img
               src="${escapeHtml(cover)}"
               alt="${escapeHtml(item.title)}"
-              class="cl-more-thumb${isMissingItem ? ' cl-is-missing' : ''}"
+              class="cl-more-thumb${item.is_missing ? ' cl-is-missing' : ''}"
               loading="lazy"
               referrerpolicy="no-referrer"
             >
           </div>
           <div class="cl-more-body">
             <div class="cl-more-title">${escapeHtml(item.title)}</div>
-            <div class="cl-more-meta">${escapeHtml(metaParts.join(' · '))}</div>
+            ${metaBits.length ? `<div class="cl-more-meta">${escapeHtml(metaBits.join(' · '))}</div>` : ''}
           </div>
         </a>
       `;
     }).join('');
 
     return `
-      <section class="cl-section-block" aria-label="More by ${escapeHtml(primary.name)}">
+      <section class="cl-section-block" aria-label="More releases by ${escapeHtml(primary.name)}">
         <div class="cl-section-head">
           <h2 class="cl-section-title">More by ${escapeHtml(primary.name)}</h2>
           <a href="${escapeHtml(profileUrl)}" class="cl-section-link">
@@ -406,8 +714,66 @@
     `;
   }
 
+  function wireChapterThumbnailFallbacks(container, coverUrl, samplePoolRef) {
+    const list = container.querySelector('.cl-chapters-list');
+    if (!list) return;
+
+    const imgs = list.querySelectorAll('.cl-chapter-thumb');
+    imgs.forEach((img) => {
+      const wrap = img.closest('.cl-chapter-thumb-wrap');
+      const markLoaded = () => {
+        if (wrap) {
+          wrap.classList.remove('is-loading');
+          wrap.classList.add('is-loaded');
+        }
+        img.classList.add('is-loaded');
+      };
+
+      if (img.complete && img.naturalWidth > 0) {
+        markLoaded();
+      }
+
+      img.addEventListener('load', () => {
+        if (img.naturalWidth > 0) markLoaded();
+      });
+
+      img.addEventListener('error', () => {
+        const step = Number.parseInt(img.getAttribute('data-fallback-step') || '0', 10) || 0;
+        const chIdx = Number.parseInt(img.getAttribute('data-chapter-idx') || '0', 10) || 0;
+        const samples = Array.isArray(samplePoolRef.list) ? samplePoolRef.list : [];
+
+        if (step === 0 && samples.length > 0) {
+          const sampleUrl = sanitizeStudioUrl(samples[chIdx % samples.length]);
+          if (sampleUrl && img.getAttribute('src') !== sampleUrl) {
+            img.setAttribute('data-fallback-step', '1');
+            img.setAttribute('data-thumb-source', 'sample');
+            img.src = sampleUrl;
+            return;
+          }
+        }
+
+        if (step < 2) {
+          const fallbackCover = sanitizeStudioUrl(img.getAttribute('data-fallback-cover')) || sanitizeStudioUrl(coverUrl);
+          if (fallbackCover && img.getAttribute('src') !== fallbackCover) {
+            img.setAttribute('data-fallback-step', '2');
+            img.setAttribute('data-thumb-source', 'cover');
+            img.src = fallbackCover;
+            return;
+          }
+        }
+
+        img.setAttribute('data-fallback-step', '3');
+        img.style.display = 'none';
+        if (wrap) {
+          wrap.classList.remove('is-loading');
+          wrap.classList.add('is-empty');
+        }
+      });
+    });
+  }
+
   /**
-   * Mounts Breadcrumb Bar, Performer Spotlight + Prev/Next Discography, and More by Performer
+   * Mounts Breadcrumb Bar, Performer Spotlight + Context-Aware Prev/Next Switcher, and More by Performer
    * onto an already-rendered locally mounted Set Detail page.
    */
   async function mountOnOwnedSet(container, set) {
@@ -416,18 +782,23 @@
     const ctx = await fetchCollectionContext(identifier);
     if (!ctx) return;
 
+    const resolved = resolveNavModes(ctx);
+    const navState = { activeKey: resolved.defaultKey, modes: resolved.modes };
+    activeNavState = navState;
+
     const bcMount = container.querySelector('#collectionBreadcrumbMount');
     if (bcMount) bcMount.innerHTML = buildBreadcrumbHtml(ctx);
 
     const ctxMount = container.querySelector('#collectionContextMount');
-    if (ctxMount) ctxMount.innerHTML = buildContextBandHtml(ctx);
+    if (ctxMount) {
+      ctxMount.innerHTML = buildContextBandHtml(ctx, navState);
+      wireNavColInteractions(ctxMount, ctx, navState);
+    }
 
     const moreMount = container.querySelector('#collectionMoreByMount');
     if (moreMount) moreMount.innerHTML = buildMoreByPerformerHtml(ctx);
 
-    const prevUrl = ctx.discography?.prev ? getCanonicalSetUrl(ctx.discography.prev) : null;
-    const nextUrl = ctx.discography?.next ? getCanonicalSetUrl(ctx.discography.next) : null;
-    bindDiscographyHotkeys(prevUrl, nextUrl);
+    applyActiveNavHotkeys(navState);
   }
 
   /**
@@ -443,6 +814,10 @@
     if (global.StudioRouter && typeof global.StudioRouter.upgradeToCanonical === 'function') {
       global.StudioRouter.upgradeToCanonical(getCanonicalSetUrl(release));
     }
+
+    const resolved = resolveNavModes(ctx);
+    const navState = { activeKey: resolved.defaultKey, modes: resolved.modes };
+    activeNavState = navState;
 
     const coverUrl = sanitizeStudioUrl(release.cover_image) || '/assets/demo/covers/default.webp';
     const runtimeStr = formatDurationSec(release.video_duration);
@@ -462,13 +837,32 @@
           <h2 class="cl-section-title">Studio Chapters (${chapters.length})</h2>
         </div>
         <div class="cl-chapters-list">
-          ${chapters.map((ch) => `
-            <div class="cl-chapter-row">
-              <div class="cl-chapter-label">${escapeHtml(ch.title || `Clip ${ch.index}`)}</div>
-              <div class="cl-chapter-desc">${escapeHtml(ch.description || 'Official studio release chapter.')}</div>
-              <div class="cl-chapter-dur">${escapeHtml(formatDurationSec(ch.length) || '—')}</div>
-            </div>
-          `).join('')}
+          ${chapters.map((ch, idx) => {
+            const chapterTitle = ch.title || `Clip ${ch.index || idx + 1}`;
+            const thumbSrc = sanitizeStudioUrl(ch.thumb_url) || sanitizeStudioUrl(ch.fallback_thumb_url) || coverUrl;
+            const fallbackCover = sanitizeStudioUrl(ch.fallback_thumb_url) || coverUrl;
+            return `
+              <div class="cl-chapter-row">
+                <div class="cl-chapter-thumb-wrap is-loading">
+                  <img
+                    src="${escapeHtml(thumbSrc)}"
+                    alt="${escapeHtml(chapterTitle)}"
+                    class="cl-chapter-thumb cl-is-missing"
+                    data-chapter-idx="${idx}"
+                    data-fallback-step="0"
+                    data-fallback-cover="${escapeHtml(fallbackCover)}"
+                    data-thumb-source="${sanitizeStudioUrl(ch.thumb_url) ? 'clip' : 'cover'}"
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy="no-referrer"
+                  >
+                </div>
+                <div class="cl-chapter-label">${escapeHtml(chapterTitle)}</div>
+                <div class="cl-chapter-desc">${escapeHtml(ch.description || 'Official studio release chapter.')}</div>
+                <div class="cl-chapter-dur">${escapeHtml(formatDurationSec(ch.length) || '—')}</div>
+              </div>
+            `;
+          }).join('')}
         </div>
       </section>
     ` : '';
@@ -480,7 +874,7 @@
     container.innerHTML = `
       <div class="cl-catalog-page">
         ${buildBreadcrumbHtml(ctx)}
-        ${buildContextBandHtml(ctx)}
+        ${buildContextBandHtml(ctx, navState)}
 
         <div class="cl-catalog-hero">
           <div class="cl-catalog-cover-stage" id="clCatalogCoverStage" role="button" tabindex="0" title="Open cover in fullscreen Lightbox">
@@ -526,9 +920,11 @@
       </div>
     `;
 
-    const prevUrl = ctx.discography?.prev ? getCanonicalSetUrl(ctx.discography.prev) : null;
-    const nextUrl = ctx.discography?.next ? getCanonicalSetUrl(ctx.discography.next) : null;
-    bindDiscographyHotkeys(prevUrl, nextUrl);
+    wireNavColInteractions(container, ctx, navState);
+    applyActiveNavHotkeys(navState);
+
+    const samplePoolRef = { list: [] };
+    wireChapterThumbnailFallbacks(container, coverUrl, samplePoolRef);
 
     // Wire cover click -> Lightbox
     const coverStage = container.querySelector('#clCatalogCoverStage');
@@ -566,6 +962,18 @@
             .filter(Boolean)
             .slice(0, 12);
           if (!safeSamples.length) return;
+          samplePoolRef.list = safeSamples;
+
+          // Upgrade any chapter thumbnail that fell back to cover before samples arrived
+          container.querySelectorAll('.cl-chapter-thumb[data-thumb-source="cover"]').forEach((img) => {
+            const chIdx = Number.parseInt(img.getAttribute('data-chapter-idx') || '0', 10) || 0;
+            const sampleUrl = safeSamples[chIdx % safeSamples.length];
+            if (sampleUrl && img.getAttribute('src') !== sampleUrl) {
+              img.setAttribute('data-thumb-source', 'sample');
+              img.setAttribute('data-fallback-step', '1');
+              img.src = sampleUrl;
+            }
+          });
 
           const sec = container.querySelector('#clSamplesSection');
           const grid = container.querySelector('#clSamplesGrid');
@@ -593,12 +1001,18 @@
   }
 
   const api = {
-    version: '1.0.0',
+    version: '1.1.0',
     getCanonicalSetUrl,
     getCanonicalModelUrl,
     recordOrigin,
     getOrigin,
     clearOrigin,
+    recordBrowseContext,
+    getBrowseContext,
+    appendBrowseContextItems,
+    clearBrowseContext,
+    resolveNavModes,
+    getActiveNavState: () => activeNavState,
     fetchCollectionContext,
     mountOnOwnedSet,
     renderCatalogCollectionPage,

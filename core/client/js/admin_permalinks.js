@@ -187,12 +187,12 @@
       }
 
       if (typeof window.showAdminToast === 'function') {
-        window.showAdminToast('✓ Permalink structure successfully saved!');
-      } else {
-        alert('Permalinks updated successfully!');
+        window.showAdminToast('✓ Permalink structure successfully saved!', 'success');
       }
     } catch (err) {
-      alert('Error saving permalink settings: ' + err.message);
+      if (typeof window.showAdminToast === 'function') {
+        window.showAdminToast('Error saving permalink settings: ' + err.message, 'error');
+      }
     } finally {
       if (saveBtn) {
         saveBtn.disabled = false;

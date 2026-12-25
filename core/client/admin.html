@@ -8,10 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="icon" href="/assets/favicon.ico" sizes="any">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/admin.css?v=2.0">
 </head>
 <body class="admin-body">
   <a href="#adminContentArea" class="skip-link" style="position:absolute;left:-9999px;top:0;z-index:100000;background:#111827;color:#fff;padding:10px 14px;border-radius:0 0 6px 0;" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'">Skip to admin content</a>
+  <div id="adminSidebarBackdrop" class="admin-sidebar-backdrop" onclick="window.toggleAdminSidebar(false)"></div>
   <div class="admin-layout">
     <!-- Left Navigation Sidebar -->
     <aside class="admin-sidebar">
@@ -65,6 +66,11 @@
           <span class="admin-nav-label">Folders &amp; Scanner</span>
         </button>
 
+        <button class="admin-nav-btn" data-tab="cache" onclick="window.switchAdminTab('cache')">
+          <span class="admin-nav-icon">🗄️</span>
+          <span class="admin-nav-label">Cache &amp; Assets</span>
+        </button>
+
         <button class="admin-nav-btn" data-tab="scrapers" onclick="window.switchAdminTab('scrapers')">
           <span class="admin-nav-icon">🌐</span>
           <span class="admin-nav-label">Scrapers &amp; StashDB</span>
@@ -105,10 +111,13 @@
     <div class="admin-main">
       <!-- Top Header Bar -->
       <header class="admin-topbar">
-        <div class="admin-breadcrumb">
-          <span class="breadcrumb-root">Admin CMS</span>
-          <span class="breadcrumb-sep">/</span>
-          <span class="breadcrumb-current" id="adminBreadcrumbCurrent">Dashboard</span>
+        <div class="admin-topbar-left">
+          <button type="button" class="admin-mobile-menu-btn" aria-label="Toggle navigation menu" onclick="window.toggleAdminSidebar()">☰</button>
+          <div class="admin-breadcrumb">
+            <span class="breadcrumb-root">Admin CMS</span>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-current" id="adminBreadcrumbCurrent">Dashboard</span>
+          </div>
         </div>
 
         <div class="admin-topbar-actions">
@@ -625,17 +634,207 @@
           </div>
         </section>
 
+        <!-- 5B. CACHE & ASSETS PANEL -->
+        <section id="panelCache" class="admin-panel">
+          <div class="admin-page-header">
+            <div>
+              <h1 class="admin-page-title">Cache &amp; Assets Manager</h1>
+              <p class="admin-page-desc">Inspect cached covers, clip thumbnails, sample stills, and metadata buckets. Safely purge stale caches or pre-warm catalog artwork.</p>
+            </div>
+            <div class="admin-btn-row">
+              <button type="button" class="admin-btn-action" onclick="window.loadAdminCacheStats()">↻ Refresh Usage</button>
+              <button type="button" class="admin-btn-action admin-btn-danger" onclick="window.purgeAdminCacheBucket('all-images', 'All Image Caches')">🗑 Purge All Images</button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Disk Cache Buckets</h2>
+                <p id="adminCacheTotalSummary" style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Calculating cached disk usage...</p>
+              </div>
+            </div>
+            <div id="adminCacheBucketsGrid" class="admin-cache-grid">
+              <div style="color:var(--admin-text-muted); font-size:13px;">Open this tab to scan cache buckets.</div>
+            </div>
+          </div>
+
+          <div class="admin-card" id="adminCachePrewarmCard" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Artwork Pre-Warm Runner</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Rate-limited sequential pre-fetcher for catalog release covers and 16:9 clip thumbnails.</p>
+              </div>
+              <div class="admin-btn-row">
+                <button type="button" class="admin-btn-action admin-btn-accent" id="adminPrewarmStartBtn" onclick="window.startAdminPrewarm()">▶ Start Pre-Warm</button>
+                <button type="button" class="admin-btn-action admin-btn-danger" id="adminPrewarmCancelBtn" style="display:none;" onclick="window.cancelAdminPrewarm()">✕ Cancel</button>
+              </div>
+            </div>
+            <div class="admin-form-grid-fluid" style="padding:12px 0;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                <input type="checkbox" id="adminPrewarmCovers" checked>
+                <span>Pre-warm Release Covers</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                <input type="checkbox" id="adminPrewarmClips" checked>
+                <span>Pre-warm Clip Thumbnails</span>
+              </label>
+              <div>
+                <label class="admin-form-label" for="adminPrewarmLimit">Max Cached Releases (Newest First)</label>
+                <select id="adminPrewarmLimit" class="admin-select" style="width:100%;">
+                  <option value="15">Latest 15 Releases</option>
+                  <option value="25" selected>Latest 25 Releases</option>
+                  <option value="50">Latest 50 Releases</option>
+                  <option value="100">Latest 100 Releases</option>
+                </select>
+              </div>
+            </div>
+            <div id="adminPrewarmStatusText" style="font-size:12.5px; font-weight:600; color:#fff;">Status: IDLE</div>
+            <div class="admin-progress-bar-wrap">
+              <div id="adminPrewarmProgressFill" class="admin-progress-bar-fill" style="width:0%;"></div>
+            </div>
+            <div id="adminPrewarmDetailText" style="font-size:12px; color:var(--admin-text-muted);">Select targets and batch size to pre-warm cached catalog artwork sequentially.</div>
+          </div>
+        </section>
+
         <!-- 6. AI VISION & RECOGNITION PANEL -->
         <section id="panelAi" class="admin-panel">
           <div class="admin-page-header">
             <div>
               <h1 class="admin-page-title">AI Vision Studio &amp; Editorial Assistant</h1>
-              <p class="admin-page-desc">Interactive local LLM vision inference, multimodal keyframe inspection, aesthetic scoring, and studio persona synopsis generator.</p>
+              <p class="admin-page-desc">Interactive local LLM vision inference, multimodal keyframe inspection, Archive Assistant defaults, local voice TTS, and dead-letter queue.</p>
             </div>
             <button class="admin-btn-action admin-btn-accent" onclick="window.saveAiStudioConfig()">💾 Save AI Settings</button>
           </div>
 
           <div id="aiStudioContainer"></div>
+
+          <!-- Archive Assistant & Engine Defaults -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Archive Assistant &amp; Engine Defaults</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Default persona, grounding guardrails, and local Ollama model discovery. Cloud keys stay server-side only.</p>
+              </div>
+              <div class="admin-btn-row">
+                <span id="adminAssistantGeminiBadge" class="admin-badge badge-warning">CHECKING SERVER...</span>
+                <button type="button" class="admin-btn-action admin-btn-accent admin-btn-sm" onclick="window.saveAdminAssistantSettings()">💾 Save Defaults</button>
+              </div>
+            </div>
+            <div class="admin-form-grid-fluid" style="padding:12px 0;">
+              <div>
+                <label class="admin-form-label" for="adminAsstPersona">Default Persona</label>
+                <select id="adminAsstPersona" class="admin-select" style="width:100%;">
+                  <option value="curator">Archive Curator (Balanced)</option>
+                  <option value="expert">Archival Expert (Detailed)</option>
+                  <option value="playful">Vault Companion (Conversational)</option>
+                  <option value="concise">Concise Assistant (Brief)</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminAsstOllamaUrl">Local Ollama Endpoint</label>
+                <input type="text" id="adminAsstOllamaUrl" class="admin-input admin-input-plain" value="http://127.0.0.1:11434" placeholder="http://127.0.0.1:11434">
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminAsstOllamaModel">Preferred Local Model</label>
+                <input type="text" id="adminAsstOllamaModel" class="admin-input admin-input-plain" value="gemma3:4b" placeholder="gemma3:4b">
+              </div>
+            </div>
+            <div class="admin-form-grid-fluid" style="padding-bottom:12px;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminAsstGrounding" checked>
+                <span>Catalog Grounding (SQLite facts)</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminAsstStreaming" checked>
+                <span>Incremental Response Streaming</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+                <input type="checkbox" id="adminAsstSafety" checked>
+                <span>Safety Safeguards Enabled</span>
+              </label>
+            </div>
+            <div class="admin-btn-row" style="padding-top:10px; border-top:1px solid var(--admin-border);">
+              <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.probeAdminOllama()">🔍 Probe Local Ollama</button>
+              <span id="adminAsstOllamaStatus" style="font-size:12px; color:var(--admin-text-muted);">Localhost endpoints only.</span>
+            </div>
+          </div>
+
+          <!-- Local Qwen3-TTS Voice Synthesis -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Local Qwen3-TTS Voice Defaults</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Configure local OpenAI-compatible Qwen3-TTS server for spoken Archive Assistant replies.</p>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminTtsEnabled">
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-form-grid-fluid" style="padding:12px 0;">
+              <div>
+                <label class="admin-form-label" for="adminTtsEndpoint">Local TTS Endpoint</label>
+                <input type="text" id="adminTtsEndpoint" class="admin-input admin-input-plain" value="http://127.0.0.1:8880">
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminTtsModel">TTS Model</label>
+                <input type="text" id="adminTtsModel" class="admin-input admin-input-plain" value="Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice">
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminTtsVoice">Speaker Voice</label>
+                <select id="adminTtsVoice" class="admin-select" style="width:100%;">
+                  <option value="Vivian">Vivian</option>
+                  <option value="Serena">Serena</option>
+                  <option value="Ryan">Ryan</option>
+                  <option value="Aiden">Aiden</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminTtsLanguage">Language</label>
+                <input type="text" id="adminTtsLanguage" class="admin-input admin-input-plain" value="English">
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminTtsSpeed">Speed: <strong id="adminTtsSpeedLabel">1.00x</strong></label>
+                <input type="range" id="adminTtsSpeed" min="0.5" max="2.0" step="0.05" value="1.0" style="width:100%;">
+              </div>
+            </div>
+            <div class="admin-btn-row" style="padding-top:10px; border-top:1px solid var(--admin-border);">
+              <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.probeAdminTts()">↻ Check TTS Status</button>
+              <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.testAdminTtsVoice()">🔊 Test Voice</button>
+              <button type="button" class="admin-btn-action admin-btn-accent admin-btn-sm" onclick="window.saveAdminAssistantSettings()">💾 Save Voice Defaults</button>
+              <span id="adminTtsStatusText" style="font-size:12px; color:var(--admin-text-muted);">Localhost Qwen3-TTS endpoint.</span>
+            </div>
+          </div>
+
+          <!-- AI Dead-Letter Queue (DLQ) -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h2 class="admin-card-title">AI Dead-Letter Queue (DLQ)</h2>
+                <span id="adminAiDlqCountBadge" class="admin-badge badge-healthy">0 Failures</span>
+              </div>
+              <div class="admin-btn-row">
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.loadAdminAiDlq()">↻ Refresh</button>
+                <button type="button" class="admin-btn-action admin-btn-sm admin-btn-danger" onclick="window.clearAdminAiDlq()">🗑 Clear DLQ</button>
+              </div>
+            </div>
+            <div class="admin-table-scroll" style="margin-top:10px;">
+              <table class="admin-audit-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Task</th>
+                    <th>Release</th>
+                    <th>Error Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAiDlqBody">
+                  <tr><td colspan="4" style="text-align:center; padding:18px; color:var(--admin-text-muted);">No dead-letter queue entries.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- 7. DISPLAY & PREFERENCES PANEL -->
@@ -741,7 +940,7 @@
                 ↺ Reset All to Default
               </button>
             </div>
-            <div id="adminPerPageDensityList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:10px; padding:16px 0 6px;">
+            <div id="adminPerPageDensityList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap:10px; padding:16px 0 6px;">
               <!-- Rendered dynamically by window.renderAdminPerPageDensity() -->
             </div>
           </div>
@@ -791,13 +990,100 @@
             </div>
           </div>
 
-          <!-- Dynamic Profile Pictures (Performer Cards & VIP Hero) -->
+          <!-- Catalog Display & Navigation Defaults (Server-Backed) -->
           <div class="admin-card" style="margin-top:20px;">
             <div class="admin-card-header">
               <div>
-                <h2 class="admin-card-title">🎞️ Dynamic Profile Pictures</h2>
+                <h2 class="admin-card-title">Catalog Display &amp; Navigation Defaults</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Control chapter thumbnail strips, clip titles, monochrome styling, and Previous/Next browse order across releases.</p>
+              </div>
+              <button type="button" class="admin-btn-action admin-btn-sm admin-btn-accent" onclick="window.saveAdminDisplayExtensions()">💾 Save Display</button>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">16:9 Chapter Thumbnails</div>
+                <div class="admin-toggle-desc">Show compact landscape clip thumbnails inside Catalog Studio Chapters lists.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefChapterThumbs" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">Show Clip Titles After Scene/Clip Index</div>
+                <div class="admin-toggle-desc">Format chapter rows as "Scene 1 Clip 1 {Clip Title}" when titles exist in metadata.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefChapterTitles" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">Monochrome Catalog Thumbnails</div>
+                <div class="admin-toggle-desc">Apply the archive grayscale style to clip thumbnails with color reveal on hover.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefMonochromeCatalog" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
+              <div>
+                <div class="admin-toggle-title">Show Prev/Next Navigation Mode Toggle</div>
+                <div class="admin-toggle-desc">Allow viewers to switch between active page order (Video/Photo Sets) and Performer order.</div>
+              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefShowNavModeToggle" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div style="padding-top:12px;">
+              <label class="admin-form-label" for="adminPrefDefaultNavMode">Default Previous / Next Order</label>
+              <select id="adminPrefDefaultNavMode" class="admin-select" style="max-width:340px; width:100%;">
+                <option value="auto">Auto (Follow Active Page Filters &amp; Sort)</option>
+                <option value="browse">Catalog Media-Type Order (Video / Photo Sets)</option>
+                <option value="performer">Performer Chronological Order</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- World Map Explorer Defaults (Primary Catalog Vault) -->
+          <div class="admin-card" id="adminMapDefaultsCard" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">World Map Explorer Defaults</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Default vector theme and optional highlighted pin when opening the Shoot Location Map.</p>
+              </div>
+              <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.saveAdminDisplayExtensions()">💾 Save Map</button>
+            </div>
+            <div class="admin-form-grid-fluid" style="padding-top:12px;">
+              <div>
+                <label class="admin-form-label" for="adminPrefDefaultMapTheme">Default Map Theme</label>
+                <select id="adminPrefDefaultMapTheme" class="admin-select" style="width:100%;">
+                  <option value="midnight">Midnight</option>
+                  <option value="atlas">Atlas</option>
+                  <option value="obsidian">Obsidian</option>
+                  <option value="nautical">Nautical</option>
+                  <option value="parchment">Parchment</option>
+                  <option value="topographic">Terrain</option>
+                </select>
+              </div>
+              <div>
+                <label class="admin-form-label" for="adminPrefDefaultMapPin">Default Highlighted Region ID (Optional)</label>
+                <input type="text" id="adminPrefDefaultMapPin" class="admin-input admin-input-plain" placeholder="e.g. italy, los-angeles, miami">
+              </div>
+            </div>
+          </div>
+
+          <!-- Refreshed Dynamic Profile Pictures (Change Photo Picker) -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Performer Portrait Picker</h2>
                 <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">
-                  Smoothly cycle performer portraits across directory cards on hover and on Performer VIP Profile pages.
+                  Configure the manual Change Photo picker for performer avatars and pinned portraits across this vault.
                 </p>
               </div>
               <label class="switch-toggle">
@@ -805,36 +1091,29 @@
                 <span class="slider-toggle-round"></span>
               </label>
             </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:14px; padding:14px 0;">
+            <div class="admin-toggle-row">
               <div>
-                <label class="admin-form-label">Cycling Scope</label>
-                <select id="adminPrefDynPortraitsScope" class="admin-select" style="width:100%;">
-                  <option value="both">✨ Cards &amp; Performer Profile (Default)</option>
-                  <option value="cards">🃏 Performer Cards Only</option>
-                  <option value="profile">🌟 Performer VIP Profile Only</option>
-                  <option value="manual">🖱️ Manual Controls Only (No Auto-Cycle)</option>
-                </select>
+                <div class="admin-toggle-title">Show Set Numbers on Picker Tiles</div>
+                <div class="admin-toggle-desc">Display the source release number badge while selecting a performer portrait.</div>
               </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefDynPickerShowSetNumber" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
+            </div>
+            <div class="admin-toggle-row">
               <div>
-                <label class="admin-form-label">Transition Cadence</label>
-                <select id="adminPrefDynPortraitsCadence" class="admin-select" style="width:100%;">
-                  <option value="900">⚡ Fast (0.9s hover / 2.2s profile)</option>
-                  <option value="1400" selected>🎯 Balanced (1.4s hover / 2.8s profile)</option>
-                  <option value="2200">🕯️ Slow (2.2s hover / 4.4s profile)</option>
-                </select>
+                <div class="admin-toggle-title">Monochrome Picker Previews</div>
+                <div class="admin-toggle-desc">Match archive grayscale styling inside the Change Photo picker grid.</div>
               </div>
-              <div>
-                <label class="admin-form-label">Image Sources</label>
-                <select id="adminPrefDynPortraitsSource" class="admin-select" style="width:100%;">
-                  <option value="all">🌐 All (Local Stills, Covers &amp; Catalog)</option>
-                  <option value="local">💾 Local Stills &amp; Set Covers Only</option>
-                  <option value="covers">🖼️ Set Covers &amp; Catalog Previews</option>
-                </select>
-              </div>
+              <label class="switch-toggle">
+                <input type="checkbox" id="adminPrefDynPickerMonochrome" checked>
+                <span class="slider-toggle-round"></span>
+              </label>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-top:12px; border-top:1px solid var(--admin-border);">
               <span id="adminDynPortraitsPinSummary" style="font-size:12.5px; color:var(--admin-text-muted);">
-                📌 0 pinned performer portraits on this vault
+                0 pinned performer portraits on this vault
               </span>
               <button type="button" class="admin-btn-action admin-btn-sm" id="btnClearAllDynPortraitPins" onclick="window.clearAllDynamicPortraitPins()">
                 ✕ Clear All Pinned Portraits
@@ -1052,7 +1331,7 @@
             <!-- Common Presets (Radio Grid) -->
             <div style="padding:14px 0; border-bottom:1px solid var(--admin-border);">
               <label class="admin-form-label" style="font-size:13px; font-weight:700; margin-bottom:10px; display:block;">Common Structure Presets</label>
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap:12px;">
                 <label style="display:flex; align-items:flex-start; gap:10px; padding:10px 14px; background:rgba(255,255,255,0.02); border:1px solid var(--admin-border); border-radius:8px; cursor:pointer;">
                   <input type="radio" name="permalinkPreset" value="scene_number" checked style="margin-top:3px;" onchange="window.onPermalinkPresetChange(this.value)">
                   <div>
@@ -1280,6 +1559,60 @@
               </table>
             </div>
           </div>
+
+          <!-- Access & Security Posture -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Access &amp; Security Posture</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Live security status flags (secret values are never exposed or editable in the browser).</p>
+              </div>
+              <div class="admin-btn-row">
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.switchAdminTab('api')">Manage API Keys</button>
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.loadAdminSecurityPosture()">↻ Refresh</button>
+              </div>
+            </div>
+            <div id="adminSecurityPostureGrid" class="admin-posture-grid">
+              <div style="color:var(--admin-text-muted); font-size:13px;">Loading security posture...</div>
+            </div>
+          </div>
+
+          <!-- Admin & Security Audit Log -->
+          <div class="admin-card" style="margin-top:20px;">
+            <div class="admin-card-header">
+              <div>
+                <h2 class="admin-card-title">Admin &amp; Security Audit Log</h2>
+                <p style="font-size:12.5px; color:var(--admin-text-muted); margin-top:4px;">Secret-scrubbed log of config changes, cache purges, pre-warm runs, DLQ clears, and passcode checks.</p>
+              </div>
+              <div class="admin-btn-row">
+                <select id="adminAuditCategoryFilter" class="admin-select" onchange="window.loadAdminAuditLog(this.value)">
+                  <option value="all">All Categories</option>
+                  <option value="config">Config</option>
+                  <option value="cache">Cache</option>
+                  <option value="ai">AI &amp; DLQ</option>
+                  <option value="auth">Auth</option>
+                </select>
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.exportAdminAuditLog('json')">Export JSON</button>
+                <button type="button" class="admin-btn-action admin-btn-sm" onclick="window.exportAdminAuditLog('csv')">Export CSV</button>
+              </div>
+            </div>
+            <div class="admin-table-scroll" style="margin-top:10px;">
+              <table class="admin-audit-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Category</th>
+                    <th>Action</th>
+                    <th>Status</th>
+                    <th>Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="adminAuditLogBody">
+                  <tr><td colspan="5" style="text-align:center; padding:18px; color:var(--admin-text-muted);">No audit log entries recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
 
         <!-- 9. DEVELOPER REST API PANEL -->
@@ -1380,11 +1713,12 @@
   <!-- Global Admin Toast Notification -->
   <div id="adminToast" class="admin-toast" style="display:none;"></div>
 
-  <script src="/js/admin_passcode.js?v=1.0"></script>
-  <script src="/js/api_explorer.js"></script>
-  <script src="/js/admin_permalinks.js"></script>
-  <script src="/js/admin_ai_studio.js"></script>
-  <script src="/js/admin.js"></script>
+  <script src="/js/admin_passcode.js?v=1.1"></script>
+  <script src="/js/api_explorer.js?v=1.1"></script>
+  <script src="/js/admin_permalinks.js?v=1.1"></script>
+  <script src="/js/admin_ai_studio.js?v=1.1"></script>
+  <script src="/js/admin.js?v=2.0"></script>
+  <script src="/js/admin_extensions.js?v=1.0"></script>
 </body>
 </html>
 

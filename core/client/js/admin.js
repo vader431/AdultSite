@@ -60,7 +60,13 @@ function escJsArg(value) {
   return escapeHtml(jsEscaped);
 }
 
-function showToast(message, duration = 3000) {
+function showToast(message, durationOrType = 3000) {
+  const isType = typeof durationOrType === 'string';
+  if (typeof window.showAdminToast === 'function') {
+    window.showAdminToast(message, isType ? durationOrType : 'info');
+    return;
+  }
+  const duration = isType ? 3200 : (Number(durationOrType) || 3000);
   const toast = document.getElementById('adminToast');
   if (!toast) return;
   toast.textContent = message;
@@ -102,7 +108,7 @@ window.switchStudio = function(port) {
 
 // Tab Navigation
 window.switchAdminTab = function(tabName) {
-  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api'];
+  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'cache', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api'];
   const safeTab = (typeof tabName === 'string' && validTabs.includes(tabName)) ? tabName : 'dashboard';
   state.currentTab = safeTab;
 
@@ -130,6 +136,7 @@ window.switchAdminTab = function(tabName) {
       sets: 'Releases & Sets',
       models: 'Performers & Talent',
       storage: 'Folders & Scanner',
+      cache: 'Cache & Assets',
       scrapers: 'Scrapers & StashDB',
       ai: 'AI Vision & Models',
       prefs: 'Display & Preferences',
@@ -411,7 +418,7 @@ window.promptBatchSetRating = async function() {
   if (!ratingStr) return;
   const rating = parseInt(ratingStr, 10);
   if (isNaN(rating) || rating < 1 || rating > 5) {
-    alert('Please enter a valid number between 1 and 5');
+    showToast('Please enter a valid number between 1 and 5', 'warning');
     return;
   }
 
@@ -1030,7 +1037,12 @@ window.loadAdminSnapshots = async function() {
 };
 
 window.restoreAdminSnapshot = async function(filename) {
-  if (!confirm(`Restore snapshot "${filename}"? A pre-restore rollback backup will be created automatically.`)) return;
+  const ok = await window.adminConfirm({
+    title: 'Restore Database Snapshot?',
+    message: `Restore snapshot "${filename}"? A pre-restore rollback backup will be created automatically.`,
+    confirmLabel: 'Restore Snapshot'
+  });
+  if (!ok) return;
   showToast(`Restoring database from ${filename}...`);
   try {
     const res = await fetch('/api/database/snapshot/restore', {
@@ -1051,7 +1063,13 @@ window.restoreAdminSnapshot = async function(filename) {
 };
 
 window.deleteAdminSnapshot = async function(filename) {
-  if (!confirm(`Delete snapshot "${filename}"?`)) return;
+  const ok = await window.adminConfirm({
+    title: 'Delete Snapshot?',
+    message: `Permanently delete snapshot "${filename}"?`,
+    confirmLabel: 'Delete Snapshot',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await fetch(`/api/database/snapshot/${encodeURIComponent(filename)}`, { method: 'DELETE' });
     showToast(`Snapshot deleted! ✓`);
@@ -1064,7 +1082,13 @@ window.deleteAdminSnapshot = async function(filename) {
 window.handleAdminRestoreFile = async function(files) {
   if (!files || !files.length) return;
   const file = files[0];
-  if (!confirm(`Replace active database with uploaded file "${file.name}"? A rollback point will be created automatically.`)) return;
+  const ok = await window.adminConfirm({
+    title: 'Replace Active Database?',
+    message: `Replace active database with uploaded file "${file.name}"? A rollback point will be created automatically.`,
+    confirmLabel: 'Restore Database',
+    danger: true
+  });
+  if (!ok) return;
 
   const prog = document.getElementById('adminRestoreProgress');
   if (prog) prog.style.display = 'block';
@@ -1095,12 +1119,12 @@ window.handleAdminRestoreFile = async function(files) {
 };
 
 window.confirmRecreateCleanDatabase = async function() {
-  const confirmed = confirm(
-    "⚠️ DANGER: Clean Database Rebuild\n\n" +
-    "This will wipe all indexed database records (sets, performers, tags, files) and rebuild your library from scratch by scanning all mounted media folders.\n\n" +
-    "Source media files will NOT be deleted or altered.\n\n" +
-    "Proceed with database rebuild?"
-  );
+  const confirmed = await window.adminConfirm({
+    title: 'Clean Database Rebuild',
+    message: 'This will wipe all indexed database records (sets, performers, tags, files) and rebuild your library from scratch by scanning all mounted media folders.\n\nSource media files will NOT be deleted or altered.',
+    confirmLabel: 'Rebuild Database',
+    danger: true
+  });
   if (!confirmed) return;
 
   const purgeCache = document.getElementById('adminCleanDbPurgeCache')?.checked ?? true;
@@ -1163,7 +1187,12 @@ window.handleAddMediaPath = async function(e) {
 };
 
 window.handleRemoveMediaPath = async function(id, name) {
-  const confirmed = confirm(`Remove mounted library path "${name || id}"?\n\nThis unmounts the folder from the catalog and stops monitoring. No actual media files on disk will be deleted.`);
+  const confirmed = await window.adminConfirm({
+    title: 'Remove Mounted Path?',
+    message: `Remove mounted library path "${name || id}"?\n\nThis unmounts the folder from the catalog and stops monitoring. No actual media files on disk will be deleted.`,
+    confirmLabel: 'Remove Path',
+    danger: true
+  });
   if (!confirmed) return;
 
   showToast(`Unmounting "${name || id}"...`);
@@ -1865,7 +1894,13 @@ window.adminEnterLicense = async function() {
 };
 
 window.adminDeactivateLicense = async function() {
-  if (!confirm('Deactivate and clear current license key?')) return;
+  const ok = await window.adminConfirm({
+    title: 'Deactivate License Key?',
+    message: 'Deactivate and clear the current license key for this vault?',
+    confirmLabel: 'Deactivate',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await fetch('/api/license/deactivate', { method: 'POST' });
     localStorage.removeItem('itc_vault_license_key');

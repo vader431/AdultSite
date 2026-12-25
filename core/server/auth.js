@@ -56,7 +56,15 @@ const PUBLIC_BROWSING_POST_PATHS = new Set([
 
 const SENSITIVE_ADMIN_GET_PATHS = new Set([
   '/api/database/backup',
-  '/api/database/snapshots'
+  '/api/database/snapshots',
+  '/api/admin/audit',
+  '/api/admin/audit/export',
+  '/api/admin/cache/stats',
+  '/api/admin/cache/prewarm/status',
+  '/api/admin/ai/dlq',
+  '/api/admin/security/posture',
+  '/api/admin/display-config',
+  '/api/admin/assistant-defaults'
 ]);
 
 function requireAdminOnMutations(req, res, next) {

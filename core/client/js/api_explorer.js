@@ -241,7 +241,15 @@ window.submitCreateApiKey = async function() {
 };
 
 window.revokeApiKeyFromUI = async function(id) {
-  if (!confirm('Are you sure you want to revoke this API key? External applications using this key will immediately lose access.')) return;
+  const ok = typeof window.adminConfirm === 'function'
+    ? await window.adminConfirm({
+        title: 'Revoke API Key?',
+        message: 'External applications using this key will immediately lose access.',
+        confirmLabel: 'Revoke Key',
+        danger: true
+      })
+    : false;
+  if (!ok) return;
 
   try {
     const res = await fetch(`/api/v1/keys/${encodeURIComponent(id)}`, {

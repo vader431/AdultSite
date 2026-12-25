@@ -474,7 +474,7 @@ body.admin-body {
 /* Grid Layouts */
 .admin-grid-two-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
 
@@ -679,7 +679,7 @@ body.admin-body {
 /* Storage Health Volumes Grid */
 .admin-volumes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
   padding: 16px;
 }
@@ -874,10 +874,15 @@ body.admin-body {
   padding: 12px 20px;
   border-radius: 8px;
   font-size: 13px;
+  max-width: min(420px, calc(100vw - 32px));
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
-  z-index: 10000;
+  z-index: 10020;
   animation: toastPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+.admin-toast.toast-success { border-color: var(--admin-accent-green); }
+.admin-toast.toast-error { border-color: #ef4444; }
+.admin-toast.toast-warning { border-color: var(--admin-accent-gold); }
 
 @keyframes toastPop {
   from { transform: translateY(20px); opacity: 0; }
@@ -1058,6 +1063,370 @@ body.admin-body {
 .admin-toggle-desc {
   font-size: 11.5px;
   color: var(--admin-text-muted);
+}
+
+/* ==========================================================================
+   Normalized Focus Rings & Extension Components
+   (Mobile Drawer, Async Confirm Dialog, Cache Manager, Posture & Audit Log)
+   ========================================================================== */
+:is(.admin-nav-btn, .admin-btn-action, .admin-chip, .admin-select, .admin-input, .admin-studio-select):focus-visible {
+  outline: 2px solid var(--admin-accent-gold);
+  outline-offset: 2px;
+}
+
+.admin-topbar {
+  z-index: 50;
+  gap: 12px;
+}
+
+.admin-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--admin-bg-card);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-text-main);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.admin-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 950;
+}
+
+.admin-sidebar-backdrop.open {
+  display: block;
+}
+
+/* Unified In-App Async Confirmation Dialog */
+.admin-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.admin-confirm-dialog {
+  width: 100%;
+  max-width: 440px;
+  background: var(--admin-bg-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+  overflow: hidden;
+}
+
+.admin-confirm-header {
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-confirm-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.admin-confirm-body {
+  padding: 16px 20px;
+  font-size: 13.5px;
+  color: var(--admin-text-muted);
+  white-space: pre-line;
+  line-height: 1.55;
+}
+
+.admin-confirm-footer {
+  padding: 14px 20px;
+  background: rgba(0, 0, 0, 0.22);
+  border-top: 1px solid var(--admin-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Cache & Assets Manager */
+.admin-cache-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.admin-cache-card {
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-cache-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-cache-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.admin-cache-card-meta {
+  font-size: 12px;
+  color: var(--admin-text-muted);
+  font-family: var(--font-mono);
+}
+
+.admin-cache-card-actions {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-progress-bar-wrap {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin: 10px 0 8px;
+}
+
+.admin-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--admin-accent-gold), var(--admin-accent-green));
+  transition: width 0.25s ease;
+}
+
+/* Security Posture & Audit Log */
+.admin-posture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.admin-posture-item {
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--admin-border);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-posture-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--admin-text-dim);
+}
+
+.admin-posture-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.admin-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.admin-audit-table th,
+.admin-audit-table td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--admin-border);
+  vertical-align: top;
+}
+
+.admin-audit-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--admin-text-muted);
+  white-space: nowrap;
+}
+
+.admin-status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.admin-status-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--admin-text-dim);
+}
+
+.admin-status-dot.online::before { background: var(--admin-accent-green); }
+.admin-status-dot.warn::before { background: var(--admin-accent-gold); }
+.admin-status-dot.offline::before { background: #ef4444; }
+
+.admin-form-grid-fluid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+
+.admin-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-input-plain {
+  padding-left: 12px;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Tablet & Mobile)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .admin-mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 980;
+    transform: translateX(-100%);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.75);
+  }
+
+  .admin-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .admin-topbar {
+    padding: 8px 14px;
+    height: auto;
+    min-height: var(--admin-topbar-height);
+    flex-wrap: wrap;
+  }
+
+  .admin-topbar-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .admin-content {
+    padding: 16px;
+  }
+
+  .admin-page-header,
+  .admin-card-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .admin-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-quick-stats-pill {
+    display: none;
+  }
+
+  .admin-content {
+    padding: 12px;
+  }
+
+  .admin-card {
+    padding: 14px;
+  }
+
+  .admin-batch-bar {
+    width: calc(100vw - 24px);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 14px;
+    bottom: 12px;
+  }
+
+  .admin-batch-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .admin-toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    text-align: center;
+  }
+
+  .admin-drawer {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .admin-breadcrumb .breadcrumb-root,
+  .admin-breadcrumb .breadcrumb-sep {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 

@@ -567,10 +567,10 @@ test('global search autocomplete highlights matches safely, includes tags/locati
       assert.equal((vCss.match(/^\.search-box input \{/gm) || []).length, 1, 'AdultSite must have exactly one top-level .search-box input rule');
     }
     assert.ok(vHtml.includes('styles.css?v=5.6'), `${vault} styles.css cache-bust missing`);
-    assert.ok(vHtml.includes('app.js?v=7.0'), `${vault} app.js cache-bust missing`);
+    assert.ok(vHtml.includes('app.js?v=7.2'), `${vault} app.js cache-bust missing`);
     assert.ok(vHtml.includes('theme_prefs.js?v=1.0'), `${vault} theme_prefs.js script missing`);
     assert.ok(vHtml.includes('upcoming_carousel.js?v=1.1'), `${vault} upcoming_carousel.js script missing`);
-    assert.ok(vHtml.includes('media_player.js?v=1.1'), `${vault} media_player.js script missing`);
+    assert.ok(vHtml.includes('media_player.js?v=1.2'), `${vault} media_player.js script missing`);
     assert.ok(vHtml.includes('search_engine.js?v=1.2'), `${vault} search_engine.js script missing`);
   }
 });
@@ -718,7 +718,7 @@ test('World Map Explorer ships 6 vector map themes with persistence, grid toggle
   assert.equal(fakeGridBtn.attrs['aria-pressed'], 'false');
 
   assert.ok(html.includes('/css/map_explorer.css?v=3.7'), 'index.html loads bumped map_explorer.css');
-  assert.ok(html.includes('/js/map_explorer.js?v=3.8'), 'index.html loads bumped map_explorer.js');
+  assert.ok(html.includes('/js/map_explorer.js?v=3.9'), 'index.html loads bumped map_explorer.js');
 });
 
 test('all 9 vaults ship responsive layouts across widescreen, tablet, phone, and compact phone breakpoints', () => {
@@ -987,7 +987,7 @@ test('Archive Assistant provides dual Gemini AI / Offline Catalog engines, all 6
     assert.ok(bridge.includes('attachArchiveAssistant('), 'bridge mounts assistant');
     assert.ok(bridge.includes('/js/assistant_drawer.js') && bridge.includes('/css/assistant_drawer.css'), 'bridge serves drawer assets');
     assert.ok(bar.includes('loadArchiveAssistantScript()'), 'ecosystem_bar auto-loads drawer');
-    assert.ok(bar.includes('/js/assistant_drawer.js?v=1.2'), 'ecosystem_bar cache-busts upgraded drawer');
+    assert.ok(bar.includes('/js/assistant_drawer.js?v=1.3'), 'ecosystem_bar cache-busts upgraded drawer');
     assert.ok(drawerJs.includes('vaModeGemini') && drawerJs.includes('vaModeOffline') && drawerJs.includes('vaModeOllama'), 'drawer exposes engine toggle with Ollama');
     assert.ok(drawerJs.includes('vaOllamaEndpointInput') && drawerJs.includes('vaOllamaModelInput'), 'drawer exposes Ollama config inputs');
     assert.ok(drawerJs.includes('vaSlashMenu') && drawerJs.includes('applySlashSelection') && drawerJs.includes('dispatchActions'), 'drawer exposes slash autocomplete & action dispatcher');
@@ -1593,7 +1593,7 @@ test('Performer <-> Collection linking resolves owned and catalog context, elimi
   ];
   for (const vault of vaults) {
     const vHtml = fs.readFileSync(path.join(rootDir, vault, 'client', 'index.html'), 'utf8');
-    assert.ok(vHtml.includes('app.js?v=7.0'), `${vault} index.html must bump app.js?v=7.0`);
+    assert.ok(vHtml.includes('app.js?v=7.2'), `${vault} index.html must bump app.js?v=7.2`);
   }
 });
 
@@ -2729,6 +2729,191 @@ test('Monochrome preview consistency holds across all 9 vaults and widgets, and 
   const adultCss = fs.readFileSync(path.join(root, 'AdultSite', 'client', 'css', 'styles.css'), 'utf8');
   assert.ok(adultCss.includes('#lightboxModal.is-monochrome #lbMainImage'), 'styles.css must render monochrome Lightbox images');
 });
+
+test('Catalog Studio Chapters 16:9 monochrome clip thumbnails and context-aware Photo Sets / Video / Performer Prev/Next navigation', () => {
+  const root = path.resolve(__dirname, '..');
+  const metadataSync = require('../AdultSite/server/metadata_sync');
+  const { resolveCollectionContext } = require('../scripts/collection_context_service');
+
+  // 1. Safe clip-thumb stem extraction & extension allowlist
+  assert.equal(
+    metadataSync.extractClipThumbStem({ videos: [{ filename: '2096_01_higheranassskort1280x720.mp4' }] }),
+    '2096_01_higheranassskort'
+  );
+  assert.equal(
+    metadataSync.extractClipThumbStem({ videos: [{ filename: '../evil/path1280x720.mp4' }] }),
+    ''
+  );
+  assert.equal(metadataSync.normalizeClipThumbExt({ thumbnail: 'webp' }), 'webp');
+  assert.equal(metadataSync.normalizeClipThumbExt({ thumbnail: 'svg' }), 'jpg');
+
+  // 2. Context API enriches chapters with thumb_url + fallback_thumb_url and returns browseNav
+  const ctx = resolveCollectionContext({
+    folder: 'AdultSite',
+    studio: { id: 'inthecrack', performerTable: 'models', releaseTable: 'sets' },
+    studioSitesRoot: root,
+    identifier: '2096'
+  });
+  assert.ok(ctx && ctx.release, 'Context must resolve set #2096');
+  assert.ok(Array.isArray(ctx.release.chapters) && ctx.release.chapters.length > 0, 'Chapters must be present');
+  assert.equal(ctx.release.chapters[0].thumb_url, '/api/itc/clip-thumb/2096/1');
+  assert.equal(ctx.release.chapters[0].fallback_thumb_url, '/api/itc/cover/2096');
+  assert.ok(ctx.browseNav && ctx.browseNav.total > 1, 'browseNav fallback must be populated');
+
+  // 3. CollectionLinking switches cleanly between Photo Sets, Video, Performer, and direct browseNav
+  const clJs = fs.readFileSync(path.join(root, 'scripts', 'collection_linking.js'), 'utf8');
+  const clCss = fs.readFileSync(path.join(root, 'scripts', 'collection_linking.css'), 'utf8');
+  assert.ok(clCss.includes('.cl-chapter-thumb-wrap') && clCss.includes('aspect-ratio: 16 / 9'), 'CSS must define 16:9 chapter thumb container');
+  assert.ok(clCss.includes('.cl-chapter-thumb') && clCss.includes('.cl-nav-mode-toggle'), 'CSS must include monochrome chapter thumb and mode toggle');
+  assert.ok(clJs.includes('data-fallback-cover') && clJs.includes('recordBrowseContext'), 'JS must support fallback chain and browse context persistence');
+
+  const store = new Map();
+  const prevSession = global.sessionStorage;
+  global.sessionStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k)
+  };
+  try {
+    delete require.cache[require.resolve('../scripts/collection_linking')];
+    const cl = require('../scripts/collection_linking');
+
+    // Photo Sets origin with active list snapshot
+    cl.recordOrigin({ type: 'directory', label: 'Photo Sets', url: '/sets?type=photo&sort=oldest' });
+    cl.recordBrowseContext({
+      mode: 'photo',
+      label: 'Photo Sets',
+      originUrl: '/sets?type=photo&sort=oldest',
+      scope: 'missing',
+      total: 3,
+      offset: 3,
+      hasMore: false,
+      items: [
+        { id: 'itc-missing-2095', slug: 'itc-missing-2095', set_number: 2095, title: '#2095 Prev Photo', type: 'photo', is_missing: true },
+        { id: 'itc-missing-2096', slug: 'itc-missing-2096', set_number: 2096, title: '#2096 Current', type: 'hybrid', is_missing: true },
+        { id: 'itc-missing-2097', slug: 'itc-missing-2097', set_number: 2097, title: '#2097 Next Photo', type: 'photo', is_missing: true }
+      ]
+    });
+
+    const fromPhoto = cl.resolveNavModes(ctx);
+    assert.equal(fromPhoto.defaultKey, 'browse', 'Must default to Photo Sets list when coming from Photo Sets');
+    assert.equal(fromPhoto.modes.browse.prevLabel, '← Prev Photo Set');
+    assert.equal(fromPhoto.modes.browse.nextLabel, 'Next Photo Set →');
+    assert.equal(fromPhoto.modes.browse.prev.set_number, 2095);
+    assert.equal(fromPhoto.modes.browse.next.set_number, 2097);
+
+    // Performer origin switches default back to Performer discography
+    cl.recordOrigin({ type: 'performer', label: 'Luxe La Fox', slug: 'luxe-la-fox', url: '/models/luxe-la-fox' });
+    const fromPerf = cl.resolveNavModes(ctx);
+    assert.equal(fromPerf.defaultKey, 'performer', 'Must default to Performer mode when coming from Performer profile');
+    assert.ok(fromPerf.modes.browse && fromPerf.modes.performer, 'Both toggleable modes should remain available');
+
+    // Direct URL visit falls back to server browseNav
+    cl.clearOrigin();
+    cl.clearBrowseContext();
+    const directNav = cl.resolveNavModes(ctx);
+    assert.equal(directNav.defaultKey, 'browse', 'Direct visit should default to global media-type browseNav');
+    assert.ok(directNav.modes.browse.total > 1);
+  } finally {
+    global.sessionStorage = prevSession;
+  }
+});
+
+test('Shared Admin Backend Extensions enforce sanitization, cache confinement, responsive CSS, cache-busting, and replace native alerts/confirms', () => {
+  const rootDir = path.join(__dirname, '..');
+  const os = require('node:os');
+  const ext = require('../core/server/admin_extensions');
+
+  // 1. Display config sanitization & exact Map theme IDs
+  const cleanDisp = ext.sanitizeDisplayConfig({
+    chapterThumbsEnabled: false,
+    defaultNavMode: 'performer',
+    defaultMapTheme: 'topographic',
+    defaultMapPin: '<script>italy',
+    dynPickerMonochrome: false
+  });
+  assert.equal(cleanDisp.chapterThumbsEnabled, false);
+  assert.equal(cleanDisp.defaultNavMode, 'performer');
+  assert.equal(cleanDisp.defaultMapTheme, 'topographic');
+  assert.equal(cleanDisp.defaultMapPin.includes('<'), false);
+  assert.equal(cleanDisp.dynPickerMonochrome, false);
+
+  const invalidDisp = ext.sanitizeDisplayConfig({ defaultNavMode: 'invalid', defaultMapTheme: 'bogus' });
+  assert.equal(invalidDisp.defaultNavMode, 'auto');
+  assert.equal(invalidDisp.defaultMapTheme, 'midnight');
+
+  // 2. Assistant defaults sanitization blocks non-localhost endpoints
+  const cleanAsst = ext.sanitizeAssistantDefaults({
+    persona: 'expert',
+    ollamaEndpoint: 'http://169.254.169.254/latest/meta-data/',
+    ttsEndpoint: 'https://evil.example.com/tts',
+    ttsSpeed: 9.5
+  });
+  assert.equal(cleanAsst.persona, 'expert');
+  assert.equal(cleanAsst.ollamaEndpoint, 'http://127.0.0.1:11434');
+  assert.equal(cleanAsst.ttsEndpoint, 'http://127.0.0.1:8880');
+  assert.equal(cleanAsst.ttsSpeed, 2.0);
+
+  // 3. Audit text scrubbing & append/read roundtrip
+  const scrubbed = ext.scrubAuditText('Bearer sk-secret123 api_key=AIzaSyDummy12345678901234567890');
+  assert.ok(!scrubbed.includes('sk-secret123'), 'Bearer tokens must be redacted');
+  assert.ok(!scrubbed.includes('AIzaSyDummy'), 'API keys must be redacted');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-audit-test-'));
+  try {
+    const logger = ext.createAuditLogger({ dataDir: tmpDir, folder: 'AdultSite' });
+    logger.append({ category: 'cache', action: 'purge_cache', summary: 'Cleared Bearer topsecret' });
+    const rows = logger.read({ category: 'cache', limit: 10 });
+    assert.equal(rows.length, 1);
+    assert.ok(!rows[0].summary.includes('topsecret'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // 4. Cache bucket path confinement across primary & sister vaults
+  const fakeCache = path.resolve(path.join(os.tmpdir(), 'vault-cache-test'));
+  for (const folder of ['AdultSite', 'DigitalDesire']) {
+    const buckets = ext.getCacheBuckets(fakeCache, folder);
+    assert.ok(buckets.length >= 4, `${folder} must define cache buckets`);
+    for (const b of buckets) {
+      assert.ok(b.fullPath.startsWith(fakeCache + path.sep), `${folder}:${b.id} must stay confined under cacheDir`);
+    }
+  }
+
+  // 5. Responsive CSS tokens & @media rules
+  const adminCss = fs.readFileSync(path.join(rootDir, 'core', 'client', 'css', 'admin.css'), 'utf8');
+  assert.ok(adminCss.includes('--font-sans:'), 'admin.css must define --font-sans');
+  assert.ok(adminCss.includes('--font-mono:'), 'admin.css must define --font-mono');
+  assert.ok(adminCss.includes('@media (max-width: 1024px)'), 'admin.css must include tablet breakpoint');
+  assert.ok(adminCss.includes('@media (max-width: 640px)'), 'admin.css must include mobile breakpoint');
+  assert.ok(adminCss.includes('.admin-confirm-overlay'), 'admin.css must style async confirm dialog');
+
+  // 6. Admin HTML tabs, refreshed portrait picker, and cache-busting query strings
+  const adminHtml = fs.readFileSync(path.join(rootDir, 'core', 'client', 'admin.html'), 'utf8');
+  assert.ok(adminHtml.includes('data-tab="cache"'), 'admin.html must include Cache & Assets nav tab');
+  assert.ok(adminHtml.includes('id="panelCache"'), 'admin.html must include panelCache');
+  assert.ok(!adminHtml.includes('adminPrefDynPortraitsScope'), 'stale Dynamic Portraits scope select must be replaced');
+  assert.ok(!adminHtml.includes('adminPrefDynPortraitsCadence'), 'stale Dynamic Portraits cadence select must be replaced');
+  assert.ok(!adminHtml.includes('adminPrefDynPortraitsSource'), 'stale Dynamic Portraits source select must be replaced');
+  for (const asset of [
+    '/css/admin.css?v=2.0',
+    '/js/admin_passcode.js?v=1.1',
+    '/js/api_explorer.js?v=1.1',
+    '/js/admin_permalinks.js?v=1.1',
+    '/js/admin_ai_studio.js?v=1.1',
+    '/js/admin.js?v=2.0',
+    '/js/admin_extensions.js?v=1.0'
+  ]) {
+    assert.ok(adminHtml.includes(asset), `admin.html must reference cache-busted ${asset}`);
+  }
+
+  // 7. Zero native alert()/confirm() calls in admin client scripts
+  for (const rel of ['admin.js', 'admin_permalinks.js', 'admin_ai_studio.js', 'api_explorer.js', 'admin_extensions.js']) {
+    const src = fs.readFileSync(path.join(rootDir, 'core', 'client', 'js', rel), 'utf8');
+    assert.ok(!/\b(alert|confirm)\s*\(/.test(src), `core/client/js/${rel} must not call native alert() or confirm()`);
+  }
+});
+
 
 
 

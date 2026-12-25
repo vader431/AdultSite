@@ -213,6 +213,7 @@ function resolveCollectionContext({
   let localRelease = null;
   let localPerformers = [];
   let localPrimaryDiscography = [];
+  let localAllReleases = [];
 
   // 1. Check local SQLite vault across all 4 table dialects
   if (resolvedDbPath && fs.existsSync(resolvedDbPath)) {
@@ -377,6 +378,37 @@ function resolveCollectionContext({
             }
           }
         }
+
+        // Load lightweight local list for global media-type Prev/Next fallback navigation
+        try {
+          const gCoverCol = rCols.has('cover_image')
+            ? 'cover_image'
+            : rCols.has('poster_url')
+              ? 'poster_url'
+              : rCols.has('cover_url')
+                ? 'cover_url'
+                : 'NULL';
+          const gShootCol = rCols.has('shoot_date') ? 'shoot_date' : 'NULL';
+          const gRelCol = rCols.has('release_date') ? 'release_date' : 'NULL';
+          const gNumCol = rCols.has('set_number') ? 'set_number' : 'NULL';
+          const gTypeCol = rCols.has('type')
+            ? 'type'
+            : (releaseTable === 'movies' || releaseTable === 'scenes')
+              ? "'video'"
+              : releaseTable === 'photosets'
+                ? "'photo'"
+                : "'hybrid'";
+          const gSlugCol = rCols.has('slug') ? 'slug' : 'CAST(id AS TEXT)';
+          const gPhotoCol = rCols.has('photo_count') ? 'photo_count' : '0';
+          const gDurCol = rCols.has('video_duration') ? 'video_duration' : '0';
+          const gRows = db.prepare(`
+            SELECT id, ${gSlugCol} AS slug, ${gNumCol} AS set_number, title, ${gTypeCol} AS type,
+                   ${gRelCol} AS release_date, ${gShootCol} AS shoot_date, ${gCoverCol} AS cover_image,
+                   ${gPhotoCol} AS photo_count, ${gDurCol} AS video_duration
+            FROM ${releaseTable}
+          `).all();
+          localAllReleases = gRows.map((d) => formatReleaseSummary({ ...d, is_missing: false }));
+        } catch (_) {}
       }
     } catch (_) {
       // Fall through cleanly to catalog resolution
@@ -391,9 +423,27 @@ function resolveCollectionContext({
   let catalogRelease = null;
   let catalogPerformers = [];
   let catalogPrimaryDiscography = [];
+  let catalogAllReleases = [];
 
   if (folder === 'AdultSite') {
     const { metadataDir, collections, modelsById, modelsBySlug } = loadAdultSiteCatalogData(studioDir);
+    catalogAllReleases = collections.map((c) => {
+      const cNum = Number(c.id || c.set_number);
+      const cTitle = c.title || `Set #${cNum}`;
+      return formatReleaseSummary({
+        id: `itc-missing-${cNum}`,
+        slug: `itc-missing-${cNum}`,
+        set_number: cNum,
+        title: cTitle.startsWith('#') ? cTitle : `#${cNum} ${cTitle}`,
+        type: (c.picTotal > 0 && c.clipMinutesTotal > 0) ? 'hybrid' : (c.clipMinutesTotal > 0 ? 'video' : 'photo'),
+        release_date: c.releaseDate || null,
+        shoot_date: c.shootDate || null,
+        cover_image: `/api/itc/cover/${cNum}`,
+        photo_count: c.picTotal || 0,
+        video_duration: (Number(c.clipMinutesTotal) || 0) * 60,
+        is_missing: true
+      });
+    });
     const targetSetNum = localRelease?.set_number || parsedSetNum;
 
     let matchedCol = null;
@@ -414,15 +464,34 @@ function resolveCollectionContext({
       const picTotal = Number(detail?.picTotal ?? matchedCol.picTotal) || 0;
       const clipTotal = clips.length || Number(matchedCol.clipTotal) || 0;
 
-      const chapters = clips.map((cl, i) => ({
-        index: i + 1,
-        scene: cl.scene || 1,
-        clip: cl.clip || (i + 1),
-        title: `Scene ${cl.scene || 1} Clip ${cl.clip || (i + 1)}`,
-        description: String(cl.description || '').trim(),
-        length: Number(cl.length) || 0,
-        releaseDate: cl.releaseDate || matchedCol.releaseDate || null
-      }));
+      const sceneClipIndices = {};
+      const chapters = clips.map((cl, i) => {
+        const sceneNum = Number(cl.scene) || 1;
+        sceneClipIndices[sceneNum] = (sceneClipIndices[sceneNum] || 0) + 1;
+        const clipNum = Number(cl.clip) || sceneClipIndices[sceneNum];
+        const baseLabel = clips.length > 1 ? `Scene ${sceneNum} Clip ${clipNum}` : `Scene ${sceneNum}`;
+        const rawClipTitle = String(cl.title || '').trim();
+        const strippedTitle = rawClipTitle
+          .replace(/^Scene\s+\d+(?:\s*(?:•|\.|)\s*(?:Clip|Part)\s*#?\d+)?\s*[-:•–—]?\s*/i, '')
+          .replace(/^(?:Clip|Part|Chapter)\s*#?\d+\s*[-:•–—]?\s*/i, '')
+          .trim();
+        const cleanTitle = strippedTitle && !/^(?:scene|clip|part|chapter)\s*#?\d+(?:\s*(?:clip|part)\s*#?\d+)?$/i.test(strippedTitle)
+          ? strippedTitle
+          : '';
+        return {
+          index: i + 1,
+          scene: sceneNum,
+          clip: clipNum,
+          label: baseLabel,
+          rawTitle: cleanTitle,
+          title: cleanTitle ? `${baseLabel} ${cleanTitle}` : baseLabel,
+          thumb_url: `/api/itc/clip-thumb/${setNum}/${i + 1}`,
+          fallback_thumb_url: `/api/itc/cover/${setNum}`,
+          description: String(cl.description || '').trim(),
+          length: Number(cl.length) || 0,
+          releaseDate: cl.releaseDate || matchedCol.releaseDate || null
+        };
+      });
 
       const titleStr = matchedCol.title || detail?.title || `Set #${setNum}`;
       const displayTitle = titleStr.startsWith('#') ? titleStr : `#${setNum} ${titleStr}`;
@@ -439,7 +508,7 @@ function resolveCollectionContext({
         description: String(detail?.description || clips[0]?.description || '').trim(),
         cover_image: `/api/itc/cover/${setNum}`,
         portrait_image: `/api/itc/portrait/${setNum}`,
-        contact_sheet_url: `/api/itc/contact-sheet/${setNum}`,
+        contact_sheet_url: `/api/itc/contactsheet/${setNum}`,
         samples_endpoint: `/api/itc/samples/${setNum}`,
         photo_count: picTotal,
         clip_count: clipTotal,
@@ -593,6 +662,38 @@ function resolveCollectionContext({
     moreByPerformer = [...others].reverse().slice(0, 6);
   }
 
+  // Build global media-type fallback Prev/Next (newest-first, matching default directory order)
+  const browseMap = new Map();
+  for (const item of localAllReleases) {
+    const k = item.set_number ? `num:${item.set_number}` : `id:${item.id}`;
+    browseMap.set(k, item);
+  }
+  for (const item of catalogAllReleases) {
+    const k = item.set_number ? `num:${item.set_number}` : `id:${item.id}`;
+    if (!browseMap.has(k)) browseMap.set(k, item);
+  }
+  const allMerged = Array.from(browseMap.values());
+  const isPurePhoto = release.type === 'photo';
+  const browseScope = isPurePhoto ? 'photo' : (release.type === 'video' ? 'video' : 'collections');
+  const browseLabel = isPurePhoto ? 'Photo Sets' : (release.type === 'video' ? 'Videos' : 'Collections');
+  const browseFiltered = allMerged
+    .filter((item) => {
+      if (isPurePhoto) return Number(item.photo_count) > 0 || item.type === 'photo' || item.type === 'hybrid';
+      return Number(item.video_duration) > 0 || item.type === 'video' || item.type === 'hybrid';
+    })
+    .sort((a, b) => {
+      const da = a.release_date || a.shoot_date || '';
+      const db2 = b.release_date || b.shoot_date || '';
+      return db2.localeCompare(da) || (b.set_number || 0) - (a.set_number || 0);
+    });
+  const browseIdx = browseFiltered.findIndex((item) =>
+    (release.set_number && item.set_number === release.set_number) ||
+    (item.slug && release.slug && item.slug.toLowerCase() === release.slug.toLowerCase()) ||
+    (item.id && release.id && String(item.id) === String(release.id))
+  );
+  const browsePrev = browseIdx > 0 ? browseFiltered[browseIdx - 1] : null;
+  const browseNext = browseIdx >= 0 && browseIdx < browseFiltered.length - 1 ? browseFiltered[browseIdx + 1] : null;
+
   return {
     vault: studio?.id || folder,
     isCatalogOnly: Boolean(release.is_missing),
@@ -603,6 +704,14 @@ function resolveCollectionContext({
       total: discList.length,
       prev: prevRelease,
       next: nextRelease
+    },
+    browseNav: {
+      scope: browseScope,
+      label: browseLabel,
+      index: browseIdx >= 0 ? browseIdx + 1 : null,
+      total: browseFiltered.length,
+      prev: browsePrev,
+      next: browseNext
     },
     moreByPerformer
   };

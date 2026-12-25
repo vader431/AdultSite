@@ -1651,7 +1651,7 @@
     if (document.getElementById('ssArchiveAssistantScript')) return;
     const s = document.createElement('script');
     s.id = 'ssArchiveAssistantScript';
-    s.src = '/js/assistant_drawer.js?v=1.2';
+    s.src = '/js/assistant_drawer.js?v=1.3';
     s.defer = true;
     document.head.appendChild(s);
   }
@@ -1695,13 +1695,13 @@
       const link = document.createElement('link');
       link.id = 'ssCollectionLinkingCss';
       link.rel = 'stylesheet';
-      link.href = '/css/collection_linking.css?v=1.1';
+      link.href = '/css/collection_linking.css?v=1.3';
       document.head.appendChild(link);
     }
     if (!document.getElementById('ssCollectionLinkingScript')) {
       const s = document.createElement('script');
       s.id = 'ssCollectionLinkingScript';
-      s.src = '/js/collection_linking.js?v=1.2';
+      s.src = '/js/collection_linking.js?v=1.3';
       s.defer = true;
       document.head.appendChild(s);
     }
