@@ -13,7 +13,7 @@
 
   const MAX_STORED_MESSAGES = 40;
   const MAX_CUSTOM_CHIPS = 20;
-  const CSS_HREF = '/css/assistant_drawer.css?v=1.4';
+  const CSS_HREF = '/css/assistant_drawer.css?v=1.5';
 
   const ALLOWED_THEMES = new Set([
     'theme-fluent-dark',
@@ -881,7 +881,7 @@
         applySafeTheme(action.cycle ? 'cycle' : String(action.theme || ''));
       } else if (action.type === 'set_mode') {
         const rawMode = String(action.mode || '').toLowerCase();
-        if (rawMode === 'toggle') {
+        if (action.toggle || rawMode === 'toggle') {
           setMode(state.mode === 'gemini' ? 'offline' : 'gemini');
         } else if (rawMode === 'offline' || rawMode === 'gemini' || rawMode === 'ollama') {
           setMode(rawMode);
@@ -1183,7 +1183,7 @@
     }
 
     // 2. Performer-targeting commands (including /who and /who is)
-    if (['whois', 'who', 'performer', 'bio', 'model', 'releases', 'filmography', 'sets', 'scenes', 'costars', 'with', 'paired'].includes(cmdToken)) {
+    if (['whois', 'who', 'performer', 'bio', 'model', 'releases', 'filmography', 'appearances', 'sets', 'scenes', 'costars', 'workedwith', 'with', 'paired'].includes(cmdToken)) {
       if (!skipFetch && argTrim.length >= 1) scheduleLiveSuggestionFetch(argTrim, 'performers');
       return filterPerformers(argTrim, 6).map(p => ({
         id: `vaSlashOpt-perf-${p.slug || p.name}`,
@@ -3301,8 +3301,13 @@
       const img = safeImageSrc(card.image);
       const tag = href ? 'a' : 'div';
       const hrefAttr = href ? ` href="${escapeHtml(href)}"` : '';
+      const isMissingCard = Boolean(
+        card.isMissing ||
+        String(card.href || '').includes('itc-missing-') ||
+        (card.kind === 'upcoming' && card.isMissing !== false)
+      );
       const thumb = img
-        ? `<img class="va-card-thumb" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span class="va-card-thumb-fallback" style="display:none">${escapeHtml(cardFallbackInitials(card))}</span>`
+        ? `<img class="va-card-thumb${isMissingCard ? ' is-missing' : ''}" src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span class="va-card-thumb-fallback" style="display:none">${escapeHtml(cardFallbackInitials(card))}</span>`
         : `<span class="va-card-thumb-fallback">${escapeHtml(cardFallbackInitials(card))}</span>`;
       return `
         <${tag} class="va-card"${hrefAttr}>

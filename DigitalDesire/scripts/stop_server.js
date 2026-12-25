@@ -1,115 +1,94 @@
 /**
- * Stop DigitalDesire Archive Server and Release Port 3001
- * Safely terminates any existing process on port 3001 or node server/app.js instances
+ * [🏴‍☠️ Cpt.Jack/Stop] Stop DigitalDesire Server and Release Port 3001
+ * Uses execFileSync (no shell string execution) with strict numeric PID/port validation.
  */
 
-const { execSync } = require('node:child_process');
-const path = require('node:path');
-const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { createLogger } = require('../../scripts/logger');
 
-let targetPort = 3001;
-try {
-  const cfgPath = path.join(__dirname, '..', 'config.json');
-  if (fs.existsSync(cfgPath)) {
-    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-    if (cfg.server && cfg.server.port) targetPort = parseInt(cfg.server.port, 10);
-  }
-} catch (e) {}
-
-const PORT = parseInt(process.env.PORT || targetPort, 10);
+const log = createLogger('Stop');
+const DEFAULT_PORT = 3001;
+const parsedPort = Number.parseInt(process.env.PORT || String(DEFAULT_PORT), 10);
+const PORT = (Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535) ? parsedPort : DEFAULT_PORT;
+const VAULT_MARKER = 'DigitalDesire';
 
 function getPidsListeningOnPort(port) {
   const pids = new Set();
+  const safePort = Number.parseInt(port, 10);
+  if (!Number.isInteger(safePort) || safePort <= 0 || safePort > 65535) return [];
   try {
     if (process.platform === 'win32') {
-      const output = execSync(`netstat -ano -p tcp`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      const lines = output.split('\n');
-      for (const line of lines) {
-        if (line.includes(`:${port}`) && line.includes('LISTENING')) {
+      const output = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of output.split(/\r?\n/)) {
+        if (line.includes(':' + safePort) && line.includes('LISTENING')) {
           const parts = line.trim().split(/\s+/);
-          const pid = parseInt(parts[parts.length - 1], 10);
-          if (!isNaN(pid) && pid > 0 && pid !== process.pid) {
-            pids.add(pid);
-          }
+          const pid = Number.parseInt(parts[parts.length - 1], 10);
+          if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
         }
       }
     } else {
-      const output = execSync(`lsof -ti tcp:${port}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      output.split('\n').forEach(line => {
-        const pid = parseInt(line.trim(), 10);
-        if (!isNaN(pid) && pid !== process.pid) pids.add(pid);
-      });
+      const output = execFileSync('lsof', ['-ti', 'tcp:' + safePort], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of output.split(/\r?\n/)) {
+        const pid = Number.parseInt(line.trim(), 10);
+        if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
+      }
     }
-  } catch (err) {}
+  } catch (_) {
+    // Port may already be free
+  }
   return Array.from(pids);
 }
 
 function getNodeServerPids() {
   const pids = new Set();
+  if (process.platform !== 'win32') return [];
   try {
-    if (process.platform === 'win32') {
-      const psCmd = `powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name = 'node.exe'\\" | Where-Object { $_.CommandLine -like '*DigitalDesire*server*app.js*' } | Select-Object -ExpandProperty ProcessId"`;
-      const output = execSync(psCmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      output.split(/\r?\n/).forEach(line => {
-        const pid = parseInt(line.trim(), 10);
-        if (!isNaN(pid) && pid > 0 && pid !== process.pid) {
-          pids.add(pid);
-        }
-      });
+    const psScript = "Get-CimInstance Win32_Process -Filter \"Name = 'node.exe'\" | Where-Object { $_.CommandLine -like '*" + VAULT_MARKER + "*server/app.js*' -or $_.CommandLine -like '*" + VAULT_MARKER + "*server\\app.js*' } | Select-Object -ExpandProperty ProcessId";
+    const output = execFileSync('powershell.exe', ['-NoProfile', '-Command', psScript], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    for (const line of output.split(/\r?\n/)) {
+      const pid = Number.parseInt(line.trim(), 10);
+      if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
     }
-  } catch (err) {}
+  } catch (_) {
+    // Ignore if unavailable
+  }
   return Array.from(pids);
 }
 
 function killPid(pid) {
+  const safePid = Number.parseInt(pid, 10);
+  if (!Number.isInteger(safePid) || safePid <= 0 || safePid === process.pid) return false;
   try {
     if (process.platform === 'win32') {
-      execSync(`taskkill /F /T /PID ${pid}`, { stdio: 'ignore' });
+      execFileSync('taskkill', ['/F', '/T', '/PID', String(safePid)], { stdio: 'ignore' });
     } else {
-      process.kill(pid, 'SIGKILL');
+      process.kill(safePid, 'SIGKILL');
     }
     return true;
-  } catch (err) {
+  } catch (_) {
     return false;
   }
 }
 
 function stopServer() {
-  console.log(`[DigitalDesire] Checking for running instances on port ${PORT}...`);
-
-  const portPids = getPidsListeningOnPort(PORT);
-  const serverPids = getNodeServerPids();
-  const allPids = Array.from(new Set([...portPids, ...serverPids]));
-
+  log.info('Checking for running ' + VAULT_MARKER + ' instances on port ' + PORT + '...');
+  const allPids = Array.from(new Set([...getPidsListeningOnPort(PORT), ...getNodeServerPids()]));
   if (allPids.length === 0) {
-    console.log(`[DigitalDesire] No existing process found on port ${PORT}. Port is already free.`);
+    log.info('Port ' + PORT + ' is already free.');
     return;
   }
-
-  console.log(`[DigitalDesire] Found running instance(s) with PID(s): ${allPids.join(', ')}.`);
+  let killed = 0;
   for (const pid of allPids) {
     if (killPid(pid)) {
-      console.log(`[DigitalDesire] Successfully terminated process (PID: ${pid}).`);
+      log.ok('Terminated PID ' + pid + ' on port ' + PORT + '.');
+      killed++;
     }
   }
-
-  let remaining = getPidsListeningOnPort(PORT);
-  let attempts = 0;
-  while (remaining.length > 0 && attempts < 5) {
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
-    remaining = getPidsListeningOnPort(PORT);
-    attempts++;
-  }
-
-  if (remaining.length === 0) {
-    console.log(`[DigitalDesire] Port ${PORT} is completely free and ready.`);
-  } else {
-    console.warn(`[DigitalDesire] Warning: Port ${PORT} still has active listener(s): ${remaining.join(', ')}.`);
-  }
+  log.info('Stopped ' + killed + '/' + allPids.length + ' process(es) on port ' + PORT + '.');
 }
 
 if (require.main === module) {
   stopServer();
 }
 
-module.exports = { stopServer, getPidsListeningOnPort };
+module.exports = { stopServer, getPidsListeningOnPort, killPid };

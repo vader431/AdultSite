@@ -535,6 +535,17 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
   object-fit: cover;
   flex-shrink: 0;
   background: rgba(128, 128, 128, 0.16);
+  transition: filter 0.18s ease;
+}
+
+.va-card-thumb.is-missing,
+body.catalog-monochrome-mode .va-card-thumb {
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
+}
+
+.va-card:hover .va-card-thumb.is-missing,
+body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
+  filter: grayscale(100%) contrast(108%) brightness(1);
 }
 
 .va-card-thumb-fallback {

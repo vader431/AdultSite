@@ -93,6 +93,14 @@ services:
       - ./DigitalDesire/cache:/app/DigitalDesire/cache
       - ./DigitalDesire/media:/app/DigitalDesire/media
       - ./DigitalDesire/config.json:/app/DigitalDesire/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3001/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -122,6 +130,14 @@ services:
       - ./MetArtArchive/cache:/app/MetArtArchive/cache
       - ./MetArtArchive/media:/app/MetArtArchive/media
       - ./MetArtArchive/config.json:/app/MetArtArchive/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3002/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -151,6 +167,14 @@ services:
       - ./TwistysArchive/cache:/app/TwistysArchive/cache
       - ./TwistysArchive/media:/app/TwistysArchive/media
       - ./TwistysArchive/config.json:/app/TwistysArchive/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3003/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -180,6 +204,14 @@ services:
       - ./GiveMePink/cache:/app/GiveMePink/cache
       - ./GiveMePink/media:/app/GiveMePink/media
       - ./GiveMePink/config.json:/app/GiveMePink/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3004/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -209,6 +241,14 @@ services:
       - ./Girlsway/cache:/app/Girlsway/cache
       - ./Girlsway/media:/app/Girlsway/media
       - ./Girlsway/config.json:/app/Girlsway/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3005/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -238,6 +278,14 @@ services:
       - ./CinemaVault/cache:/app/CinemaVault/cache
       - ./CinemaVault/media:/app/CinemaVault/media
       - ./CinemaVault/config.json:/app/CinemaVault/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3006/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -267,6 +315,14 @@ services:
       - ./WeLiveTogether/cache:/app/WeLiveTogether/cache
       - ./WeLiveTogether/media:/app/WeLiveTogether/media
       - ./WeLiveTogether/config.json:/app/WeLiveTogether/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3007/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:
@@ -296,6 +352,14 @@ services:
       - ./PenthouseArchive/cache:/app/PenthouseArchive/cache
       - ./PenthouseArchive/media:/app/PenthouseArchive/media
       - ./PenthouseArchive/config.json:/app/PenthouseArchive/config.json
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3010/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       studiosites-net:
         aliases:

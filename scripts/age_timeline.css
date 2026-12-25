@@ -195,6 +195,17 @@
   object-fit: cover;
   object-position: top center;
   display: block;
+  transition: filter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.at-portrait-img.is-missing,
+body.catalog-monochrome-mode .at-portrait-img {
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
+}
+
+.at-node:hover .at-portrait-img.is-missing,
+body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
+  filter: grayscale(100%) contrast(108%) brightness(1);
 }
 
 .at-portrait-fallback {

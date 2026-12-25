@@ -50,12 +50,12 @@ console.log('===================================================================
 let errors = 0;
 let checkedFiles = 0;
 
-// 1. Check JS Syntax Across Core Engine, Scripts, StudioSites + StudioGateway
+const studioGatewayDir = path.join(DESKTOP_ROOT, 'StudioGateway');
 const jsFiles = [
   ...collectJsFiles(path.join(STUDIO_SITES_ROOT, 'core')),
   ...collectJsFiles(path.join(STUDIO_SITES_ROOT, 'scripts')),
   ...STUDIOS.flatMap(s => collectJsFiles(path.join(STUDIO_SITES_ROOT, s.folder))),
-  ...collectJsFiles(path.join(DESKTOP_ROOT, 'StudioGateway'))
+  ...(fs.existsSync(studioGatewayDir) ? collectJsFiles(studioGatewayDir) : [])
 ];
 
 for (const file of jsFiles) {
@@ -80,13 +80,15 @@ for (const st of STUDIOS) {
   const htmlTxt = fs.readFileSync(path.join(dir, 'client/index.html'), 'utf8');
   const hasEcoBar = htmlTxt.includes('ecosystem_bar.js');
 
-  // Ensure shoot_date column exists in SQLite
+  // Ensure shoot_date column exists when SQLite DB is initialized (fresh clones skip unless --strict-db)
   const dbPath = path.join(dir, 'data/library.sqlite');
-  const isCiEnv = process.env.CI === 'true' || process.argv.includes('--ci');
-  let shootColOk = !fs.existsSync(dbPath) && isCiEnv;
+  const strictDb = process.argv.includes('--strict-db');
+  const dbExists = fs.existsSync(dbPath);
+  let shootColOk = !dbExists && !strictDb;
+  let dbStateLabel = dbExists ? 'ok' : (strictDb ? 'MISSING' : 'uninit');
   let relCount = 0;
   let perfCount = 0;
-  if (fs.existsSync(dbPath)) {
+  if (dbExists) {
     const db = new DatabaseSync(dbPath);
     try {
       try { db.exec(`ALTER TABLE ${st.releaseTable} ADD COLUMN shoot_date TEXT`); } catch (_) {}
@@ -94,6 +96,7 @@ for (const st of STUDIOS) {
       shootColOk = cols.includes('shoot_date');
       relCount = db.prepare(`SELECT COUNT(*) as c FROM ${st.releaseTable}`).get()?.c || 0;
       perfCount = db.prepare(`SELECT COUNT(*) as c FROM ${st.performerTable}`).get()?.c || 0;
+      if (!shootColOk) dbStateLabel = 'no-shoot_date';
     } finally {
       db.close();
     }
@@ -103,7 +106,7 @@ for (const st of STUDIOS) {
   if (!allOk) errors++;
 
   console.log(
-    `[2/3] ${st.folder.padEnd(18)} (:${st.port}) | Releases: ${String(relCount).padStart(4)} | Performers: ${String(perfCount).padStart(4)} | Parity: ${allOk ? 'PASS' : 'FAIL'}`
+    `[2/3] ${st.folder.padEnd(18)} (:${st.port}) | Releases: ${String(relCount).padStart(4)} | Performers: ${String(perfCount).padStart(4)} | DB: ${dbStateLabel.padEnd(6)} | Parity: ${allOk ? 'PASS' : 'FAIL'}`
   );
 }
 

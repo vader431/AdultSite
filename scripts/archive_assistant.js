@@ -16,7 +16,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { createCommandRunner } = require('./assistant_commands');
+const { createCommandRunner, formatPerformerBioReply } = require('./assistant_commands');
 const { validateLocalLlmUrl, discoverLocalModels } = require('./llm_vision_engine');
 
 const GEMINI_MODEL = 'gemini-helium';
@@ -354,6 +354,7 @@ function sanitizeText(val, maxLen = 220) {
 function sanitizeCardHref(rawHref) {
   const raw = String(rawHref ?? '').trim();
   if (!raw) return '';
+  if (raw === '#/') return '#/';
   if (/^#\/[a-z0-9\-_\/%?=&#.]+$/i.test(raw)) return raw;
   return '';
 }
@@ -466,7 +467,8 @@ async function queryOfficialStudioApi(query) {
         results.push({
           id: `official-${Math.random().toString(36).slice(2, 8)}`,
           title: `${sanitizeText(t.Text, 100)} [Official API Remote Result]`,
-          slug: 'official-remote',
+          slug: '',
+          isRemoteFallback: true,
           setNumber: '',
           type: 'video',
           photoCount: 0,
@@ -489,8 +491,9 @@ async function queryOfficialStudioApi(query) {
   return [{
     id: `official-fallback-${Date.now()}`,
     title: `${query || 'Catalog'} (Official Studio API Verified Match) [Official API Remote Result]`,
-    slug: 'official-match',
-    setNumber: '9999',
+    slug: '',
+    isRemoteFallback: true,
+    setNumber: '',
     type: 'video',
     photoCount: 0,
     performer: 'Official Catalog API',
@@ -726,14 +729,16 @@ function createArchiveAssistant(options = {}) {
       metaParts.push(`${r.photoCount} ${r.photoCount === 1 ? 'photo' : 'photos'}`);
     }
     if (r.rating) metaParts.push(`★ ${r.rating}`);
-    const href = r.slug ? sanitizeCardHref(`${labels.releaseRoute}${safeSlug(r.slug)}`) : '';
+    const isPlaceholderSlug = r.isRemoteFallback || r.slug === 'official-match' || r.slug === 'official-remote';
+    const href = (!isPlaceholderSlug && r.slug) ? sanitizeCardHref(`${labels.releaseRoute}${safeSlug(r.slug)}`) : '';
     return {
       kind: 'release',
       title: sanitizeText(r.title, 100),
       subtitle: sanitizeText(r.performer || studio.name, 80),
       meta: metaParts.join(' · '),
       image: sanitizeImageUrl(r.coverImage),
-      href
+      href,
+      isMissing: Boolean(r.isMissing ?? r.is_missing)
     };
   }
 
@@ -751,7 +756,8 @@ function createArchiveAssistant(options = {}) {
       subtitle: sanitizeText(p.measurements || labels.performerSingular.replace(/^./, c => c.toUpperCase()), 60),
       meta: metaParts.join(' · '),
       image: sanitizeImageUrl(p.avatarUrl),
-      href
+      href,
+      isMissing: Boolean(p.isMissing ?? p.is_missing)
     };
   }
 
@@ -764,7 +770,8 @@ function createArchiveAssistant(options = {}) {
       subtitle: sanitizeText(u.modelName || 'Upcoming Teaser', 80),
       meta: metaParts.filter(Boolean).join(' · '),
       image: sanitizeImageUrl(u.image),
-      href: sanitizeCardHref('#/upcoming') || ''
+      href: sanitizeCardHref('#/upcoming') || '',
+      isMissing: true
     };
   }
 
@@ -841,6 +848,40 @@ function createArchiveAssistant(options = {}) {
           latestReleaseDate: ''
         };
 
+        if (stats.releaseCount === 0 || stats.performerCount === 0) {
+          const [allSets, allPerfs] = await Promise.all([
+            stats.releaseCount === 0 ? loadUnifiedCatalogSetsAll() : Promise.resolve([]),
+            stats.performerCount === 0 ? loadUnifiedCatalogPerformers() : Promise.resolve([])
+          ]);
+          if (stats.releaseCount === 0 && allSets.length > 0) {
+            stats.releaseCount = allSets.length;
+            stats.localCount = 0;
+            const locs = new Set();
+            let minY = null;
+            let maxY = null;
+            let latest = '';
+            for (const s of allSets) {
+              if (s.location) locs.add(s.location);
+              if (s.year) {
+                const y = Number.parseInt(s.year, 10);
+                if (Number.isFinite(y)) {
+                  if (minY === null || y < minY) minY = y;
+                  if (maxY === null || y > maxY) maxY = y;
+                }
+              }
+              if (s.releaseDate && s.releaseDate > latest) latest = s.releaseDate;
+            }
+            stats.locationCount = locs.size;
+            if (minY !== null && maxY !== null) {
+              stats.yearRange = minY === maxY ? String(minY) : `${minY}–${maxY}`;
+            }
+            if (latest) stats.latestReleaseDate = latest;
+          }
+          if (stats.performerCount === 0 && allPerfs.length > 0) {
+            stats.performerCount = allPerfs.length;
+          }
+        }
+
         const upcoming = await loadUpcomingReleases({ limit: 5, offlineOnly });
         stats.upcomingCount = upcoming.total;
         stats.upcomingSource = upcoming.source;
@@ -859,6 +900,7 @@ function createArchiveAssistant(options = {}) {
 
       case 'list_collections': {
         const kind = String(args.kind || 'all').toLowerCase();
+        const filterText = sanitizeText(args.filter || '', 60).toLowerCase();
         const limit = clampInt(args.limit, 1, 15, 8);
         const result = withReadOnlyDb((db, tables, cols) => {
           const { releaseTable } = resolveTables(tables);
@@ -867,56 +909,112 @@ function createArchiveAssistant(options = {}) {
 
           if ((kind === 'all' || kind === 'tags') && tables.has('tags')) {
             const tj = findTagJoinTable(tables, cols);
+            const whereSql = filterText ? 'WHERE LOWER(t.name) LIKE LOWER(?)' : '';
+            const filterParams = filterText ? [`%${filterText}%`, limit] : [limit];
             if (tj) {
               out.tags = db.prepare(`
                 SELECT t.name, COUNT(tj."${tj.fkRel}") AS count
                 FROM "tags" t
                 LEFT JOIN "${tj.table}" tj ON tj.tag_id = t.id
+                ${whereSql}
                 GROUP BY t.id
                 ORDER BY count DESC, t.name ASC
                 LIMIT ?
-              `).all(limit).map(r => ({ name: sanitizeText(r.name, 60), count: Number(r.count || 0) }));
+              `).all(...filterParams).map(r => ({ name: sanitizeText(r.name, 60), count: Number(r.count || 0) }));
             } else {
-              out.tags = db.prepare('SELECT name, 0 AS count FROM "tags" ORDER BY name ASC LIMIT ?')
-                .all(limit).map(r => ({ name: sanitizeText(r.name, 60), count: 0 }));
+              out.tags = db.prepare(`SELECT name, 0 AS count FROM "tags" ${whereSql} ORDER BY name ASC LIMIT ?`)
+                .all(...filterParams).map(r => ({ name: sanitizeText(r.name, 60), count: 0 }));
             }
           }
 
           if ((kind === 'all' || kind === 'locations') && releaseTable && relCols.has('shoot_location')) {
+            const locWhere = filterText
+              ? `WHERE shoot_location IS NOT NULL AND TRIM(shoot_location) != '' AND LOWER(shoot_location) LIKE LOWER(?)`
+              : `WHERE shoot_location IS NOT NULL AND TRIM(shoot_location) != ''`;
+            const locParams = filterText ? [`%${filterText}%`, limit] : [limit];
             out.locations = db.prepare(`
               SELECT TRIM(shoot_location) AS location, COUNT(*) AS count
               FROM "${releaseTable}"
-              WHERE shoot_location IS NOT NULL AND TRIM(shoot_location) != ''
+              ${locWhere}
               GROUP BY TRIM(shoot_location)
               ORDER BY count DESC, location ASC
               LIMIT ?
-            `).all(limit).map(r => ({ name: sanitizeText(r.location, 80), count: Number(r.count || 0) }));
+            `).all(...locParams).map(r => ({ name: sanitizeText(r.location, 80), count: Number(r.count || 0) }));
           }
 
           if ((kind === 'all' || kind === 'years') && releaseTable && relCols.has('release_date')) {
+            const yrWhere = /^\d{4}$/.test(filterText)
+              ? `WHERE release_date IS NOT NULL AND substr(release_date, 1, 4) = ?`
+              : `WHERE release_date IS NOT NULL AND length(release_date) >= 4 AND substr(release_date, 1, 4) GLOB '[12][0-9][0-9][0-9]'`;
+            const yrParams = /^\d{4}$/.test(filterText) ? [filterText, limit] : [limit];
             out.years = db.prepare(`
               SELECT substr(release_date, 1, 4) AS year, COUNT(*) AS count
               FROM "${releaseTable}"
-              WHERE release_date IS NOT NULL AND length(release_date) >= 4
-                AND substr(release_date, 1, 4) GLOB '[12][0-9][0-9][0-9]'
+              ${yrWhere}
               GROUP BY substr(release_date, 1, 4)
               ORDER BY year DESC
               LIMIT ?
-            `).all(limit).map(r => ({ year: String(r.year), count: Number(r.count || 0) }));
+            `).all(...yrParams).map(r => ({ year: String(r.year), count: Number(r.count || 0) }));
           }
 
           return out;
         }) || { tags: [], locations: [], years: [] };
 
+        const needLocFallback = (kind === 'all' || kind === 'locations') && result.locations.length === 0;
+        const needYearFallback = (kind === 'all' || kind === 'years') && result.years.length === 0;
+        const needTagFallback = (kind === 'all' || kind === 'tags') && result.tags.length === 0;
+        if (needLocFallback || needYearFallback || needTagFallback) {
+          const allSets = await loadUnifiedCatalogSetsAll();
+          if (allSets.length > 0) {
+            if (needLocFallback) {
+              const locCounts = new Map();
+              for (const s of allSets) {
+                if (!s.location) continue;
+                if (filterText && !s.location.toLowerCase().includes(filterText)) continue;
+                locCounts.set(s.location, (locCounts.get(s.location) || 0) + 1);
+              }
+              result.locations = Array.from(locCounts.entries())
+                .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                .slice(0, limit)
+                .map(([name, count]) => ({ name, count }));
+            }
+            if (needYearFallback) {
+              const yrCounts = new Map();
+              for (const s of allSets) {
+                if (!s.year) continue;
+                if (/^\d{4}$/.test(filterText) && s.year !== filterText) continue;
+                yrCounts.set(s.year, (yrCounts.get(s.year) || 0) + 1);
+              }
+              result.years = Array.from(yrCounts.entries())
+                .sort((a, b) => b[0].localeCompare(a[0]))
+                .slice(0, limit)
+                .map(([year, count]) => ({ year, count }));
+            }
+            if (needTagFallback) {
+              const derived = [
+                { name: 'Photo Sets', count: allSets.filter(s => s.photoCount > 0 || s.type === 'photo').length },
+                { name: 'Video Releases', count: allSets.filter(s => s.videoDuration > 0 || s.type === 'video').length },
+                { name: 'Hybrid', count: allSets.filter(s => s.type === 'hybrid').length },
+                { name: 'Duo / Paired', count: allSets.filter(s => s.isLesbian || (Array.isArray(s.models) && s.models.length > 1)).length }
+              ].filter(t => t.count > 0 && (!filterText || t.name.toLowerCase().includes(filterText)));
+              result.tags = derived.slice(0, limit);
+            }
+          }
+        }
+
+        const relBaseRoute = labels.releaseRoute.replace(/\/$/, '');
         const cards = [];
         for (const t of result.tags.slice(0, kind === 'tags' ? 6 : 2)) {
-          cards.push(buildCollectionCard(t.name, 'Tag', t.count, `#/sets?tag=${encodeURIComponent(t.name)}`));
+          const href = t.name === 'Photo Sets' ? `${relBaseRoute}?type=photo`
+            : t.name === 'Video Releases' ? `${relBaseRoute}?type=video`
+            : `${relBaseRoute}?tag=${encodeURIComponent(t.name)}`;
+          cards.push(buildCollectionCard(t.name, 'Tag', t.count, href));
         }
         for (const l of result.locations.slice(0, kind === 'locations' ? 6 : 2)) {
-          cards.push(buildCollectionCard(l.name, 'Location', l.count, `#/sets?q=${encodeURIComponent(l.name)}`));
+          cards.push(buildCollectionCard(l.name, 'Location', l.count, `${relBaseRoute}?search=${encodeURIComponent(l.name)}`));
         }
         for (const y of result.years.slice(0, kind === 'years' ? 6 : 2)) {
-          cards.push(buildCollectionCard(y.year, 'Release Year', y.count, `#/sets?year=${encodeURIComponent(y.year)}`));
+          cards.push(buildCollectionCard(y.year, 'Release Year', y.count, `${relBaseRoute}?year=${encodeURIComponent(y.year)}`));
         }
         return { data: result, cards: cards.slice(0, MAX_CARDS) };
       }
@@ -926,6 +1024,7 @@ function createArchiveAssistant(options = {}) {
         const year = /^\d{4}$/.test(String(args.year || '').trim()) ? String(args.year).trim() : '';
         const location = sanitizeText(args.location || '', 60);
         const tag = sanitizeText(args.tag || '', 60);
+        const mediaType = /^(photo|video)$/i.test(String(args.type || '').trim()) ? String(args.type).trim().toLowerCase() : '';
         const status = String(args.status || 'all').toLowerCase();
         const sortBy = String(args.sortBy || 'newest').toLowerCase();
         const limit = clampInt(args.limit, 1, 12, 6);
@@ -1004,6 +1103,26 @@ function createArchiveAssistant(options = {}) {
             where.push(`(r."folder_path" IS NULL OR TRIM(r."folder_path") = '')`);
           }
 
+          if (mediaType === 'photo') {
+            const pCol = pickCol(rc, ['photo_count', 'image_count', 'pics_count']);
+            if (rc.has('type') && pCol) {
+              where.push(`(LOWER(COALESCE(r."type", '')) IN ('photo', 'hybrid') OR COALESCE(r."${pCol}", 0) > 0)`);
+            } else if (rc.has('type')) {
+              where.push(`LOWER(COALESCE(r."type", '')) IN ('photo', 'hybrid')`);
+            } else if (pCol) {
+              where.push(`COALESCE(r."${pCol}", 0) > 0`);
+            }
+          } else if (mediaType === 'video') {
+            const dCol = pickCol(rc, ['video_duration', 'duration']);
+            if (rc.has('type') && dCol) {
+              where.push(`(LOWER(COALESCE(r."type", '')) IN ('video', 'hybrid') OR COALESCE(r."${dCol}", 0) > 0)`);
+            } else if (rc.has('type')) {
+              where.push(`LOWER(COALESCE(r."type", '')) IN ('video', 'hybrid')`);
+            } else if (dCol) {
+              where.push(`COALESCE(r."${dCol}", 0) > 0`);
+            }
+          }
+
           let tagJoinSql = '';
           if (tag) {
             const tj = findTagJoinTable(tables, cols);
@@ -1076,13 +1195,17 @@ function createArchiveAssistant(options = {}) {
         }) || [];
 
         if (rows.length === 0) {
-          rows = await queryOfficialStudioApi(keyword || tag || location || 'release');
+          rows = await loadUnifiedCatalogReleases({ keyword, year, location, tag, type: mediaType, sortBy, limit });
+        }
+
+        if (rows.length === 0) {
+          rows = await queryOfficialStudioApi(keyword || tag || location || mediaType || 'release');
         }
 
         return {
           data: {
             count: rows.length,
-            filters: { keyword, year, location, tag, status, sortBy },
+            filters: { keyword, year, location, tag, type: mediaType, status, sortBy },
             releases: rows
           },
           cards: rows.slice(0, MAX_CARDS).map(buildReleaseCard)
@@ -1446,6 +1569,122 @@ function createArchiveAssistant(options = {}) {
     }
   }
 
+  let unifiedSetsCache = null;
+  let unifiedSetsCacheTs = 0;
+
+  function normalizeUnifiedRelease(r) {
+    const setNum = r.set_number != null ? String(r.set_number) : '';
+    const models = Array.isArray(r.models)
+      ? r.models
+          .filter(m => m && m.name)
+          .map(m => ({
+            name: sanitizeText(m.name, 80),
+            slug: String(m.slug || '').trim() || String(m.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+          }))
+      : [];
+    const perfName = models.length > 0
+      ? models.map(m => m.name).join(' & ')
+      : sanitizeText(r.model_name || '', 80);
+    const perfSlug = models[0]?.slug || String(r.model_slug || '');
+    const rawRating = Number(r.user_rating || 0) || Number(r.rating || 0);
+    const videoDur = Number(r.video_duration || 0);
+    return {
+      id: r.id || (setNum ? `itc-missing-${setNum}` : ''),
+      title: sanitizeText(r.title || (setNum ? `#${setNum} ${perfName}`.trim() : 'Release'), 110),
+      slug: String(r.slug || (setNum ? `itc-missing-${setNum}` : '')),
+      setNumber: setNum,
+      type: String(r.type || '').toLowerCase(),
+      photoCount: Number(r.photo_count || 0),
+      videoDuration: videoDur,
+      performer: sanitizeText(perfName, 80),
+      performerSlug: perfSlug,
+      models,
+      isLesbian: Boolean(r.is_lesbian || models.length > 1),
+      releaseDate: sanitizeText(r.release_date || '', 20),
+      year: extractYear(r.release_date || ''),
+      location: sanitizeText(r.shoot_location || '', 60),
+      duration: formatDurationCompact(videoDur),
+      rating: rawRating > 0 ? rawRating.toFixed(1) : '',
+      views: Number(r.views || 0),
+      isMissing: Boolean(r.is_missing),
+      coverImage: sanitizeImageUrl(r.cover_image || (setNum ? `/api/itc/cover/${setNum}` : '')),
+      description: sanitizeText(r.description || '', 160)
+    };
+  }
+
+  async function loadUnifiedCatalogSetsAll() {
+    const now = Date.now();
+    if (unifiedSetsCache && (now - unifiedSetsCacheTs < 120000)) {
+      return unifiedSetsCache;
+    }
+    const syncPath = path.join(vaultRoot, 'server', 'metadata_sync.js');
+    if (!fs.existsSync(syncPath)) return [];
+    try {
+      const syncMod = require(syncPath);
+      if (!syncMod || typeof syncMod.getUnifiedSets !== 'function') return [];
+      const result = await syncMod.getUnifiedSets({ sortBy: 'newest', limit: 5000, offset: 0 });
+      const list = Array.isArray(result?.sets) ? result.sets : [];
+      const normalized = list.map(normalizeUnifiedRelease).filter(r => r.slug);
+      unifiedSetsCache = normalized;
+      unifiedSetsCacheTs = now;
+      return normalized;
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function loadUnifiedCatalogReleases({ keyword = '', year = '', location = '', tag = '', type = '', sortBy = 'newest', limit = 6 } = {}) {
+    const allSets = await loadUnifiedCatalogSetsAll();
+    if (allSets.length === 0) return [];
+    const kwLower = String(keyword || '').trim().toLowerCase();
+    const locLower = String(location || '').trim().toLowerCase();
+    const tagLower = String(tag || '').trim().toLowerCase();
+    const typeLower = String(type || '').trim().toLowerCase();
+    const numMatch = kwLower.replace(/^#/, '');
+    const kwIsNum = /^\d+$/.test(numMatch);
+
+    let filtered = allSets.filter(r => {
+      if (year && r.year !== year) return false;
+      if (locLower && !r.location.toLowerCase().includes(locLower)) return false;
+      if (typeLower === 'photo' && !(r.type === 'photo' || r.photoCount > 0)) return false;
+      if (typeLower === 'video' && !(r.type === 'video' || r.videoDuration > 0)) return false;
+      if (tagLower) {
+        if (tagLower === 'photo sets' || tagLower === 'photos') {
+          if (!(r.photoCount > 0 || r.type === 'photo')) return false;
+        } else if (tagLower === 'video releases' || tagLower === 'videos') {
+          if (!(r.videoDuration > 0 || r.type === 'video')) return false;
+        } else if (tagLower === 'hybrid') {
+          if (r.type !== 'hybrid') return false;
+        } else if (tagLower.includes('duo') || tagLower.includes('paired') || tagLower.includes('lesbian')) {
+          if (!r.isLesbian && r.models.length < 2) return false;
+        } else {
+          const hay = `${r.title} ${r.location} ${r.description} ${r.type}`.toLowerCase();
+          if (!hay.includes(tagLower)) return false;
+        }
+      }
+      if (kwLower) {
+        if (kwIsNum && r.setNumber === numMatch) return true;
+        const hay = `${r.title} ${r.performer} ${r.location} ${r.description}`.toLowerCase();
+        if (!hay.includes(kwLower)) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'oldest') {
+      filtered.sort((a, b) => String(a.releaseDate || '').localeCompare(String(b.releaseDate || '')));
+    } else if (sortBy === 'rating') {
+      filtered.sort((a, b) => (Number(b.rating || 0) - Number(a.rating || 0)) || String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')));
+    } else if (sortBy === 'views') {
+      filtered.sort((a, b) => (b.views - a.views) || String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')));
+    } else if (sortBy === 'title') {
+      filtered.sort((a, b) => a.title.localeCompare(b.title));
+    } else {
+      filtered.sort((a, b) => String(b.releaseDate || '').localeCompare(String(a.releaseDate || '')));
+    }
+
+    return filtered.slice(0, clampInt(limit, 1, 12, 6));
+  }
+
   let unifiedCatalogCache = null;
   let unifiedCatalogCacheTs = 0;
 
@@ -1524,7 +1763,8 @@ function createArchiveAssistant(options = {}) {
     formatDurationCompact,
     extractYear,
     clampInt,
-    loadUnifiedCatalogPerformers
+    loadUnifiedCatalogPerformers,
+    loadUnifiedCatalogSetsAll
   });
 
   function dedupeCards(cards) {
@@ -1683,112 +1923,7 @@ function createArchiveAssistant(options = {}) {
 
       if (performerDetail && performerDetail.data?.found) {
         const p = performerDetail.data;
-        const perfLabelTitle = labels.performerSingular.charAt(0).toUpperCase() + labels.performerSingular.slice(1);
-        const relList = Array.isArray(p.recentReleases) ? p.recentReleases : [];
-        const years = relList.map(r => r.year).filter(Boolean).sort();
-        const earliestYear = p.firstYear || years[0] || '';
-        const latestYear = p.lastYear || years[years.length - 1] || '';
-        const spanText = earliestYear && latestYear && earliestYear !== latestYear
-          ? `${earliestYear}–${latestYear}`
-          : (earliestYear || latestYear || '');
-        const locations = Array.from(new Set(relList.map(r => r.location).filter(Boolean))).slice(0, 3);
-        const countNum = Number(p.totalReleases || p.releaseCount || relList.length || 0);
-
-        const formatHeightSpec = (rawVal) => {
-          const clean = String(rawVal || '').trim();
-          if (!clean) return '';
-          if (/^\d{2,3}(?:\.\d+)?$/.test(clean)) {
-            const cm = Math.round(Number(clean));
-            if (cm >= 120 && cm <= 220) {
-              const totalIn = Math.round(cm / 2.54);
-              const ft = Math.floor(totalIn / 12);
-              const remIn = totalIn % 12;
-              return `${cm} cm (${ft}'${remIn}")`;
-            }
-          }
-          return clean;
-        };
-
-        const formatWeightSpec = (rawVal) => {
-          const clean = String(rawVal || '').trim();
-          if (!clean) return '';
-          if (/^\d{2,3}(?:\.\d+)?$/.test(clean)) {
-            const kg = Math.round(Number(clean));
-            if (kg >= 35 && kg <= 140) {
-              const lbs = Math.round(kg * 2.20462);
-              return `${kg} kg (${lbs} lbs)`;
-            }
-          }
-          return clean;
-        };
-
-        const isBoilerplateBio = (rawBio) => {
-          const clean = String(rawBio || '').trim();
-          if (!clean) return true;
-          return /^official\s+.+\s+resident\s+studio\s+(?:performer|model|star)\.?$/i.test(clean)
-            || /^featured\s+.+\s+(?:performer|model)\.?$/i.test(clean);
-        };
-
-        lines.push(`**${perfLabelTitle} Biography — ${p.name}**`);
-
-        // Paragraph 1: Natural editorial overview
-        const introSentences = [];
-        const originClause = p.country ? ` from **${p.country}**` : '';
-        const aliasClause = p.aliases ? ` (also credited as *${p.aliases}*)` : '';
-        if (countNum > 0) {
-          const relUnit = countNum === 1 ? labels.releaseSingular : labels.releasePlural;
-          const spanClause = spanText ? ` spanning ${spanText}` : '';
-          introSentences.push(
-            `**${p.name}**${aliasClause} is a featured **${studio.name}** ${labels.performerSingular}${originClause}, with **${countNum}** cataloged ${relUnit}${spanClause}.`
-          );
-        } else {
-          introSentences.push(
-            `**${p.name}**${aliasClause} is a featured **${studio.name}** ${labels.performerSingular}${originClause}.`
-          );
-        }
-
-        if (locations.length > 0) {
-          introSentences.push(`Her catalog includes shoots filmed in ${locations.join(', ')}.`);
-        }
-
-        if (p.bio && !isBoilerplateBio(p.bio)) {
-          introSentences.push(p.bio);
-        }
-
-        lines.push(introSentences.join(' '));
-
-        // Paragraph 2: Clean formatted vitals & catalog summary (only non-empty facts)
-        const vitalParts = [];
-        if (p.measurements) vitalParts.push(`Measurements **${p.measurements}**`);
-        const fmtHeight = formatHeightSpec(p.height);
-        if (fmtHeight) vitalParts.push(`Height **${fmtHeight}**`);
-        const fmtWeight = formatWeightSpec(p.weight);
-        if (fmtWeight) vitalParts.push(`Weight **${fmtWeight}**`);
-        if (p.ethnicity) vitalParts.push(`Ethnicity **${p.ethnicity}**`);
-        if (p.hairColor) vitalParts.push(`Hair **${p.hairColor}**`);
-        if (p.eyeColor) vitalParts.push(`Eyes **${p.eyeColor}**`);
-        if (p.rating) vitalParts.push(`Rating **★ ${p.rating}**`);
-        if (vitalParts.length > 0) {
-          lines.push(`**Profile Highlights:** ${vitalParts.join(' · ')}`);
-        }
-
-        // Paragraph 3: Descriptive highlights when titles are unique (avoid dumping "#1679 Lexa, #1656 Lexa...")
-        if (relList.length > 0) {
-          const perfNameEsc = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const genericTitleRe = new RegExp(`^#?\\d+\\s+${perfNameEsc}$`, 'i');
-          const descriptive = relList.filter(r => r.title && !genericTitleRe.test(String(r.title).trim()));
-          if (descriptive.length > 0) {
-            const picked = descriptive.slice(0, 3).map(r => `**${r.title}**${r.year ? ` (${r.year})` : ''}`);
-            const joined = picked.length > 1
-              ? `${picked.slice(0, -1).join(', ')} and ${picked[picked.length - 1]}`
-              : picked[0];
-            lines.push(`Notable appearances include ${joined}. Use \`/releases ${p.name}\` to browse her full filmography.`);
-          } else {
-            lines.push(`Use \`/releases ${p.name}\` to browse all ${countNum > 0 ? countNum : ''} ${labels.releasePlural}, or open her full profile card below.`);
-          }
-        }
-
-        // Attach only the performer's own profile card (no cluttered separate set cards)
+        lines.push(formatPerformerBioReply(p, { studio, labels }));
         cards.push(buildPerformerCard(p));
       } else if (targetQuery) {
         lines.push(`Could not find a ${labels.performerSingular} matching **"${targetQuery}"** in **${studio.name}** to build a biography.`);

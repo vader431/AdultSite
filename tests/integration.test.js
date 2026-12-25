@@ -121,9 +121,9 @@ test('Live Express AdultSite vault boots against seeded SQLite archive and serve
 
     // 1. Core shared assets + HTML shell + dynamic service worker + CMS admin
     for (const [routePath, expectedCt, snippet] of [
-      ['/', 'text/html', 'app.js?v=6.5'],
+      ['/', 'text/html', 'app.js?v=7.0'],
       ['/admin', 'text/html', 'adminPrefDynPortraitsEnabled'],
-      ['/sw.js', 'javascript', 'cptjack-shell-studiosites-v1'],
+      ['/sw.js', 'javascript', 'cptjack-shell-studiosites-v2'],
       ['/js/app.js', 'javascript', 'window._routeRenderSeq'],
       ['/js/discovery_studio.js', 'javascript', 'DiscoveryStudio'],
       ['/js/theme_prefs.js', 'javascript', 'theme-fluent-dark'],
@@ -331,7 +331,7 @@ test('Live sister vault (MetArtArchive) serves shared core /admin, /js/app.js, s
 
     const swRes = await fetch(`${baseUrl}/sw.js`);
     assert.equal(swRes.status, 200);
-    assert.ok((await swRes.text()).includes('cptjack-shell-metart-v1'), 'MetArt /sw.js uses metart cache key');
+    assert.ok((await swRes.text()).includes('cptjack-shell-metart-v2'), 'MetArt /sw.js uses metart cache key');
 
     const storageRes = await fetch(`${baseUrl}/api/system/storage`);
     assert.equal(storageRes.status, 200, 'MetArt /api/system/storage returns 200 (configManager fixed)');

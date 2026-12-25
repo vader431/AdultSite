@@ -18,6 +18,10 @@ Central repository-level roadmap and audit backlog (using relative paths). For p
 - [x] Shipped the dual-mode Archive Assistant slide-over drawer (`Ctrl+J` / `⌘J`) across all 9 vaults with explicit `Gemini AI` | `Offline Catalog` toggle, 6 read-only catalog tools, starter prompts, sanitized clickable cards, `localStorage` history, and explicit setup/fallback errors when `GEMINI_API_KEY` is missing or invalid.
 - [x] Fixed exact per-clip `hh:mm:ss` / `mm:ss` runtimes (`POST /api/catalog/exact-durations`), hero showcase runtime badge, Photo Sets-only stills display (`/sets?type=photo`), `window.state` exposure, stale filter clearing, and History Mode `window.location.search` routing across all 9 vaults (`app.js?v=5.5`, 20/20 tests passing).
 
+- [x] **Master Audit Pass 2 (2026-12-25):** Replaced `execSync` with `execFileSync` in all 9 `*/scripts/stop_server.js` (fixed stale default ports on `Girlsway`/`WeLiveTogether`/`PenthouseArchive` + `[🏴‍☠️ Cpt.Jack/Stop]` logger); generated `desktop-apps/package-lock.json`; hardened all 8 sister services in `docker-compose.yml` (`no-new-privileges:true` + per-port `/healthz`); added skip-to-content links across all 8 sister vaults; added iframe-compatible Express CSP in `AdultSite/server/app.js`; tightened `.gitlab-ci.yml` (`npm ci`, `npm run lint`, `npm test`, strict `npm audit`, `npm sbom`, `cargo clippy -- -D warnings`); aligned `scripts/audit_all.js` fresh-clone DB parity (`--strict-db`); added GPU/VRAM & ONNX notes in `docs/PERFORMANCE.md`; refreshed `AGENTS.md` and `CHANGELOG.md` (`styles.css?v=5.6`, `app.js?v=7.0`, `42/42` tests passing).
+
 ## Remaining Manual / Optional Items
-- [ ] Capture real live UI screenshots into `docs/assets/` using a desktop browser (not fabricated).
-- [ ] Continue incremental refactor of legacy `innerHTML` templates inside large studio client files (such as `AdultSite/client/js/app.js` and `admin.js`).
+- [ ] Capture real live UI screenshots into `docs/assets/` (`preview-dark.png`, `preview-light.png`) using a desktop browser (not fabricated).
+- [ ] Generate and commit `desktop-apps/src-tauri/Cargo.lock` from a machine/runner with Rust/Cargo installed.
+- [ ] Continue incremental refactor of legacy `innerHTML` templates inside `core/client/js/app.js`, `core/client/js/admin.js`, and `scripts/assistant_drawer.js`.
+- [ ] Maintainer decision if renaming `package.json` `"name"` from `studio-sites-ecosystem` to `cptjack-web-studiosites` (also requires updating `tests/ecosystem.test.js`).

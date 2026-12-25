@@ -30,8 +30,10 @@ audit:node:
     paths:
       - node_modules/
   script:
-    - npm ci --omit=dev
-    - node scripts/audit_all.js
+    - npm ci
+    - npm run lint
+    - npm test
+    - node scripts/audit_all.js --ci
     - |
       node -e "
         const assert = require('assert');
@@ -57,7 +59,7 @@ audit:rust:
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
   script:
-    - cd desktop-apps/src-tauri && cargo check && (cargo clippy -- -D warnings || true)
+    - cd desktop-apps/src-tauri && cargo check && cargo clippy -- -D warnings
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/'
@@ -66,10 +68,9 @@ audit:rust:
 audit:security-and-sbom:
   stage: audit
   image: node:22-bookworm-slim
-  allow_failure: true
   script:
-    - npm audit --omit=dev --audit-level=high || true
-    - npm sbom --sbom-format=cyclonedx --omit=dev > sbom.cdx.json || true
+    - npm audit --omit=dev --audit-level=high
+    - npm sbom --sbom-format=cyclonedx --omit=dev > sbom.cdx.json
   artifacts:
     paths:
       - sbom.cdx.json

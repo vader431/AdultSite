@@ -1651,7 +1651,7 @@
     if (document.getElementById('ssArchiveAssistantScript')) return;
     const s = document.createElement('script');
     s.id = 'ssArchiveAssistantScript';
-    s.src = '/js/assistant_drawer.js?v=1.1';
+    s.src = '/js/assistant_drawer.js?v=1.2';
     s.defer = true;
     document.head.appendChild(s);
   }
@@ -1661,13 +1661,13 @@
       const link = document.createElement('link');
       link.id = 'ssDynamicPortraitsCss';
       link.rel = 'stylesheet';
-      link.href = '/css/dynamic_portraits.css?v=1.0';
+      link.href = '/css/dynamic_portraits.css?v=2.1';
       document.head.appendChild(link);
     }
     if (!document.getElementById('ssDynamicPortraitsScript')) {
       const s = document.createElement('script');
       s.id = 'ssDynamicPortraitsScript';
-      s.src = '/js/dynamic_portraits.js?v=1.0';
+      s.src = '/js/dynamic_portraits.js?v=2.3';
       s.defer = true;
       document.head.appendChild(s);
     }
@@ -1678,13 +1678,13 @@
       const link = document.createElement('link');
       link.id = 'ssAgeTimelineCss';
       link.rel = 'stylesheet';
-      link.href = '/css/age_timeline.css?v=1.0';
+      link.href = '/css/age_timeline.css?v=1.1';
       document.head.appendChild(link);
     }
     if (!document.getElementById('ssAgeTimelineScript')) {
       const s = document.createElement('script');
       s.id = 'ssAgeTimelineScript';
-      s.src = '/js/age_timeline.js?v=1.0';
+      s.src = '/js/age_timeline.js?v=1.1';
       s.defer = true;
       document.head.appendChild(s);
     }
@@ -1695,13 +1695,13 @@
       const link = document.createElement('link');
       link.id = 'ssCollectionLinkingCss';
       link.rel = 'stylesheet';
-      link.href = '/css/collection_linking.css?v=1.0';
+      link.href = '/css/collection_linking.css?v=1.1';
       document.head.appendChild(link);
     }
     if (!document.getElementById('ssCollectionLinkingScript')) {
       const s = document.createElement('script');
       s.id = 'ssCollectionLinkingScript';
-      s.src = '/js/collection_linking.js?v=1.0';
+      s.src = '/js/collection_linking.js?v=1.2';
       s.defer = true;
       document.head.appendChild(s);
     }

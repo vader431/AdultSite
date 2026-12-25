@@ -1519,7 +1519,11 @@ async function handleRoute() {
         window.ActivationGate.openModal(true, `This release requires an activated ${vName} VIP License. Enter your serial key below to unlock full 4K streaming.`);
         return;
       }
-      const slug = routePath.replace(new RegExp(`^\\/(?:sets|${scenesBase}|scenes)\\/`, 'i'), '');
+      const rawSlug = routePath.replace(new RegExp(`^\\/(?:sets|${scenesBase}|scenes)\\/`, 'i'), '').replace(/\/+$/, '');
+      let slug = rawSlug;
+      try {
+        slug = decodeURIComponent(rawSlug);
+      } catch (_) {}
       await renderSetDetail(main, slug, urlParams);
     } else if (cleanPath === '/models' || cleanPath === '/' + perfBase || cleanPath === '/performers') {
       if (urlParams && urlParams.toString()) {
@@ -1670,9 +1674,13 @@ async function renderHome(container) {
     ? upcomingData.releases
     : [];
 
+  const savedMonoPref = localStorage.getItem('itc_upcoming_monochrome');
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('catalog-monochrome-mode', Boolean(isLibraryEmpty));
+  }
   const monochromeCovers = upcomingConfig.monochromeCovers !== undefined
     ? Boolean(upcomingConfig.monochromeCovers)
-    : (localStorage.getItem('itc_upcoming_monochrome') === 'true');
+    : (savedMonoPref !== null ? savedMonoPref === 'true' : Boolean(isLibraryEmpty));
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);
   }
@@ -2062,15 +2070,18 @@ function renderFeaturedSpotlightCard(m, rank) {
               </a>
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;">
-              ${mSets.slice(0, 16).map(s => `
-                <a href="#/sets/${encodeURIComponent(s.slug || '')}" style="position:relative; aspect-ratio:16/10; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-light); background:#0c0d12; display:block; transition:transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;" title="${escapeHtml(s.title || '')}" onmouseover="this.style.borderColor='var(--accent-gold)'; this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.55)';" onmouseout="this.style.borderColor='var(--border-light)'; this.style.transform='none'; this.style.boxShadow='none';">
-                  <img src="${sanitizeHtmlUrl(s.cover_image, '/assets/demo/cover.webp')}" alt="${escapeHtml(s.title || '')}" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;" loading="lazy">
+              ${mSets.slice(0, 16).map(s => {
+                const isRelMissing = Boolean(isMissing || s.is_missing);
+                return `
+                <a href="#/sets/${encodeURIComponent(s.slug || '')}" class="featured-spotlight-release-card${isRelMissing ? ' is-missing' : ''}" style="position:relative; aspect-ratio:16/10; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-light); background:#0c0d12; display:block; transition:transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;" title="${escapeHtml(s.title || '')}" onmouseover="this.style.borderColor='var(--accent-gold)'; this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.55)';" onmouseout="this.style.borderColor='var(--border-light)'; this.style.transform='none'; this.style.boxShadow='none';">
+                  <img src="${sanitizeHtmlUrl(s.cover_image, '/assets/demo/cover.webp')}" alt="${escapeHtml(s.title || '')}" class="featured-spotlight-release-img${isRelMissing ? ' is-missing' : ''}" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;" loading="lazy">
                   <div style="position:absolute; inset:auto 0 0 0; padding:16px 7px 5px; background:linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 60%, transparent 100%); display:flex; align-items:center; justify-content:space-between; gap:6px; pointer-events:none;">
                     <span style="font-size:10.5px; font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.set_number ? '#' + Number(s.set_number) : escapeHtml(s.title || '')}</span>
                     <span style="background:rgba(0,0,0,0.75); border:1px solid rgba(255,255,255,0.14); font-size:9.5px; font-weight:700; padding:1px 5px; border-radius:3px; color:#fff; flex-shrink:0;">${(s.type === 'video' || s.type === 'hybrid' || s.video_duration > 0) ? '▶ 4K' : ('📷 ' + (Number(s.photo_count) || ''))}</span>
                   </div>
                 </a>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           </div>
         ` : ''}
@@ -2108,6 +2119,9 @@ async function renderFeatured(container) {
   const topFive = (activeModels.length > 0 ? activeModels : models).slice(0, 5);
 
   const isFeaturedEmpty = topFive.length > 0 && Boolean(topFive[0].is_missing);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('catalog-monochrome-mode', Boolean(isFeaturedEmpty));
+  }
 
   const emptyFeaturedBannerHtml = isFeaturedEmpty ? `
     <div class="empty-library-grayscale-banner">
@@ -2911,9 +2925,28 @@ function humanizeClipFilename(filename, fallbackNum = 1) {
 async function renderSetDetail(container, slug, urlParams = null) {
   container.innerHTML = '<div class="loader-container"><div class="spinner"></div><p>Loading release details...</p></div>';
 
+  let normalizedSlug = String(slug || '').trim().replace(/\/+$/, '');
+  try {
+    normalizedSlug = decodeURIComponent(normalizedSlug).trim().replace(/\/+$/, '');
+  } catch (_) {}
+
+  if (!normalizedSlug) {
+    container.innerHTML = `
+      <div class="loader-container">
+        <h2>Release Not Found</h2>
+        <p style="margin-top:10px; color:var(--text-muted);">No release identifier was provided.</p>
+        <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <a href="#/sets" class="btn-primary">Browse Releases</a>
+          <a href="#/" class="btn-secondary">Return to Home</a>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   let set = null;
   try {
-    set = await API.getSet(slug);
+    set = await API.getSet(normalizedSlug);
   } catch (_) {
     set = null;
   }
@@ -2921,13 +2954,23 @@ async function renderSetDetail(container, slug, urlParams = null) {
   if (!set || set.error) {
     const cl = await ensureCollectionLinkingLoaded();
     if (cl && typeof cl.renderCatalogCollectionPage === 'function') {
-      const rendered = await cl.renderCatalogCollectionPage(container, slug);
+      const rendered = await cl.renderCatalogCollectionPage(container, normalizedSlug);
       if (rendered) {
         if (typeof window.initLazyImages === 'function') window.initLazyImages(container);
         return;
       }
     }
-    throw new Error('Release not found in local vault or studio catalog');
+    container.innerHTML = `
+      <div class="loader-container">
+        <h2>Release Not Found</h2>
+        <p style="margin-top:10px; color:var(--text-muted);">We couldn’t find <strong>${escapeHtml(normalizedSlug)}</strong> in the local vault or studio catalog.</p>
+        <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <a href="#/sets" class="btn-primary">Browse Releases</a>
+          <a href="#/" class="btn-secondary">Return to Home</a>
+        </div>
+      </div>
+    `;
+    return;
   }
   if (window.StudioRouter && typeof window.StudioRouter.upgradeToCanonical === 'function') {
     window.StudioRouter.upgradeToCanonical(window.StudioRouter.getSetUrl(set));
@@ -4903,6 +4946,9 @@ async function renderModels(container) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
   const isModelsEmpty = models.length > 0 && Boolean(models[0].is_missing);
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('catalog-monochrome-mode', Boolean(isModelsEmpty));
+  }
 
   const emptyModelsBannerHtml = isModelsEmpty ? `
     <div class="empty-library-grayscale-banner">
@@ -6775,6 +6821,35 @@ async function renderModelDetail(container, slug, options = {}) {
   const primaryBannerSrc = model.banner_url || (mosaicCovers[0] && mosaicCovers[0].cover_image) || model.avatar_url || '/assets/demo/banners/default.webp';
 
   const isModelDetailEmpty = Boolean(model.is_missing || !model.sets || model.sets.length === 0);
+  if (typeof document !== 'undefined' && document.body && isModelDetailEmpty) {
+    document.body.classList.add('catalog-monochrome-mode');
+  }
+
+  const allReleaseDates = [...(model.sets || []), ...(missingSets || [])]
+    .map(s => String(s?.release_date || '').trim())
+    .filter(d => Boolean(d) && /^\d{4}-\d{2}-\d{2}/.test(d))
+    .sort((a, b) => a.localeCompare(b));
+  const firstReleaseDate = allReleaseDates.length > 0 ? allReleaseDates[0] : '';
+  const latestReleaseDate = allReleaseDates.length > 0 ? allReleaseDates[allReleaseDates.length - 1] : '';
+
+  const modelMetaPills = [];
+  if (model.birthdate) {
+    if (model.deathdate) {
+      modelMetaPills.push(`<span title="Born: ${escapeHtml(formatDate(model.birthdate))} • Passed: ${escapeHtml(formatDate(model.deathdate))}">🕊️ Lifespan: <strong>${escapeHtml(formatDate(model.birthdate))} – ${escapeHtml(formatDate(model.deathdate))}</strong></span>`);
+    } else {
+      modelMetaPills.push(`<span title="Born: ${escapeHtml(formatDate(model.birthdate))}">🎂 Born: <strong>${escapeHtml(formatDate(model.birthdate))}</strong></span>`);
+    }
+  }
+  if (model.height) modelMetaPills.push(`<span>Height: <strong>${escapeHtml(model.height)} cm (${Math.floor(model.height / 30.48)}'${Math.round((model.height % 30.48) / 2.54)}")</strong></span>`);
+  if (model.weight) modelMetaPills.push(`<span>Weight: <strong>${escapeHtml(model.weight)} kg (${Math.round(model.weight * 2.20462)} lbs)</strong></span>`);
+  if (model.ethnicity) modelMetaPills.push(`<span>Ethnicity: <strong>${escapeHtml(model.ethnicity)}</strong></span>`);
+  if (model.measurements) modelMetaPills.push(`<span>Measurements: <strong>${escapeHtml(model.measurements)}</strong></span>`);
+  if (firstReleaseDate && latestReleaseDate && firstReleaseDate !== latestReleaseDate) {
+    modelMetaPills.push(`<span>First Release: <strong>${escapeHtml(formatDate(firstReleaseDate))}</strong></span>`);
+    modelMetaPills.push(`<span>Latest: <strong>${escapeHtml(formatDate(latestReleaseDate))}</strong></span>`);
+  } else if (firstReleaseDate) {
+    modelMetaPills.push(`<span>Released: <strong>${escapeHtml(formatDate(firstReleaseDate))}</strong></span>`);
+  }
 
   const emptyModelDetailBannerHtml = isModelDetailEmpty ? `
     <div class="empty-library-grayscale-banner" style="margin-bottom:20px;">
@@ -6908,23 +6983,11 @@ async function renderModelDetail(container, slug, options = {}) {
             </div>
           ` : ''}
 
-          <div class="model-vip-meta-pills">
-            ${model.birthdate ? `
-              ${model.deathdate ? `
-                <span title="Born: ${escapeHtml(formatDate(model.birthdate))} • Passed: ${escapeHtml(formatDate(model.deathdate))}">🕊️ Lifespan: <strong>${escapeHtml(formatDate(model.birthdate))} – ${escapeHtml(formatDate(model.deathdate))}</strong></span>
-              ` : `
-                <span title="Born: ${escapeHtml(formatDate(model.birthdate))}">🎂 Born: <strong>${escapeHtml(formatDate(model.birthdate))}</strong></span>
-              `}
-              <span>•</span>
-            ` : ''}
-            ${model.height ? `<span>Height: <strong>${escapeHtml(model.height)} cm (${Math.floor(model.height / 30.48)}'${Math.round((model.height % 30.48) / 2.54)}")</strong></span> <span>•</span>` : ''}
-            ${model.weight ? `<span>Weight: <strong>${escapeHtml(model.weight)} kg (${Math.round(model.weight * 2.20462)} lbs)</strong></span> <span>•</span>` : ''}
-            ${model.ethnicity ? `<span>Ethnicity: <strong>${escapeHtml(model.ethnicity)}</strong></span> <span>•</span>` : ''}
-            ${model.measurements ? `<span>Measurements: <strong>${escapeHtml(model.measurements)}</strong></span> <span>•</span>` : ''}
-            <span>First Release: <strong>${model.sets.length > 0 ? escapeHtml(formatDate(model.sets[model.sets.length - 1].release_date)) : 'Recent'}</strong></span>
-            <span>•</span>
-            <span>Latest: <strong>${model.sets.length > 0 ? escapeHtml(formatDate(model.sets[0].release_date)) : 'Active'}</strong></span>
-          </div>
+          ${modelMetaPills.length > 0 ? `
+            <div class="model-vip-meta-pills">
+              ${modelMetaPills.join('\n              <span>•</span>\n              ')}
+            </div>
+          ` : ''}
 
           <!-- Milestones & Accolades Dossier Bar -->
           ${renderModelMilestonesDossierHtml(milestones)}
@@ -7249,47 +7312,61 @@ async function renderModelDetail(container, slug, options = {}) {
 window.openPerformerPortraitLightbox = function() {
   const model = window.currentModelData;
   if (!model || !window.lightbox) return;
-
+  const isModelMono = Boolean(
+    model.is_missing ||
+    !model.sets ||
+    model.sets.length === 0 ||
+    (document.body && document.body.classList.contains('catalog-monochrome-mode'))
+  );
   const galleryItems = [];
-  const seenUrls = new Set();
-  const addPhotoItem = (url) => {
-    if (!url || seenUrls.has(url) || url.includes('default.webp')) return;
-    seenUrls.add(url);
+  const seenKeys = new Set();
+  const canonicalKey = (url) => {
+    const m = String(url || '').match(/^\/api\/itc\/(?:portrait|cover)\/(\d+)(?:[?#].*)?$/i);
+    return m ? `itc:${m[1]}` : String(url || '').split(/[?#]/)[0];
+  };
+  const addPhotoItem = (url, isMissing = isModelMono) => {
+    if (!url || url.includes('default.webp')) return;
+    const key = canonicalKey(url);
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
     galleryItems.push({
       relative_path: url,
       thumb_path: url,
-      url
+      url,
+      is_missing: Boolean(isMissing)
     });
   };
 
-  addPhotoItem(model.portrait_url || model.avatar_url);
+  addPhotoItem(model.portrait_url || model.avatar_url, isModelMono);
   if (Array.isArray(model.vertical_photos)) {
-    model.vertical_photos.forEach(vp => addPhotoItem(vp.url || vp.thumb_path));
+    model.vertical_photos.forEach(vp => addPhotoItem(vp.url || vp.thumb_path, Boolean(vp.is_missing || isModelMono)));
   }
   if (model.banner_url && model.banner_url !== model.avatar_url) {
-    addPhotoItem(model.banner_url);
+    addPhotoItem(model.banner_url, isModelMono);
   }
   (model.sets || []).forEach(s => {
-    if (s.cover_image) addPhotoItem(s.cover_image);
+    if (s.cover_image) addPhotoItem(s.cover_image, Boolean(s.is_missing || isModelMono));
   });
 
   if (galleryItems.length === 0 && model.avatar_url) {
     galleryItems.push({
       relative_path: model.avatar_url,
       thumb_path: model.avatar_url,
-      url: model.avatar_url
+      url: model.avatar_url,
+      is_missing: isModelMono
     });
   }
 
   const activeDynamicUrl = (window.DynamicPortraits && typeof window.DynamicPortraits.getActiveProfileUrl === 'function')
     ? window.DynamicPortraits.getActiveProfileUrl(model.slug)
     : null;
-  if (activeDynamicUrl && !seenUrls.has(activeDynamicUrl)) {
-    addPhotoItem(activeDynamicUrl);
+  if (activeDynamicUrl) {
+    addPhotoItem(activeDynamicUrl, isModelMono);
   }
-  const startIdx = activeDynamicUrl ? Math.max(0, galleryItems.findIndex(item => item.url === activeDynamicUrl)) : 0;
+  const activeKey = activeDynamicUrl ? canonicalKey(activeDynamicUrl) : '';
+  const startIdx = activeKey ? Math.max(0, galleryItems.findIndex(item => canonicalKey(item.url) === activeKey)) : 0;
   if (galleryItems.length > 0) {
-    window.lightbox.open(galleryItems, startIdx, `${model.name} — Portrait & Release Covers (${galleryItems.length})`);
+    window.lightbox.open(galleryItems, startIdx, `${model.name} — Portrait & Release Covers (${galleryItems.length})`, { isMonochrome: isModelMono });
   }
 };
 

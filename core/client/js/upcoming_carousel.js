@@ -238,9 +238,11 @@ function renderUpcomingSectionHtml(upcomingData = {}) {
   const upcomingConfig = upcomingData.config || window._activeUpcomingConfig || {};
   window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...upcomingConfig };
 
+  const savedMonoPref = localStorage.getItem('itc_upcoming_monochrome');
+  const isCatalogMono = typeof document !== 'undefined' && document.body && document.body.classList.contains('catalog-monochrome-mode');
   const monochromeCovers = upcomingConfig.monochromeCovers !== undefined
     ? Boolean(upcomingConfig.monochromeCovers)
-    : (localStorage.getItem('itc_upcoming_monochrome') === 'true');
+    : (savedMonoPref !== null ? savedMonoPref === 'true' : Boolean(isCatalogMono));
 
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);
@@ -640,9 +642,11 @@ function initUpcomingCarousel(releases, config = {}, initialIndex = 0) {
 
   window._activeUpcomingConfig = { ...(window._activeUpcomingConfig || {}), ...config };
 
+  const savedMonoPref = localStorage.getItem('itc_upcoming_monochrome');
+  const isCatalogMono = typeof document !== 'undefined' && document.body && document.body.classList.contains('catalog-monochrome-mode');
   const monochromeCovers = window._activeUpcomingConfig.monochromeCovers !== undefined
     ? Boolean(window._activeUpcomingConfig.monochromeCovers)
-    : (localStorage.getItem('itc_upcoming_monochrome') === 'true');
+    : (savedMonoPref !== null ? savedMonoPref === 'true' : Boolean(isCatalogMono));
 
   if (typeof document !== 'undefined' && document.body) {
     document.body.classList.toggle('upcoming-monochrome-active', monochromeCovers);

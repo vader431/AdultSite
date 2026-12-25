@@ -13,6 +13,14 @@ Baseline targets for local desktop, LAN, and single-container Docker deployments
 - **INP (Interaction to Next Paint):** `< 200ms`.
 - **CLS (Cumulative Layout Shift):** `< 0.1` (lazy thumbnails keep intrinsic aspect/placeholder SVGs).
 
+## GPU / VRAM & ONNX Runtime Notes
+- Configure `ONNX_EXECUTION_PROVIDERS` in `.env` (see `.env.example`) to override execution providers (CPU fallback by default; supports CUDA, ROCm, or DirectML depending on local host runtime/drivers).
+- Approximate local model VRAM budgets (from `scripts/llm_vision_engine.js`):
+  - **Deterministic Vision & Editorial Synthesizer:** `0 VRAM` (CPU-only, offline)
+  - **Compact local LLM presets:** `< 1.2 GB` to `< 2.6 GB VRAM`
+  - **Larger local vision/editorial LLM preset:** `~5.5 GB VRAM`
+- Release `onnxruntime-node` sessions or use CPU/Synthesizer mode on systems without dedicated GPU memory.
+
 ## Verification Commands
 ```bash
 npm run doctor

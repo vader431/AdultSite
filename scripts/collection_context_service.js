@@ -56,7 +56,11 @@ function sanitizeStudioUrl(rawUrl) {
 }
 
 function parseSetNumberFromIdentifier(identifier) {
-  const raw = String(identifier || '').trim();
+  let raw = String(identifier || '').trim();
+  try {
+    raw = decodeURIComponent(raw).trim();
+  } catch (_) {}
+  raw = raw.replace(/\/+$/, '');
   if (!raw) return null;
   if (/^\d+$/.test(raw)) return Number.parseInt(raw, 10);
   const missingMatch = raw.match(/(?:^|-)itc-missing-(\d+)$/i);

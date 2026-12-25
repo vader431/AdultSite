@@ -300,27 +300,48 @@
     });
   }
 
+  function canonicalFrameKey(url) {
+    const itcMatch = String(url || '').match(/^\/api\/itc\/(?:portrait|cover)\/(\d+)(?:[?#].*)?$/i);
+    if (itcMatch) return `itc:${itcMatch[1]}`;
+    return String(url || '').split(/[?#]/)[0];
+  }
+
   function dedupeFrames(list) {
     const out = [];
-    const seen = new Set();
+    const seenIndexByKey = new Map();
     const fallbacks = [];
 
     for (const item of list || []) {
       const rawUrl = typeof item === 'string' ? item : item?.url;
       const safeUrl = sanitizePortraitUrl(rawUrl);
-      if (!safeUrl || seen.has(safeUrl)) continue;
-      seen.add(safeUrl);
+      if (!safeUrl) continue;
       const normalized = {
         url: safeUrl,
         source: (typeof item === 'object' && item?.source) || 'cover',
         aspect: (typeof item === 'object' && item?.aspect) || 'portrait',
-        label: (typeof item === 'object' && item?.label) || 'Portrait'
+        label: (typeof item === 'object' && item?.label) || 'Portrait',
+        ...(typeof item === 'object' && Number(item?.set_number) > 0
+          ? { set_number: Number(item.set_number) }
+          : (() => {
+              const m = safeUrl.match(/^\/api\/itc\/(?:portrait|cover)\/(\d+)(?:[?#].*)?$/i);
+              return m ? { set_number: Number(m[1]) } : {};
+            })())
       };
       if (isPlaceholderUrl(safeUrl)) {
         fallbacks.push(normalized);
-      } else {
-        out.push(normalized);
+        continue;
       }
+      const key = canonicalFrameKey(safeUrl);
+      if (seenIndexByKey.has(key)) {
+        const existingIdx = seenIndexByKey.get(key);
+        const existing = out[existingIdx];
+        // Prefer vertical portrait endpoint over cover redirect when both refer to the same ITC set
+        const prefersNew = /\/api\/itc\/portrait\//i.test(safeUrl) && /\/api\/itc\/cover\//i.test(existing.url);
+        if (prefersNew) out[existingIdx] = normalized;
+        continue;
+      }
+      seenIndexByKey.set(key, out.length);
+      out.push(normalized);
     }
 
     return out.length > 0 ? out : fallbacks.slice(0, 1);
@@ -343,7 +364,7 @@
 
     if (!inFlightPools.has(cacheKey)) {
       const reqPromise = global
-        .fetch(`/api/performers/${encodeURIComponent(cleanSlug)}/portraits?source=${encodeURIComponent(cfg.sourceMode)}&limit=12`)
+        .fetch(`/api/performers/${encodeURIComponent(cleanSlug)}/portraits?source=${encodeURIComponent(cfg.sourceMode)}&limit=all`)
         .then((res) => (res && res.ok ? res.json() : null))
         .then((data) => {
           const remoteFrames = Array.isArray(data?.frames) ? dedupeFrames(data.frames) : [];
@@ -361,6 +382,18 @@
     return dedupeFrames([...seeds, ...remote]);
   }
 
+  const MONO_IMG_CLASSES = ['deceased-monochrome', 'model-missing-avatar', 'itc-missing-thumb'];
+
+  function syncMonochromeClasses(sourceImg, targetImg) {
+    if (!targetImg) return;
+    MONO_IMG_CLASSES.forEach((cls) => {
+      const shouldHave = Boolean(sourceImg && sourceImg.classList && sourceImg.classList.contains(cls));
+      if (targetImg.classList) {
+        targetImg.classList.toggle(cls, shouldHave);
+      }
+    });
+  }
+
   function ensureBufferImage(container, baseImg) {
     if (!container) return null;
     let buf = container.querySelector(':scope > .dp-buffer-img');
@@ -369,10 +402,10 @@
       buf.className = 'dp-buffer-img';
       buf.alt = '';
       buf.setAttribute('aria-hidden', 'true');
-      if (baseImg && baseImg.classList.contains('deceased-monochrome')) {
-        buf.classList.add('deceased-monochrome');
-      }
+      syncMonochromeClasses(baseImg, buf);
       container.appendChild(buf);
+    } else if (buf) {
+      syncMonochromeClasses(baseImg, buf);
     }
     return buf;
   }
@@ -402,6 +435,7 @@
       return;
     }
 
+    syncMonochromeClasses(baseImg, buf);
     buf.classList.remove('dp-visible');
     buf.src = safeUrl;
 
@@ -485,21 +519,10 @@
     }
   }
 
-  function updateCardPinMark(wrap, isPinned) {
+  function updateCardPinMark(wrap) {
     if (!wrap || !global.document) return;
-    let mark = wrap.querySelector(':scope > .dp-card-pin-mark');
-    if (isPinned) {
-      if (!mark) {
-        mark = global.document.createElement('span');
-        mark.className = 'dp-card-pin-mark';
-        mark.title = 'Pinned profile portrait';
-        mark.setAttribute('aria-label', 'Pinned profile portrait');
-        mark.textContent = '📌';
-        wrap.appendChild(mark);
-      }
-    } else if (mark) {
-      mark.remove();
-    }
+    const stale = wrap.querySelector(':scope > .dp-card-pin-mark');
+    if (stale) stale.remove();
   }
 
   function applyCardRestingPortrait(card, wrap, img, slug) {
@@ -646,63 +669,315 @@
     }
   }
 
+  let activePickerBackdrop = null;
+
+  function closePhotoPicker() {
+    if (activePickerBackdrop) {
+      const opener = activePickerBackdrop._opener;
+      if (activePickerBackdrop._onKeyDown && global.document) {
+        global.document.removeEventListener('keydown', activePickerBackdrop._onKeyDown);
+      }
+      activePickerBackdrop.remove();
+      activePickerBackdrop = null;
+      if (opener && typeof opener.focus === 'function') {
+        try { opener.focus(); } catch (_) {}
+      }
+    }
+  }
+
+  function escapeHtmlText(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatSourceCategory(source) {
+    const s = String(source || '').toLowerCase();
+    if (s === 'avatar' || s === 'portrait') return 'portraits';
+    if (s === 'still') return 'stills';
+    return 'covers';
+  }
+
+  function formatSourceLabel(frameOrSource) {
+    const frame = (frameOrSource && typeof frameOrSource === 'object') ? frameOrSource : null;
+    const rawNum = frame ? Number(frame.set_number || 0) : 0;
+    const urlStr = frame ? String(frame.url || '') : '';
+    const urlMatch = !rawNum && urlStr.match(/^\/api\/itc\/(?:portrait|cover)\/(\d+)(?:[?#].*)?$/i);
+    const setNum = rawNum > 0 ? rawNum : (urlMatch ? Number(urlMatch[1]) : 0);
+    if (setNum > 0) return `#${setNum}`;
+
+    const s = String(frame ? frame.source : frameOrSource || '').toLowerCase();
+    if (s === 'avatar' || s === 'portrait') return 'Portrait';
+    if (s === 'still') return 'Still';
+    if (s === 'catalog') return 'Collection';
+    return 'Cover';
+  }
+
+  async function openPhotoPicker(modelOrSlug, openerEl) {
+    if (!global.document || !global.document.body) return false;
+    closePhotoPicker();
+
+    const targetSlug = normalizeSlug(
+      typeof modelOrSlug === 'string'
+        ? modelOrSlug
+        : (modelOrSlug?.slug || modelOrSlug?.name || profileState?.slug || '')
+    );
+    if (!targetSlug) return false;
+
+    const modelName = (typeof modelOrSlug === 'object' && modelOrSlug?.name)
+      ? modelOrSlug.name
+      : (profileState?.modelName || targetSlug.replace(/-/g, ' '));
+    const isDeceased = Boolean(
+      (typeof modelOrSlug === 'object' && modelOrSlug?.deathdate) ||
+      profileState?.img?.classList?.contains('deceased-monochrome')
+    );
+    const isMissingStyle = Boolean(
+      profileState?.img?.classList?.contains('model-missing-avatar') ||
+      profileState?.img?.classList?.contains('itc-missing-thumb') ||
+      global.document.body.classList.contains('catalog-monochrome-mode')
+    );
+
+    const seedFrames = (profileState && profileState.slug === targetSlug && Array.isArray(profileState.frames))
+      ? profileState.frames.slice()
+      : (typeof modelOrSlug === 'object' ? buildModelSeedFrames(modelOrSlug, getConfig().sourceMode) : []);
+
+    const backdrop = global.document.createElement('div');
+    backdrop.className = 'dp-picker-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'dpPickerTitle');
+    backdrop._opener = openerEl || global.document.activeElement;
+
+    const activePin = getPin(targetSlug);
+    const currentUrl = activePin?.url || (profileState && profileState.slug === targetSlug ? profileState.frames[profileState.activeIndex]?.url : '');
+
+    backdrop.innerHTML = `
+      <div class="dp-picker-dialog">
+        <div class="dp-picker-header">
+          <div class="dp-picker-heading">
+            <h2 id="dpPickerTitle" class="dp-picker-title">Choose Profile Picture</h2>
+            <div class="dp-picker-sub">
+              <span>${escapeHtmlText(modelName)}</span>
+              <span class="dp-picker-count" id="dpPickerCount">Loading photos…</span>
+            </div>
+          </div>
+          <button type="button" class="dp-picker-close" data-dp-picker="close" aria-label="Close photo picker">&times;</button>
+        </div>
+        <div class="dp-picker-tabs" id="dpPickerTabs" role="tablist" aria-label="Filter photos"></div>
+        <div class="dp-picker-body" id="dpPickerBody">
+          <div class="dp-picker-grid" id="dpPickerGrid"></div>
+        </div>
+        <div class="dp-picker-footer">
+          <button type="button" class="dp-picker-btn dp-picker-btn-ghost" data-dp-picker="reset" ${activePin ? '' : 'disabled'}>Use Default Auto</button>
+          <div class="dp-picker-footer-right">
+            ${typeof global.openPerformerPortraitLightbox === 'function' ? '<button type="button" class="dp-picker-btn dp-picker-btn-ghost" data-dp-picker="gallery">Open Fullscreen Gallery</button>' : ''}
+            <button type="button" class="dp-picker-btn dp-picker-btn-primary" data-dp-picker="close">Done</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const onKeyDown = (ev) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closePhotoPicker();
+      }
+    };
+    backdrop._onKeyDown = onKeyDown;
+    global.document.addEventListener('keydown', onKeyDown);
+
+    backdrop.addEventListener('click', (ev) => {
+      if (ev.target === backdrop) {
+        closePhotoPicker();
+        return;
+      }
+      const actionBtn = ev.target.closest('[data-dp-picker]');
+      if (!actionBtn) return;
+      const action = actionBtn.getAttribute('data-dp-picker');
+      if (action === 'close') {
+        closePhotoPicker();
+      } else if (action === 'gallery') {
+        closePhotoPicker();
+        if (typeof global.openPerformerPortraitLightbox === 'function') {
+          global.openPerformerPortraitLightbox();
+        }
+      } else if (action === 'reset') {
+        clearPin(targetSlug);
+        if (profileState && profileState.slug === targetSlug) {
+          profileState.activeIndex = 0;
+          profileState.isPlaying = shouldCycleProfile(targetSlug) && profileState.frames.length > 1;
+          const restUrl = profileState.frames[0]?.url;
+          if (restUrl) swapImageSmooth(profileState.box, profileState.img, restUrl);
+          if (profileState.isPlaying) startProfileTimer();
+          renderProfileControls();
+        }
+        syncPinnedCardsForSlug(targetSlug);
+        if (typeof global.showToast === 'function') {
+          global.showToast('Profile picture reset to default');
+        }
+        renderGrid(allFrames, activeFilter);
+        actionBtn.disabled = true;
+      }
+    });
+
+    global.document.body.appendChild(backdrop);
+    activePickerBackdrop = backdrop;
+
+    const closeBtn = backdrop.querySelector('.dp-picker-close');
+    if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+
+    let allFrames = dedupeFrames(seedFrames);
+    let activeFilter = 'all';
+
+    const countEl = backdrop.querySelector('#dpPickerCount');
+    const tabsEl = backdrop.querySelector('#dpPickerTabs');
+    const gridEl = backdrop.querySelector('#dpPickerGrid');
+    const resetBtn = backdrop.querySelector('[data-dp-picker="reset"]');
+
+    const renderTabs = (list) => {
+      if (!tabsEl) return;
+      const cats = new Set(list.map((f) => formatSourceCategory(f.source)));
+      if (cats.size <= 1) {
+        tabsEl.style.display = 'none';
+        tabsEl.innerHTML = '';
+        return;
+      }
+      tabsEl.style.display = '';
+      const defs = [
+        { key: 'all', label: 'All', count: list.length },
+        { key: 'portraits', label: 'Portraits', count: list.filter((f) => formatSourceCategory(f.source) === 'portraits').length },
+        { key: 'covers', label: 'Covers', count: list.filter((f) => formatSourceCategory(f.source) === 'covers').length },
+        { key: 'stills', label: 'Stills', count: list.filter((f) => formatSourceCategory(f.source) === 'stills').length }
+      ].filter((d) => d.key === 'all' || d.count > 0);
+      tabsEl.innerHTML = defs.map((d) => `
+        <button type="button" role="tab" aria-selected="${activeFilter === d.key ? 'true' : 'false'}" class="dp-picker-tab${activeFilter === d.key ? ' active' : ''}" data-dp-filter="${d.key}">
+          ${d.label} <span class="dp-picker-tab-count">${d.count}</span>
+        </button>
+      `).join('');
+      tabsEl.querySelectorAll('[data-dp-filter]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          activeFilter = tab.getAttribute('data-dp-filter') || 'all';
+          renderTabs(allFrames);
+          renderGrid(allFrames, activeFilter);
+        });
+      });
+    };
+
+    const renderGrid = (list, filterKey) => {
+      if (!gridEl) return;
+      const saved = getPin(targetSlug);
+      const selectedUrl = saved?.url || currentUrl;
+      const filtered = filterKey === 'all'
+        ? list
+        : list.filter((f) => formatSourceCategory(f.source) === filterKey);
+
+      if (countEl) {
+        countEl.textContent = `${list.length} ${list.length === 1 ? 'photo' : 'photos'}`;
+      }
+
+      if (!filtered.length) {
+        gridEl.innerHTML = '<div class="dp-picker-empty">No studio photos available for this filter yet.</div>';
+        return;
+      }
+
+      const imgCls = [
+        'dp-picker-img',
+        isMissingStyle ? 'is-missing' : '',
+        isDeceased ? 'deceased-monochrome' : ''
+      ].filter(Boolean).join(' ');
+
+      gridEl.innerHTML = filtered.map((frame, i) => {
+        const isSelected = Boolean(selectedUrl && frame.url === selectedUrl);
+        const tileLabel = formatSourceLabel(frame);
+        return `
+          <button type="button" class="dp-picker-tile is-loading${isSelected ? ' is-selected' : ''}" data-dp-idx="${i}" title="${escapeHtmlText(frame.label || tileLabel)}" aria-pressed="${isSelected ? 'true' : 'false'}">
+            <img src="${escapeHtmlText(frame.url)}" alt="${escapeHtmlText(frame.label || modelName)}" class="${imgCls}" referrerpolicy="no-referrer">
+            <span class="dp-picker-tile-check" aria-hidden="true">✓</span>
+            <span class="dp-picker-tile-label">${escapeHtmlText(tileLabel)}</span>
+          </button>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('.dp-picker-img').forEach((imgEl) => {
+        const tile = imgEl.closest('.dp-picker-tile');
+        const markLoaded = () => {
+          if (tile) tile.classList.remove('is-loading');
+        };
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+          markLoaded();
+        } else {
+          imgEl.addEventListener('load', markLoaded, { once: true });
+        }
+        imgEl.addEventListener('error', () => {
+          if (tile) tile.remove();
+        });
+      });
+
+      gridEl.querySelectorAll('.dp-picker-tile').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          const idx = Number.parseInt(tile.getAttribute('data-dp-idx'), 10);
+          const chosen = filtered[idx];
+          if (!chosen) return;
+          setPin(targetSlug, chosen);
+          if (profileState && profileState.slug === targetSlug) {
+            const matchIdx = profileState.frames.findIndex((f) => f.url === chosen.url);
+            if (matchIdx >= 0) {
+              profileState.activeIndex = matchIdx;
+            } else {
+              profileState.frames = [chosen, ...profileState.frames];
+              profileState.activeIndex = 0;
+            }
+            profileState.isPlaying = false;
+            stopProfileTimer();
+            swapImageSmooth(profileState.box, profileState.img, chosen.url);
+            renderProfileControls();
+          }
+          syncPinnedCardsForSlug(targetSlug);
+          gridEl.querySelectorAll('.dp-picker-tile').forEach((el) => {
+            el.classList.remove('is-selected');
+            el.setAttribute('aria-pressed', 'false');
+          });
+          tile.classList.add('is-selected');
+          tile.setAttribute('aria-pressed', 'true');
+          if (resetBtn) resetBtn.disabled = false;
+          if (typeof global.showToast === 'function') {
+            global.showToast('Profile photo updated');
+          }
+        });
+      });
+    };
+
+    renderTabs(allFrames);
+    renderGrid(allFrames, activeFilter);
+
+    const fullPool = await fetchPortraitPool(targetSlug, seedFrames);
+    if (activePickerBackdrop !== backdrop) return true;
+    allFrames = dedupeFrames(fullPool);
+    if (profileState && profileState.slug === targetSlug) {
+      profileState.frames = allFrames;
+    }
+    renderTabs(allFrames);
+    renderGrid(allFrames, activeFilter);
+    return true;
+  }
+
   function renderProfileControls() {
     if (!profileState || !profileState.box) return;
-    const { box, slug, frames, activeIndex, isPlaying } = profileState;
+    const { box, slug, frames } = profileState;
     const scrim = box.querySelector(':scope > .dp-hero-scrim');
     if (!scrim) return;
 
-    const total = Math.max(1, frames.length);
-    const counterEl = scrim.querySelector('.dp-hero-counter');
-    if (counterEl) {
-      counterEl.textContent = profileState.previewOverride && profileState.previewOverride.label
-        ? profileState.previewOverride.label
-        : `${Math.min(activeIndex + 1, total)} / ${total}`;
+    const btn = scrim.querySelector('[data-dp-action="pick"]');
+    if (btn) {
+      const hasCustom = Boolean(getPin(slug));
+      const countLabel = frames.length > 1 ? ` (${frames.length})` : '';
+      btn.textContent = hasCustom ? 'Change Photo' : `Change Photo${countLabel}`;
+      btn.title = 'Choose a profile picture from available studio photos';
+      btn.setAttribute('aria-label', btn.title);
     }
-
-    const playBtn = scrim.querySelector('[data-dp-action="toggle"]');
-    if (playBtn) {
-      playBtn.textContent = isPlaying ? '⏸' : '▶';
-      playBtn.title = isPlaying ? 'Pause portrait cycling' : 'Play portrait cycling';
-      playBtn.setAttribute('aria-label', playBtn.title);
-    }
-
-    const pin = getPin(slug);
-    const activeFrame = frames[activeIndex];
-    const isCurrentPinned = Boolean(pin && activeFrame && pin.url === activeFrame.url);
-    const pinBtn = scrim.querySelector('[data-dp-action="pin"]');
-    if (pinBtn) {
-      pinBtn.classList.toggle('dp-pinned', isCurrentPinned);
-      pinBtn.textContent = isCurrentPinned ? '📌' : '📍';
-      pinBtn.title = isCurrentPinned
-        ? 'Unpin this portrait (resume dynamic cycling)'
-        : 'Pin this portrait as permanent profile photo';
-      pinBtn.setAttribute('aria-label', pinBtn.title);
-      pinBtn.setAttribute('aria-pressed', isCurrentPinned ? 'true' : 'false');
-    }
-
-    const track = scrim.querySelector('.dp-hero-track');
-    if (track && global.document) {
-      const segCount = Math.min(total, 12);
-      const mappedIdx = activeIndex % segCount;
-      if (track.children.length !== segCount) {
-        track.textContent = '';
-        for (let i = 0; i < segCount; i++) {
-          const seg = global.document.createElement('span');
-          seg.className = 'dp-hero-seg' + (i === mappedIdx ? ' active' : '');
-          track.appendChild(seg);
-        }
-      } else {
-        for (let i = 0; i < track.children.length; i++) {
-          track.children[i].classList.toggle('active', i === mappedIdx);
-        }
-      }
-    }
-
-    const navButtons = scrim.querySelectorAll('[data-dp-action="prev"], [data-dp-action="next"], [data-dp-action="toggle"]');
-    navButtons.forEach((btn) => {
-      btn.style.display = total > 1 ? 'inline-flex' : 'none';
-    });
   }
 
   async function showProfileFrame(nextIndex) {
@@ -767,7 +1042,8 @@
             url: s.cover_image,
             source: isCatalog ? 'catalog' : 'cover',
             aspect: 'landscape',
-            label: s.title || 'Release Cover'
+            label: s.title || 'Release Cover',
+            ...(Number(s.set_number) > 0 ? { set_number: Number(s.set_number) } : {})
           });
         }
       });
@@ -810,6 +1086,7 @@
 
     profileState = {
       slug,
+      modelName: model.name || slug,
       box,
       img,
       frames,
@@ -823,66 +1100,24 @@
       img.src = frames[initialIndex].url;
     }
 
-    // Mount scrim controls cleanly (remove stale if re-rendered)
+    // Mount clean single Change Photo button (replaces old pin bar & slider track)
     const oldScrim = box.querySelector(':scope > .dp-hero-scrim');
     if (oldScrim) oldScrim.remove();
 
     const scrim = global.document.createElement('div');
     scrim.className = 'dp-hero-scrim';
     scrim.innerHTML = `
-      <div class="dp-hero-bar">
-        <div class="dp-hero-nav">
-          <button type="button" class="dp-hero-btn" data-dp-action="prev" title="Previous portrait" aria-label="Previous portrait">‹</button>
-          <button type="button" class="dp-hero-btn" data-dp-action="toggle" title="Pause portrait cycling" aria-label="Pause portrait cycling">⏸</button>
-          <button type="button" class="dp-hero-btn" data-dp-action="next" title="Next portrait" aria-label="Next portrait">›</button>
-        </div>
-        <span class="dp-hero-counter">1 / ${Math.max(1, frames.length)}</span>
-        <button type="button" class="dp-hero-btn" data-dp-action="pin" title="Pin this portrait" aria-label="Pin this portrait" aria-pressed="false">📍</button>
-      </div>
-      <div class="dp-hero-track" aria-hidden="true"></div>
+      <button type="button" class="dp-hero-change-btn" data-dp-action="pick" title="Choose a profile picture from available studio photos" aria-label="Choose a profile picture">
+        Change Photo
+      </button>
     `;
 
     scrim.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      const btn = ev.target.closest('[data-dp-action]');
+      const btn = ev.target.closest('[data-dp-action="pick"]');
       if (!btn || !profileState) return;
-      const action = btn.getAttribute('data-dp-action');
-
-      if (action === 'prev') {
-        showProfileFrame(profileState.activeIndex - 1);
-      } else if (action === 'next') {
-        showProfileFrame(profileState.activeIndex + 1);
-      } else if (action === 'toggle') {
-        if (getPin(profileState.slug)) {
-          clearPin(profileState.slug);
-        }
-        profileState.isPlaying = !profileState.isPlaying;
-        renderProfileControls();
-        if (profileState.isPlaying) startProfileTimer();
-        else stopProfileTimer();
-      } else if (action === 'pin') {
-        const activeFrame = profileState.frames[profileState.activeIndex];
-        if (!activeFrame) return;
-        const currentPin = getPin(profileState.slug);
-        if (currentPin && currentPin.url === activeFrame.url) {
-          clearPin(profileState.slug);
-          profileState.isPlaying = shouldCycleProfile(profileState.slug);
-          renderProfileControls();
-          if (profileState.isPlaying) startProfileTimer();
-          if (typeof global.showToast === 'function') {
-            global.showToast('Portrait unpinned — dynamic cycling resumed');
-          }
-        } else {
-          setPin(profileState.slug, activeFrame);
-          profileState.isPlaying = false;
-          stopProfileTimer();
-          renderProfileControls();
-          if (typeof global.showToast === 'function') {
-            global.showToast('📌 Portrait pinned for this performer');
-          }
-        }
-      }
+      openPhotoPicker(model, btn);
     });
 
     box.appendChild(scrim);
@@ -1080,6 +1315,8 @@
     fetchPortraitPool,
     attachCards,
     attachProfileHero,
+    openPhotoPicker,
+    closePhotoPicker,
     setPreviewOverride,
     clearPreviewOverride,
     getActiveProfileUrl,

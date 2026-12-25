@@ -503,7 +503,7 @@ function buildSearchAutocompleteHtml(query, models, sets, {
         : String(m.shoot_location || m.country || '').trim();
       return `
         <a id="${idPrefix}-${optIdx}" role="option" aria-selected="false" data-ac-idx="${optIdx}" data-ac-type="link" data-ac-href="#/models/${slug}"${yearRange ? ` data-ac-year="${escapeHtml(yearRange)}"` : ''}${locLabel ? ` data-ac-location="${escapeHtml(locLabel)}"` : ''} href="#/models/${slug}" ${onPickAttr} class="search-ac-item">
-          <img src="${avatar}" alt="${escapeHtml(m.name)}" class="search-ac-thumb search-ac-thumb-circle" loading="lazy" onerror="this.onerror=null; this.src='/assets/demo/cover.webp';">
+          <img src="${avatar}" alt="${escapeHtml(m.name)}" class="search-ac-thumb search-ac-thumb-circle${m.is_missing ? ' is-missing-thumb itc-missing-thumb' : ''}" loading="lazy" onerror="this.onerror=null; this.src='/assets/demo/cover.webp';">
           <div class="search-ac-info">
             <div class="search-ac-title">${highlightSearchMatch(m.name, query)}</div>
             <div class="search-ac-sub">
@@ -537,7 +537,7 @@ function buildSearchAutocompleteHtml(query, models, sets, {
       const shootLocation = String(s.shoot_location || s.location || s.city || '').trim();
       return `
         <a id="${idPrefix}-${optIdx}" role="option" aria-selected="false" data-ac-idx="${optIdx}" data-ac-type="link" data-ac-href="#/sets/${slug}"${releaseYear ? ` data-ac-year="${escapeHtml(releaseYear)}"` : ''}${shootLocation ? ` data-ac-location="${escapeHtml(shootLocation)}"` : ''} href="#/sets/${slug}" ${onPickAttr} class="search-ac-item">
-          <img src="${cover}" alt="${escapeHtml(s.title)}" class="search-ac-thumb" loading="lazy" onerror="this.onerror=null; this.src='${fallback}';">
+          <img src="${cover}" alt="${escapeHtml(s.title)}" class="search-ac-thumb${s.is_missing ? ' is-missing-thumb itc-missing-thumb' : ''}" loading="lazy" onerror="this.onerror=null; this.src='${fallback}';">
           <div class="search-ac-info">
             <div class="search-ac-title">
               ${s.set_number ? `<strong class="search-ac-num">#${highlightSearchMatch(String(s.set_number), query)}</strong> ` : ''}${highlightSearchMatch(s.title, query)}

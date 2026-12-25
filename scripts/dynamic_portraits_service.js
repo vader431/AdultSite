@@ -1,7 +1,7 @@
 /**
  * StudioSites Shared Dynamic Profile Pictures Service
  * Provides:
- *  - GET /api/performers/:slug/portraits?source=all|local|covers&limit=12
+ *  - GET /api/performers/:slug/portraits?source=all|local|covers&limit=all|<n>
  *  - GET /css/dynamic_portraits.css
  *  - GET /js/dynamic_portraits.js
  *
@@ -234,7 +234,7 @@ function collectCatalogFrames(studioDir, folder, slug, sourceMode, addFrame) {
 
     matches.sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.setNum - a.setNum);
 
-    for (const m of matches.slice(0, 12)) {
+    for (const m of matches) {
       if (sourceMode === 'all') {
         addFrame({
           url: `/api/itc/portrait/${m.setNum}`,
@@ -243,14 +243,15 @@ function collectCatalogFrames(studioDir, folder, slug, sourceMode, addFrame) {
           label: `${m.title} — Portrait`,
           set_number: m.setNum
         });
+      } else {
+        addFrame({
+          url: `/api/itc/cover/${m.setNum}`,
+          source: 'catalog',
+          aspect: 'landscape',
+          label: m.title,
+          set_number: m.setNum
+        });
       }
-      addFrame({
-        url: `/api/itc/cover/${m.setNum}`,
-        source: 'catalog',
-        aspect: 'landscape',
-        label: m.title,
-        set_number: m.setNum
-      });
     }
   }
 }
@@ -265,12 +266,15 @@ function resolvePerformerPortraits({
   studioSitesRoot = path.resolve(__dirname, '..'),
   slug = '',
   sourceMode = 'all',
-  limit = 12
+  limit = 'all'
 } = {}) {
   const normalizedMode = ['all', 'local', 'covers'].includes(String(sourceMode || '').toLowerCase())
     ? String(sourceMode).toLowerCase()
     : 'all';
-  const maxFrames = Math.max(1, Math.min(20, Number.parseInt(limit, 10) || 12));
+  const rawLimit = String(limit ?? '').trim().toLowerCase();
+  const maxFrames = (!rawLimit || rawLimit === 'all' || rawLimit === '0')
+    ? 200
+    : Math.max(1, Math.min(200, Number.parseInt(rawLimit, 10) || 200));
   const cleanSlug = String(slug || '').trim();
   const studioDir = path.join(studioSitesRoot, folder);
 
@@ -468,7 +472,7 @@ function resolvePerformerPortraits({
                     JOIN set_models sm ON r.id = sm.set_id
                     WHERE sm.model_id = ?
                     ORDER BY ${orderCol}
-                    LIMIT 16
+                    LIMIT 200
                   `).all(performer.id);
                 } else if (releaseTable === 'movies' && tables.has('movie_performers')) {
                   releaseRows = db.prepare(`
@@ -477,7 +481,7 @@ function resolvePerformerPortraits({
                     JOIN movie_performers mp ON r.id = mp.movie_id
                     WHERE mp.performer_id = ?
                     ORDER BY ${orderCol}
-                    LIMIT 16
+                    LIMIT 200
                   `).all(performer.id);
                 } else if (releaseTable === 'scenes' && tables.has('scene_roommates')) {
                   releaseRows = db.prepare(`
@@ -486,7 +490,7 @@ function resolvePerformerPortraits({
                     JOIN scene_roommates sr ON r.id = sr.scene_id
                     WHERE sr.roommate_id = ?
                     ORDER BY ${orderCol}
-                    LIMIT 16
+                    LIMIT 200
                   `).all(performer.id);
                 } else if (releaseTable === 'photosets' && rCols.has('pet_id')) {
                   releaseRows = db.prepare(`
@@ -494,7 +498,7 @@ function resolvePerformerPortraits({
                     FROM photosets r
                     WHERE r.pet_id = ?
                     ORDER BY ${orderCol}
-                    LIMIT 16
+                    LIMIT 200
                   `).all(performer.id);
                 }
               } catch (_) {}
@@ -574,7 +578,7 @@ function attachDynamicPortraitsRoutes(app, { folder, studio, studioSitesRoot }) 
       return res.status(400).json({ error: 'Invalid performer slug' });
     }
     const sourceMode = String(req.query.source || 'all').toLowerCase();
-    const limit = Number.parseInt(req.query.limit, 10) || 12;
+    const limit = req.query.limit !== undefined ? String(req.query.limit) : 'all';
 
     try {
       const payload = resolvePerformerPortraits({

@@ -26,7 +26,7 @@ const STUDIO_SW_META = {
 function renderServiceWorkerScript(studioFolder) {
   const meta = STUDIO_SW_META[studioFolder] || { slug: 'studiosites', label: 'StudioSites' };
   const cachePrefix = `cptjack-shell-${meta.slug}-`;
-  const cacheName = `${cachePrefix}v1`;
+  const cacheName = `${cachePrefix}v2`;
 
   return `/* [🏴‍☠️ Cpt.Jack/SW] Lightweight offline shell service worker for ${meta.label} */
 const CACHE_NAME = '${cacheName}';
@@ -91,8 +91,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static shell assets (CSS/JS/icons/manifest): stale-while-revalidate
-  if (/\\.(?:css|js|svg|png|ico|webp|webmanifest)$/i.test(url.pathname)) {
+  // App scripts & styles: network-first with offline cache fallback so updates show immediately
+  if (/\\.(?:css|js)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Static shell icons/images/manifest: stale-while-revalidate
+  if (/\\.(?:svg|png|ico|webp|webmanifest)$/i.test(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(req).then((cached) => {

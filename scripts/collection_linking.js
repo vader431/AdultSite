@@ -264,13 +264,14 @@
         ? (idx === 0 ? 'Featured Performer' : 'Co-Star')
         : 'Featured Performer';
 
+      const isMissingAvatar = Boolean(ctx.isCatalogOnly || p.is_missing);
       return `
         <div class="cl-performer-row">
           <a href="${escapeHtml(profileUrl)}" class="cl-performer-avatar-link" title="Open ${escapeHtml(p.name)} profile">
             <img
               src="${escapeHtml(portrait)}"
               alt="${escapeHtml(p.name)}"
-              class="cl-performer-avatar"
+              class="cl-performer-avatar${isMissingAvatar ? ' cl-is-missing' : ''}"
               loading="lazy"
               referrerpolicy="no-referrer"
               onerror="this.onerror=null;this.src='/assets/demo/avatars/default.webp';"
@@ -298,7 +299,7 @@
       const prevBtn = disc.prev
         ? `
           <a href="${escapeHtml(prevUrl)}" class="cl-discog-btn is-prev" title="Older release by ${escapeHtml(primary.name)} (Alt+Left)">
-            ${disc.prev.cover_image ? `<img src="${escapeHtml(disc.prev.cover_image)}" alt="" class="cl-discog-thumb" loading="lazy" referrerpolicy="no-referrer">` : ''}
+            ${disc.prev.cover_image ? `<img src="${escapeHtml(disc.prev.cover_image)}" alt="" class="cl-discog-thumb${(disc.prev.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
             <div class="cl-discog-text">
               <div class="cl-discog-dir">← Older</div>
               <div class="cl-discog-title">${escapeHtml(disc.prev.title)}</div>
@@ -317,7 +318,7 @@
       const nextBtn = disc.next
         ? `
           <a href="${escapeHtml(nextUrl)}" class="cl-discog-btn is-next" title="Newer release by ${escapeHtml(primary.name)} (Alt+Right)">
-            ${disc.next.cover_image ? `<img src="${escapeHtml(disc.next.cover_image)}" alt="" class="cl-discog-thumb" loading="lazy" referrerpolicy="no-referrer">` : ''}
+            ${disc.next.cover_image ? `<img src="${escapeHtml(disc.next.cover_image)}" alt="" class="cl-discog-thumb${(disc.next.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
             <div class="cl-discog-text">
               <div class="cl-discog-dir">Newer →</div>
               <div class="cl-discog-title">${escapeHtml(disc.next.title)}</div>
@@ -372,13 +373,14 @@
       if (item.is_missing) metaParts.push('Catalog');
       else metaParts.push('In Vault');
 
+      const isMissingItem = Boolean(item.is_missing || ctx.isCatalogOnly);
       return `
-        <a href="${escapeHtml(href)}" class="cl-more-card">
+        <a href="${escapeHtml(href)}" class="cl-more-card${isMissingItem ? ' is-missing' : ''}">
           <div class="cl-more-thumb-wrap">
             <img
               src="${escapeHtml(cover)}"
               alt="${escapeHtml(item.title)}"
-              class="cl-more-thumb"
+              class="cl-more-thumb${isMissingItem ? ' cl-is-missing' : ''}"
               loading="lazy"
               referrerpolicy="no-referrer"
             >
@@ -485,7 +487,7 @@
             <img
               src="${escapeHtml(coverUrl)}"
               alt="${escapeHtml(release.title)}"
-              class="cl-catalog-cover-img"
+              class="cl-catalog-cover-img cl-is-missing"
               referrerpolicy="no-referrer"
             >
             <div class="cl-catalog-cover-scrim">
@@ -532,11 +534,11 @@
     const coverStage = container.querySelector('#clCatalogCoverStage');
     const openCoverLightbox = () => {
       if (global.lightbox && typeof global.lightbox.open === 'function') {
-        const items = [{ relative_path: coverUrl, thumb_path: coverUrl, url: coverUrl }];
+        const items = [{ relative_path: coverUrl, thumb_path: coverUrl, url: coverUrl, is_missing: true }];
         if (release.portrait_image) {
-          items.push({ relative_path: release.portrait_image, thumb_path: release.portrait_image, url: release.portrait_image });
+          items.push({ relative_path: release.portrait_image, thumb_path: release.portrait_image, url: release.portrait_image, is_missing: true });
         }
-        global.lightbox.open(items, 0, release.title);
+        global.lightbox.open(items, 0, release.title, { isMonochrome: true });
       }
     };
     if (coverStage) {
@@ -572,7 +574,7 @@
           sec.style.display = '';
           grid.innerHTML = safeSamples.map((u, idx) => `
             <button type="button" class="cl-sample-tile" data-sample-idx="${idx}" title="View studio sample ${idx + 1} in Lightbox">
-              <img src="${escapeHtml(u)}" alt="${escapeHtml(release.title)} sample ${idx + 1}" class="cl-sample-img" loading="lazy" referrerpolicy="no-referrer">
+              <img src="${escapeHtml(u)}" alt="${escapeHtml(release.title)} sample ${idx + 1}" class="cl-sample-img cl-is-missing" loading="lazy" referrerpolicy="no-referrer">
             </button>
           `).join('');
 
@@ -580,8 +582,8 @@
             const tile = ev.target.closest('[data-sample-idx]');
             if (!tile || !global.lightbox || typeof global.lightbox.open !== 'function') return;
             const startIdx = Number.parseInt(tile.getAttribute('data-sample-idx'), 10) || 0;
-            const lbItems = safeSamples.map((u) => ({ relative_path: u, thumb_path: u, url: u }));
-            global.lightbox.open(lbItems, startIdx, `${release.title} — Studio Samples`);
+            const lbItems = safeSamples.map((u) => ({ relative_path: u, thumb_path: u, url: u, is_missing: true }));
+            global.lightbox.open(lbItems, startIdx, `${release.title} — Studio Samples`, { isMonochrome: true });
           });
         })
         .catch(() => {});

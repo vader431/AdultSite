@@ -566,12 +566,12 @@ test('global search autocomplete highlights matches safely, includes tags/locati
     if (vault === 'AdultSite') {
       assert.equal((vCss.match(/^\.search-box input \{/gm) || []).length, 1, 'AdultSite must have exactly one top-level .search-box input rule');
     }
-    assert.ok(vHtml.includes('styles.css?v=5.3'), `${vault} styles.css cache-bust missing`);
-    assert.ok(vHtml.includes('app.js?v=6.5'), `${vault} app.js cache-bust missing`);
+    assert.ok(vHtml.includes('styles.css?v=5.6'), `${vault} styles.css cache-bust missing`);
+    assert.ok(vHtml.includes('app.js?v=7.0'), `${vault} app.js cache-bust missing`);
     assert.ok(vHtml.includes('theme_prefs.js?v=1.0'), `${vault} theme_prefs.js script missing`);
-    assert.ok(vHtml.includes('upcoming_carousel.js?v=1.0'), `${vault} upcoming_carousel.js script missing`);
+    assert.ok(vHtml.includes('upcoming_carousel.js?v=1.1'), `${vault} upcoming_carousel.js script missing`);
     assert.ok(vHtml.includes('media_player.js?v=1.1'), `${vault} media_player.js script missing`);
-    assert.ok(vHtml.includes('search_engine.js?v=1.1'), `${vault} search_engine.js script missing`);
+    assert.ok(vHtml.includes('search_engine.js?v=1.2'), `${vault} search_engine.js script missing`);
   }
 });
 
@@ -987,7 +987,7 @@ test('Archive Assistant provides dual Gemini AI / Offline Catalog engines, all 6
     assert.ok(bridge.includes('attachArchiveAssistant('), 'bridge mounts assistant');
     assert.ok(bridge.includes('/js/assistant_drawer.js') && bridge.includes('/css/assistant_drawer.css'), 'bridge serves drawer assets');
     assert.ok(bar.includes('loadArchiveAssistantScript()'), 'ecosystem_bar auto-loads drawer');
-    assert.ok(bar.includes('/js/assistant_drawer.js?v=1.1'), 'ecosystem_bar cache-busts upgraded drawer');
+    assert.ok(bar.includes('/js/assistant_drawer.js?v=1.2'), 'ecosystem_bar cache-busts upgraded drawer');
     assert.ok(drawerJs.includes('vaModeGemini') && drawerJs.includes('vaModeOffline') && drawerJs.includes('vaModeOllama'), 'drawer exposes engine toggle with Ollama');
     assert.ok(drawerJs.includes('vaOllamaEndpointInput') && drawerJs.includes('vaOllamaModelInput'), 'drawer exposes Ollama config inputs');
     assert.ok(drawerJs.includes('vaSlashMenu') && drawerJs.includes('applySlashSelection') && drawerJs.includes('dispatchActions'), 'drawer exposes slash autocomplete & action dispatcher');
@@ -1593,7 +1593,7 @@ test('Performer <-> Collection linking resolves owned and catalog context, elimi
   ];
   for (const vault of vaults) {
     const vHtml = fs.readFileSync(path.join(rootDir, vault, 'client', 'index.html'), 'utf8');
-    assert.ok(vHtml.includes('app.js?v=6.5'), `${vault} index.html must bump app.js?v=6.5`);
+    assert.ok(vHtml.includes('app.js?v=7.0'), `${vault} index.html must bump app.js?v=7.0`);
   }
 });
 
@@ -2554,11 +2554,14 @@ test('Local Qwen3-TTS config validation, voice commands, /who is multi-word alia
   assert.equal(parsedWhoIs?.command, 'whois');
   assert.equal(parsedWhoIs?.args, 'Luxe La Fox');
 
-  // /who is Luxe La Fox executes /whois dossier directly
+  // /who is Luxe La Fox executes /whois dossier directly (single profile card, no separate release cards)
   const whoIsRes = await assistant.chat({ mode: 'offline', message: '/who is Luxe La Fox' });
   assert.equal(whoIsRes.ok, true);
   assert.equal(whoIsRes.commandUsed, '/whois');
   assert.ok(whoIsRes.reply.includes('Luxe La Fox'), '/who is returns performer dossier');
+  assert.ok(!whoIsRes.reply.includes('recent sets shown'), '/who is must not show legacy release list header');
+  assert.equal(whoIsRes.cards.length, 1, '/who is attaches only the performer profile card');
+  assert.equal(whoIsRes.cards[0].kind, 'performer', '/who is card must be performer');
   assert.ok(whoIsRes.cards.some(c => c.href === '#/models/luxe-la-fox'));
 
   // /who Luxe La Fox also resolves cleanly
@@ -2636,6 +2639,97 @@ test('Archive Assistant status exposes all 6 studio-localized quick-action catal
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
 });
+
+test('Release slug normalization and assistant fallback never emit dead official-match links', async () => {
+  const { parseSetNumberFromIdentifier } = require('../scripts/collection_context_service');
+  assert.equal(parseSetNumberFromIdentifier('itc-missing-1679/'), 1679);
+  assert.equal(parseSetNumberFromIdentifier('2096-luxe%20la%20fox/'), 2096);
+  assert.equal(parseSetNumberFromIdentifier('official-match'), null);
+
+  const coreApp = fs.readFileSync(path.join(__dirname, '..', 'core', 'client', 'js', 'app.js'), 'utf8');
+  assert.ok(coreApp.includes('<h2>Release Not Found</h2>'), 'renderSetDetail must render a graceful Release Not Found state');
+  assert.ok(!coreApp.includes("throw new Error('Release not found in local vault or studio catalog')"), 'renderSetDetail must not throw uncaught Route rendering error');
+
+  const { createArchiveAssistant } = require('../scripts/archive_assistant');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-no-dead-links-'));
+  const dbPath = path.join(tmpDir, 'library.sqlite');
+  const db = new (require('node:sqlite').DatabaseSync)(dbPath);
+  db.exec(`
+    CREATE TABLE sets (id INTEGER PRIMARY KEY, title TEXT, slug TEXT, release_date TEXT, set_number INTEGER, type TEXT);
+    CREATE TABLE models (id INTEGER PRIMARY KEY, name TEXT, slug TEXT);
+  `);
+  db.close();
+
+  const assistant = createArchiveAssistant({
+    folder: 'NoCatalogVault',
+    vaultRoot: tmpDir,
+    studioSitesRoot: tmpDir,
+    dbPath,
+    studio: { id: 'nc', name: 'NoCatalogVault', releaseTable: 'sets', performerTable: 'models' }
+  });
+
+  const origFetch = global.fetch;
+  global.fetch = async () => ({ ok: false, json: async () => ({}) });
+  try {
+    const res = await assistant.chat({ mode: 'offline', message: '/top' });
+    const cards = Array.isArray(res?.cards) ? res.cards : [];
+    for (const card of cards) {
+      assert.ok(!String(card.href || '').includes('official-match'), 'card href must not point to official-match');
+      assert.ok(!String(card.href || '').includes('official-remote'), 'card href must not point to official-remote');
+      if (String(card.title || '').includes('Official API Remote Result')) {
+        assert.equal(card.href, '', 'synthetic fallback card must be non-navigable');
+      }
+    }
+  } finally {
+    global.fetch = origFetch;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Monochrome preview consistency holds across all 9 vaults and widgets, and Profile Picture Picker replaces hero pin bar and slider', () => {
+  const root = path.join(__dirname, '..');
+  const vaults = [
+    'AdultSite', 'DigitalDesire', 'MetArtArchive', 'TwistysArchive',
+    'GiveMePink', 'Girlsway', 'CinemaVault', 'WeLiveTogether', 'PenthouseArchive'
+  ];
+
+  // Every vault stylesheet must stay strictly 100% grayscale on missing/catalog/monochrome rules
+  for (const vault of vaults) {
+    const css = fs.readFileSync(path.join(root, vault, 'client', 'css', 'styles.css'), 'utf8');
+    const non100 = css.match(/filter:[^;\n]*grayscale\((?!100%)\d+%/g) || [];
+    assert.equal(non100.length, 0, `${vault} must not contain partial/color-flash grayscale rules: ${non100.join(', ')}`);
+    assert.ok(css.includes('.search-ac-thumb.is-missing-thumb'), `${vault} missing search autocomplete monochrome rule`);
+  }
+
+  // Shared widgets mark & style missing/catalog previews consistently
+  const dpJs = fs.readFileSync(path.join(root, 'scripts', 'dynamic_portraits.js'), 'utf8');
+  const dpCss = fs.readFileSync(path.join(root, 'scripts', 'dynamic_portraits.css'), 'utf8');
+  const clJs = fs.readFileSync(path.join(root, 'scripts', 'collection_linking.js'), 'utf8');
+  const clCss = fs.readFileSync(path.join(root, 'scripts', 'collection_linking.css'), 'utf8');
+  const atJs = fs.readFileSync(path.join(root, 'scripts', 'age_timeline.js'), 'utf8');
+  const atCss = fs.readFileSync(path.join(root, 'scripts', 'age_timeline.css'), 'utf8');
+  const adJs = fs.readFileSync(path.join(root, 'scripts', 'assistant_drawer.js'), 'utf8');
+  const adCss = fs.readFileSync(path.join(root, 'scripts', 'assistant_drawer.css'), 'utf8');
+  const searchJs = fs.readFileSync(path.join(root, 'core', 'client', 'js', 'search_engine.js'), 'utf8');
+
+  assert.ok(dpJs.includes("'model-missing-avatar'") && dpJs.includes('syncMonochromeClasses'), 'dynamic_portraits.js must mirror monochrome classes onto buffer image');
+  assert.ok(dpJs.includes('openPhotoPicker') && dpJs.includes('dp-hero-change-btn'), 'dynamic_portraits.js must provide Change Photo picker modal');
+  assert.ok(!dpJs.includes('dp-hero-track') && !dpJs.includes('data-dp-action="pin"'), 'dynamic_portraits.js must remove hero slider track and pushpin button');
+  assert.ok(dpCss.includes('.dp-picker-dialog') && !dpCss.includes('.dp-hero-track') && !dpCss.includes('.dp-card-pin-mark'), 'dynamic_portraits.css must replace slider/pin styles with picker modal styles');
+
+  assert.ok(clJs.includes('cl-is-missing') && clCss.includes('.cl-catalog-cover-img'), 'collection_linking must apply monochrome styles to catalog previews');
+  assert.ok(atJs.includes('isMissingPortrait') && atCss.includes('.at-portrait-img.is-missing'), 'age_timeline must support monochrome styling on catalog portraits');
+  assert.ok(adJs.includes('va-card-thumb') && adJs.includes('isMissingCard') && adCss.includes('.va-card-thumb.is-missing'), 'assistant_drawer must style missing catalog card thumbs in monochrome');
+  assert.ok(searchJs.includes('is-missing-thumb'), 'search_engine.js must mark missing catalog autocomplete thumbnails');
+
+  // Verify portrait/cover dedupe and fullscreen Lightbox monochrome styling
+  assert.ok(dpJs.includes('canonicalFrameKey'), 'dynamic_portraits.js must deduplicate /api/itc/portrait and /api/itc/cover by set number');
+  const lbJs = fs.readFileSync(path.join(root, 'core', 'client', 'js', 'lightbox.js'), 'utf8');
+  assert.ok(lbJs.includes('is-monochrome') && lbJs.includes('isMonochrome'), 'lightbox.js must toggle monochrome mode');
+  const adultCss = fs.readFileSync(path.join(root, 'AdultSite', 'client', 'css', 'styles.css'), 'utf8');
+  assert.ok(adultCss.includes('#lightboxModal.is-monochrome #lbMainImage'), 'styles.css must render monochrome Lightbox images');
+});
+
 
 
 

@@ -184,11 +184,17 @@ class Lightbox {
     return Boolean(this.modal && this.modal.style.display !== 'none' && this.modal.style.display !== '');
   }
 
-  open(photos, startIndex = 0, title = 'Photo Set') {
+  open(photos, startIndex = 0, title = 'Photo Set', options = {}) {
     this.photos = photos;
     this.currentIndex = startIndex;
+    this.isMonochrome = Boolean(
+      options?.isMonochrome ||
+      (document.body && document.body.classList.contains('catalog-monochrome-mode')) ||
+      (Array.isArray(photos) && photos.length > 0 && photos.every(p => p && p.is_missing))
+    );
     this.setTitle.textContent = title;
     this.resetTransform();
+    this.modal.classList.toggle('is-monochrome', this.isMonochrome);
     this.modal.style.display = 'flex';
     this.modal.setAttribute('tabindex', '-1');
     try { this.modal.focus(); } catch (_) {}
@@ -200,6 +206,8 @@ class Lightbox {
 
   close() {
     this.modal.style.display = 'none';
+    this.modal.classList.remove('is-monochrome');
+    this.isMonochrome = false;
     document.body.style.overflow = '';
     this.stopSlideshow();
     this.resetTransform();
@@ -216,6 +224,9 @@ class Lightbox {
       img.src = photo.thumb_path || photo.relative_path || photo.url;
       img.alt = `Thumb ${idx + 1}`;
       img.loading = 'lazy';
+      if (this.isMonochrome || photo.is_missing) {
+        img.classList.add('is-missing');
+      }
 
       thumb.appendChild(img);
       thumb.addEventListener('click', () => {
@@ -231,6 +242,7 @@ class Lightbox {
 
     this.counter.textContent = `${this.currentIndex + 1} / ${this.photos.length}`;
     this.mainImage.src = photo.relative_path || photo.url;
+    this.mainImage.classList.toggle('is-missing', Boolean(this.isMonochrome || photo.is_missing));
     this.resetTransform();
 
     // Update filmstrip active state

@@ -83,6 +83,112 @@ function capFirst(str) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 }
 
+function formatHeightSpec(rawVal) {
+  const clean = String(rawVal || '').trim();
+  if (!clean) return '';
+  if (/^\d{2,3}(?:\.\d+)?$/.test(clean)) {
+    const cm = Math.round(Number(clean));
+    if (cm >= 120 && cm <= 220) {
+      const totalIn = Math.round(cm / 2.54);
+      const ft = Math.floor(totalIn / 12);
+      const remIn = totalIn % 12;
+      return `${cm} cm (${ft}'${remIn}")`;
+    }
+  }
+  return clean;
+}
+
+function formatWeightSpec(rawVal) {
+  const clean = String(rawVal || '').trim();
+  if (!clean) return '';
+  if (/^\d{2,3}(?:\.\d+)?$/.test(clean)) {
+    const kg = Math.round(Number(clean));
+    if (kg >= 35 && kg <= 140) {
+      const lbs = Math.round(kg * 2.20462);
+      return `${kg} kg (${lbs} lbs)`;
+    }
+  }
+  return clean;
+}
+
+function isBoilerplateBio(rawBio) {
+  const clean = String(rawBio || '').trim();
+  if (!clean) return true;
+  return /^official\s+.+\s+resident\s+studio\s+(?:performer|model|star)\.?$/i.test(clean)
+    || /^featured\s+.+\s+(?:performer|model)\.?$/i.test(clean);
+}
+
+function formatPerformerBioReply(p, { studio, labels }) {
+  const perfLabelTitle = capFirst(labels.performerSingular || 'performer');
+  const relList = Array.isArray(p.recentReleases) ? p.recentReleases : [];
+  const years = relList.map(r => r.year).filter(Boolean).sort();
+  const earliestYear = p.firstYear || years[0] || '';
+  const latestYear = p.lastYear || years[years.length - 1] || '';
+  const spanText = earliestYear && latestYear && earliestYear !== latestYear
+    ? `${earliestYear}–${latestYear}`
+    : (earliestYear || latestYear || '');
+  const locations = Array.from(new Set(relList.map(r => r.location).filter(Boolean))).slice(0, 3);
+  const countNum = Number(p.totalReleases || p.releaseCount || relList.length || 0);
+
+  const lines = [`**${perfLabelTitle} Biography — ${p.name}**`];
+
+  const introSentences = [];
+  const originClause = p.country ? ` from **${p.country}**` : '';
+  const aliasClause = p.aliases ? ` (also credited as *${p.aliases}*)` : '';
+  if (countNum > 0) {
+    const relUnit = countNum === 1 ? labels.releaseSingular : labels.releasePlural;
+    const spanClause = spanText ? ` spanning ${spanText}` : '';
+    introSentences.push(
+      `**${p.name}**${aliasClause} is a featured **${studio.name}** ${labels.performerSingular}${originClause}, with **${countNum}** cataloged ${relUnit}${spanClause}.`
+    );
+  } else {
+    introSentences.push(
+      `**${p.name}**${aliasClause} is a featured **${studio.name}** ${labels.performerSingular}${originClause}.`
+    );
+  }
+
+  if (locations.length > 0) {
+    introSentences.push(`Her catalog includes shoots filmed in ${locations.join(', ')}.`);
+  }
+
+  if (p.bio && !isBoilerplateBio(p.bio)) {
+    introSentences.push(p.bio);
+  }
+
+  lines.push(introSentences.join(' '));
+
+  const vitalParts = [];
+  if (p.measurements) vitalParts.push(`Measurements **${p.measurements}**`);
+  const fmtHeight = formatHeightSpec(p.height);
+  if (fmtHeight) vitalParts.push(`Height **${fmtHeight}**`);
+  const fmtWeight = formatWeightSpec(p.weight);
+  if (fmtWeight) vitalParts.push(`Weight **${fmtWeight}**`);
+  if (p.ethnicity) vitalParts.push(`Ethnicity **${p.ethnicity}**`);
+  if (p.hairColor) vitalParts.push(`Hair **${p.hairColor}**`);
+  if (p.eyeColor) vitalParts.push(`Eyes **${p.eyeColor}**`);
+  if (p.rating) vitalParts.push(`Rating **★ ${p.rating}**`);
+  if (vitalParts.length > 0) {
+    lines.push(`**Profile Highlights:** ${vitalParts.join(' · ')}`);
+  }
+
+  if (relList.length > 0) {
+    const perfNameEsc = p.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const genericTitleRe = new RegExp(`^#?\\d+\\s+${perfNameEsc}$`, 'i');
+    const descriptive = relList.filter(r => r.title && !genericTitleRe.test(String(r.title).trim()));
+    if (descriptive.length > 0) {
+      const picked = descriptive.slice(0, 3).map(r => `**${r.title}**${r.year ? ` (${r.year})` : ''}`);
+      const joined = picked.length > 1
+        ? `${picked.slice(0, -1).join(', ')} and ${picked[picked.length - 1]}`
+        : picked[0];
+      lines.push(`Notable appearances include ${joined}. Use \`/releases ${p.name}\` to browse her full filmography.`);
+    } else {
+      lines.push(`Use \`/releases ${p.name}\` to browse all ${countNum > 0 ? countNum : ''} ${labels.releasePlural}, or open her full profile card below.`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
 function computeAgeYears(birthdate, deathdate = '') {
   const b = String(birthdate || '').trim();
   const bm = b.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -487,7 +593,7 @@ function getCommandCatalog(labels) {
     {
       name: 'random',
       aliases: ['surprise'],
-      syntax: `[photo|video|${perfSingular}]`,
+      syntax: `/random [photo|video|${perfSingular}]`,
       example: '/random photo',
       category: 'Discovery',
       requiresArg: false,
@@ -580,11 +686,11 @@ function getCommandCatalog(labels) {
     {
       name: 'mode',
       aliases: ['engine'],
-      syntax: '/mode [gemini|offline|toggle]',
+      syntax: '/mode [gemini|offline|ollama|toggle]',
       example: '/mode offline',
       category: 'Navigation',
       requiresArg: false,
-      description: `Toggle between Gemini AI and Offline Catalog modes.`
+      description: `Switch between Gemini AI, Offline Catalog, and Local Ollama modes.`
     },
     {
       name: 'speak',
@@ -899,7 +1005,8 @@ function createCommandRunner(ctx) {
     formatDurationCompact,
     extractYear,
     clampInt,
-    loadUnifiedCatalogPerformers
+    loadUnifiedCatalogPerformers,
+    loadUnifiedCatalogSetsAll
   } = ctx;
 
   const catalog = getCommandCatalog(labels);
@@ -1075,8 +1182,54 @@ function createCommandRunner(ctx) {
     }) || [];
   }
 
-  function runAttributeSearch(filters = {}) {
-    const { performers } = loadAllPerformersForAttributeFilter();
+  async function loadAllPerformersForAttributeFilterWithFallback() {
+    const local = loadAllPerformersForAttributeFilter();
+    if (local.performers && local.performers.length > 0) return local;
+    if (typeof loadUnifiedCatalogPerformers !== 'function') return local;
+    const unified = await loadUnifiedCatalogPerformers();
+    if (!Array.isArray(unified) || unified.length === 0) return local;
+
+    const performers = unified.map(p => {
+      const hNum = Number.parseFloat(String(p.height || ''));
+      const wNum = Number.parseFloat(String(p.weight || ''));
+      return {
+        id: p.id || p.slug,
+        name: p.name,
+        slug: p.slug,
+        country: p.country || '',
+        measurements: p.measurements || '',
+        parsedMeas: parseMeasurementString(p.measurements),
+        height: Number.isFinite(hNum) && hNum > 0 ? hNum : null,
+        weight: Number.isFinite(wNum) && wNum > 0 ? wNum : null,
+        ethnicity: p.ethnicity || '',
+        birthdate: p.birthdate || '',
+        deathdate: p.deathdate || '',
+        age: computeAgeYears(p.birthdate, p.deathdate),
+        avatarUrl: p.avatarUrl || '',
+        rating: p.rating || '',
+        ratingNum: Number(p.rating || 0),
+        releaseCount: Number(p.releaseCount || 0),
+        recentReleases: Array.isArray(p.recentReleases) ? p.recentReleases : [],
+        isUnifiedFallback: true
+      };
+    });
+    return {
+      supported: true,
+      isUnifiedFallback: true,
+      columns: {
+        measurements: performers.some(p => p.measurements),
+        height: performers.some(p => p.height !== null),
+        weight: performers.some(p => p.weight !== null),
+        ethnicity: performers.some(p => p.ethnicity),
+        birthdate: performers.some(p => p.birthdate),
+        country: performers.some(p => p.country)
+      },
+      performers
+    };
+  }
+
+  async function runAttributeSearch(filters = {}) {
+    const { performers, isUnifiedFallback } = await loadAllPerformersForAttributeFilterWithFallback();
     const describedParts = [];
 
     const bustSpec = filters.bust ? parseBustQuery(filters.bust) : null;
@@ -1180,7 +1333,20 @@ function createCommandRunner(ctx) {
 
     const limit = clampInt(filters.limit, 1, 10, 6);
     const topMatches = matches.slice(0, limit);
-    const recentReleases = fetchRecentReleasesForPerformers(topMatches.map(m => m.id), 3);
+    let recentReleases = isUnifiedFallback ? [] : fetchRecentReleasesForPerformers(topMatches.map(m => m.id), 3);
+    if (recentReleases.length === 0) {
+      const seenRel = new Set();
+      for (const p of topMatches) {
+        if (!Array.isArray(p.recentReleases)) continue;
+        for (const r of p.recentReleases) {
+          if (!r || !r.slug || seenRel.has(r.slug)) continue;
+          seenRel.add(r.slug);
+          recentReleases.push(r);
+          if (recentReleases.length >= 3) break;
+        }
+        if (recentReleases.length >= 3) break;
+      }
+    }
 
     const perfCards = topMatches.slice(0, 3).map(buildPerformerCard);
     const relCards = recentReleases.slice(0, Math.max(2, 6 - perfCards.length)).map(buildReleaseCard);
@@ -1224,7 +1390,7 @@ function createCommandRunner(ctx) {
     };
   }
 
-  function runPerformerCollections(performerQuery) {
+  async function runPerformerCollections(performerQuery) {
     const query = sanitizeText(performerQuery, 80);
     if (!query) return null;
 
@@ -1340,7 +1506,57 @@ function createCommandRunner(ctx) {
       };
     });
 
-    if (!info || !info.found) {
+    let resolvedInfo = info;
+    if ((!resolvedInfo || !resolvedInfo.found) && typeof loadUnifiedCatalogSetsAll === 'function') {
+      const [allSets, allPerfs] = await Promise.all([
+        loadUnifiedCatalogSetsAll(),
+        typeof loadUnifiedCatalogPerformers === 'function' ? loadUnifiedCatalogPerformers() : Promise.resolve([])
+      ]);
+      const qLow = query.toLowerCase();
+      const qSlug = qLow.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const perf = allPerfs.find(p => p.slug.toLowerCase() === qLow || p.slug.toLowerCase() === qSlug || p.name.toLowerCase() === qLow)
+        || allPerfs.find(p => p.name.toLowerCase().includes(qLow));
+      if (perf) {
+        const pSlugLow = perf.slug.toLowerCase();
+        const pNameLow = perf.name.toLowerCase();
+        const matchingSets = allSets.filter(s =>
+          (Array.isArray(s.models) && s.models.some(m => m.slug.toLowerCase() === pSlugLow || m.name.toLowerCase() === pNameLow))
+          || s.performer.toLowerCase().includes(pNameLow)
+        );
+        const yearsMap = new Map();
+        const locMap = new Map();
+        let photoCount = 0;
+        let videoCount = 0;
+        let multiCount = 0;
+        for (const s of matchingSets) {
+          if (s.year) yearsMap.set(s.year, (yearsMap.get(s.year) || 0) + 1);
+          if (s.location) locMap.set(s.location, (locMap.get(s.location) || 0) + 1);
+          if (s.type === 'photo' || s.photoCount > 0) photoCount++;
+          if (s.type === 'video' || s.videoDuration > 0) videoCount++;
+          if (s.isLesbian || (Array.isArray(s.models) && s.models.length > 1)) multiCount++;
+        }
+        const derivedTags = [
+          { name: 'Photo Sets', count: photoCount },
+          { name: 'Video Releases', count: videoCount },
+          { name: 'Duo / Paired', count: multiCount }
+        ].filter(t => t.count > 0);
+        resolvedInfo = {
+          found: true,
+          performerName: perf.name,
+          performerSlug: perf.slug,
+          releaseCount: matchingSets.length || perf.releaseCount,
+          photoCount,
+          videoCount,
+          multiCount,
+          tags: derivedTags,
+          years: Array.from(yearsMap.entries()).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6).map(([year, count]) => ({ year, count })),
+          locations: Array.from(locMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, count]) => ({ name, count })),
+          sampleReleases: matchingSets.slice(0, 4)
+        };
+      }
+    }
+
+    if (!resolvedInfo || !resolvedInfo.found) {
       return {
         data: { found: false, query },
         cards: [],
@@ -1349,22 +1565,28 @@ function createCommandRunner(ctx) {
     }
 
     const lines = [
-      `**${info.performerName}** — Collections & Categories across **${info.releaseCount}** ${info.releaseCount === 1 ? labels.releaseSingular : labels.releasePlural}:`
+      `**${resolvedInfo.performerName}** — Collections & Categories across **${resolvedInfo.releaseCount}** ${resolvedInfo.releaseCount === 1 ? labels.releaseSingular : labels.releasePlural}:`
     ];
-    lines.push(`- **Format Split:** ${info.photoCount} photo · ${info.videoCount} video${info.multiCount > 0 ? ` · ${info.multiCount} duo/multi-${labels.performerSingular}` : ''}`);
-    if (info.tags.length) lines.push(`- **Tags:** ${info.tags.map(t => `${t.name} (${t.count})`).join(', ')}`);
-    if (info.years.length) lines.push(`- **Years:** ${info.years.map(y => `${y.year} (${y.count})`).join(', ')}`);
-    if (info.locations.length) lines.push(`- **Locations:** ${info.locations.map(l => `${l.name} (${l.count})`).join(', ')}`);
+    lines.push(`- **Format Split:** ${resolvedInfo.photoCount} photo · ${resolvedInfo.videoCount} video${resolvedInfo.multiCount > 0 ? ` · ${resolvedInfo.multiCount} duo/multi-${labels.performerSingular}` : ''}`);
+    if (resolvedInfo.tags.length) lines.push(`- **Tags:** ${resolvedInfo.tags.map(t => `${t.name} (${t.count})`).join(', ')}`);
+    if (resolvedInfo.years.length) lines.push(`- **Years:** ${resolvedInfo.years.map(y => `${y.year} (${y.count})`).join(', ')}`);
+    if (resolvedInfo.locations.length) lines.push(`- **Locations:** ${resolvedInfo.locations.map(l => `${l.name} (${l.count})`).join(', ')}`);
 
+    const relBaseRoute = labels.releaseRoute.replace(/\/$/, '');
     const cards = [
-      ...info.tags.slice(0, 3).map(t => buildCollectionCard(t.name, `${info.performerName} · Tag`, t.count, `#/sets?tag=${encodeURIComponent(t.name)}`)),
-      ...info.sampleReleases.slice(0, 3).map(buildReleaseCard)
+      ...resolvedInfo.tags.slice(0, 3).map(t => {
+        const href = t.name === 'Photo Sets' ? `${relBaseRoute}?type=photo`
+          : t.name === 'Video Releases' ? `${relBaseRoute}?type=video`
+          : `${relBaseRoute}?tag=${encodeURIComponent(t.name)}`;
+        return buildCollectionCard(t.name, `${resolvedInfo.performerName} · Tag`, t.count, href);
+      }),
+      ...resolvedInfo.sampleReleases.slice(0, 3).map(buildReleaseCard)
     ];
 
-    return { data: info, cards: dedupeCards(cards), reply: lines.join('\n') };
+    return { data: resolvedInfo, cards: dedupeCards(cards), reply: lines.join('\n') };
   }
 
-  function runCostarsQuery(performerQuery) {
+  async function runCostarsQuery(performerQuery) {
     const query = sanitizeText(performerQuery, 80);
     if (!query) {
       return { data: { error: 'Missing performer name' }, cards: [], reply: `Specify a ${labels.performerSingular}, e.g. \`/costars Elena Vance\`.` };
@@ -1428,29 +1650,72 @@ function createCommandRunner(ctx) {
       };
     });
 
-    if (!res || !res.found) {
+    let resolvedRes = res;
+    if ((!resolvedRes || !resolvedRes.found) && typeof loadUnifiedCatalogSetsAll === 'function') {
+      const [allSets, allPerfs] = await Promise.all([
+        loadUnifiedCatalogSetsAll(),
+        typeof loadUnifiedCatalogPerformers === 'function' ? loadUnifiedCatalogPerformers() : Promise.resolve([])
+      ]);
+      const qLow = query.toLowerCase();
+      const qSlug = qLow.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const perf = allPerfs.find(p => p.slug.toLowerCase() === qLow || p.slug.toLowerCase() === qSlug || p.name.toLowerCase() === qLow)
+        || allPerfs.find(p => p.name.toLowerCase().includes(qLow));
+      if (perf) {
+        const pSlugLow = perf.slug.toLowerCase();
+        const pNameLow = perf.name.toLowerCase();
+        const perfBySlug = new Map(allPerfs.map(p => [p.slug.toLowerCase(), p]));
+        const coMap = new Map();
+        for (const s of allSets) {
+          if (!Array.isArray(s.models) || s.models.length < 2) continue;
+          const hasTarget = s.models.some(m => m.slug.toLowerCase() === pSlugLow || m.name.toLowerCase() === pNameLow);
+          if (!hasTarget) continue;
+          for (const m of s.models) {
+            const mSlug = m.slug.toLowerCase();
+            if (mSlug === pSlugLow || m.name.toLowerCase() === pNameLow) continue;
+            const prev = coMap.get(mSlug) || {
+              id: mSlug,
+              name: m.name,
+              slug: m.slug,
+              country: perfBySlug.get(mSlug)?.country || '',
+              measurements: perfBySlug.get(mSlug)?.measurements || '',
+              avatarUrl: perfBySlug.get(mSlug)?.avatarUrl || s.coverImage || '',
+              rating: perfBySlug.get(mSlug)?.rating || '',
+              releaseCount: 0
+            };
+            prev.releaseCount += 1;
+            coMap.set(mSlug, prev);
+          }
+        }
+        const costars = Array.from(coMap.values())
+          .sort((a, b) => b.releaseCount - a.releaseCount || a.name.localeCompare(b.name))
+          .slice(0, 8);
+        resolvedRes = { found: true, performerName: perf.name, costars };
+      }
+    }
+
+    if (!resolvedRes || !resolvedRes.found) {
       return { data: { found: false, query }, cards: [], reply: `No ${labels.performerSingular} matched **"${query}"**.` };
     }
-    if (res.costars.length === 0) {
+    if (resolvedRes.costars.length === 0) {
       return {
-        data: res,
+        data: resolvedRes,
         cards: [],
-        reply: `**${res.performerName}** has no recorded duo or multi-${labels.performerSingular} collaborations in **${studio.name}**.`
+        reply: `**${resolvedRes.performerName}** has no recorded duo or multi-${labels.performerSingular} collaborations in **${studio.name}**.`
       };
     }
 
-    const lines = [`Frequent co-stars for **${res.performerName}** in **${studio.name}**:`];
-    for (const c of res.costars) {
+    const lines = [`Frequent co-stars for **${resolvedRes.performerName}** in **${studio.name}**:`];
+    for (const c of resolvedRes.costars) {
       lines.push(`- **${c.name}**${c.country ? ` (${c.country})` : ''} — **${c.releaseCount}** shared ${c.releaseCount === 1 ? labels.releaseSingular : labels.releasePlural}`);
     }
     return {
-      data: res,
-      cards: dedupeCards(res.costars.slice(0, 6).map(buildPerformerCard)),
+      data: resolvedRes,
+      cards: dedupeCards(resolvedRes.costars.slice(0, 6).map(buildPerformerCard)),
       reply: lines.join('\n')
     };
   }
 
-  function runCompareQuery(rawArgs) {
+  async function runCompareQuery(rawArgs) {
     const parts = String(rawArgs || '').split(/\s*(?:&|vs\.?|versus|\band\b|\|)\s*/i).map(s => s.trim()).filter(Boolean);
     if (parts.length < 2) {
       return {
@@ -1460,7 +1725,7 @@ function createCommandRunner(ctx) {
       };
     }
 
-    const { performers } = loadAllPerformersForAttributeFilter();
+    const { performers, isUnifiedFallback } = await loadAllPerformersForAttributeFilterWithFallback();
     const findBest = (q) => {
       const low = q.toLowerCase();
       return performers.find(p => p.slug.toLowerCase() === low || p.name.toLowerCase() === low)
@@ -1474,7 +1739,7 @@ function createCommandRunner(ctx) {
       return { data: { found: false }, cards: [], reply: `Could not locate **${sanitizeText(missing, 60)}** in **${studio.name}**.` };
     }
 
-    const sharedCount = withReadOnlyDb((db, tables, cols) => {
+    let sharedCount = isUnifiedFallback ? 0 : (withReadOnlyDb((db, tables, cols) => {
       const { releaseTable, performerTable } = resolveTables(tables);
       const joinTbl = (releaseTable && performerTable) ? findJoinTable(tables, releaseTable, performerTable, cols) : null;
       if (!joinTbl) return 0;
@@ -1485,7 +1750,17 @@ function createCommandRunner(ctx) {
         WHERE jm1."${joinTbl.fkPerf}" = ? AND jm2."${joinTbl.fkPerf}" = ?
       `).get(a.id, b.id);
       return Number(row?.c || 0);
-    }) || 0;
+    }) || 0);
+    if (sharedCount === 0 && typeof loadUnifiedCatalogSetsAll === 'function') {
+      const allSets = await loadUnifiedCatalogSetsAll();
+      const aSlug = a.slug.toLowerCase();
+      const bSlug = b.slug.toLowerCase();
+      sharedCount = allSets.filter(s =>
+        Array.isArray(s.models)
+        && s.models.some(m => m.slug.toLowerCase() === aSlug)
+        && s.models.some(m => m.slug.toLowerCase() === bSlug)
+      ).length;
+    }
 
     const lines = [
       `**${a.name}** vs **${b.name}** (${studio.name}):`,
@@ -1504,12 +1779,12 @@ function createCommandRunner(ctx) {
     };
   }
 
-  function runRandomPick(rawKind) {
+  async function runRandomPick(rawKind) {
     const kind = String(rawKind || '').trim().toLowerCase();
     const wantPerformer = ['performer', 'model', 'roommate', 'pet', labels.performerSingular, labels.performerPlural].includes(kind);
 
     if (wantPerformer) {
-      const { performers } = loadAllPerformersForAttributeFilter();
+      const { performers } = await loadAllPerformersForAttributeFilterWithFallback();
       if (!performers.length) {
         return { data: { count: 0 }, cards: [], reply: `No ${labels.performerPlural} found in **${studio.name}**.` };
       }
@@ -1577,20 +1852,33 @@ function createCommandRunner(ctx) {
       };
     });
 
-    if (!row) {
-      return { data: { found: false }, cards: [], reply: `No ${typeFilter || ''} ${labels.releasePlural} found in **${studio.name}**.` };
+    let chosen = row;
+    if (!chosen && typeof loadUnifiedCatalogSetsAll === 'function') {
+      const allSets = await loadUnifiedCatalogSetsAll();
+      const pool = typeFilter === 'photo'
+        ? allSets.filter(s => s.type === 'photo' || s.photoCount > 0)
+        : typeFilter === 'video'
+          ? allSets.filter(s => s.type === 'video' || s.videoDuration > 0)
+          : allSets;
+      if (pool.length > 0) {
+        chosen = pool[Math.floor(Math.random() * pool.length)];
+      }
     }
-    const meta = [row.performer, row.year, row.location, row.rating ? `★ ${row.rating}` : ''].filter(Boolean).join(' · ');
+
+    if (!chosen) {
+      return { data: { found: false }, cards: [], reply: `No ${typeFilter ? `${typeFilter} ` : ''}${labels.releasePlural} found in **${studio.name}**.` };
+    }
+    const meta = [chosen.performer, chosen.year, chosen.location, chosen.rating ? `★ ${chosen.rating}` : ''].filter(Boolean).join(' · ');
     return {
-      data: { release: row },
-      cards: dedupeCards([buildReleaseCard(row)]),
-      reply: `Random ${typeFilter || labels.releaseSingular}: **${row.title}**${meta ? ` — ${meta}` : ''}.`
+      data: { release: chosen },
+      cards: dedupeCards([buildReleaseCard(chosen)]),
+      reply: `Random ${typeFilter || labels.releaseSingular}: **${chosen.title}**${meta ? ` — ${meta}` : ''}.`
     };
   }
 
 
 
-  function runGapsCommand(yearArg) {
+  async function runGapsCommand(yearArg) {
     const targetYear = /^\d{4}$/.test(String(yearArg || '').trim()) ? String(yearArg).trim() : '';
     const summary = withReadOnlyDb((db, tables, cols) => {
       const { releaseTable } = resolveTables(tables);
@@ -1658,14 +1946,35 @@ function createCommandRunner(ctx) {
       } catch (_) {}
     }
 
-    if (!summary) {
+    let missingNumbers = summary ? summary.missingNumbers.slice() : [];
+    let unarchivedSample = summary ? summary.unarchivedSample.slice() : [];
+    if ((cachedMissingCount === 0 || unarchivedSample.length === 0) && typeof loadUnifiedCatalogSetsAll === 'function') {
+      const allSets = await loadUnifiedCatalogSetsAll();
+      const missingPool = allSets.filter(s => s.isMissing && (!targetYear || s.year === targetYear));
+      if (missingPool.length > 0) {
+        cachedMissingCount = missingPool.length;
+        if (missingNumbers.length === 0) {
+          missingNumbers = missingPool
+            .map(s => Number.parseInt(s.setNumber, 10))
+            .filter(Number.isFinite)
+            .sort((a, b) => b - a)
+            .slice(0, 10);
+        }
+        if (unarchivedSample.length === 0) {
+          unarchivedSample = missingPool.slice(0, 4);
+        }
+      }
+    }
+
+    if (!summary && cachedMissingCount === 0) {
       return { data: {}, cards: [], reply: `Archive table unavailable for **${studio.name}**.` };
     }
 
+    const catalogOnlyCount = summary ? summary.catalogOnlyCount : 0;
     const lines = [`**${studio.name}** — Archive Gap Analysis${targetYear ? ` (${targetYear})` : ''}:`];
-    lines.push(`- **Metadata-only entries (no local folder):** ${summary.catalogOnlyCount}`);
-    if (summary.missingNumbers.length > 0) {
-      lines.push(`- **Recent missing # sequence slots:** ${summary.missingNumbers.map(n => `#${n}`).join(', ')}`);
+    lines.push(`- **Metadata-only entries (no local folder):** ${catalogOnlyCount}`);
+    if (missingNumbers.length > 0) {
+      lines.push(`- **Recent missing # sequence slots:** ${missingNumbers.map(n => `#${n}`).join(', ')}`);
     } else {
       lines.push(`- **Recent # sequence gaps:** None detected in recent window`);
     }
@@ -1674,8 +1983,8 @@ function createCommandRunner(ctx) {
     }
 
     return {
-      data: { ...summary, cachedMissingCount },
-      cards: dedupeCards(summary.unarchivedSample.map(buildReleaseCard)),
+      data: { catalogOnlyCount, missingNumbers, unarchivedSample, cachedMissingCount },
+      cards: dedupeCards(unarchivedSample.map(buildReleaseCard)),
       reply: lines.join('\n')
     };
   }
@@ -1929,15 +2238,18 @@ function createCommandRunner(ctx) {
       return {
         data: { toggle: true },
         cards: [],
-        actions: [{ type: 'set_mode', toggle: true, label: 'Toggled assistant engine' }],
+        actions: [{ type: 'set_mode', mode: 'toggle', toggle: true, label: 'Toggled assistant engine' }],
         reply: 'Switched assistant engine mode.'
       };
     }
-    const mode = arg.includes('offline') ? 'offline' : (arg.includes('gemini') ? 'gemini' : '');
+    const mode = arg.includes('offline') ? 'offline'
+      : arg.includes('ollama') ? 'ollama'
+      : arg.includes('gemini') ? 'gemini'
+      : '';
     if (!mode) {
-      return { data: { error: 'Unknown mode' }, cards: [], actions: [], reply: 'Use `/mode gemini`, `/mode offline`, or `/mode toggle`.' };
+      return { data: { error: 'Unknown mode' }, cards: [], actions: [], reply: 'Use `/mode gemini`, `/mode offline`, `/mode ollama`, or `/mode toggle`.' };
     }
-    const label = mode === 'offline' ? 'Offline Catalog' : 'Gemini AI';
+    const label = mode === 'offline' ? 'Offline Catalog' : (mode === 'ollama' ? 'Local Ollama' : 'Gemini AI');
     return {
       data: { mode },
       cards: [],
@@ -1959,7 +2271,7 @@ function createCommandRunner(ctx) {
       }
     }
 
-    const byCat = { Attributes: [], Discovery: [], Navigation: [] };
+    const byCat = { Attributes: [], Discovery: [], Navigation: [], Voice: [] };
     for (const c of catalog) {
       if (byCat[c.category]) byCat[c.category].push(c);
     }
@@ -1967,6 +2279,9 @@ function createCommandRunner(ctx) {
     lines.push(`- **Performer Attributes:** ${byCat.Attributes.map(c => `\`/${c.name}\``).join(', ')}`);
     lines.push(`- **Catalog & Relational:** ${byCat.Discovery.map(c => `\`/${c.name}\``).join(', ')}`);
     lines.push(`- **UI Navigation & Controls:** ${byCat.Navigation.map(c => `\`/${c.name}\``).join(', ')}`);
+    if (byCat.Voice.length > 0) {
+      lines.push(`- **Voice (Qwen3-TTS):** ${byCat.Voice.map(c => `\`/${c.name}\``).join(', ')}`);
+    }
     lines.push(`Try examples: \`/bust D+\`, \`/height 165-172\`, \`/whois Elena Vance\`, \`/collections of Elena Vance\`, \`/open map\`, or *"models with 34D bust"*.`);
     return { data: { count: catalog.length }, cards: [], reply: lines.join('\n') };
   }
@@ -1990,25 +2305,25 @@ function createCommandRunner(ctx) {
 
     switch (command) {
       case 'bust':
-        out = runAttributeSearch({ bust: args });
+        out = await runAttributeSearch({ bust: args });
         break;
       case 'measurements':
-        out = runAttributeSearch({ measurements: args });
+        out = await runAttributeSearch({ measurements: args });
         break;
       case 'height':
-        out = runAttributeSearch({ height: args });
+        out = await runAttributeSearch({ height: args });
         break;
       case 'weight':
-        out = runAttributeSearch({ weight: args });
+        out = await runAttributeSearch({ weight: args });
         break;
       case 'ethnicity':
-        out = runAttributeSearch({ ethnicity: args });
+        out = await runAttributeSearch({ ethnicity: args });
         break;
       case 'age':
-        out = runAttributeSearch({ age: args });
+        out = await runAttributeSearch({ age: args });
         break;
       case 'country':
-        out = runAttributeSearch({ country: args });
+        out = await runAttributeSearch({ country: args });
         break;
       case 'traits': {
         const filters = parseTraitsArgs(args);
@@ -2018,7 +2333,7 @@ function createCommandRunner(ctx) {
             cards: []
           };
         } else {
-          out = runAttributeSearch(filters);
+          out = await runAttributeSearch(filters);
         }
         break;
       }
@@ -2030,12 +2345,10 @@ function createCommandRunner(ctx) {
         const detail = await executeTool('get_performer_detail', { nameOrSlug: args }, { offlineOnly: true });
         if (detail.data?.found) {
           const p = detail.data;
-          const lines = [`**${p.name}**${p.country ? ` (${p.country})` : ''} — **${p.releaseCount}** recent ${p.releaseCount === 1 ? labels.releaseSingular : labels.releasePlural} shown.`];
-          const specParts = [p.measurements, p.height ? `${p.height} cm` : '', p.weight ? `${p.weight} kg` : '', p.ethnicity, p.rating ? `★ ${p.rating}` : ''].filter(Boolean);
-          if (specParts.length) lines.push(`- **Specs:** ${specParts.join(' · ')}`);
-          if (p.aliases) lines.push(`- **Aliases:** ${p.aliases}`);
-          if (p.bio) lines.push(`- ${p.bio}`);
-          out = { reply: lines.join('\n'), cards: detail.cards };
+          out = {
+            reply: formatPerformerBioReply(p, { studio, labels }),
+            cards: [buildPerformerCard(p)]
+          };
         } else {
           out = { reply: `No ${labels.performerSingular} matched **"${sanitizeText(args, 60)}"**.`, cards: [] };
         }
@@ -2044,7 +2357,7 @@ function createCommandRunner(ctx) {
       case 'collections': {
         const ofMatch = args.match(/^of\s+(.+)$/i);
         if (ofMatch) {
-          out = runPerformerCollections(ofMatch[1]);
+          out = await runPerformerCollections(ofMatch[1]);
         } else {
           const kind = /^(tags?|locations?|years?)$/i.test(args) ? (args.toLowerCase().endsWith('s') ? args.toLowerCase() : `${args.toLowerCase()}s`) : 'all';
           const colRes = await executeTool('list_collections', { kind, limit: 8 }, { offlineOnly: true });
@@ -2075,26 +2388,33 @@ function createCommandRunner(ctx) {
         break;
       }
       case 'costars':
-        out = runCostarsQuery(args);
+        out = await runCostarsQuery(args);
         break;
       case 'compare':
-        out = runCompareQuery(args);
+        out = await runCompareQuery(args);
         break;
       case 'search': {
         const yearFlag = (args.match(/--year\s+(\d{4})/i) || [])[1] || '';
         const typeFlag = (args.match(/--type\s+(photo|video)/i) || [])[1] || '';
-        const cleanKw = args.replace(/--(?:year|type|country)\s+\S+/gi, '').trim();
-        const relRes = await executeTool('search_releases', { keyword: cleanKw, year: yearFlag, limit: 6 }, { offlineOnly: true });
-        const filteredReleases = typeFlag ? relRes.data.releases.filter(r => !r.type || r.type === typeFlag) : relRes.data.releases;
-        const cards = typeFlag ? filteredReleases.map(buildReleaseCard) : relRes.cards;
-        const lines = filteredReleases.length > 0
-          ? [`Found **${filteredReleases.length}** ${labels.releasePlural}:`, ...filteredReleases.map(r => `- **${r.title}**${r.performer ? ` — ${r.performer}` : ''}${r.year ? ` (${r.year})` : ''}`)]
+        const countryFlag = (args.match(/--country\s+("[^"]+"|'[^']+'|\S+)/i) || [])[1] || '';
+        const cleanCountry = countryFlag.replace(/^['"]|['"]$/g, '').trim();
+        const cleanKw = args.replace(/--(?:year|type|country)\s+(?:"[^"]+"|'[^']+'|\S+)/gi, '').trim();
+        const relRes = await executeTool('search_releases', {
+          keyword: cleanKw,
+          year: yearFlag,
+          type: typeFlag.toLowerCase(),
+          location: cleanCountry,
+          limit: 6
+        }, { offlineOnly: true });
+        const list = Array.isArray(relRes.data?.releases) ? relRes.data.releases : [];
+        const lines = list.length > 0
+          ? [`Found **${list.length}** ${labels.releasePlural}:`, ...list.map(r => `- **${r.title}**${r.performer ? ` — ${r.performer}` : ''}${r.year ? ` (${r.year})` : ''}`)]
           : [`No ${labels.releasePlural} matched **"${sanitizeText(args, 60)}"**.`];
-        out = { reply: lines.join('\n'), cards };
+        out = { reply: lines.join('\n'), cards: relRes.cards };
         break;
       }
       case 'random':
-        out = runRandomPick(args);
+        out = await runRandomPick(args);
         break;
 
       case 'top': {
@@ -2129,14 +2449,33 @@ function createCommandRunner(ctx) {
         break;
       }
       case 'tags':
-      case 'locations':
-      case 'years': {
-        const cRes = await executeTool('list_collections', { kind: command, limit: 8 }, { offlineOnly: true });
+      case 'locations': {
+        const filterArg = sanitizeText(args, 60);
+        const cRes = await executeTool('list_collections', { kind: command, filter: filterArg, limit: 8 }, { offlineOnly: true });
         const list = cRes.data[command] || [];
         const lines = list.length
-          ? [`Top ${command} in **${studio.name}**:`, ...list.map(it => `- **${it.name || it.year}** (${it.count})`)]
-          : [`No ${command} recorded yet in **${studio.name}**.`];
+          ? [`Top ${command}${filterArg ? ` matching **"${filterArg}"**` : ''} in **${studio.name}**:`, ...list.map(it => `- **${it.name || it.year}** (${it.count})`)]
+          : [`No ${command}${filterArg ? ` matching **"${filterArg}"**` : ''} recorded yet in **${studio.name}**.`];
         out = { reply: lines.join('\n'), cards: cRes.cards };
+        break;
+      }
+      case 'years': {
+        const yearArg = String(args || '').trim();
+        if (/^\d{4}$/.test(yearArg)) {
+          const rRes = await executeTool('search_releases', { year: yearArg, limit: 6 }, { offlineOnly: true });
+          const list = Array.isArray(rRes.data?.releases) ? rRes.data.releases : [];
+          const lines = list.length
+            ? [`${capFirst(labels.releasePlural)} from **${yearArg}** in **${studio.name}**:`, ...list.map(r => `- **${r.title}**${r.location ? ` — ${r.location}` : ''}`)]
+            : [`No ${labels.releasePlural} recorded for **${yearArg}** in **${studio.name}**.`];
+          out = { reply: lines.join('\n'), cards: rRes.cards };
+        } else {
+          const cRes = await executeTool('list_collections', { kind: 'years', limit: 8 }, { offlineOnly: true });
+          const list = cRes.data.years || [];
+          const lines = list.length
+            ? [`Top years in **${studio.name}**:`, ...list.map(it => `- **${it.year}** (${it.count})`)]
+            : [`No years recorded yet in **${studio.name}**.`];
+          out = { reply: lines.join('\n'), cards: cRes.cards };
+        }
         break;
       }
       case 'stats': {
@@ -2154,7 +2493,7 @@ function createCommandRunner(ctx) {
         break;
       }
       case 'gaps':
-        out = runGapsCommand(args);
+        out = await runGapsCommand(args);
         break;
       case 'open':
         out = await runOpenCommand(args);
@@ -2253,6 +2592,7 @@ module.exports = {
   parseAgeQuery,
   parseTraitsArgs,
   parseNaturalLanguageAlias,
+  formatPerformerBioReply,
   getCommandCatalog,
   createCommandRunner
 };

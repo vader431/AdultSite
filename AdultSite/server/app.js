@@ -57,6 +57,18 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self' data: blob: http://127.0.0.1:* http://localhost:* http://*.localhost:* https:; " +
+    "script-src 'self' 'unsafe-inline'; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: blob: http://127.0.0.1:* http://localhost:* http://*.localhost:* https:; " +
+    "media-src 'self' data: blob: http://127.0.0.1:* http://localhost:* http://*.localhost:* https:; " +
+    "font-src 'self' data:; " +
+    "object-src 'none'; " +
+    "base-uri 'self'; " +
+    "frame-ancestors 'self' https: http://localhost:* http://127.0.0.1:*;"
+  );
   next();
 });
 

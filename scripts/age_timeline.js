@@ -315,6 +315,10 @@
         : countText;
       const numBadge = data.mode === 'age' ? String(m.age) : String(m.year);
 
+      const isMissingPortrait = Boolean(
+        m.isMissing || m.is_missing || data.isCatalogOnly || options?.isMissing || (typeof portraitUrl === 'string' && portraitUrl.startsWith('/api/itc/'))
+      );
+
       return `
         <button
           type="button"
@@ -329,7 +333,7 @@
                 src="${escapeHtml(portraitUrl)}"
                 ${fallbackUrl && fallbackUrl !== portraitUrl ? `data-at-fallback="${escapeHtml(fallbackUrl)}"` : ''}
                 alt="${escapeHtml(m.label)} studio portrait"
-                class="at-portrait-img"
+                class="at-portrait-img${isMissingPortrait ? ' is-missing' : ''}"
                 loading="lazy"
                 referrerpolicy="no-referrer"
               >

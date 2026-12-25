@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased] - 2026-12-25 (Master Audit Pass 2)
+### Security & Breaking Changes
+- **Hardened All 9 `*/scripts/stop_server.js`:** Replaced all `execSync` shell-string calls with `execFileSync` + strict numeric PID/port validation, fixed stale default ports on `Girlsway` (`:3005`), `WeLiveTogether` (`:3007`), and `PenthouseArchive` (`:3010`), and aligned logging to `[🏴‍☠️ Cpt.Jack/Stop]`.
+- **Iframe-Compatible Express CSP (`AdultSite/server/app.js`):** Added baseline `Content-Security-Policy` header (`script-src 'self' 'unsafe-inline'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'self' https: http://localhost:* http://127.0.0.1:*;`) preserving inline handlers and embedded previews.
+- **Strict GitLab CI Gates (`.gitlab-ci.yml`):** `audit:node` now runs `npm ci`, `npm run lint`, `npm test`, and `node scripts/audit_all.js --ci`. Removed `allow_failure: true` and `|| true` from `audit:security-and-sbom` and `audit:rust` (`cargo clippy -- -D warnings`) — upstream advisories or Clippy warnings now fail pipelines.
+
+### Added & Changed
+- **Desktop Lockfile & Compose Hardening (`desktop-apps/package-lock.json`, `docker-compose.yml`):** Generated `desktop-apps/package-lock.json` so CI `cd desktop-apps && npm ci` succeeds (0 vulnerabilities). Added `security_opt: [no-new-privileges:true]` and per-port `/healthz` healthchecks to all 8 sister services in `docker-compose.yml`.
+- **9-Vault Accessibility & Audit Parity:** Added skip-to-content links across all 8 sister vaults' `client/index.html` (plus `#mainContent` anchors on `GiveMePink` and `MetArtArchive`). Updated `scripts/audit_all.js` to treat uninitialized sister-vault SQLite files consistently with `scripts/doctor.js` (pass `--strict-db` to require all 9 DBs) and guard the optional out-of-repo `../StudioGateway` scan.
+- **Docs Refresh (`AGENTS.md`, `TODO.md`, `docs/PERFORMANCE.md`):** Documented `ONNX_EXECUTION_PROVIDERS` and approximate VRAM footprints in `docs/PERFORMANCE.md`, and refreshed `AGENTS.md` to reflect the shared `core/` engine, `styles.css?v=5.6`, `app.js?v=7.0`, and `42/42` tests.
+- **Preserved Decisions:** Kept `package.json` `"name": "studio-sites-ecosystem"` (asserted by `tests/ecosystem.test.js`) and kept `bun.lock` on disk (excluded from Docker builds via `.dockerignore`, with `package-lock.json` canonical for `npm ci`/Docker/CI).
+
 ## [Unreleased] - 2026-12-23
 ### Security & Breaking Changes
 - **Protected `/api/v1/keys` (`AdultSite/server/routes/api_v1.js`, `auth.js`):** Moved key listing, creation, and revocation behind `X-Admin-Passcode` (when `ADMIN_PASSCODE` is set) or an existing valid `X-API-Key` / `Authorization: Bearer` header. Removed `?api_key=` query-param authentication and switched key verification to `crypto.timingSafeEqual`.

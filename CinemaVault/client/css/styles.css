@@ -1294,7 +1294,7 @@ body.theme-obsidian {
 }
 
 .movie-poster-card.is-missing:hover .poster-img {
-  filter: grayscale(40%) opacity(0.88);
+  filter: grayscale(100%) contrast(108%) brightness(1);
   transform: scale(1.03);
 }
 
@@ -1978,7 +1978,7 @@ body.upcoming-monochrome-active .upcoming-card .upcoming-thumb,
 
 body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb,
 .upcoming-carousel-section.is-monochrome .upcoming-card:hover .upcoming-thumb {
-  filter: grayscale(0%) contrast(100%) brightness(1);
+  filter: grayscale(100%) contrast(108%) brightness(1);
   opacity: 1;
 }
 
@@ -1991,7 +1991,7 @@ body.upcoming-monochrome-active .upcoming-thumb-container .upcoming-thumb-ambien
 
 body.upcoming-monochrome-active .upcoming-card:hover .upcoming-thumb-container .upcoming-thumb-ambient,
 .upcoming-carousel-section.is-monochrome .upcoming-card:hover .upcoming-thumb-container .upcoming-thumb-ambient {
-  filter: blur(20px) grayscale(0%) saturate(135%) brightness(0.48);
+  filter: blur(20px) grayscale(100%) brightness(0.42);
 }
 
 .upcoming-thumb-fallback {
@@ -3642,3 +3642,60 @@ body {
   }
 }
 /* === End Responsive Layouts — Ecosystem Pass === */
+
+/* Consistent Monochrome Preview Styling for Search Autocomplete */
+.search-ac-thumb.is-missing-thumb,
+body.catalog-monochrome-mode .search-ac-thumb {
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
+  transition: filter 0.2s ease;
+}
+
+.search-ac-item:hover .search-ac-thumb.is-missing-thumb,
+body.catalog-monochrome-mode .search-ac-item:hover .search-ac-thumb {
+  filter: grayscale(100%) contrast(108%) brightness(1);
+}
+
+/* Consistent Monochrome Preview Styling for Fullscreen Lightbox */
+#lightboxModal.is-monochrome #lbMainImage,
+#lightboxModal.is-monochrome .filmstrip-thumb img,
+#lbMainImage.is-missing,
+.filmstrip-thumb img.is-missing,
+body.catalog-monochrome-mode #lightboxModal #lbMainImage,
+body.catalog-monochrome-mode #lightboxModal .filmstrip-thumb img {
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
+}
+
+/* Consistent Monochrome Preview Styling for Featured Spotlight Cards & Releases */
+.featured-spotlight-card.missing-spotlight .featured-spotlight-banner-bg,
+.featured-spotlight-card.is-missing .featured-spotlight-banner-bg,
+body.catalog-monochrome-mode .featured-spotlight-card .featured-spotlight-banner-bg {
+  filter: grayscale(100%) brightness(0.35) contrast(90%) !important;
+}
+
+.featured-spotlight-card.missing-spotlight .featured-spotlight-avatar,
+.featured-spotlight-card.is-missing .featured-spotlight-avatar,
+body.catalog-monochrome-mode .featured-spotlight-card .featured-spotlight-avatar {
+  filter: grayscale(100%) contrast(104%) brightness(0.92) !important;
+  transition: filter 0.35s ease, opacity 0.35s ease;
+}
+
+.featured-spotlight-card.missing-spotlight:hover .featured-spotlight-avatar,
+.featured-spotlight-card.is-missing:hover .featured-spotlight-avatar,
+body.catalog-monochrome-mode .featured-spotlight-card:hover .featured-spotlight-avatar {
+  filter: grayscale(100%) contrast(108%) brightness(1) !important;
+}
+
+.featured-spotlight-card.missing-spotlight .featured-spotlight-release-img,
+.featured-spotlight-card.is-missing .featured-spotlight-release-img,
+.featured-spotlight-release-img.is-missing,
+body.catalog-monochrome-mode .featured-spotlight-release-img {
+  filter: grayscale(100%) contrast(104%) brightness(0.92);
+  transition: filter 0.25s ease;
+}
+
+.featured-spotlight-card.missing-spotlight .featured-spotlight-release-card:hover .featured-spotlight-release-img,
+.featured-spotlight-card.is-missing .featured-spotlight-release-card:hover .featured-spotlight-release-img,
+.featured-spotlight-release-card:hover .featured-spotlight-release-img.is-missing,
+body.catalog-monochrome-mode .featured-spotlight-release-card:hover .featured-spotlight-release-img {
+  filter: grayscale(100%) contrast(108%) brightness(1);
+}

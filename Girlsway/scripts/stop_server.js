@@ -1,75 +1,94 @@
 /**
- * Stop Girlsway Server and Release Port 3000
+ * [🏴‍☠️ Cpt.Jack/Stop] Stop Girlsway Server and Release Port 3005
+ * Uses execFileSync (no shell string execution) with strict numeric PID/port validation.
  */
-const { execSync } = require('node:child_process');
-const PORT = parseInt(process.env.PORT || '3000', 10);
+
+const { execFileSync } = require('node:child_process');
+const { createLogger } = require('../../scripts/logger');
+
+const log = createLogger('Stop');
+const DEFAULT_PORT = 3005;
+const parsedPort = Number.parseInt(process.env.PORT || String(DEFAULT_PORT), 10);
+const PORT = (Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535) ? parsedPort : DEFAULT_PORT;
+const VAULT_MARKER = 'Girlsway';
 
 function getPidsListeningOnPort(port) {
   const pids = new Set();
+  const safePort = Number.parseInt(port, 10);
+  if (!Number.isInteger(safePort) || safePort <= 0 || safePort > 65535) return [];
   try {
     if (process.platform === 'win32') {
-      const output = execSync('netstat -ano -p tcp', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      for (const line of output.split('\n')) {
-        if (line.includes(`:${port}`) && line.includes('LISTENING')) {
+      const output = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of output.split(/\r?\n/)) {
+        if (line.includes(':' + safePort) && line.includes('LISTENING')) {
           const parts = line.trim().split(/\s+/);
-          const pid = parseInt(parts[parts.length - 1], 10);
-          if (!isNaN(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
+          const pid = Number.parseInt(parts[parts.length - 1], 10);
+          if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
         }
       }
     } else {
-      const output = execSync(`lsof -ti tcp:${port}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      output.split('\n').forEach(line => {
-        const pid = parseInt(line.trim(), 10);
-        if (!isNaN(pid) && pid !== process.pid) pids.add(pid);
-      });
+      const output = execFileSync('lsof', ['-ti', 'tcp:' + safePort], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of output.split(/\r?\n/)) {
+        const pid = Number.parseInt(line.trim(), 10);
+        if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
+      }
     }
-  } catch (err) {}
+  } catch (_) {
+    // Port may already be free
+  }
   return Array.from(pids);
 }
 
 function getNodeServerPids() {
   const pids = new Set();
+  if (process.platform !== 'win32') return [];
   try {
-    if (process.platform === 'win32') {
-      const psCmd = 'powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\\"Name = \'node.exe\'\\\" | Where-Object { $_.CommandLine -like \'*Girlsway*server/app.js*\' -or $_.CommandLine -like \'*Girlsway*server\\\\app.js*\' } | Select-Object -ExpandProperty ProcessId"';
-      const output = execSync(psCmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      output.split(/\r?\n/).forEach(line => {
-        const pid = parseInt(line.trim(), 10);
-        if (!isNaN(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
-      });
+    const psScript = "Get-CimInstance Win32_Process -Filter \"Name = 'node.exe'\" | Where-Object { $_.CommandLine -like '*" + VAULT_MARKER + "*server/app.js*' -or $_.CommandLine -like '*" + VAULT_MARKER + "*server\\app.js*' } | Select-Object -ExpandProperty ProcessId";
+    const output = execFileSync('powershell.exe', ['-NoProfile', '-Command', psScript], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    for (const line of output.split(/\r?\n/)) {
+      const pid = Number.parseInt(line.trim(), 10);
+      if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) pids.add(pid);
     }
-  } catch (err) {}
+  } catch (_) {
+    // Ignore if unavailable
+  }
   return Array.from(pids);
 }
 
-function terminatePid(pid) {
+function killPid(pid) {
+  const safePid = Number.parseInt(pid, 10);
+  if (!Number.isInteger(safePid) || safePid <= 0 || safePid === process.pid) return false;
   try {
     if (process.platform === 'win32') {
-      execSync(`taskkill /F /PID ${pid}`, { stdio: 'ignore' });
+      execFileSync('taskkill', ['/F', '/T', '/PID', String(safePid)], { stdio: 'ignore' });
     } else {
-      process.kill(pid, 'SIGKILL');
+      process.kill(safePid, 'SIGKILL');
     }
     return true;
-  } catch (err) {
+  } catch (_) {
     return false;
   }
 }
 
 function stopServer() {
-  console.log(`[Girlsway] Checking for running instances on port ${PORT}...`);
-  const portPids = getPidsListeningOnPort(PORT);
-  const nodePids = getNodeServerPids();
-  const allPids = Array.from(new Set([...portPids, ...nodePids]));
-
+  log.info('Checking for running ' + VAULT_MARKER + ' instances on port ' + PORT + '...');
+  const allPids = Array.from(new Set([...getPidsListeningOnPort(PORT), ...getNodeServerPids()]));
   if (allPids.length === 0) {
-    console.log(`[Girlsway] Port ${PORT} is already free.`);
+    log.info('Port ' + PORT + ' is already free.');
     return;
   }
-
-  console.log(`[Girlsway] Terminating PID(s): ${allPids.join(', ')}...`);
-  for (const pid of allPids) terminatePid(pid);
-  console.log(`[Girlsway] Port ${PORT} released cleanly.`);
+  let killed = 0;
+  for (const pid of allPids) {
+    if (killPid(pid)) {
+      log.ok('Terminated PID ' + pid + ' on port ' + PORT + '.');
+      killed++;
+    }
+  }
+  log.info('Stopped ' + killed + '/' + allPids.length + ' process(es) on port ' + PORT + '.');
 }
 
-if (require.main === module) stopServer();
-module.exports = { stopServer };
+if (require.main === module) {
+  stopServer();
+}
+
+module.exports = { stopServer, getPidsListeningOnPort, killPid };
