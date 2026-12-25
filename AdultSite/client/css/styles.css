@@ -699,7 +699,10 @@ button {
   border-radius: var(--radius-full);
   padding: 7px 30px 7px 32px;
   color: #fff;
+  font-family: var(--font-sans);
   font-size: 12.5px;
+  letter-spacing: 0.1px;
+  height: 34px;
   width: 175px;
   transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -10572,12 +10575,6 @@ body.theme-light ::-webkit-scrollbar-thumb {
   transform: scale(0.97);
 }
 
-.search-box input {
-  font-family: var(--font-sans);
-  letter-spacing: 0.1px;
-  height: 34px;
-}
-
 .search-box input::placeholder {
   color: var(--text-dim);
   opacity: 0.85;
@@ -13594,7 +13591,7 @@ body.theme-light .shortcuts-row:hover {
 
 .adv-search-subtitle {
   font-size: 13px;
-  color: var(--text-muted);
+  color: #cbd5e1;
   margin: 0;
 }
 
@@ -13761,8 +13758,7 @@ body.theme-light .shortcuts-row:hover {
   flex-shrink: 0;
 }
 
-.search-ac-item:hover,
-.search-ac-item.active {
+.search-ac-item:hover {
   background: rgba(255, 255, 255, 0.09);
   border-color: rgba(255, 255, 255, 0.16);
 }
@@ -14009,8 +14005,7 @@ body.theme-light .shortcuts-row:hover {
 /* Higher-contrast Spotlight hints and subtitles */
 .spotlight-hints,
 .spotlight-item-sub,
-.spotlight-group-title,
-.adv-search-subtitle {
+.spotlight-group-title {
   color: #cbd5e1;
 }
 
@@ -14267,3 +14262,773 @@ body.theme-light .shortcuts-row:hover {
   color: #94a3b8;
   font-size: 11px;
 }
+
+/* ==========================================================================
+   Windows 11 Fluent Design System (BRANDING.md Section 5)
+   Mica base + Acrylic translucency + Opaque High-Contrast Fallbacks
+   ========================================================================== */
+
+body.theme-fluent-dark,
+body.theme-fluent-system:not(.fluent-light-resolved) {
+  --bg-primary: #0f1419;
+  --bg-secondary: #141a21;
+  --bg-tertiary: #1c242d;
+  --bg-surface: #222b36;
+  --bg-card: #181f26;
+  --bg-glass: rgba(15, 20, 25, 0.78);
+  --bg-glass-card: rgba(24, 31, 38, 0.76);
+
+  --accent-ruby: #3b82f6;
+  --accent-ruby-glow: rgba(59, 130, 246, 0.32);
+  --accent-gold: #60a5fa;
+  --accent-cyan: #38bdf8;
+  --accent-green: #22c55e;
+  --status-ok: #22c55e;
+  --status-warn: #f59e0b;
+  --status-err: #ef4444;
+
+  --text-main: #e6edf3;
+  --text-muted: #9ba7b4;
+  --text-dim: #7d8996;
+
+  --border-light: rgba(230, 237, 243, 0.10);
+  --border-accent: rgba(59, 130, 246, 0.55);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.36);
+  --shadow-glow: 0 0 0 1px rgba(59, 130, 246, 0.35);
+  --fluent-mica-bg:
+    radial-gradient(ellipse 110% 70% at 15% 0%, rgba(59, 130, 246, 0.11), transparent 58%),
+    radial-gradient(ellipse 90% 60% at 88% 12%, rgba(56, 189, 248, 0.06), transparent 52%),
+    #0f1419;
+  --fluent-acrylic-bg: rgba(20, 26, 33, 0.78);
+  --fluent-acrylic-solid: #181f26;
+  --fluent-hairline: rgba(230, 237, 243, 0.09);
+  --fluent-specular: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --transition-fast: 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-smooth: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  background: var(--fluent-mica-bg);
+  background-attachment: fixed;
+  color: var(--text-main);
+}
+
+body.theme-fluent-light,
+body.theme-fluent-system.fluent-light-resolved {
+  --bg-primary: #f6f8fa;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #eef2f6;
+  --bg-surface: #e5eaf0;
+  --bg-card: #ffffff;
+  --bg-glass: rgba(246, 248, 250, 0.82);
+  --bg-glass-card: rgba(255, 255, 255, 0.84);
+
+  --accent-ruby: #2563eb;
+  --accent-ruby-glow: rgba(37, 99, 235, 0.22);
+  --accent-gold: #1d4ed8;
+  --accent-cyan: #0284c7;
+  --accent-green: #16a34a;
+  --status-ok: #15803d;
+  --status-warn: #b45309;
+  --status-err: #dc2626;
+
+  --text-main: #1f2328;
+  --text-muted: #4b5563;
+  --text-dim: #57606a;
+
+  --border-light: rgba(31, 35, 40, 0.10);
+  --border-accent: rgba(37, 99, 235, 0.50);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --shadow-glow: 0 0 0 1px rgba(37, 99, 235, 0.32);
+  --fluent-mica-bg:
+    radial-gradient(ellipse 110% 70% at 12% 0%, rgba(59, 130, 246, 0.09), transparent 55%),
+    radial-gradient(ellipse 90% 60% at 90% 10%, rgba(14, 165, 233, 0.05), transparent 50%),
+    #f6f8fa;
+  --fluent-acrylic-bg: rgba(255, 255, 255, 0.82);
+  --fluent-acrylic-solid: #ffffff;
+  --fluent-hairline: rgba(31, 35, 40, 0.10);
+  --fluent-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --transition-fast: 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-smooth: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  background: var(--fluent-mica-bg);
+  background-attachment: fixed;
+  color: var(--text-main);
+}
+
+/* Fluent Acrylic translucent surfaces */
+body.theme-fluent-dark .app-header,
+body.theme-fluent-light .app-header,
+body.theme-fluent-system .app-header,
+body.theme-fluent-dark .search-ac-dropdown,
+body.theme-fluent-light .search-ac-dropdown,
+body.theme-fluent-system .search-ac-dropdown,
+body.theme-fluent-dark .spotlight-modal,
+body.theme-fluent-light .spotlight-modal,
+body.theme-fluent-system .spotlight-modal,
+body.theme-fluent-dark .settings-dialog,
+body.theme-fluent-light .settings-dialog,
+body.theme-fluent-system .settings-dialog {
+  background: var(--fluent-acrylic-bg);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border-color: var(--fluent-hairline);
+  box-shadow: var(--fluent-specular), var(--shadow-card);
+}
+
+body.theme-fluent-dark .app-header,
+body.theme-fluent-light .app-header,
+body.theme-fluent-system .app-header {
+  border-bottom: 1px solid var(--fluent-hairline);
+}
+
+body.theme-fluent-dark .card,
+body.theme-fluent-light .card,
+body.theme-fluent-system .card,
+body.theme-fluent-dark .adv-facets-deck,
+body.theme-fluent-light .adv-facets-deck,
+body.theme-fluent-system .adv-facets-deck {
+  background: var(--bg-card);
+  border: 1px solid var(--fluent-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--fluent-specular), var(--shadow-card);
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+body.theme-fluent-dark .card:hover,
+body.theme-fluent-light .card:hover,
+body.theme-fluent-system .card:hover {
+  border-color: var(--border-accent);
+  transform: translateY(-2px);
+}
+
+/* Fluent controls, inputs & focus rings */
+body.theme-fluent-dark .adv-search-input,
+body.theme-fluent-light .adv-search-input,
+body.theme-fluent-system .adv-search-input {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--fluent-hairline);
+  border-bottom: 2px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--fluent-specular);
+}
+
+body.theme-fluent-dark .adv-search-input:focus,
+body.theme-fluent-light .adv-search-input:focus,
+body.theme-fluent-system .adv-search-input:focus {
+  border-color: var(--border-accent);
+  border-bottom-color: var(--accent-ruby);
+  box-shadow: 0 0 0 3px var(--accent-ruby-glow);
+}
+
+body.theme-fluent-dark .search-ac-item.active,
+body.theme-fluent-system:not(.fluent-light-resolved) .search-ac-item.active {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.55);
+}
+
+body.theme-fluent-dark .search-ac-match,
+body.theme-fluent-system:not(.fluent-light-resolved) .search-ac-match {
+  background: rgba(59, 130, 246, 0.36);
+  color: #ffffff;
+}
+
+body.theme-fluent-dark .search-ac-num,
+body.theme-fluent-system:not(.fluent-light-resolved) .search-ac-num {
+  color: #93c5fd;
+}
+
+body.theme-fluent-dark .search-ac-count,
+body.theme-fluent-dark .card-duration,
+body.theme-fluent-dark .stat-val,
+body.theme-fluent-light .search-ac-count,
+body.theme-fluent-light .card-duration,
+body.theme-fluent-light .stat-val,
+body.theme-fluent-system .search-ac-count,
+body.theme-fluent-system .card-duration,
+body.theme-fluent-system .stat-val {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fluent focus-visible outline */
+body.theme-fluent-dark :focus-visible,
+body.theme-fluent-light :focus-visible,
+body.theme-fluent-system :focus-visible {
+  outline: 2px solid var(--accent-ruby);
+  outline-offset: 2px;
+}
+
+/* Fluent Light & System-Light full surface/text pairing (WCAG 2.2 AA) */
+body.theme-fluent-light .nav-item,
+body.theme-fluent-system.fluent-light-resolved .nav-item,
+body.theme-fluent-light .search-ac-title,
+body.theme-fluent-system.fluent-light-resolved .search-ac-title,
+body.theme-fluent-light .card-title,
+body.theme-fluent-system.fluent-light-resolved .card-title,
+body.theme-fluent-light .section-title,
+body.theme-fluent-system.fluent-light-resolved .section-title,
+body.theme-fluent-light .logo-light,
+body.theme-fluent-system.fluent-light-resolved .logo-light,
+body.theme-fluent-light .search-empty-title,
+body.theme-fluent-system.fluent-light-resolved .search-empty-title,
+body.theme-fluent-light h1,
+body.theme-fluent-light h2,
+body.theme-fluent-light h3,
+body.theme-fluent-system.fluent-light-resolved h1,
+body.theme-fluent-system.fluent-light-resolved h2,
+body.theme-fluent-system.fluent-light-resolved h3 {
+  color: #1f2328;
+}
+
+body.theme-fluent-light .search-ac-sub,
+body.theme-fluent-system.fluent-light-resolved .search-ac-sub,
+body.theme-fluent-light .search-ac-group-title,
+body.theme-fluent-system.fluent-light-resolved .search-ac-group-title,
+body.theme-fluent-light .search-ac-count,
+body.theme-fluent-system.fluent-light-resolved .search-ac-count,
+body.theme-fluent-light .search-ac-footer,
+body.theme-fluent-system.fluent-light-resolved .search-ac-footer,
+body.theme-fluent-light .search-empty-desc,
+body.theme-fluent-system.fluent-light-resolved .search-empty-desc,
+body.theme-fluent-light .spotlight-hints,
+body.theme-fluent-system.fluent-light-resolved .spotlight-hints,
+body.theme-fluent-light .adv-search-subtitle,
+body.theme-fluent-system.fluent-light-resolved .adv-search-subtitle {
+  color: #4b5563;
+}
+
+body.theme-fluent-light .search-ac-item:hover,
+body.theme-fluent-system.fluent-light-resolved .search-ac-item:hover {
+  background: rgba(31, 35, 40, 0.05);
+  border-color: rgba(31, 35, 40, 0.12);
+}
+
+body.theme-fluent-light .search-ac-item.active,
+body.theme-fluent-system.fluent-light-resolved .search-ac-item.active {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(37, 99, 235, 0.45);
+}
+
+body.theme-fluent-light .search-ac-match,
+body.theme-fluent-system.fluent-light-resolved .search-ac-match {
+  background: rgba(37, 99, 235, 0.18);
+  color: #1e3a8a;
+}
+
+body.theme-fluent-light .search-ac-num,
+body.theme-fluent-system.fluent-light-resolved .search-ac-num {
+  color: #1d4ed8;
+}
+
+body.theme-fluent-light .search-ac-badge,
+body.theme-fluent-system.fluent-light-resolved .search-ac-badge {
+  background: rgba(31, 35, 40, 0.08);
+  color: #1f2328;
+}
+
+body.theme-fluent-light .search-ac-badge-performer,
+body.theme-fluent-system.fluent-light-resolved .search-ac-badge-performer {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1e40af;
+  border-color: rgba(37, 99, 235, 0.30);
+}
+
+body.theme-fluent-light .search-ac-meta-year,
+body.theme-fluent-system.fluent-light-resolved .search-ac-meta-year,
+body.theme-fluent-light .search-ac-quick-year,
+body.theme-fluent-system.fluent-light-resolved .search-ac-quick-year {
+  background: rgba(2, 132, 199, 0.11);
+  color: #075985;
+  border-color: rgba(2, 132, 199, 0.30);
+}
+
+body.theme-fluent-light .search-ac-meta-loc,
+body.theme-fluent-system.fluent-light-resolved .search-ac-meta-loc,
+body.theme-fluent-light .search-ac-quick-loc,
+body.theme-fluent-system.fluent-light-resolved .search-ac-quick-loc {
+  background: rgba(22, 163, 74, 0.11);
+  color: #166534;
+  border-color: rgba(22, 163, 74, 0.30);
+}
+
+body.theme-fluent-light .search-ac-quick-tag,
+body.theme-fluent-system.fluent-light-resolved .search-ac-quick-tag,
+body.theme-fluent-light .search-ac-badge-tag,
+body.theme-fluent-system.fluent-light-resolved .search-ac-badge-tag {
+  background: rgba(124, 58, 237, 0.10);
+  color: #5b21b6;
+  border-color: rgba(124, 58, 237, 0.28);
+}
+
+body.theme-fluent-light .search-ac-clear-all-btn,
+body.theme-fluent-system.fluent-light-resolved .search-ac-clear-all-btn {
+  color: #374151;
+  border-color: rgba(31, 35, 40, 0.18);
+}
+
+body.theme-fluent-light .search-ac-facet-icon,
+body.theme-fluent-system.fluent-light-resolved .search-ac-facet-icon {
+  background: rgba(31, 35, 40, 0.06);
+  color: #1f2328;
+}
+
+body.theme-fluent-light .btn-scan,
+body.theme-fluent-light .btn-secondary,
+body.theme-fluent-light .btn-header-search,
+body.theme-fluent-system.fluent-light-resolved .btn-scan,
+body.theme-fluent-system.fluent-light-resolved .btn-secondary,
+body.theme-fluent-system.fluent-light-resolved .btn-header-search {
+  background: #ffffff;
+  color: #1f2328;
+  border: 1px solid rgba(31, 35, 40, 0.14);
+}
+
+body.theme-fluent-light .search-box input,
+body.theme-fluent-system.fluent-light-resolved .search-box input {
+  background: #ffffff;
+  color: #1f2328;
+  border-color: rgba(31, 35, 40, 0.16);
+}
+
+body.theme-fluent-light .btn-primary,
+body.theme-fluent-system.fluent-light-resolved .btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Automatic solid opaque fallbacks (BRANDING.md Section 5) */
+@supports not (backdrop-filter: blur(1px)) {
+  body.theme-fluent-dark .app-header,
+  body.theme-fluent-light .app-header,
+  body.theme-fluent-system .app-header,
+  body.theme-fluent-dark .search-ac-dropdown,
+  body.theme-fluent-light .search-ac-dropdown,
+  body.theme-fluent-system .search-ac-dropdown,
+  body.theme-fluent-dark .spotlight-modal,
+  body.theme-fluent-light .spotlight-modal,
+  body.theme-fluent-system .spotlight-modal,
+  body.theme-fluent-dark .settings-dialog,
+  body.theme-fluent-light .settings-dialog,
+  body.theme-fluent-system .settings-dialog {
+    background: var(--fluent-acrylic-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  body.theme-fluent-dark .app-header,
+  body.theme-fluent-light .app-header,
+  body.theme-fluent-system .app-header,
+  body.theme-fluent-dark .search-ac-dropdown,
+  body.theme-fluent-light .search-ac-dropdown,
+  body.theme-fluent-system .search-ac-dropdown,
+  body.theme-fluent-dark .spotlight-modal,
+  body.theme-fluent-light .spotlight-modal,
+  body.theme-fluent-system .spotlight-modal,
+  body.theme-fluent-dark .settings-dialog,
+  body.theme-fluent-light .settings-dialog,
+  body.theme-fluent-system .settings-dialog {
+    background: var(--fluent-acrylic-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-fluent-dark .card,
+  body.theme-fluent-light .card,
+  body.theme-fluent-system .card {
+    transition: none;
+  }
+  body.theme-fluent-dark .card:hover,
+  body.theme-fluent-light .card:hover,
+  body.theme-fluent-system .card:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Media Card Smooth Hover Elevation & Image Zoom (GPU-Accelerated)
+   ========================================================================== */
+.media-grid .set-card {
+  will-change: transform, box-shadow;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.media-grid .set-card:hover, .media-grid .set-card:focus-within {
+  transform: translate3d(0, -6px, 0);
+  box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--border-accent, rgba(59, 130, 246, 0.45));
+  border-color: var(--border-accent, rgba(59, 130, 246, 0.55));
+  z-index: 2;
+}
+
+body.theme-light .media-grid .set-card:hover, body.theme-fluent-light .media-grid .set-card:hover, body.theme-fluent-system.fluent-light-resolved .media-grid .set-card:hover {
+  box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--border-accent, rgba(37, 99, 235, 0.38));
+}
+
+.media-grid .set-card .card-media {
+  overflow: hidden;
+}
+
+.media-grid .set-card .card-thumb {
+  transform-origin: center center;
+  will-change: transform;
+  transition:
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.media-grid .set-card:hover .card-thumb, .media-grid .set-card:focus-within .card-thumb {
+  transform: scale(1.065);
+  filter: brightness(1.04);
+}
+
+.media-grid .set-card-missing:hover .card-thumb.itc-missing-thumb.loaded {
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-grid .set-card,
+  .media-grid .set-card .card-thumb {
+    transition: none;
+    will-change: auto;
+  }
+  .media-grid .set-card:hover, .media-grid .set-card:focus-within,
+  .media-grid .set-card:hover .card-thumb, .media-grid .set-card:focus-within .card-thumb,
+  .media-grid .set-card-missing:hover .card-thumb.itc-missing-thumb.loaded {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   PWA In-App Install Prompt, iOS Guide & Offline Status Banner
+   ========================================================================== */
+.pwa-install-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  background: rgba(15, 20, 25, 0.88);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: #e6edf3;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background 0.16s ease, border-color 0.16s ease;
+}
+
+.pwa-install-btn:hover {
+  background: rgba(37, 99, 235, 0.92);
+  border-color: rgba(147, 197, 253, 0.7);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.pwa-install-btn:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+body.theme-fluent-light .pwa-install-btn,
+body.theme-light .pwa-install-btn,
+body.theme-fluent-system.fluent-light-resolved .pwa-install-btn {
+  background: rgba(255, 255, 255, 0.92);
+  color: #1f2328;
+  border-color: rgba(37, 99, 235, 0.38);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+body.theme-fluent-light .pwa-install-btn:hover,
+body.theme-light .pwa-install-btn:hover,
+body.theme-fluent-system.fluent-light-resolved .pwa-install-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.pwa-offline-banner {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 960;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  background: #b45309;
+  color: #ffffff;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.pwa-ios-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 7, 12, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.pwa-ios-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--bg-card, #181f26);
+  color: var(--text-main, #e6edf3);
+  border: 1px solid var(--border-light, rgba(230, 237, 243, 0.14));
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+}
+
+.pwa-ios-card h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.pwa-ios-card p {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-muted, #9ba7b4);
+}
+
+.pwa-ios-close {
+  width: 100%;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(59, 130, 246, 0.2);
+  color: #e6edf3;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .pwa-install-btn {
+    background: #181f26;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .pwa-install-btn,
+  .pwa-ios-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .pwa-install-btn {
+    background: #181f26;
+  }
+}
+
+/* === Responsive Layouts — Ecosystem Pass (v5.3) === */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.app-main img,
+.app-main video,
+.app-main iframe {
+  max-width: 100%;
+}
+
+.nav-links {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-links > a,
+.nav-links > button {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* Widescreen desktop expansion */
+@media (min-width: 1680px) {
+  .header-inner,
+  .app-main {
+    max-width: 1760px;
+  }
+  .media-grid, .sets-grid {
+    gap: 24px;
+  }
+}
+
+/* Tablet & compact laptop */
+@media (max-width: 1024px) {
+  .header-inner {
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 8px 12px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding: 4px;
+  }
+
+  .app-main {
+    padding: 20px 18px 72px;
+  }
+
+  .media-grid, .sets-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .api-explorer-body, .missing-modal-grid, .set-metadata-editor-grid, .settings-dialog.settings-dialog-studio {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* Mobile landscape & phones */
+@media (max-width: 640px) {
+  .app-header {
+    min-height: 54px;
+  }
+
+  .header-inner {
+    min-height: 54px;
+    padding: 8px 12px;
+    gap: 6px 8px;
+  }
+
+  .nav-links > a,
+  .nav-links > button {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .app-main {
+    padding: 16px 12px calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .media-grid, .sets-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .models-grid, .silhouette-studio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused search inputs */
+  .search-box input,
+  .adv-search-input-box input,
+  #searchInput,
+  #advSearchInput,
+  .spotlight-input {
+    font-size: 16px;
+  }
+
+  /* Keep autocomplete dropdowns cleanly inside mobile viewport */
+  .search-ac-dropdown {
+    max-width: calc(100vw - 24px);
+    max-height: min(60dvh, 420px);
+    overflow-y: auto;
+  }
+
+  .search-ac-item {
+    min-height: 44px;
+  }
+
+  .search-ac-hint,
+  .kbd-hint {
+    display: none;
+  }
+
+  /* Responsive modals, spotlight & settings sheets */
+  .spotlight-dialog,
+  .settings-dialog,
+  .pwa-ios-card {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+
+  .hero-title {
+    font-size: clamp(1.35rem, 6vw, 1.9rem);
+  }
+
+  /* Safe-area-aware floating PWA controls on phones */
+  .pwa-install-btn {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .pwa-offline-banner {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+    text-align: center;
+  }
+
+  .pwa-ios-close {
+    min-height: 44px;
+  }
+}
+
+/* Compact phones */
+@media (max-width: 420px) {
+  .app-main {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .media-grid, .sets-grid,
+  .models-grid, .silhouette-studio-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+/* === End Responsive Layouts — Ecosystem Pass === */

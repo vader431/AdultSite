@@ -1647,10 +1647,92 @@
     document.head.appendChild(s);
   }
 
+  function loadArchiveAssistantScript() {
+    if (document.getElementById('ssArchiveAssistantScript')) return;
+    const s = document.createElement('script');
+    s.id = 'ssArchiveAssistantScript';
+    s.src = '/js/assistant_drawer.js?v=1.1';
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
+  function loadDynamicPortraitsAssets() {
+    if (!document.getElementById('ssDynamicPortraitsCss')) {
+      const link = document.createElement('link');
+      link.id = 'ssDynamicPortraitsCss';
+      link.rel = 'stylesheet';
+      link.href = '/css/dynamic_portraits.css?v=1.0';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('ssDynamicPortraitsScript')) {
+      const s = document.createElement('script');
+      s.id = 'ssDynamicPortraitsScript';
+      s.src = '/js/dynamic_portraits.js?v=1.0';
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+  }
+
+  function loadAgeTimelineAssets() {
+    if (!document.getElementById('ssAgeTimelineCss')) {
+      const link = document.createElement('link');
+      link.id = 'ssAgeTimelineCss';
+      link.rel = 'stylesheet';
+      link.href = '/css/age_timeline.css?v=1.0';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('ssAgeTimelineScript')) {
+      const s = document.createElement('script');
+      s.id = 'ssAgeTimelineScript';
+      s.src = '/js/age_timeline.js?v=1.0';
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+  }
+
+  function loadCollectionLinkingAssets() {
+    if (!document.getElementById('ssCollectionLinkingCss')) {
+      const link = document.createElement('link');
+      link.id = 'ssCollectionLinkingCss';
+      link.rel = 'stylesheet';
+      link.href = '/css/collection_linking.css?v=1.0';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('ssCollectionLinkingScript')) {
+      const s = document.createElement('script');
+      s.id = 'ssCollectionLinkingScript';
+      s.src = '/js/collection_linking.js?v=1.0';
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+  }
+
+  function loadDiscoveryStudioAssets() {
+    if (!document.getElementById('ssDiscoveryStudioCss')) {
+      const link = document.createElement('link');
+      link.id = 'ssDiscoveryStudioCss';
+      link.rel = 'stylesheet';
+      link.href = '/css/discovery_studio.css?v=1.0';
+      document.head.appendChild(link);
+    }
+    if (!document.getElementById('ssDiscoveryStudioScript')) {
+      const s = document.createElement('script');
+      s.id = 'ssDiscoveryStudioScript';
+      s.src = '/js/discovery_studio.js?v=1.0';
+      s.defer = true;
+      document.head.appendChild(s);
+    }
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       initEcosystemBar();
       loadStudioSignatureScript();
+      loadArchiveAssistantScript();
+      loadDynamicPortraitsAssets();
+      loadAgeTimelineAssets();
+      loadCollectionLinkingAssets();
+      loadDiscoveryStudioAssets();
       checkAndRenderCrossStudioPerformer();
       checkFirstRunSetup();
       initVideoHeatmapObserver();
@@ -1659,6 +1741,11 @@
   } else {
     initEcosystemBar();
     loadStudioSignatureScript();
+    loadArchiveAssistantScript();
+    loadDynamicPortraitsAssets();
+    loadAgeTimelineAssets();
+    loadCollectionLinkingAssets();
+    loadDiscoveryStudioAssets();
     checkAndRenderCrossStudioPerformer();
     checkFirstRunSetup();
     initVideoHeatmapObserver();

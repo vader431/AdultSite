@@ -1404,6 +1404,9 @@ async function getMissingSets(options = {}) {
     const photoCount = item.picTotal || 0;
     const clipMinutes = item.clipMinutesTotal || 0;
     const clipTotal = item.clipTotal || 0;
+    const exactSeconds = getCachedExactDurationSeconds(item.id);
+    const hasExactDuration = exactSeconds !== null && exactSeconds > 0;
+    const videoDuration = hasExactDuration ? Math.round(exactSeconds) : clipMinutes * 60;
 
     let type = 'photo';
     if (photoCount > 0 && clipTotal > 0) type = 'hybrid';
@@ -1425,7 +1428,8 @@ async function getMissingSets(options = {}) {
       shoot_location: item.shootLocation || null,
       region_id: item.regionId || null,
       photo_count: photoCount,
-      video_duration: clipMinutes * 60,
+      video_duration: videoDuration,
+      duration_is_exact: hasExactDuration,
       type,
       is_missing: true,
       has_local_photos: hasLocalPhotos,
@@ -1786,6 +1790,72 @@ async function syncPerformerBios(options = {}) {
   return results;
 }
 
+const _exactDurationCache = new Map();
+
+function sumExactClipSeconds(detail) {
+  if (!detail || !Array.isArray(detail.clips) || detail.clips.length === 0) return null;
+  const total = detail.clips.reduce((sum, c) => sum + (Number(c.length) || 0), 0);
+  return total > 0 ? Math.round(total) : null;
+}
+
+function getCachedExactDurationSeconds(setNumber) {
+  const num = parseInt(setNumber, 10);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  const cacheFile = path.join(CACHE_DETAILS_DIR, `${num}.json`);
+  if (!fs.existsSync(cacheFile)) return null;
+  try {
+    const stat = fs.statSync(cacheFile);
+    const hit = _exactDurationCache.get(num);
+    if (hit && hit.mtimeMs === stat.mtimeMs) {
+      return hit.seconds;
+    }
+    const parsed = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    const seconds = sumExactClipSeconds(parsed);
+    _exactDurationCache.set(num, { mtimeMs: stat.mtimeMs, seconds });
+    return seconds;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function resolveExactDurationsBatch(setNumbers = []) {
+  const uniqueIds = Array.from(new Set(
+    (Array.isArray(setNumbers) ? setNumbers : [])
+      .map(v => parseInt(v, 10))
+      .filter(n => Number.isFinite(n) && n > 0)
+  )).slice(0, 24);
+
+  const durations = {};
+  const toFetch = [];
+
+  for (const id of uniqueIds) {
+    const cached = getCachedExactDurationSeconds(id);
+    if (cached !== null && cached > 0) {
+      durations[id] = cached;
+    } else {
+      toFetch.push(id);
+    }
+  }
+
+  const concurrency = 3;
+  let idx = 0;
+  async function worker() {
+    while (idx < toFetch.length) {
+      const id = toFetch[idx++];
+      try {
+        const detail = await fetchCollectionDetail(id, false);
+        const exact = sumExactClipSeconds(detail);
+        if (exact !== null && exact > 0) {
+          durations[id] = exact;
+        }
+      } catch (_) {}
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, toFetch.length) }, worker));
+
+  return durations;
+}
+
 /**
  * Fetch detailed collection information including scenes, clips, and narrative
  */
@@ -1797,8 +1867,12 @@ async function fetchCollectionDetail(setNumber, forceRefresh = false) {
   const cacheFile = path.join(CACHE_DETAILS_DIR, `${num}.json`);
   if (!forceRefresh && fs.existsSync(cacheFile)) {
     try {
+      const stat = fs.statSync(cacheFile);
       const cached = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
-      if (cached && (cached.id === num || cached.title)) return cached;
+      if (cached && (cached.id === num || cached.title)) {
+        _exactDurationCache.set(num, { mtimeMs: stat.mtimeMs, seconds: sumExactClipSeconds(cached) });
+        return cached;
+      }
     } catch (_) {}
   }
 
@@ -1808,12 +1882,19 @@ async function fetchCollectionDetail(setNumber, forceRefresh = false) {
     if (parsed) {
       try {
         writeFileAtomic(cacheFile, JSON.stringify(parsed, null, 2), { encoding: 'utf8' });
+        const stat = fs.statSync(cacheFile);
+        _exactDurationCache.set(num, { mtimeMs: stat.mtimeMs, seconds: sumExactClipSeconds(parsed) });
       } catch (_) {}
       return parsed;
     }
   } catch (err) {
     if (fs.existsSync(cacheFile)) {
-      try { return JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch (_) {}
+      try {
+        const fallback = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+        const stat = fs.statSync(cacheFile);
+        _exactDurationCache.set(num, { mtimeMs: stat.mtimeMs, seconds: sumExactClipSeconds(fallback) });
+        return fallback;
+      } catch (_) {}
     }
   }
 
@@ -2129,7 +2210,8 @@ async function buildUnifiedModelsList() {
         if (entry) {
           entry.set_count++;
           entry.total_photos += (c.picTotal || 0);
-          entry.total_video_duration += (c.clipMinutesTotal || 0) * 60;
+          const exactSec = getCachedExactDurationSeconds(c.id);
+          entry.total_video_duration += (exactSec !== null && exactSec > 0 ? Math.round(exactSec) : (c.clipMinutesTotal || 0) * 60);
           if (!entry.latest_set_number) {
             entry.latest_set_number = c.id;
           }
@@ -2290,6 +2372,8 @@ module.exports = {
   fetchItcModelDetail,
   syncPerformerBios,
   fetchCollectionDetail,
+  getCachedExactDurationSeconds,
+  resolveExactDurationsBatch,
   syncSetEditorialSynopses,
   fetchItcRegions,
   getRegionsData,

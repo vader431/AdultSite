@@ -49,6 +49,7 @@ app.get('/healthz', (req, res) => {
   }
 });
 app.use(express.json());
+app.use('/api', auth.requireAdminOnMutations);
 
 // Static Client Files
 app.use(express.static(path.join(__dirname, '..', 'client'), {
@@ -231,15 +232,45 @@ app.post('/api/providers/penthouse/sync', async (req, res) => {
   }
 });
 
+function validateStashDbEndpoint(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  let parsed;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch (_) {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  if (parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase();
+  const extraHosts = String(process.env.ALLOWED_STASHDB_HOSTS || '')
+    .split(',')
+    .map(h => h.trim().toLowerCase())
+    .filter(Boolean);
+  const isAllowed = host === 'stashdb.org' || host.endsWith('.stashdb.org') || extraHosts.includes(host);
+  if (!isAllowed) return null;
+  return parsed.toString();
+}
+
 app.post('/api/metadata/test-stashdb', async (req, res) => {
   const { endpoint = 'https://stashdb.org/graphql', apiKey = '' } = req.body || {};
   const start = performance.now();
+
+  const safeEndpoint = validateStashDbEndpoint(endpoint);
+  if (!safeEndpoint) {
+    return res.status(400).json({
+      success: false,
+      mode: 'invalid-endpoint',
+      status: 'Blocked endpoint URL',
+      message: 'Only HTTPS StashDB GraphQL endpoints (stashdb.org) are permitted.'
+    });
+  }
 
   if (!apiKey || !apiKey.trim()) {
     return res.json({
       success: true,
       mode: 'public-fallback',
-      endpoint,
+      endpoint: safeEndpoint,
       latencyMs: Math.round(performance.now() - start) + 18,
       status: 'READY (Offline EXIF + Direct Catalog Cascade Active)',
       message: 'No StashDB API key provided — using Official Penthouse Catalog + Local EXIF fallback.'
@@ -249,8 +280,9 @@ app.post('/api/metadata/test-stashdb', async (req, res) => {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const response = await fetch(endpoint, {
+    const response = await fetch(safeEndpoint, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'ApiKey': apiKey.trim()
@@ -358,7 +390,7 @@ app.post('/api/ai/enroll-faces', (req, res) => {
 const storageEngine = require('./storage');
 app.get('/api/system/storage', (req, res) => {
   try {
-    const cfgPaths = (typeof loadConfig === 'function' ? (loadConfig().mediaPaths || []) : []);
+    const cfgPaths = (configManager && typeof configManager.getConfig === 'function' ? (configManager.getConfig().mediaPaths || []) : []);
     res.json(storageEngine.getStorageHealthReport(cfgPaths));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -366,13 +398,6 @@ app.get('/api/system/storage', (req, res) => {
 });
 
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Upcoming Releases API
 try {

@@ -13,6 +13,7 @@ const auth = require('./auth');
 const app = express();
 app.disable('x-powered-by');
 const cfgModule = require('./config');
+const configManager = cfgModule;
 const cfgData = cfgModule.getConfig ? cfgModule.getConfig() : {};
 const PORT = parseInt(process.env.PORT || (cfgData.server && cfgData.server.port) || '3002', 10);
 const HOST = process.env.HOST || (cfgData.server && cfgData.server.host) || '0.0.0.0';
@@ -49,6 +50,7 @@ app.get('/healthz', (req, res) => {
   }
 });
 app.use(express.json());
+app.use('/api', auth.requireAdminOnMutations);
 
 // Serve client static files
 app.use(express.static(path.join(__dirname, '..', 'client')));
@@ -934,7 +936,7 @@ app.post('/api/scan', (req, res) => {
 const storageEngine = require('./storage');
 app.get('/api/system/storage', (req, res) => {
   try {
-    const cfgPaths = (typeof loadConfig === 'function' ? (loadConfig().mediaPaths || []) : []);
+    const cfgPaths = (configManager && typeof configManager.getConfig === 'function' ? (configManager.getConfig().mediaPaths || []) : []);
     res.json(storageEngine.getStorageHealthReport(cfgPaths));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -942,13 +944,6 @@ app.get('/api/system/storage', (req, res) => {
 });
 
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Upcoming Releases API
 try {

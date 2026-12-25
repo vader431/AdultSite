@@ -51,3 +51,13 @@ docker compose up -d --build
 - **[TODO.md](./TODO.md)** — Master Studio Archive Ecosystem Index
 - **[TODO_INTHETRACK.md](./TODO_INTHETRACK.md)** — InTheCrack Vault Roadmap (Port 3000)
 - **[CHANGELOG.md](./CHANGELOG.md)** — Detailed Release History & Changelog
+
+---
+
+## 🧩 Cross-Vault Features (Current Baseline)
+
+- **PWA & Offline Shell:** Installable web app manifest (`short_name <= 12`, `🏴‍☠️ Cpt.Jack`, `any` and padded `maskable` icons), `js/pwa.js`, lightweight offline shell `sw.js` (never caches `/api/*`, `/stream/*`, or `/cache/*`), and `/` Quick Search shortcut.
+- **Responsive Layouts:** Breakpoints through compact phone (`<= 420px`), safe-area bottom insets, `44px` touch targets, and `16px` search inputs (`styles.css?v=5.3`).
+- **World Map Explorer Themes:** 6 vector map themes with toggleable graticule grid, `localStorage` persistence, `?theme=` URL override, and Left/Right keyboard controls (`map_explorer.css?v=3.7`, `map_explorer.js?v=3.8`).
+- **Archive Assistant (`Ctrl+J` / `⌘J`):** Floating slide-over drawer toggling between **`Gemini AI`** (optional server-only `GEMINI_API_KEY`) and **`Offline Catalog`** (6 read-only catalog tools, zero key required) with starter prompts, clickable result cards, and `localStorage` history.
+- **Exact Runtimes & Photo Sets Rule (`app.js?v=5.5`):** Preserves exact per-clip `hh:mm:ss` / `mm:ss` video runtimes (`POST /api/catalog/exact-durations`) and shows image counts **only** on the Photo Sets page (`/sets?type=photo`); all other pages (including the main page hero showcase and both home rows) display runtime, with History Mode query strings preserved across navigation.

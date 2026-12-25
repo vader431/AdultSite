@@ -50,6 +50,7 @@ app.get('/healthz', (req, res) => {
   }
 });
 app.use(express.json());
+app.use('/api', auth.requireAdminOnMutations);
 
 // SVG Poster generator for instant preview and fallback
 function generatePlaceholderPoster(title, room, filename) {
@@ -360,7 +361,7 @@ app.post('/api/database/recreate', auth.requireAdminIfConfigured, (req, res) => 
 const storageEngine = require('./storage');
 app.get('/api/system/storage', (req, res) => {
   try {
-    const cfgPaths = (typeof loadConfig === 'function' ? (loadConfig().mediaPaths || []) : []);
+    const cfgPaths = (configManager && typeof configManager.getConfig === 'function' ? (configManager.getConfig().mediaPaths || []) : []);
     res.json(storageEngine.getStorageHealthReport(cfgPaths));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -368,13 +369,6 @@ app.get('/api/system/storage', (req, res) => {
 });
 
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Upcoming Releases API
 try {

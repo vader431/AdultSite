@@ -33,6 +33,10 @@
   - Performers: `/performers/%slug%`
   - Catalogs: `/scenes?type=video`
 - **Transparent Upgrade:** Legacy `#` hash links (e.g. `/#/sets/amber-sym`) must automatically resolve and upgrade to canonical clean URLs via `history.replaceState` without full page reloads.
+- **Query-String Preservation Invariant:** Whenever `window.location.hash` is empty (History Mode), route handlers, view-mode helpers, and filter/reset URL builders (`handleRoute()`, `getActiveRouteMediaType()`, `getSetFilterUrl()`, `resetSetFilters()`) MUST read `window.location.pathname + (window.location.search || '')` so query parameters like `?type=photo` or `?search=...` are never silently dropped.
+- **Photo Sets Display Rule & Filter State:** Only the Photo Sets page (`/sets?type=photo`) displays image counts (`📷 N` / `N photos`); every other page (including the main page hero showcase and both home rows) displays exact video runtime. Keep `window.state = state;` exposed for `filter_drawer.js` and reset `state.setTypeFilter = null;` on route changes.
+- **PWA Service Worker Cache Boundary:** Per-vault `client/sw.js` uses network-first for HTML navigations and stale-while-revalidate for static shell assets, and MUST exclude `/api/*`, `/stream/*`, and `/cache/*`.
+- **Archive Assistant Secret Handling:** `Offline Catalog` mode runs locally with zero keys; optional `Gemini AI` mode reads `GEMINI_API_KEY` exclusively server-side (`process.env`) and must never expose keys in client code or UI.
 - **WordPress-Style Customization:** All URL structures and taxonomy bases (`scenes`, `films`, `performers`, `stars`, `pets`) must remain customizable at runtime via Admin Preferences (`/admin?tab=prefs`).
 
 ---

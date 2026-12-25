@@ -61,6 +61,7 @@ app.get('/healthz', (req, res) => {
   }
 });
 app.use(express.json({ limit: '50mb' }));
+app.use('/api', auth.requireAdminOnMutations);
 
 // Seed demo catalog, start live watcher, and initialize catalog auto-sync scheduler
 if (initialCfg.enableDemoData === true) {
@@ -1013,13 +1014,6 @@ app.use(express.static(path.join(__dirname, '..', 'client'), {
   }
 }));
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Upcoming Releases API
 try {

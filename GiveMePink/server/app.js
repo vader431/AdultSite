@@ -48,6 +48,7 @@ app.get('/healthz', (req, res) => {
   }
 });
 app.use(express.json());
+app.use('/api', auth.requireAdminOnMutations);
 
 function loadConfig() {
   return configManager.getConfig();
@@ -190,7 +191,7 @@ app.post("/api/config", (req, res) => {
   }
 });
 
-app.post("/api/config/paths", (req, res) => {
+app.post("/api/config/paths", auth.requireAdminIfConfigured, (req, res) => {
   try {
     const { name, path: customPath, watch } = req.body || {};
     if (!customPath) return res.status(400).json({ error: "Path is required" });
@@ -201,7 +202,7 @@ app.post("/api/config/paths", (req, res) => {
   }
 });
 
-app.delete("/api/config/paths/:id", (req, res) => {
+app.delete("/api/config/paths/:id", auth.requireAdminIfConfigured, (req, res) => {
   try {
     const removed = configManager.removeMediaPath(req.params.id);
     if (!removed) return res.status(404).json({ error: "Path not found" });
@@ -221,7 +222,7 @@ app.post("/api/config/stashdb", (req, res) => {
   }
 });
 
-app.post("/api/database/recreate", (req, res) => {
+app.post("/api/database/recreate", auth.requireAdminIfConfigured, (req, res) => {
   try {
     db.exec("DELETE FROM media_items; DELETE FROM sets; DELETE FROM models;");
     if (typeof scanAllMedia === "function") scanAllMedia();
@@ -244,13 +245,6 @@ app.get('/api/system/storage', (req, res) => {
 });
 
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Upcoming Releases API
 try {

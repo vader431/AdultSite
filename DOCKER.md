@@ -78,6 +78,14 @@ All critical state is bound directly to your local workspace directories:
 
 ---
 
+## 🔐 Optional Environment Variables & Offline Shell
+
+- **Archive Assistant (`GEMINI_API_KEY`):** All 9 containers ship with the **Offline Catalog** assistant engine working out of the box with zero keys. To enable the optional server-side **Gemini AI** mode, pass `GEMINI_API_KEY` via container environment variables (never hardcoded in client files or committed to Git).
+- **Exact Runtime Cache:** Exact per-clip duration lookups hydrated via `POST /api/catalog/exact-durations` are cached alongside `cache/` metadata on disk so they persist across container restarts.
+- **PWA Service Worker Boundary:** Each vault's `sw.js` caches only the lightweight app shell and explicitly excludes `/api/*`, `/stream/*`, and `/cache/*` routes so live API data and streaming media always come straight from the container.
+
+---
+
 ## 📜 Viewing Logs
 
 ```bash

@@ -61,6 +61,7 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: '50mb' }));
+app.use('/api', auth.requireAdminOnMutations);
 
 // Lightweight unauthenticated liveness/readiness endpoint
 app.get('/healthz', (req, res) => {
@@ -129,7 +130,7 @@ app.get('/api/stats/vault-health', async (req, res) => {
           gap_type: 'unarchived',
           gap_label: 'Unarchived Release',
           photo_count: item.photo_count || 0,
-          video_duration: item.video_duration || 0
+          video_duration: metadataSync.getCachedExactDurationSeconds(setNum) || item.video_duration || ((item.clipMinutesTotal || 0) * 60)
         });
       } else {
         const videoOk = hasLocalVideo(local);
@@ -147,7 +148,7 @@ app.get('/api/stats/vault-health', async (req, res) => {
             gap_type: 'video_gap',
             gap_label: 'Missing Video Media',
             photo_count: local.photo_count || item.photo_count || 0,
-            video_duration: item.video_duration || 0
+            video_duration: metadataSync.getCachedExactDurationSeconds(setNum) || item.video_duration || ((item.clipMinutesTotal || 0) * 60)
           });
         } else if (videoOk && !photoOk) {
           photoGapsCount++;
@@ -418,6 +419,18 @@ app.get('/api/catalog/unified', async (req, res) => {
   } catch (err) {
     console.error('[API] /api/catalog/unified error:', err);
     res.status(500).json({ error: 'Failed to retrieve unified sets: ' + err.message });
+  }
+});
+
+// Resolve exact second-level video durations (cache-first, max 24 IDs per request)
+app.post('/api/catalog/exact-durations', async (req, res) => {
+  try {
+    const rawIds = req.body && Array.isArray(req.body.setNumbers) ? req.body.setNumbers : [];
+    const durations = await metadataSync.resolveExactDurationsBatch(rawIds);
+    res.json({ ok: true, durations });
+  } catch (err) {
+    console.error('[API] /api/catalog/exact-durations error:', err);
+    res.status(500).json({ ok: false, error: 'Failed to resolve exact durations' });
   }
 });
 
@@ -1325,7 +1338,18 @@ app.get('/api/config/ai', async (req, res) => {
 app.get('/api/config/ai/ollama-models', async (req, res) => {
   try {
     const ai = configManager.getConfig().ai || {};
-    const targetUrl = (req.query.url && String(req.query.url).trim()) || ai.ollamaUrl || 'http://localhost:11434';
+    const { validateLocalLlmUrl } = require('../../scripts/llm_vision_engine');
+    const rawUrl = (req.query.url && String(req.query.url).trim()) || ai.ollamaUrl || 'http://localhost:11434';
+    const targetUrl = validateLocalLlmUrl(rawUrl);
+    if (!targetUrl) {
+      return res.status(400).json({
+        success: false,
+        online: false,
+        models: [],
+        modelDetails: [],
+        error: 'Invalid endpoint URL: only local Ollama/LM Studio hosts are permitted'
+      });
+    }
     const ollamaCheck = await describer.checkOllamaHealth(targetUrl);
     res.json({
       success: true,
@@ -1439,7 +1463,7 @@ app.post('/api/license/deactivate', auth.requireAdminIfConfigured, (req, res) =>
 });
 
 // --- Database Snapshot & Disaster Recovery Endpoints ---
-app.get('/api/database/backup', (req, res) => {
+app.get('/api/database/backup', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const tempDir = path.join((process.env.DATA_DIR || path.join(__dirname, '..', 'data')), 'backups');
     if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
@@ -1461,7 +1485,7 @@ app.get('/api/database/backup', (req, res) => {
   }
 });
 
-app.get('/api/database/snapshots', (req, res) => {
+app.get('/api/database/snapshots', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const snapshots = db.listSnapshots();
     res.json({ success: true, snapshots });
@@ -1470,7 +1494,7 @@ app.get('/api/database/snapshots', (req, res) => {
   }
 });
 
-app.post('/api/database/snapshot', (req, res) => {
+app.post('/api/database/snapshot', auth.requireAdminIfConfigured, (req, res) => {
   try {
     const { name } = req.body || {};
     let targetPath = null;
@@ -1902,13 +1926,6 @@ app.use('/api', (req, res) => {
   });
 });
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Catch-all to SPA index.html
 app.use((req, res) => {

@@ -48,6 +48,7 @@ app.get('/healthz', (req, res) => {
   }
 });
 app.use(express.json({ limit: '50mb' }));
+app.use('/api', auth.requireAdminOnMutations);
 
 // Static assets
 app.use(express.static(path.join(__dirname, '..', 'client')));
@@ -588,20 +589,13 @@ setTimeout(async () => {
 const storageEngine = require('./storage');
 app.get('/api/system/storage', (req, res) => {
   try {
-    const cfgPaths = (typeof loadConfig === 'function' ? (loadConfig().mediaPaths || []) : []);
+    const cfgPaths = (configManager && typeof configManager.getConfig === 'function' ? (configManager.getConfig().mediaPaths || []) : []);
     res.json(storageEngine.getStorageHealthReport(cfgPaths));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// Standalone WordPress-Style CMS Admin Portal Route
-app.get(['/admin', '/admin/'], (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.set('Pragma', 'no-cache');
-  res.set('Expires', '0');
-  res.sendFile(path.join(__dirname, '..', 'client', 'admin.html'));
-});
 
 // Upcoming Releases API
 try {

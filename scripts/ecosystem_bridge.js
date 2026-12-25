@@ -14,6 +14,11 @@ const net = require('node:net');
 const { execFile } = require('node:child_process');
 const { DatabaseSync } = require('node:sqlite');
 const llmVision = require('./llm_vision_engine');
+const { attachArchiveAssistant } = require('./archive_assistant');
+const { attachDynamicPortraitsRoutes } = require('./dynamic_portraits_service');
+const { attachAgeTimelineRoutes } = require('./age_timeline_service');
+const { attachCollectionContextRoutes } = require('./collection_context_service');
+const { attachSharedClientAssets } = require('../core/server/shared_assets');
 
 const STUDIO_SITES_ROOT = path.resolve(__dirname, '..');
 const DESKTOP_ROOT = path.resolve(STUDIO_SITES_ROOT, '..');
@@ -577,7 +582,17 @@ function attachEcosystemBridge(app, options = {}) {
   const handleModelDiscovery = async (req, res) => {
     try {
       const aiCfg = readStudioAiConfig(currentFolder);
-      const targetUrl = String(req.query.url || aiCfg.ollamaUrl || 'http://localhost:11434').trim();
+      const rawUrl = String(req.query.url || aiCfg.ollamaUrl || 'http://localhost:11434').trim();
+      const targetUrl = llmVision.validateLocalLlmUrl(rawUrl);
+      if (!targetUrl) {
+        return res.status(400).json({
+          success: false,
+          online: false,
+          models: [],
+          modelDetails: [],
+          error: 'Invalid endpoint URL: only local Ollama/LM Studio hosts are permitted'
+        });
+      }
       const discovery = await llmVision.discoverLocalModels(targetUrl);
       const persona = llmVision.resolveStudioPersona(req.query.persona || aiCfg.personaId || currentFolder);
       res.json({
@@ -612,8 +627,15 @@ function attachEcosystemBridge(app, options = {}) {
   app.post('/api/ai/config', (req, res) => {
     try {
       const { ollamaUrl, ollamaModel, personaId, templateId, customFocus, taggingRules } = req.body || {};
+      let validatedOllamaUrl;
+      if (ollamaUrl) {
+        validatedOllamaUrl = llmVision.validateLocalLlmUrl(String(ollamaUrl).trim());
+        if (!validatedOllamaUrl) {
+          return res.status(400).json({ success: false, error: 'Invalid Ollama URL: only local hosts are permitted' });
+        }
+      }
       const updated = writeStudioAiConfig(currentFolder, {
-        ...(ollamaUrl ? { ollamaUrl: String(ollamaUrl).trim() } : {}),
+        ...(validatedOllamaUrl ? { ollamaUrl: validatedOllamaUrl } : {}),
         ...(ollamaModel ? { ollamaModel: String(ollamaModel).trim() } : {}),
         ...(personaId ? { personaId: String(personaId).trim() } : {}),
         ...(templateId ? { templateId: String(templateId).trim() } : {}),
@@ -1141,20 +1163,28 @@ function attachEcosystemBridge(app, options = {}) {
   });
 
   function dispatchNativeOsNotification(title, body) {
-    const cleanTitle = String(title || 'StudioSites').slice(0, 120);
-    const cleanBody = String(body || '').slice(0, 260);
+    const cleanTitle = String(title || 'StudioSites').replace(/[\r\n\0]+/g, ' ').slice(0, 120);
+    const cleanBody = String(body || '').replace(/[\r\n\0]+/g, ' ').slice(0, 260);
     if (process.platform === 'linux') {
-      execFile('notify-send', ['-a', 'StudioSites', cleanTitle, cleanBody], () => {});
+      execFile('notify-send', ['-a', 'StudioSites', '--', cleanTitle, cleanBody], () => {});
     } else if (process.platform === 'win32') {
       const psScript = [
         'Add-Type -AssemblyName System.Windows.Forms;',
         '$n = New-Object System.Windows.Forms.NotifyIcon;',
         '$n.Icon = [System.Drawing.SystemIcons]::Information;',
         '$n.Visible = $true;',
-        `$n.ShowBalloonTip(4000, '${cleanTitle.replace(/'/g, "''")}', '${cleanBody.replace(/'/g, "''")}', [System.Windows.Forms.ToolTipIcon]::Info);`,
+        '$n.ShowBalloonTip(4000, $env:SS_NOTIF_TITLE, $env:SS_NOTIF_BODY, [System.Windows.Forms.ToolTipIcon]::Info);',
         'Start-Sleep -Milliseconds 4200; $n.Dispose();'
       ].join(' ');
-      execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript], { windowsHide: true }, () => {});
+      execFile(
+        'powershell.exe',
+        ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', psScript],
+        {
+          windowsHide: true,
+          env: { ...process.env, SS_NOTIF_TITLE: cleanTitle, SS_NOTIF_BODY: cleanBody }
+        },
+        () => {}
+      );
     }
   }
 
@@ -1579,38 +1609,57 @@ function attachEcosystemBridge(app, options = {}) {
   });
 
   // =========================================================================
-  // UNIVERSAL STANDALONE WORDPRESS-STYLE CMS ADMIN PORTAL (ALL 9 STUDIOS)
+  // UNIVERSAL SHARED CLIENT ENGINE, CMS ADMIN PORTAL & DYNAMIC SW (ALL 9 STUDIOS)
   // =========================================================================
-  app.get(['/admin', '/admin/'], (req, res) => {
-    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    res.set('Pragma', 'no-cache');
-    res.set('Expires', '0');
-
-    const studioLocalAdmin = path.join(STUDIO_SITES_ROOT, currentFolder, 'client', 'admin.html');
-    if (fs.existsSync(studioLocalAdmin)) {
-      return res.sendFile(studioLocalAdmin);
-    }
-    res.sendFile(path.join(STUDIO_SITES_ROOT, 'AdultSite', 'client', 'admin.html'));
+  attachSharedClientAssets(app, {
+    folder: currentFolder,
+    studioSitesRoot: STUDIO_SITES_ROOT
   });
 
-  app.get('/css/admin.css', (req, res, next) => {
-    const localCss = path.join(STUDIO_SITES_ROOT, currentFolder, 'client', 'css', 'admin.css');
-    if (fs.existsSync(localCss)) {
-      res.setHeader('Content-Type', 'text/css; charset=utf-8');
-      return res.sendFile(localCss);
-    }
+  // =========================================================================
+  // UNIVERSAL ARCHIVE ASSISTANT CHATBOT (GEMINI AI + 100% OFFLINE CATALOG)
+  // =========================================================================
+  app.get('/css/assistant_drawer.css', (_req, res) => {
     res.setHeader('Content-Type', 'text/css; charset=utf-8');
-    res.sendFile(path.join(STUDIO_SITES_ROOT, 'AdultSite', 'client', 'css', 'admin.css'));
+    res.sendFile(path.join(__dirname, 'assistant_drawer.css'));
   });
 
-  app.get('/js/admin.js', (req, res, next) => {
-    const localJs = path.join(STUDIO_SITES_ROOT, currentFolder, 'client', 'js', 'admin.js');
-    if (fs.existsSync(localJs)) {
-      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-      return res.sendFile(localJs);
-    }
+  app.get('/js/assistant_drawer.js', (_req, res) => {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.sendFile(path.join(STUDIO_SITES_ROOT, 'AdultSite', 'client', 'js', 'admin.js'));
+    res.sendFile(path.join(__dirname, 'assistant_drawer.js'));
+  });
+
+  attachArchiveAssistant(app, {
+    folder: currentFolder,
+    studio: getStudioMeta(currentFolder),
+    studioSitesRoot: STUDIO_SITES_ROOT
+  });
+
+  // =========================================================================
+  // UNIVERSAL DYNAMIC PROFILE PICTURES API & CLIENT ASSETS (ALL 9 STUDIOS)
+  // =========================================================================
+  attachDynamicPortraitsRoutes(app, {
+    folder: currentFolder,
+    studio: getStudioMeta(currentFolder),
+    studioSitesRoot: STUDIO_SITES_ROOT
+  });
+
+  // =========================================================================
+  // UNIVERSAL STUDIO-ONLY AGE PROGRESSION TIMELINE (ALL 9 STUDIOS)
+  // =========================================================================
+  attachAgeTimelineRoutes(app, {
+    folder: currentFolder,
+    studio: getStudioMeta(currentFolder),
+    studioSitesRoot: STUDIO_SITES_ROOT
+  });
+
+  // =========================================================================
+  // UNIVERSAL COLLECTION <-> PERFORMER LINKING CONTEXT (ALL 9 STUDIOS)
+  // =========================================================================
+  attachCollectionContextRoutes(app, {
+    folder: currentFolder,
+    studio: getStudioMeta(currentFolder),
+    studioSitesRoot: STUDIO_SITES_ROOT
   });
 
   // Cross-Studio Unified /api/sets and /api/models aliases

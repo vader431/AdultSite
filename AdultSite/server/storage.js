@@ -228,7 +228,7 @@ function getOfficialCatalogSizeStats(forceRefresh = false) {
   // Standardized 1080p Catalog (1080p for #114+, 720p for #1-113)
   const totalCatalog1080pBytes = eraClassicBytes + era1080pBytes + era4kIn1080pBytes;
 
-  return {
+  const result = {
     totalReleases,
     cachedDetailsCount,
     totalReleasedPhotos: totalReleasedPhotos || 252279,

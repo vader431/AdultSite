@@ -50,8 +50,9 @@ console.log('===================================================================
 let errors = 0;
 let checkedFiles = 0;
 
-// 1. Check JS Syntax Across StudioSites + StudioGateway
+// 1. Check JS Syntax Across Core Engine, Scripts, StudioSites + StudioGateway
 const jsFiles = [
+  ...collectJsFiles(path.join(STUDIO_SITES_ROOT, 'core')),
   ...collectJsFiles(path.join(STUDIO_SITES_ROOT, 'scripts')),
   ...STUDIOS.flatMap(s => collectJsFiles(path.join(STUDIO_SITES_ROOT, s.folder))),
   ...collectJsFiles(path.join(DESKTOP_ROOT, 'StudioGateway'))
@@ -75,7 +76,7 @@ for (const st of STUDIOS) {
   const hasStorage = fs.existsSync(path.join(dir, 'server/storage.js'));
   const hasAuth = fs.existsSync(path.join(dir, 'server/auth.js'));
   const hasApiV1 = fs.existsSync(path.join(dir, 'server/routes/api_v1.js'));
-  const hasExplorer = fs.existsSync(path.join(dir, 'client/js/api_explorer.js'));
+  const hasExplorer = fs.existsSync(path.join(dir, 'client/js/api_explorer.js')) || fs.existsSync(path.join(STUDIO_SITES_ROOT, 'core/client/js/api_explorer.js'));
   const htmlTxt = fs.readFileSync(path.join(dir, 'client/index.html'), 'utf8');
   const hasEcoBar = htmlTxt.includes('ecosystem_bar.js');
 

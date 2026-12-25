@@ -505,12 +505,66 @@ function scanLocalDiskOllamaManifests() {
   }
 }
 
+const ALLOWED_LOCAL_LLM_HOSTS = new Set([
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  '[::1]',
+  'host.docker.internal',
+  'ollama'
+]);
+
+const ALLOWED_VISION_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+
+/**
+ * Validates that a local LLM / Ollama endpoint URL uses http/https and targets
+ * only an approved local host (or explicitly configured ALLOWED_OLLAMA_HOSTS).
+ * Blocks cloud metadata services, arbitrary LAN scanning, and embedded credentials.
+ */
+function validateLocalLlmUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 512) return null;
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch (_) {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  if (parsed.username || parsed.password) return null;
+
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host || host === '0.0.0.0' || host === '169.254.169.254' || host.startsWith('169.254.') || host.endsWith('.internal')) {
+    return null;
+  }
+
+  const extraHosts = String(process.env.ALLOWED_OLLAMA_HOSTS || '')
+    .split(',')
+    .map(h => h.trim().toLowerCase())
+    .filter(Boolean);
+  const isAllowed = ALLOWED_LOCAL_LLM_HOSTS.has(host) || extraHosts.includes(host);
+  if (!isAllowed) return null;
+
+  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`;
+}
+
 /**
  * Dynamic Model Auto-Discovery:
  * Probes Ollama (`GET /api/tags`) and OpenAI-compatible (`GET /v1/models`) endpoints
  */
 async function discoverLocalModels(endpointUrl = 'http://localhost:11434') {
-  const cleanUrl = String(endpointUrl || 'http://localhost:11434').trim().replace(/\/+$/, '');
+  const cleanUrl = validateLocalLlmUrl(String(endpointUrl || 'http://localhost:11434'));
+  if (!cleanUrl) {
+    return {
+      online: false,
+      provider: 'blocked',
+      endpointUrl: '',
+      models: [],
+      modelDetails: [],
+      error: 'Blocked endpoint URL: only local Ollama/LM Studio hosts are permitted'
+    };
+  }
   const isOpenAiEndpoint = /\/v1$/i.test(cleanUrl) || cleanUrl.includes(':1234') || cleanUrl.includes(':8000');
 
   // 1. Try Ollama /api/tags first (unless explicitly /v1)
@@ -665,37 +719,28 @@ async function loadImageAsBase64(imageRef, studioRoot) {
       };
     }
 
-    // 2. Remote HTTP/HTTPS URL
-    if (/^https?:\/\//i.test(imageRef)) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4500);
-      const res = await fetch(imageRef, { signal: controller.signal });
-      clearTimeout(timeoutId);
-      if (!res.ok) return null;
-      const arrBuf = await res.arrayBuffer();
-      const buf = Buffer.from(arrBuf);
-      const meta = inspectImageBufferMeta(buf, imageRef);
-      return {
-        base64: buf.toString('base64'),
-        mimeType: meta.format === 'PNG' ? 'image/png' : meta.format === 'WEBP' ? 'image/webp' : 'image/jpeg',
-        source: imageRef,
-        meta
-      };
+    // 2. Remote HTTP/HTTPS URLs are blocked to prevent outbound server-side fetches
+    if (/^(?:https?:)?\/\//i.test(imageRef)) {
+      return null;
     }
 
-    // 3. Local file path (absolute or studio-relative)
-    const candidates = [];
-    if (path.isAbsolute(imageRef)) {
-      candidates.push(imageRef);
-    }
-    if (studioRoot) {
-      const cleaned = String(imageRef).replace(/^[/\\]+/, '');
-      candidates.push(path.join(studioRoot, cleaned));
-      candidates.push(path.join(studioRoot, 'client', cleaned));
-      candidates.push(path.join(studioRoot, 'cache', cleaned));
-    }
+    // 3. Studio-confined local image file path only (strict boundary + image extension check)
+    if (!studioRoot) return null;
+    const cleaned = String(imageRef).replace(/^[/\\]+/, '');
+    if (!cleaned || cleaned.includes('\0')) return null;
 
-    for (const candidate of candidates) {
+    const allowedRoots = [
+      path.resolve(studioRoot, 'media'),
+      path.resolve(studioRoot, 'cache'),
+      path.resolve(studioRoot, 'client'),
+      path.resolve(studioRoot)
+    ];
+
+    for (const rootDir of allowedRoots) {
+      const candidate = path.resolve(rootDir, cleaned);
+      if (!candidate.startsWith(rootDir + path.sep)) continue;
+      const ext = path.extname(candidate).toLowerCase();
+      if (!ALLOWED_VISION_IMAGE_EXTS.has(ext)) continue;
       if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
         const buf = fs.readFileSync(candidate);
         const meta = inspectImageBufferMeta(buf, candidate);
@@ -723,7 +768,8 @@ async function callLocalLlmOrVision({
   temperature = 0.70,
   maxTokens = 260
 }) {
-  const cleanUrl = String(endpointUrl || 'http://localhost:11434').trim().replace(/\/+$/, '');
+  const cleanUrl = validateLocalLlmUrl(String(endpointUrl || 'http://localhost:11434'));
+  if (!cleanUrl) return null;
   const useOpenAi = /\/v1$/i.test(cleanUrl) || cleanUrl.includes(':1234') || cleanUrl.includes(':8000');
 
   const controller = new AbortController();
@@ -1382,9 +1428,9 @@ async function generateEmbeddings({
 }) {
   const cleanText = String(text || '').trim();
   if (!cleanText) return [];
-  const cleanUrl = String(ollamaUrl || 'http://localhost:11434').trim().replace(/\/+$/, '');
+  const cleanUrl = validateLocalLlmUrl(String(ollamaUrl || 'http://localhost:11434'));
 
-  try {
+  if (cleanUrl) try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     if (/\/v1$/i.test(cleanUrl)) {
@@ -1456,6 +1502,7 @@ module.exports = {
   isVisionCapableModel,
   findMatchingInstalledModel,
   discoverLocalModels,
+  validateLocalLlmUrl,
   checkOllamaHealth,
   inspectImageBufferMeta,
   loadImageAsBase64,

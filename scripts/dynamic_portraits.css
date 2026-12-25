@@ -1,0 +1,262 @@
+/* ==========================================================================
+   StudioSites Universal Dynamic Profile Pictures (All 9 Vaults)
+   Compositor-only cross-fade, hairline card progress, VIP hero scrim controls
+   ========================================================================== */
+
+.dp-stage {
+  position: relative;
+}
+
+.model-card-avatar-wrap .model-avatar-link {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.dp-buffer-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.018);
+  transition:
+    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+  z-index: 2;
+}
+
+.dp-buffer-img.dp-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Card Hover Hairline Segmented Progress Bar */
+.dp-card-progress {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 5px;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  height: 3px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.model-card-avatar-wrap.dp-cycling .dp-card-progress {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.dp-card-seg {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.32);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  transition: background-color 180ms ease;
+}
+
+.dp-card-seg.active {
+  background: var(--accent-primary, var(--accent-cyan, #00e5ff));
+}
+
+/* Quiet Pinned Indicator on Performer Cards */
+.dp-card-pin-mark {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(8, 12, 20, 0.78);
+  color: #fbbf24;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* VIP Performer Hero Portrait Scrim & Controls */
+.model-vip-avatar-box {
+  position: relative;
+}
+
+.model-vip-avatar-box:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  outline-offset: 3px;
+}
+
+.dp-hero-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 7;
+  padding: 26px 8px 8px;
+  background: linear-gradient(
+    to top,
+    rgba(6, 9, 15, 0.9) 0%,
+    rgba(6, 9, 15, 0.62) 58%,
+    rgba(6, 9, 15, 0) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.model-vip-avatar-box:hover .dp-hero-scrim,
+.model-vip-avatar-box:focus-within .dp-hero-scrim,
+.model-vip-avatar-box.dp-controls-pinned .dp-hero-scrim {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.dp-hero-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.dp-hero-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dp-hero-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 16, 26, 0.72);
+  color: #f8fafc;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dp-hero-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.dp-hero-btn:active {
+  transform: scale(0.95);
+}
+
+.dp-hero-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  outline-offset: 2px;
+}
+
+.dp-hero-btn.dp-pinned {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fde68a;
+}
+
+/* Zero-pill tabular counter */
+.dp-hero-counter {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(248, 250, 252, 0.92);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  user-select: none;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* Hairline progress track inside VIP hero scrim */
+.dp-hero-track {
+  display: flex;
+  gap: 2px;
+  height: 2px;
+  width: 100%;
+}
+
+.dp-hero-seg {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background-color 180ms ease;
+}
+
+.dp-hero-seg.active {
+  background: var(--accent-primary, var(--accent-cyan, #00e5ff));
+}
+
+/* Move zoom badge slightly up-right so it never collides with bottom scrim */
+.model-vip-avatar-box.dp-hero-ready .vip-avatar-zoom-badge {
+  top: 8px;
+  bottom: auto;
+  right: 8px;
+}
+
+/* Coarse pointer / Mobile touch targets (>= 44px) */
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .dp-hero-scrim {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    padding: 22px 6px 6px;
+  }
+
+  .dp-hero-btn {
+    min-width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .dp-buffer-img,
+  .dp-card-progress,
+  .dp-hero-scrim,
+  .dp-hero-btn {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -16,7 +16,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
-# Copy shared utilities and ecosystem bridge
+# Copy shared core engine, utilities, and ecosystem bridge
+COPY core/ ./core/
 COPY scripts/ ./scripts/
 
 # Copy all studio vaults

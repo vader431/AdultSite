@@ -1,7 +1,7 @@
 /**
- * InTheCrack Collection #6 — Simplified Shoot Location World Map Stylesheet
- * Replicates the exact full-map visual presentation from InTheCrack:
- * Static full world map (no zoom), shiny 3D pins, location selection, and filtered releases below.
+ * Shoot Location World Map Stylesheet — Multi-Theme Vector Edition
+ * Supports 6 curated cartographic themes (Midnight, Atlas, Obsidian, Nautical, Parchment, Terrain),
+ * optional lat/lng graticule overlay, glossy 3D pins, and WCAG AA contrast.
  */
 
 .itc-map-page-container {
@@ -12,22 +12,392 @@
   font-family: inherit;
 }
 
-/* Master World Map Frame matching the screenshot */
-.itc-map-frame {
-  background: linear-gradient(180deg, #383838 0%, #2f2f2f 100%);
-  border: 1px solid #4a4a4a;
-  border-radius: 8px;
-  padding: 16px 20px 12px 20px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
-  margin-bottom: 24px;
+/* ============================================================================
+ * Theme Custom Properties (scoped to .itc-map-frame[data-map-theme])
+ * ============================================================================ */
+.itc-map-frame,
+.itc-map-frame[data-map-theme="midnight"] {
+  --map-frame-bg: linear-gradient(180deg, #181f28 0%, #121820 100%);
+  --map-frame-border: #2a3442;
+  --map-frame-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --map-ocean-top: #111923;
+  --map-ocean-bottom: #0b1118;
+  --map-ocean-border: rgba(148, 163, 184, 0.14);
+  --map-grid-stroke: rgba(148, 163, 184, 0.11);
+  --map-equator-stroke: rgba(96, 165, 250, 0.24);
+  --map-land-stop-1: #253445;
+  --map-land-stop-2: #344860;
+  --map-land-stop-3: #1f2d3c;
+  --map-land-stroke: #4c6480;
+  --map-land-stroke-width: 0.65;
+  --map-land-shadow: rgba(0, 0, 0, 0.55);
+  --map-text-primary: #e6edf3;
+  --map-text-secondary: #98a6b5;
+  --map-divider: rgba(148, 163, 184, 0.18);
+  --map-ctrl-bg: rgba(255, 255, 255, 0.05);
+  --map-ctrl-border: rgba(148, 163, 184, 0.22);
+  --map-ctrl-text: #cbd5e1;
+  --map-ctrl-hover-bg: rgba(255, 255, 255, 0.1);
+  --map-ctrl-hover-text: #f8fafc;
+  --map-ctrl-active-bg: rgba(59, 130, 246, 0.22);
+  --map-ctrl-active-border: rgba(96, 165, 250, 0.65);
+  --map-ctrl-active-text: #f8fafc;
+  --map-accent: #60a5fa;
+  --map-accent-hover: #93c5fd;
+  --map-select-opt-bg: #161d26;
+  --map-select-opt-text: #e6edf3;
+  --map-pin-hi: #93c5fd;
+  --map-pin-mid: #3b82f6;
+  --map-pin-lo: #1d4ed8;
+  --map-pin-glow: rgba(59, 130, 246, 0.85);
+  --map-pin-border: rgba(255, 255, 255, 0.6);
+  --map-pin-act-hi: #fca5a5;
+  --map-pin-act-mid: #ef4444;
+  --map-pin-act-lo: #991b1b;
+  --map-pin-act-glow: rgba(239, 68, 68, 0.92);
+  --map-tooltip-bg: rgba(15, 20, 25, 0.95);
+  --map-tooltip-text: #f1f5f9;
+  --map-tooltip-border: rgba(148, 163, 184, 0.3);
 }
 
-/* Top bar: Sort by dropdown */
+.itc-map-frame[data-map-theme="atlas"] {
+  --map-frame-bg: linear-gradient(180deg, #ffffff 0%, #f4f7fa 100%);
+  --map-frame-border: #cbd5e1;
+  --map-frame-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --map-ocean-top: #dceaf5;
+  --map-ocean-bottom: #c7dceb;
+  --map-ocean-border: rgba(30, 64, 100, 0.16);
+  --map-grid-stroke: rgba(30, 64, 100, 0.13);
+  --map-equator-stroke: rgba(29, 78, 216, 0.28);
+  --map-land-stop-1: #f5f2e9;
+  --map-land-stop-2: #e7e2d5;
+  --map-land-stop-3: #d9d3c3;
+  --map-land-stroke: #8c9c94;
+  --map-land-stroke-width: 0.7;
+  --map-land-shadow: rgba(30, 41, 59, 0.22);
+  --map-text-primary: #1f2328;
+  --map-text-secondary: #4b5563;
+  --map-divider: rgba(15, 23, 42, 0.12);
+  --map-ctrl-bg: rgba(15, 23, 42, 0.04);
+  --map-ctrl-border: rgba(15, 23, 42, 0.16);
+  --map-ctrl-text: #334155;
+  --map-ctrl-hover-bg: rgba(15, 23, 42, 0.09);
+  --map-ctrl-hover-text: #0f172a;
+  --map-ctrl-active-bg: #1d4ed8;
+  --map-ctrl-active-border: #1d4ed8;
+  --map-ctrl-active-text: #ffffff;
+  --map-accent: #1d4ed8;
+  --map-accent-hover: #1e40af;
+  --map-select-opt-bg: #ffffff;
+  --map-select-opt-text: #1f2328;
+  --map-pin-hi: #60a5fa;
+  --map-pin-mid: #1d4ed8;
+  --map-pin-lo: #1e3a8a;
+  --map-pin-glow: rgba(29, 78, 216, 0.55);
+  --map-pin-border: rgba(255, 255, 255, 0.92);
+  --map-pin-act-hi: #fca5a5;
+  --map-pin-act-mid: #dc2626;
+  --map-pin-act-lo: #7f1d1d;
+  --map-pin-act-glow: rgba(220, 38, 38, 0.6);
+  --map-tooltip-bg: rgba(15, 23, 42, 0.94);
+  --map-tooltip-text: #f8fafc;
+  --map-tooltip-border: rgba(255, 255, 255, 0.18);
+}
+
+.itc-map-frame[data-map-theme="obsidian"] {
+  --map-frame-bg: linear-gradient(180deg, #383838 0%, #2b2b2b 100%);
+  --map-frame-border: #4a4a4a;
+  --map-frame-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  --map-ocean-top: #323232;
+  --map-ocean-bottom: #262626;
+  --map-ocean-border: rgba(255, 255, 255, 0.08);
+  --map-grid-stroke: rgba(255, 255, 255, 0.065);
+  --map-equator-stroke: rgba(255, 255, 255, 0.16);
+  --map-land-stop-1: #161616;
+  --map-land-stop-2: #444444;
+  --map-land-stop-3: #8f8f8f;
+  --map-land-stroke: #1b1b1b;
+  --map-land-stroke-width: 0.45;
+  --map-land-shadow: rgba(0, 0, 0, 0.65);
+  --map-text-primary: #f1f1f1;
+  --map-text-secondary: #a8a8a8;
+  --map-divider: #464646;
+  --map-ctrl-bg: rgba(255, 255, 255, 0.06);
+  --map-ctrl-border: rgba(255, 255, 255, 0.18);
+  --map-ctrl-text: #d4d4d4;
+  --map-ctrl-hover-bg: rgba(255, 255, 255, 0.13);
+  --map-ctrl-hover-text: #ffffff;
+  --map-ctrl-active-bg: rgba(56, 152, 236, 0.25);
+  --map-ctrl-active-border: #55a9f0;
+  --map-ctrl-active-text: #ffffff;
+  --map-accent: #55a9f0;
+  --map-accent-hover: #8ac6f7;
+  --map-select-opt-bg: #2b2b2b;
+  --map-select-opt-text: #ffffff;
+  --map-pin-hi: #85d7ff;
+  --map-pin-mid: #1e88e5;
+  --map-pin-lo: #0d47a1;
+  --map-pin-glow: rgba(0, 180, 255, 0.9);
+  --map-pin-border: rgba(255, 255, 255, 0.45);
+  --map-pin-act-hi: #ff9e99;
+  --map-pin-act-mid: #e51e1e;
+  --map-pin-act-lo: #990000;
+  --map-pin-act-glow: rgba(255, 40, 40, 0.95);
+  --map-tooltip-bg: rgba(14, 18, 26, 0.94);
+  --map-tooltip-text: #ffffff;
+  --map-tooltip-border: rgba(255, 255, 255, 0.2);
+}
+
+.itc-map-frame[data-map-theme="nautical"] {
+  --map-frame-bg: linear-gradient(180deg, #0d2238 0%, #091828 100%);
+  --map-frame-border: #23496e;
+  --map-frame-shadow: 0 10px 32px rgba(3, 12, 24, 0.55);
+  --map-ocean-top: #0f2944;
+  --map-ocean-bottom: #081829;
+  --map-ocean-border: rgba(125, 196, 255, 0.22);
+  --map-grid-stroke: rgba(125, 196, 255, 0.16);
+  --map-equator-stroke: rgba(56, 189, 248, 0.42);
+  --map-land-stop-1: #1d4469;
+  --map-land-stop-2: #163656;
+  --map-land-stop-3: #102a45;
+  --map-land-stroke: #5fa8e8;
+  --map-land-stroke-width: 0.8;
+  --map-land-shadow: rgba(2, 10, 20, 0.6);
+  --map-text-primary: #e0f2fe;
+  --map-text-secondary: #8ab8dc;
+  --map-divider: rgba(125, 196, 255, 0.22);
+  --map-ctrl-bg: rgba(56, 189, 248, 0.08);
+  --map-ctrl-border: rgba(125, 196, 255, 0.26);
+  --map-ctrl-text: #bae6fd;
+  --map-ctrl-hover-bg: rgba(56, 189, 248, 0.16);
+  --map-ctrl-hover-text: #f0f9ff;
+  --map-ctrl-active-bg: rgba(56, 189, 248, 0.28);
+  --map-ctrl-active-border: #38bdf8;
+  --map-ctrl-active-text: #ffffff;
+  --map-accent: #38bdf8;
+  --map-accent-hover: #7dd3fc;
+  --map-select-opt-bg: #0c2136;
+  --map-select-opt-text: #e0f2fe;
+  --map-pin-hi: #bae6fd;
+  --map-pin-mid: #0ea5e9;
+  --map-pin-lo: #0369a1;
+  --map-pin-glow: rgba(56, 189, 248, 0.9);
+  --map-pin-border: rgba(224, 242, 254, 0.8);
+  --map-pin-act-hi: #fde68a;
+  --map-pin-act-mid: #f59e0b;
+  --map-pin-act-lo: #b45309;
+  --map-pin-act-glow: rgba(245, 158, 11, 0.92);
+  --map-tooltip-bg: rgba(7, 22, 38, 0.96);
+  --map-tooltip-text: #e0f2fe;
+  --map-tooltip-border: rgba(56, 189, 248, 0.45);
+}
+
+.itc-map-frame[data-map-theme="parchment"] {
+  --map-frame-bg: linear-gradient(180deg, #efe5d1 0%, #e4d6bb 100%);
+  --map-frame-border: #b9a37e;
+  --map-frame-shadow: 0 8px 24px rgba(58, 40, 20, 0.22);
+  --map-ocean-top: #dfd0b4;
+  --map-ocean-bottom: #cab58f;
+  --map-ocean-border: rgba(104, 76, 46, 0.26);
+  --map-grid-stroke: rgba(104, 76, 46, 0.17);
+  --map-equator-stroke: rgba(146, 64, 14, 0.34);
+  --map-land-stop-1: #f5ebd4;
+  --map-land-stop-2: #e3d2ae;
+  --map-land-stop-3: #cfb78a;
+  --map-land-stroke: #8a6943;
+  --map-land-stroke-width: 0.72;
+  --map-land-shadow: rgba(68, 48, 26, 0.28);
+  --map-text-primary: #2d2116;
+  --map-text-secondary: #5c4631;
+  --map-divider: rgba(104, 76, 46, 0.24);
+  --map-ctrl-bg: rgba(104, 76, 46, 0.08);
+  --map-ctrl-border: rgba(104, 76, 46, 0.26);
+  --map-ctrl-text: #3f2f20;
+  --map-ctrl-hover-bg: rgba(104, 76, 46, 0.16);
+  --map-ctrl-hover-text: #20160d;
+  --map-ctrl-active-bg: #7c2d12;
+  --map-ctrl-active-border: #7c2d12;
+  --map-ctrl-active-text: #fef3c7;
+  --map-accent: #7c2d12;
+  --map-accent-hover: #9a3412;
+  --map-select-opt-bg: #f3ead7;
+  --map-select-opt-text: #2d2116;
+  --map-pin-hi: #fdba74;
+  --map-pin-mid: #b45309;
+  --map-pin-lo: #78350f;
+  --map-pin-glow: rgba(180, 83, 9, 0.55);
+  --map-pin-border: rgba(255, 250, 235, 0.92);
+  --map-pin-act-hi: #fca5a5;
+  --map-pin-act-mid: #b91c1c;
+  --map-pin-act-lo: #7f1d1d;
+  --map-pin-act-glow: rgba(185, 28, 28, 0.6);
+  --map-tooltip-bg: rgba(45, 33, 22, 0.96);
+  --map-tooltip-text: #fef3c7;
+  --map-tooltip-border: rgba(217, 179, 130, 0.45);
+}
+
+.itc-map-frame[data-map-theme="topographic"] {
+  --map-frame-bg: linear-gradient(180deg, #162426 0%, #101b1d 100%);
+  --map-frame-border: #2c4647;
+  --map-frame-shadow: 0 10px 30px rgba(4, 14, 14, 0.5);
+  --map-ocean-top: #122326;
+  --map-ocean-bottom: #0c181a;
+  --map-ocean-border: rgba(148, 197, 174, 0.16);
+  --map-grid-stroke: rgba(148, 197, 174, 0.11);
+  --map-equator-stroke: rgba(45, 212, 191, 0.28);
+  --map-land-stop-1: #30473f;
+  --map-land-stop-2: #415e52;
+  --map-land-stop-3: #2a3e37;
+  --map-land-stroke: #79a390;
+  --map-land-stroke-width: 0.68;
+  --map-land-shadow: rgba(0, 0, 0, 0.52);
+  --map-text-primary: #e4f0eb;
+  --map-text-secondary: #92b0a3;
+  --map-divider: rgba(148, 197, 174, 0.18);
+  --map-ctrl-bg: rgba(45, 212, 191, 0.06);
+  --map-ctrl-border: rgba(148, 197, 174, 0.24);
+  --map-ctrl-text: #c2dad0;
+  --map-ctrl-hover-bg: rgba(45, 212, 191, 0.13);
+  --map-ctrl-hover-text: #f0fdf8;
+  --map-ctrl-active-bg: rgba(20, 184, 166, 0.26);
+  --map-ctrl-active-border: #2dd4bf;
+  --map-ctrl-active-text: #f0fdfa;
+  --map-accent: #2dd4bf;
+  --map-accent-hover: #5eead4;
+  --map-select-opt-bg: #142224;
+  --map-select-opt-text: #e4f0eb;
+  --map-pin-hi: #99f6e4;
+  --map-pin-mid: #14b8a6;
+  --map-pin-lo: #0f766e;
+  --map-pin-glow: rgba(20, 184, 166, 0.85);
+  --map-pin-border: rgba(240, 253, 250, 0.72);
+  --map-pin-act-hi: #fed7aa;
+  --map-pin-act-mid: #f97316;
+  --map-pin-act-lo: #c2410c;
+  --map-pin-act-glow: rgba(249, 115, 22, 0.9);
+  --map-tooltip-bg: rgba(12, 24, 26, 0.96);
+  --map-tooltip-text: #e4f0eb;
+  --map-tooltip-border: rgba(45, 212, 191, 0.35);
+}
+
+/* ============================================================================
+ * Master World Map Frame
+ * ============================================================================ */
+.itc-map-frame {
+  background: var(--map-frame-bg);
+  border: 1px solid var(--map-frame-border);
+  border-radius: 10px;
+  padding: 16px 20px 12px 20px;
+  box-shadow: var(--map-frame-shadow);
+  margin-bottom: 24px;
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+/* Top bar: Theme switcher (left) & Sort by dropdown (right) */
 .itc-map-topbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.itc-map-theme-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.itc-theme-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+
+.itc-theme-group::-webkit-scrollbar {
+  display: none;
+}
+
+.itc-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--map-ctrl-border);
+  background: var(--map-ctrl-bg);
+  color: var(--map-ctrl-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.itc-theme-btn:hover {
+  background: var(--map-ctrl-hover-bg);
+  color: var(--map-ctrl-hover-text);
+}
+
+.itc-theme-btn.is-active {
+  background: var(--map-ctrl-active-bg);
+  border-color: var(--map-ctrl-active-border);
+  color: var(--map-ctrl-active-text);
+}
+
+.itc-theme-btn:focus-visible,
+.itc-grid-toggle-btn:focus-visible,
+.itc-sort-select:focus-visible,
+.itc-show-all-btn:focus-visible,
+.itc-pin:focus-visible {
+  outline: 2px solid var(--map-accent);
+  outline-offset: 2px;
+}
+
+.itc-theme-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  flex-shrink: 0;
+}
+
+.itc-grid-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--map-ctrl-border);
+  background: var(--map-ctrl-bg);
+  color: var(--map-ctrl-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.itc-grid-toggle-btn:hover {
+  background: var(--map-ctrl-hover-bg);
+  color: var(--map-ctrl-hover-text);
+}
+
+.itc-grid-toggle-btn.is-active {
+  background: var(--map-ctrl-active-bg);
+  border-color: var(--map-ctrl-active-border);
+  color: var(--map-ctrl-active-text);
 }
 
 .itc-sort-wrap {
@@ -35,40 +405,49 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  color: #bfbfbf;
+  color: var(--map-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .itc-sort-select {
   background: transparent;
-  border: none;
-  color: #3898ec;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--map-accent);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  outline: none;
-  padding: 2px 4px;
-  transition: color 0.2s ease;
+  padding: 3px 6px;
+  transition: color 0.16s ease, background 0.16s ease;
 }
 
 .itc-sort-select:hover,
 .itc-sort-select:focus {
-  color: #70b4f4;
-  text-decoration: underline;
+  color: var(--map-accent-hover);
+  background: var(--map-ctrl-bg);
 }
 
 .itc-sort-select option {
-  background: #2b2b2b;
-  color: #fff;
+  background: var(--map-select-opt-bg);
+  color: var(--map-select-opt-text);
 }
 
-/* World Map Viewport (Fixed aspect ratio, always 100% visible, no zoom) */
+/* ============================================================================
+ * World Map Viewport (Fixed aspect ratio, crisp inline vector SVG)
+ * ============================================================================ */
 .itc-map-viewport {
   position: relative;
   width: 100%;
   max-width: 1000px;
   margin: 0 auto;
   aspect-ratio: 1000 / 460;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--map-ocean-border);
+  background: linear-gradient(180deg, var(--map-ocean-top) 0%, var(--map-ocean-bottom) 100%);
   user-select: none;
+  transition: border-color 0.22s ease, background 0.22s ease;
 }
 
 .itc-map-svg-base {
@@ -76,6 +455,89 @@
   height: 100%;
   display: block;
   pointer-events: none;
+}
+
+.itc-map-graticule {
+  transition: opacity 0.2s ease;
+}
+
+.itc-map-frame[data-map-grid="off"] .itc-map-graticule {
+  opacity: 0;
+}
+
+.itc-map-grid-line {
+  stroke: var(--map-grid-stroke);
+  stroke-width: 0.7;
+  fill: none;
+  transition: stroke 0.22s ease;
+}
+
+.itc-map-equator-line {
+  stroke: var(--map-equator-stroke);
+  stroke-width: 0.9;
+  stroke-dasharray: 4 4;
+  fill: none;
+  transition: stroke 0.22s ease;
+}
+
+.itc-map-tropic-line {
+  stroke: var(--map-grid-stroke);
+  stroke-width: 0.75;
+  stroke-dasharray: 2 5;
+  fill: none;
+  transition: stroke 0.22s ease;
+}
+
+.itc-map-ocean-stop-top {
+  stop-color: var(--map-ocean-top);
+}
+
+.itc-map-ocean-stop-bottom {
+  stop-color: var(--map-ocean-bottom);
+}
+
+.itc-map-land-stop-1 {
+  stop-color: var(--map-land-stop-1);
+}
+
+.itc-map-land-stop-2 {
+  stop-color: var(--map-land-stop-2);
+}
+
+.itc-map-land-stop-3 {
+  stop-color: var(--map-land-stop-3);
+}
+
+.itc-map-land-path {
+  stroke: var(--map-land-stroke);
+  stroke-width: var(--map-land-stroke-width);
+  stroke-linejoin: round;
+  transition: stroke 0.22s ease, stroke-width 0.22s ease;
+}
+
+.itc-map-shadow-flood {
+  flood-color: var(--map-land-shadow);
+}
+
+/* Fallback <img> tinting if SVG fetch fails */
+img.itc-map-svg-base {
+  object-fit: contain;
+}
+
+.itc-map-frame[data-map-theme="atlas"] img.itc-map-svg-base {
+  filter: invert(0.86) sepia(0.14) hue-rotate(15deg) saturate(0.65);
+}
+
+.itc-map-frame[data-map-theme="nautical"] img.itc-map-svg-base {
+  filter: sepia(0.8) hue-rotate(175deg) saturate(1.4) brightness(0.95);
+}
+
+.itc-map-frame[data-map-theme="parchment"] img.itc-map-svg-base {
+  filter: invert(0.8) sepia(0.55) hue-rotate(-5deg) saturate(0.9);
+}
+
+.itc-map-frame[data-map-theme="topographic"] img.itc-map-svg-base {
+  filter: sepia(0.5) hue-rotate(100deg) saturate(0.9) brightness(0.92);
 }
 
 /* Pins Layer overlay */
@@ -95,29 +557,28 @@
   height: 11px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: radial-gradient(circle at 35% 32%, #85d7ff 0%, #1e88e5 45%, #0d47a1 100%);
-  box-shadow: 0 1.5px 5px rgba(0, 0, 0, 0.75), inset 0 1px 1.5px rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--map-pin-border);
+  background: radial-gradient(circle at 35% 32%, var(--map-pin-hi) 0%, var(--map-pin-mid) 45%, var(--map-pin-lo) 100%);
+  box-shadow: 0 1.5px 5px rgba(0, 0, 0, 0.55), inset 0 1px 1.5px rgba(255, 255, 255, 0.78);
   cursor: pointer;
   padding: 0;
-  outline: none;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, filter 0.16s ease;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background 0.2s ease, border-color 0.2s ease;
   z-index: 5;
 }
 
 .itc-pin:hover {
   transform: translate(-50%, -50%) scale(1.45);
-  box-shadow: 0 0 10px rgba(0, 180, 255, 0.9), 0 2px 6px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 0 11px var(--map-pin-glow), 0 2px 6px rgba(0, 0, 0, 0.7);
   border-color: #fff;
   z-index: 20;
 }
 
-/* Active Pin: Red shiny sphere (like Colombia in the screenshot) */
+/* Active Pin */
 .itc-pin.is-active {
   width: 13px;
   height: 13px;
-  background: radial-gradient(circle at 35% 32%, #ff9e99 0%, #e51e1e 45%, #990000 100%);
-  box-shadow: 0 0 12px rgba(255, 40, 40, 0.95), 0 2px 6px rgba(0, 0, 0, 0.9), inset 0 1px 1.5px rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at 35% 32%, var(--map-pin-act-hi) 0%, var(--map-pin-act-mid) 45%, var(--map-pin-act-lo) 100%);
+  box-shadow: 0 0 12px var(--map-pin-act-glow), 0 2px 6px rgba(0, 0, 0, 0.75), inset 0 1px 1.5px rgba(255, 255, 255, 0.85);
   border-color: #fff;
   transform: translate(-50%, -50%) scale(1.3);
   z-index: 25;
@@ -134,79 +595,87 @@
   bottom: 140%;
   left: 50%;
   transform: translateX(-50%) translateY(4px);
-  background: rgba(14, 18, 26, 0.94);
-  color: #fff;
+  background: var(--map-tooltip-bg);
+  color: var(--map-tooltip-text);
   font-size: 11px;
   font-weight: 700;
   padding: 4px 8px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  border: 1px solid var(--map-tooltip-border);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transition: all 0.15s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   z-index: 30;
 }
 
-.itc-pin:hover::after {
+.itc-pin:hover::after,
+.itc-pin:focus-visible::after {
   opacity: 1;
   visibility: visible;
   transform: translateX(-50%) translateY(0);
 }
 
-/* Bottom bar: Selected Location Name (e.g. "Colombia" as in screenshot) */
+/* Bottom bar: Selected Location Name & Show All */
 .itc-map-bottom-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 10px;
-  padding-top: 6px;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 4px;
 }
 
 .itc-selected-location-group {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
 .itc-selected-location-label {
   font-size: 18px;
   font-weight: 700;
-  color: #f1f1f1;
+  color: var(--map-text-primary);
   letter-spacing: -0.2px;
+  transition: color 0.22s ease;
 }
 
 .itc-selected-location-count {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--map-text-secondary);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.22s ease;
 }
 
 .itc-show-all-btn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #e0e0e0;
-  border-radius: 4px;
-  padding: 3px 10px;
+  background: var(--map-ctrl-bg);
+  border: 1px solid var(--map-ctrl-border);
+  color: var(--map-ctrl-text);
+  border-radius: 5px;
+  padding: 4px 10px;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
 }
 
 .itc-show-all-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--map-ctrl-hover-bg);
+  color: var(--map-ctrl-hover-text);
 }
 
-/* Clean Horizontal Divider Line matching screenshot */
+/* Clean Horizontal Divider Line */
 .itc-map-divider {
   width: 100%;
   height: 1px;
-  background: #464646;
+  background: var(--map-divider);
   margin: 14px 0 0 0;
+  transition: background 0.22s ease;
 }
 
 /* Filtered Collections / Releases Grid Below */
@@ -218,6 +687,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 16px;
   padding: 0 4px;
 }
@@ -225,19 +695,66 @@
 .itc-results-header-info h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #fff;
+  color: var(--text-primary, #e6edf3);
   margin: 0;
 }
 
 .itc-results-count-chip {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-secondary, #8b98a5);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Edge-safe tooltip anchoring so far-left/right pins never clip inside map viewport */
+.itc-pin--edge-left::after {
+  left: 0;
+  transform: translateX(0) translateY(4px);
+}
+
+.itc-pin--edge-left:hover::after,
+.itc-pin--edge-left:focus-visible::after {
+  transform: translateX(0) translateY(0);
+}
+
+.itc-pin--edge-right::after {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(4px);
+}
+
+.itc-pin--edge-right:hover::after,
+.itc-pin--edge-right:focus-visible::after {
+  transform: translateX(0) translateY(0);
+}
+
+/* Invisible expanded touch target on coarse pointers (phones/tablets) */
+.itc-pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
 }
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .itc-map-frame {
     padding: 12px 14px 10px 14px;
+  }
+  .itc-map-topbar {
+    gap: 8px;
+  }
+  .itc-map-theme-controls {
+    width: 100%;
+  }
+  .itc-theme-btn,
+  .itc-grid-toggle-btn {
+    padding: 6px 10px;
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .itc-sort-wrap {
+    width: 100%;
+    justify-content: flex-end;
   }
   .itc-selected-location-label {
     font-size: 15px;
@@ -249,5 +766,52 @@
   .itc-pin.is-active {
     width: 11px;
     height: 11px;
+  }
+}
+
+@media (max-width: 640px) {
+  .itc-map-page-container {
+    padding: 0 0 44px 0;
+  }
+  .itc-map-frame {
+    border-radius: 8px;
+    padding: 10px 10px 8px 10px;
+  }
+  .itc-results-header-info {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .itc-show-all-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .itc-pin::before {
+    inset: -11px;
+  }
+  .itc-pin::after {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .itc-map-frame,
+  .itc-map-viewport,
+  .itc-map-graticule,
+  .itc-map-grid-line,
+  .itc-map-equator-line,
+  .itc-map-tropic-line,
+  .itc-map-land-path,
+  .itc-theme-btn,
+  .itc-grid-toggle-btn,
+  .itc-pin,
+  .itc-pin::after,
+  .itc-selected-location-label,
+  .itc-selected-location-count,
+  .itc-show-all-btn,
+  .itc-map-divider {
+    transition: none;
   }
 }

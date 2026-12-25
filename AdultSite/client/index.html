@@ -7,18 +7,12 @@
   <meta name="description" content="Local private ultra-high-definition photo sets and 4K 60fps video studio archive.">
   <meta property="og:title" content="CRACK ARCHIVE — Local Studio & 4K Media Gallery">
   <meta property="og:description" content="Local private ultra-high-definition photo sets and 4K 60fps video studio archive.">
-  <meta property="og:image" content="/assets/og-card.png">
-  <meta name="theme-color" content="#0F1419">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <link rel="icon" href="/assets/favicon.ico" sizes="any">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="manifest" href="/manifest.webmanifest">
   <!-- Offline-first: external font CDNs removed in favor of local system typography -->
-  <link rel="stylesheet" href="/css/styles.css?v=4.8">
+  <link rel="stylesheet" href="/css/styles.css?v=5.3">
   <link rel="stylesheet" href="/css/silhouette.css?v=3.4">
   <link rel="stylesheet" href="/css/age_gate.css?v=3.4">
   <link rel="stylesheet" href="/css/filter_drawer.css?v=3.5">
-  <link rel="stylesheet" href="/css/map_explorer.css?v=3.5">
+  <link rel="stylesheet" href="/css/map_explorer.css?v=3.7">
   <link rel="stylesheet" href="/css/cv_generator.css?v=1.4">
   <script>
     (function() {
@@ -63,6 +57,17 @@
       } catch (e) {}
     })();
   </script>
+  <meta property="og:image" content="/assets/og-card.png">
+  <meta name="theme-color" content="#0F1419">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StudioSites">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="icon" href="/assets/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script src="/js/pwa.js?v=1.0" defer></script>
 </head>
 <body class="dark-theme theme-nexora">
   <a href="#appMain" class="skip-link" style="position:absolute;left:-9999px;top:0;z-index:100000;background:#111827;color:#fff;padding:10px 14px;border-radius:0 0 6px 0;" onfocus="this.style.left='0'" onblur="this.style.left='-9999px'">Skip to main content</a>
@@ -91,7 +96,7 @@
 
       <div class="header-actions">
         <!-- Compact Search Trigger (Replaces cluttered search input) -->
-        <button id="headerSearchTriggerBtn" class="btn-header-search" onclick="openSpotlightSearch()" title="Spotlight Quick Search (Ctrl+K or 'S')">
+        <button id="headerSearchTriggerBtn" class="btn-header-search" onclick="openSpotlightSearch()" title="Spotlight Quick Search (Ctrl+K, /, or 'S')">
           <svg class="search-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -112,7 +117,7 @@
             <span class="header-btn-label">Scan</span>
           </button>
 
-          <button id="themeToggleBtn" class="btn-scan header-icon-btn" onclick="cycleGalleryTheme()" title="Switch Theme (Nexora Dark / Gold / Light / Ruby / Cyber / Emerald / Sapphire)">
+          <button id="themeToggleBtn" class="btn-scan header-icon-btn" onclick="cycleGalleryTheme()" title="Switch Theme (Fluent Dark / Fluent Light / Fluent System / Nexora / Gold / Light / Ruby / Cyber / Emerald / Sapphire)">
             <span id="themeToggleIcon" class="header-btn-emoji">🔮</span>
             <span id="themeToggleText" class="header-btn-label">Nexora</span>
           </button>
@@ -444,18 +449,23 @@
   <div id="toastNotification" class="toast-notification"></div>
 
   <!-- Client Scripts -->
-  <script src="/js/api.js?v=3.4"></script>
+  <script src="/js/api.js?v=3.5"></script>
   <script src="/js/lightbox.js?v=3.4"></script>
   <script src="/js/countries.js?v=3.4"></script>
   <script src="/js/silhouette.js?v=3.4"></script>
   <script src="/js/age_gate.js?v=3.4"></script>
   <script src="/js/filter_drawer.js?v=3.5"></script>
-  <script src="/js/map_explorer.js?v=3.6"></script>
+  <script src="/js/map_explorer.js?v=3.8"></script>
   <script src="/js/cv_generator.js?v=1.4"></script>
   <script src="/js/activation_gate.js?v=1.0"></script>
   <script src="/js/api_explorer.js?v=1.0"></script>
   <script src="/js/router.js?v=1.0"></script>
-  <script src="/js/app.js?v=4.8"></script>
+  <script src="/js/admin_passcode.js?v=1.0"></script>
+  <script src="/js/app.js?v=6.5"></script>
+  <script src="/js/theme_prefs.js?v=1.0"></script>
+  <script src="/js/upcoming_carousel.js?v=1.0"></script>
+  <script src="/js/media_player.js?v=1.1"></script>
+  <script src="/js/search_engine.js?v=1.1"></script>
   <script src="/js/ecosystem_bar.js"></script>
 </body>
 </html>

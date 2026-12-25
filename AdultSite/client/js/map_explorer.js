@@ -1,11 +1,22 @@
 /**
- * InTheCrack Collection #6 — Simplified Shoot Location World Map Explorer
- * Static full world map always visible (no zooming), shiny 3D pins,
- * clicking a pin shows the location name (e.g. Colombia) and filters collections below.
- * Unfiltered view shows all 2,085 collections sorted from newest (#2085) to oldest (#1).
+ * Shoot Location World Map Explorer — Multi-Theme Vector Edition
+ * Static full world map always visible (no zooming), 6 selectable vector themes,
+ * optional lat/lng graticule grid, glossy 3D pins, and instant collection filtering.
  */
 
 (function() {
+  const MAP_THEMES = [
+    { id: 'midnight', label: 'Midnight', ocean: '#111923', land: '#344860', accent: '#3b82f6' },
+    { id: 'atlas', label: 'Atlas', ocean: '#d5e6f2', land: '#ebe6da', accent: '#1d4ed8' },
+    { id: 'obsidian', label: 'Obsidian', ocean: '#2c2c2c', land: '#707070', accent: '#55a9f0' },
+    { id: 'nautical', label: 'Nautical', ocean: '#0c233a', land: '#1f4d78', accent: '#38bdf8' },
+    { id: 'parchment', label: 'Parchment', ocean: '#d8c5a3', land: '#efe2c6', accent: '#9a3412' },
+    { id: 'topographic', label: 'Terrain', ocean: '#112224', land: '#436356', accent: '#14b8a6' }
+  ];
+  const MAP_THEME_STORAGE_KEY = 'cptjack_map_theme_v1';
+  const MAP_GRID_STORAGE_KEY = 'cptjack_map_grid_v1';
+  const DEFAULT_MAP_THEME = 'midnight';
+
   const ITC_PINS = [
     { id: 'colombia', regionId: 36, name: 'Colombia', lat: 4.57, lng: -74.3, x: 29.36, y: 61.07, match: ['colombia', 'medellin'] },
     { id: 'costa-rica', regionId: 27, name: 'Costa Rica', lat: 9.6, lng: -84.2, x: 26.61, y: 58.26, match: ['costa rica', 'dominical', 'malpais', 'quepos', 'tamarindo', 'herradura'] },
@@ -39,7 +50,146 @@
   let filteredSetsCache = [];
   let renderedCount = 0;
   let currentSort = 'newest';
+  let currentTheme = loadSavedTheme();
+  let showGrid = loadSavedGrid();
+  let cachedWorldPathD = null;
+  let worldPathPromise = null;
   let mapScrollObserver = null;
+
+  function isValidTheme(themeId) {
+    return MAP_THEMES.some(t => t.id === themeId);
+  }
+
+  function loadSavedTheme() {
+    try {
+      const saved = localStorage.getItem(MAP_THEME_STORAGE_KEY);
+      if (saved && isValidTheme(saved)) return saved;
+    } catch (_) {}
+    return DEFAULT_MAP_THEME;
+  }
+
+  function saveTheme(themeId) {
+    try {
+      localStorage.setItem(MAP_THEME_STORAGE_KEY, themeId);
+    } catch (_) {}
+  }
+
+  function loadSavedGrid() {
+    try {
+      const saved = localStorage.getItem(MAP_GRID_STORAGE_KEY);
+      if (saved === 'off') return false;
+      if (saved === 'on') return true;
+    } catch (_) {}
+    return true;
+  }
+
+  function saveGrid(visible) {
+    try {
+      localStorage.setItem(MAP_GRID_STORAGE_KEY, visible ? 'on' : 'off');
+    } catch (_) {}
+  }
+
+  function loadWorldPathData() {
+    if (cachedWorldPathD) return Promise.resolve(cachedWorldPathD);
+    if (worldPathPromise) return worldPathPromise;
+    worldPathPromise = fetch('/assets/world_map.svg')
+      .then(res => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(svgText => {
+        const match = svgText.match(/<path[^>]*\bd="([^"]+)"/i);
+        if (!match || !match[1]) throw new Error('Missing world map path');
+        cachedWorldPathD = match[1];
+        return cachedWorldPathD;
+      })
+      .catch(() => {
+        worldPathPromise = null;
+        return null;
+      });
+    return worldPathPromise;
+  }
+
+  function buildGraticuleSvg() {
+    const meridians = [];
+    for (let x = 100; x < 1000; x += 100) {
+      meridians.push(`<line x1="${x}" y1="0" x2="${x}" y2="460" class="itc-map-grid-line" />`);
+    }
+    const parallels = [76, 152, 228, 304, 380].map(y =>
+      `<line x1="0" y1="${y}" x2="1000" y2="${y}" class="itc-map-grid-line" />`
+    );
+    // Equator (~63.6% down in current projection) and subtle tropics guides
+    const special = [
+      `<line x1="0" y1="292.6" x2="1000" y2="292.6" class="itc-map-equator-line" />`,
+      `<line x1="0" y1="229" x2="1000" y2="229" class="itc-map-tropic-line" />`,
+      `<line x1="0" y1="355" x2="1000" y2="355" class="itc-map-tropic-line" />`
+    ];
+    return `<g class="itc-map-graticule" aria-hidden="true">${meridians.join('')}${parallels.join('')}${special.join('')}</g>`;
+  }
+
+  function buildInlineWorldSvg(pathD) {
+    return `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid meet" class="itc-map-svg-base" role="img" aria-label="World Map">
+        <defs>
+          <linearGradient id="itcMapOceanGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="itc-map-ocean-stop-top" />
+            <stop offset="100%" class="itc-map-ocean-stop-bottom" />
+          </linearGradient>
+          <linearGradient id="itcMapLandGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="itc-map-land-stop-1" />
+            <stop offset="48%" class="itc-map-land-stop-2" />
+            <stop offset="100%" class="itc-map-land-stop-3" />
+          </linearGradient>
+          <filter id="itcMapLandShadow" x="-4%" y="-4%" width="108%" height="108%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="2" class="itc-map-shadow-flood" />
+          </filter>
+        </defs>
+        <rect x="0" y="0" width="1000" height="460" fill="url(#itcMapOceanGrad)" />
+        ${buildGraticuleSvg()}
+        <path d="${pathD}" class="itc-map-land-path" fill="url(#itcMapLandGrad)" filter="url(#itcMapLandShadow)" />
+      </svg>
+    `;
+  }
+
+  function applyThemeToDom(themeId) {
+    const frame = document.getElementById('itcMapFrame');
+    if (frame) {
+      frame.setAttribute('data-map-theme', themeId);
+    }
+    document.querySelectorAll('.itc-theme-btn').forEach(btn => {
+      const isActive = btn.dataset.mapTheme === themeId;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+  }
+
+  function setMapTheme(themeId) {
+    const normalized = String(themeId || '').toLowerCase().trim();
+    if (!isValidTheme(normalized)) return false;
+    currentTheme = normalized;
+    saveTheme(normalized);
+    applyThemeToDom(normalized);
+    return true;
+  }
+
+  function applyGridToDom(visible) {
+    const frame = document.getElementById('itcMapFrame');
+    if (frame) {
+      frame.setAttribute('data-map-grid', visible ? 'on' : 'off');
+    }
+    const gridBtn = document.getElementById('itcGridToggleBtn');
+    if (gridBtn) {
+      gridBtn.classList.toggle('is-active', visible);
+      gridBtn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+    }
+  }
+
+  function toggleMapGrid() {
+    showGrid = !showGrid;
+    saveGrid(showGrid);
+    applyGridToDom(showGrid);
+    return showGrid;
+  }
 
   function matchesPin(set, pin) {
     if (!set || !pin) return false;
@@ -61,27 +211,38 @@
     container.innerHTML = `
       <div class="loader-container">
         <div class="spinner"></div>
-        <p>Loading World Map & All 2,085 Filming Collections...</p>
+        <p>Loading World Map &amp; Filming Collections...</p>
       </div>
     `;
 
-    // Parse initial location from query parameter if present
     const locParam = urlParams ? (urlParams.get('location') || urlParams.get('city') || urlParams.get('q')) : null;
     const regParam = urlParams ? urlParams.get('region') : null;
+    const themeParam = urlParams ? urlParams.get('theme') : null;
+    if (themeParam) {
+      const normalizedTheme = themeParam.toLowerCase().trim();
+      if (isValidTheme(normalizedTheme)) {
+        currentTheme = normalizedTheme;
+        saveTheme(normalizedTheme);
+      }
+    }
 
     try {
-      // Fetch full unified catalog (all 2,085 collections, newest to oldest) with fallback to local sets
-      let setsResponse = null;
-      if (typeof API.getUnifiedSets === 'function') {
-        setsResponse = await API.getUnifiedSets({ limit: 'all', sortBy: 'newest' }).catch(() => null);
-      }
-      if (!setsResponse || (!Array.isArray(setsResponse) && !Array.isArray(setsResponse.sets))) {
-        setsResponse = await API.getSets({ limit: 'all', sortBy: 'newest' }).catch(() => []);
-      }
+      const [setsResponseResult, worldPathD] = await Promise.all([
+        (async () => {
+          let res = null;
+          if (typeof API.getUnifiedSets === 'function') {
+            res = await API.getUnifiedSets({ limit: 'all', sortBy: 'newest' }).catch(() => null);
+          }
+          if (!res || (!Array.isArray(res) && !Array.isArray(res.sets))) {
+            res = await API.getSets({ limit: 'all', sortBy: 'newest' }).catch(() => []);
+          }
+          return res;
+        })(),
+        loadWorldPathData()
+      ]);
 
-      allSets = Array.isArray(setsResponse) ? setsResponse : (setsResponse.sets || []);
+      allSets = Array.isArray(setsResponseResult) ? setsResponseResult : ((setsResponseResult && setsResponseResult.sets) || []);
 
-      // Ensure default newest-to-oldest order (#2085 -> #1)
       allSets.sort((a, b) => {
         const dA = a.release_date || '';
         const dB = b.release_date || '';
@@ -89,14 +250,12 @@
         return (b.set_number || 0) - (a.set_number || 0);
       });
 
-      // Calculate total collections & vault counts per pin
       ITC_PINS.forEach(p => {
         const matching = allSets.filter(s => matchesPin(s, p));
         p.count = matching.length;
         p.vaultCount = matching.filter(s => !s.is_missing).length;
       });
 
-      // Match initial pin from URL
       if (regParam) {
         const rId = parseInt(regParam, 10);
         activePin = ITC_PINS.find(p => p.regionId === rId) || null;
@@ -112,13 +271,47 @@
         activePin = null;
       }
 
-      // Render HTML Viewport
+      const mapGraphicMarkup = worldPathD
+        ? buildInlineWorldSvg(worldPathD)
+        : `<img src="/assets/world_map.svg" class="itc-map-svg-base" alt="World Map">`;
+
+      const themeButtonsHtml = MAP_THEMES.map(t => {
+        const isActive = t.id === currentTheme;
+        return `
+          <button type="button"
+                  class="itc-theme-btn ${isActive ? 'is-active' : ''}"
+                  data-map-theme="${t.id}"
+                  aria-pressed="${isActive ? 'true' : 'false'}"
+                  title="Switch map theme to ${t.label}">
+            <span class="itc-theme-swatch" style="background: linear-gradient(135deg, ${t.ocean} 0%, ${t.ocean} 48%, ${t.land} 50%, ${t.accent} 100%);" aria-hidden="true"></span>
+            <span>${t.label}</span>
+          </button>
+        `;
+      }).join('');
+
       container.innerHTML = `
         <div class="itc-map-page-container">
-          <!-- Map Frame (Matches the exact layout of InTheCrack Collection 6) -->
-          <div class="itc-map-frame">
-            <!-- Top Bar: Sort Dropdown -->
+          <div class="itc-map-frame" id="itcMapFrame" data-map-theme="${currentTheme}" data-map-grid="${showGrid ? 'on' : 'off'}">
+            <!-- Top Bar: Theme Switcher, Grid Toggle & Sort Dropdown -->
             <div class="itc-map-topbar">
+              <div class="itc-map-theme-controls">
+                <div class="itc-theme-group" id="itcThemeGroup" role="group" aria-label="Map theme">
+                  ${themeButtonsHtml}
+                </div>
+                <button type="button"
+                        id="itcGridToggleBtn"
+                        class="itc-grid-toggle-btn ${showGrid ? 'is-active' : ''}"
+                        aria-pressed="${showGrid ? 'true' : 'false'}"
+                        title="Toggle latitude and longitude grid">
+                  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                    <rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/>
+                    <line x1="1.5" y1="8" x2="14.5" y2="8"/>
+                    <line x1="6" y1="2.5" x2="6" y2="13.5"/>
+                    <line x1="10" y1="2.5" x2="10" y2="13.5"/>
+                  </svg>
+                  <span>Grid</span>
+                </button>
+              </div>
               <div class="itc-sort-wrap">
                 <label for="itcMapSort">Sort by:</label>
                 <select id="itcMapSort" class="itc-sort-select">
@@ -134,23 +327,25 @@
 
             <!-- Static Map Viewport (100% visible, no zoom) -->
             <div class="itc-map-viewport" id="itcMapViewport">
-              <img src="/assets/world_map.svg" class="itc-map-svg-base" alt="World Map">
+              ${mapGraphicMarkup}
 
               <!-- Shiny 3D Pins Layer -->
               <div class="itc-pins-layer" id="itcPinsLayer">
-                ${ITC_PINS.map(p => `
+                ${ITC_PINS.map(p => {
+                  const edgeClass = p.x < 22 ? 'itc-pin--edge-left' : (p.x > 78 ? 'itc-pin--edge-right' : '');
+                  return `
                   <button type="button"
-                          class="itc-pin ${activePin && activePin.id === p.id ? 'is-active' : ''}"
+                          class="itc-pin ${edgeClass} ${activePin && activePin.id === p.id ? 'is-active' : ''}"
                           style="left: ${p.x}%; top: ${p.y}%;"
                           data-pin-id="${p.id}"
                           data-tooltip="${p.name} (${p.count} collections • ${p.vaultCount} in Vault)"
                           aria-label="${p.name}">
-                  </button>
-                `).join('')}
+                  </button>`;
+                }).join('')}
               </div>
             </div>
 
-            <!-- Bottom Bar: Selected Location Name (e.g. Colombia) & Show All -->
+            <!-- Bottom Bar: Selected Location Name & Show All -->
             <div class="itc-map-bottom-bar">
               <div class="itc-selected-location-group">
                 <div class="itc-selected-location-label" id="itcSelectedLocationLabel">
@@ -171,7 +366,6 @@
               </div>
             </div>
 
-            <!-- Divider Line -->
             <div class="itc-map-divider"></div>
           </div>
 
@@ -184,9 +378,7 @@
               <span class="itc-results-count-chip" id="itcResultsCountChip"></span>
             </div>
 
-            <div class="media-grid sets-grid" id="itcSetsGrid">
-              <!-- Rendered dynamically -->
-            </div>
+            <div class="media-grid sets-grid" id="itcSetsGrid"></div>
 
             <div id="itcMapLoadMoreWrap" style="text-align:center; padding:28px 0; display:none;">
               <button type="button" id="itcMapLoadMoreBtn" class="btn-secondary" style="padding:10px 24px; font-size:13px;">
@@ -197,14 +389,10 @@
         </div>
       `;
 
-      // Render Initial Results
       renderResultsGrid();
-
-      // Setup Event Handlers
       setupEvents();
-
     } catch (err) {
-      console.error('[MapExplorer] Error rendering simple world map:', err);
+      console.error('[MapExplorer] Error rendering world map:', err);
       container.innerHTML = `
         <div class="loader-container">
           <h3>Failed to load World Map</h3>
@@ -215,15 +403,11 @@
     }
   }
 
-  /**
-   * Compute filtered and sorted list of collections
-   */
   function getFilteredSets() {
     let filtered = activePin
       ? allSets.filter(s => matchesPin(s, activePin))
       : [...allSets];
 
-    // Sort sets
     if (currentSort === 'newest') {
       filtered.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (b.set_number || 0) - (a.set_number || 0));
     } else if (currentSort === 'oldest') {
@@ -262,9 +446,6 @@
     `;
   }
 
-  /**
-   * Append next batch of cards to grid
-   */
   function appendNextBatch() {
     const grid = document.getElementById('itcSetsGrid');
     const chipEl = document.getElementById('itcResultsCountChip');
@@ -295,9 +476,6 @@
     }
   }
 
-  /**
-   * Render set cards below the map
-   */
   function renderResultsGrid() {
     const grid = document.getElementById('itcSetsGrid');
     const titleEl = document.getElementById('itcResultsTitle');
@@ -340,7 +518,6 @@
       return;
     }
 
-    // Render initial batch and attach intersection observer for seamless scrolling
     appendNextBatch();
     setupScrollObserver();
   }
@@ -364,9 +541,6 @@
     mapScrollObserver.observe(loadMoreWrap);
   }
 
-  /**
-   * Handle clicking a pin on the map
-   */
   function handlePinClick(pinId) {
     if (activePin && activePin.id === pinId) {
       activePin = null;
@@ -385,19 +559,43 @@
     renderResultsGrid();
   }
 
-  /**
-   * Clear location filter and restore all 2,085 collections
-   */
   function clearLocationFilter() {
     activePin = null;
     document.querySelectorAll('.itc-pin').forEach(btn => btn.classList.remove('is-active'));
     renderResultsGrid();
   }
 
-  /**
-   * Setup event listeners
-   */
   function setupEvents() {
+    const themeGroup = document.getElementById('itcThemeGroup');
+    if (themeGroup) {
+      themeGroup.addEventListener('click', (e) => {
+        const btn = e.target.closest('.itc-theme-btn');
+        if (btn && btn.dataset.mapTheme) {
+          setMapTheme(btn.dataset.mapTheme);
+        }
+      });
+      themeGroup.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        const buttons = Array.from(themeGroup.querySelectorAll('.itc-theme-btn'));
+        const idx = buttons.indexOf(document.activeElement);
+        if (idx === -1) return;
+        e.preventDefault();
+        const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+        const nextBtn = buttons[nextIdx];
+        if (nextBtn) {
+          nextBtn.focus();
+          setMapTheme(nextBtn.dataset.mapTheme);
+        }
+      });
+    }
+
+    const gridBtn = document.getElementById('itcGridToggleBtn');
+    if (gridBtn) {
+      gridBtn.addEventListener('click', () => {
+        toggleMapGrid();
+      });
+    }
+
     const pinsLayer = document.getElementById('itcPinsLayer');
     if (pinsLayer) {
       pinsLayer.addEventListener('click', (e) => {
@@ -429,7 +627,15 @@
     selectLocation: function(pinId) {
       handlePinClick(pinId);
     },
-    clearFilter: clearLocationFilter
+    clearFilter: clearLocationFilter,
+    setTheme: setMapTheme,
+    getTheme: function() {
+      return currentTheme;
+    },
+    getThemes: function() {
+      return MAP_THEMES.map(t => ({ ...t }));
+    },
+    toggleGrid: toggleMapGrid
   };
 
   window.renderWorldMapExplorer = renderWorldMapExplorer;

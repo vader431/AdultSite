@@ -1,0 +1,664 @@
+/* ==========================================================================
+   StudioSites Universal Performer <-> Collection Linking UI (All 9 Vaults)
+   Breadcrumbs, Performer Spotlight, Prev/Next Discography, Catalog Preview
+   ========================================================================== */
+
+/* 1. Single-Line Breadcrumb Bar */
+.cl-breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.cl-breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+}
+
+.cl-crumb-link {
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 160ms ease;
+}
+
+.cl-crumb-link:hover {
+  color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cl-crumb-sep {
+  opacity: 0.45;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.cl-crumb-current {
+  color: var(--text-main, #f1f5f9);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.cl-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  background: var(--bg-card, rgba(255, 255, 255, 0.03));
+  color: var(--text-main, #e2e8f0);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cl-back-link:hover {
+  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.cl-crumb-link:focus-visible,
+.cl-back-link:focus-visible,
+.cl-performer-cta:focus-visible,
+.cl-discog-btn:focus-visible,
+.cl-more-card:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  outline-offset: 2px;
+}
+
+/* 2. Performer Spotlight & Chronological Prev/Next Discography Band */
+.cl-context-band {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.15fr);
+  gap: 16px;
+  margin: 0 0 22px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-card, rgba(20, 26, 36, 0.72));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+  align-items: center;
+}
+
+.cl-context-band.cl-single-col {
+  grid-template-columns: 1fr;
+}
+
+.cl-performers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cl-performer-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cl-performer-avatar-link {
+  width: 54px;
+  height: 72px;
+  border-radius: 9px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--bg-elevated, #121822);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  display: block;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.cl-performer-avatar-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+}
+
+.cl-performer-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.cl-performer-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cl-performer-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  margin-bottom: 2px;
+}
+
+.cl-performer-name {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main, #f8fafc);
+  text-decoration: none;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.cl-performer-name:hover {
+  color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cl-performer-meta {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cl-performer-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  background: rgba(0, 229, 255, 0.1);
+  color: var(--text-main, #f8fafc);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition:
+    background-color 160ms ease,
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cl-performer-cta:hover {
+  background: rgba(0, 229, 255, 0.2);
+}
+
+/* Chronological Discography Prev / Next Switcher */
+.cl-discography-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+}
+
+.cl-discog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-discog-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cl-discog-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--bg-elevated, rgba(255, 255, 255, 0.03));
+  color: var(--text-main, #f1f5f9);
+  text-decoration: none;
+  transition:
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease;
+}
+
+.cl-discog-btn:hover:not(.is-disabled) {
+  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  background: rgba(255, 255, 255, 0.06);
+  transform: translateY(-1px);
+}
+
+.cl-discog-btn.is-next {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.cl-discog-btn.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.cl-discog-thumb {
+  width: 50px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--bg-body, #0b0f17);
+}
+
+.cl-discog-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.cl-discog-dir {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  white-space: nowrap;
+}
+
+.cl-discog-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main, #f1f5f9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 3. Full Catalog / Studio Preview Collection Detail Page */
+.cl-catalog-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  gap: 24px;
+  margin-bottom: 26px;
+  align-items: stretch;
+}
+
+.cl-catalog-cover-stage {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-elevated, #0d131d);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  min-height: 340px;
+  cursor: pointer;
+}
+
+.cl-catalog-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cl-catalog-cover-stage:hover .cl-catalog-cover-img {
+  transform: scale(1.02);
+}
+
+.cl-catalog-cover-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 16px 14px;
+  background: linear-gradient(to top, rgba(6, 9, 15, 0.88), rgba(6, 9, 15, 0.35), transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-catalog-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: var(--bg-card, rgba(20, 26, 36, 0.72));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+}
+
+.cl-catalog-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  font-variant-numeric: tabular-nums;
+}
+
+.cl-catalog-title {
+  margin: 4px 0 10px;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text-main, #f8fafc);
+  text-wrap: balance;
+}
+
+.cl-catalog-meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 12px;
+}
+
+.cl-catalog-meta-list strong {
+  color: var(--text-main, #e2e8f0);
+  font-weight: 600;
+}
+
+.cl-catalog-synopsis {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--text-main, #dbe4f0);
+}
+
+.cl-catalog-archive-footer {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cl-catalog-archive-note {
+  font-size: 12.5px;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+}
+
+/* Chapters & Studio Samples */
+.cl-section-block {
+  margin: 0 0 26px;
+}
+
+.cl-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cl-section-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-main, #f1f5f9);
+}
+
+.cl-section-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cl-section-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cl-chapters-list {
+  border-radius: 12px;
+  background: var(--bg-card, rgba(20, 26, 36, 0.72));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+  overflow: hidden;
+}
+
+.cl-chapter-row {
+  display: grid;
+  grid-template-columns: 128px 1fr auto;
+  gap: 14px;
+  padding: 13px 16px;
+  align-items: baseline;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.cl-chapter-row:first-child {
+  border-top: 0;
+}
+
+.cl-chapter-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main, #f1f5f9);
+  white-space: nowrap;
+}
+
+.cl-chapter-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+}
+
+.cl-chapter-dur {
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  white-space: nowrap;
+}
+
+.cl-samples-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.cl-sample-tile {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background: var(--bg-elevated, #121822);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+  padding: 0;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.cl-sample-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+}
+
+.cl-sample-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 4. More by Performer Connected Strip */
+.cl-more-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 14px;
+}
+
+.cl-more-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-card, rgba(20, 26, 36, 0.72));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+  text-decoration: none;
+  color: inherit;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+
+.cl-more-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+}
+
+.cl-more-thumb-wrap {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--bg-elevated, #121822);
+  overflow: hidden;
+}
+
+.cl-more-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cl-more-body {
+  padding: 10px 12px 12px;
+}
+
+.cl-more-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main, #f1f5f9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cl-more-meta {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-muted, var(--text-dim, #94a3b8));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Light & Fluent Light Theme Adjustments */
+body.light-theme .cl-context-band,
+body.theme-fluent-light .cl-context-band,
+body.light-theme .cl-catalog-details,
+body.theme-fluent-light .cl-catalog-details,
+body.light-theme .cl-chapters-list,
+body.theme-fluent-light .cl-chapters-list,
+body.light-theme .cl-more-card,
+body.theme-fluent-light .cl-more-card {
+  background: var(--bg-card, #ffffff);
+  border-color: var(--border-subtle, rgba(15, 23, 42, 0.12));
+}
+
+body.light-theme .cl-performer-cta,
+body.theme-fluent-light .cl-performer-cta {
+  background: rgba(37, 99, 235, 0.08);
+  color: #0f172a;
+}
+
+body.light-theme .cl-back-link,
+body.theme-fluent-light .cl-back-link,
+body.light-theme .cl-discog-btn,
+body.theme-fluent-light .cl-discog-btn {
+  background: rgba(15, 23, 42, 0.03);
+  border-color: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 960px) {
+  .cl-context-band,
+  .cl-catalog-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .cl-discography-col {
+    padding-left: 0;
+    padding-top: 14px;
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  }
+}
+
+@media (max-width: 640px) {
+  .cl-breadcrumb-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cl-back-link,
+  .cl-performer-cta {
+    min-height: 44px;
+  }
+
+  .cl-discog-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cl-discog-btn {
+    min-height: 52px;
+  }
+
+  .cl-chapter-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .cl-chapter-desc {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-back-link,
+  .cl-performer-avatar-link,
+  .cl-performer-cta,
+  .cl-discog-btn,
+  .cl-catalog-cover-img,
+  .cl-sample-tile,
+  .cl-more-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}
