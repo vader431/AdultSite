@@ -8,74 +8,76 @@
    ========================================================================== */
 
 :root {
-  --sr-surface: #0f141e;
-  --sr-surface-elevated: #141b28;
-  --sr-surface-subtle: rgba(255, 255, 255, 0.035);
-  --sr-surface-hover: rgba(255, 255, 255, 0.075);
-  --sr-track-bg: rgba(255, 255, 255, 0.04);
-  --sr-seg-active-bg: rgba(255, 255, 255, 0.11);
-  --sr-seg-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --sr-input-bg: #0b0f17;
-  --sr-border: rgba(255, 255, 255, 0.09);
-  --sr-border-strong: rgba(255, 255, 255, 0.16);
-  --sr-text: #f8fafc;
-  --sr-text-muted: #cbd5e1;
-  --sr-text-subtle: #94a3b8;
-  --sr-accent: var(--accent-ruby, var(--accent-primary, #e11d48));
-  --sr-accent-soft: rgba(225, 29, 72, 0.14);
-  --sr-accent-border: rgba(244, 63, 94, 0.55);
-  --sr-accent-text: #fda4af;
-  --sr-focus-ring: rgba(96, 165, 250, 0.85);
-  --sr-backdrop: rgba(4, 7, 13, 0.72);
-  --sr-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --sr-shadow-dropdown: 0 18px 42px rgba(0, 0, 0, 0.62);
+  --sr-surface: var(--ui-surface, #131a24);
+  --sr-surface-elevated: var(--ui-surface-elevated, #18212e);
+  --sr-surface-subtle: var(--ui-surface-subtle, rgba(255, 255, 255, 0.045));
+  --sr-surface-hover: var(--ui-surface-hover, rgba(255, 255, 255, 0.085));
+  --sr-track-bg: var(--ui-track, rgba(255, 255, 255, 0.045));
+  --sr-seg-active-bg: var(--ui-surface-hover, rgba(255, 255, 255, 0.11));
+  --sr-seg-shadow: none;
+  --sr-input-bg: var(--ui-input-bg, #0f151f);
+  --sr-border: var(--ui-border, rgba(255, 255, 255, 0.11));
+  --sr-border-strong: var(--ui-border-strong, rgba(255, 255, 255, 0.21));
+  --sr-text: var(--ui-text, #eef2f7);
+  --sr-text-muted: var(--ui-text-muted, #a6b3c2);
+  --sr-text-subtle: var(--ui-text-subtle, #7f8d9e);
+  --sr-accent: var(--ui-accent, #3b82f6);
+  --sr-accent-soft: var(--ui-accent-soft, rgba(59, 130, 246, 0.15));
+  --sr-accent-border: var(--ui-accent-border, rgba(59, 130, 246, 0.5));
+  --sr-accent-text: var(--ui-accent, #60a5fa);
+  --sr-focus-ring: var(--ui-focus-ring, rgba(96, 165, 250, 0.85));
+  --sr-backdrop: var(--ui-backdrop, rgba(6, 10, 16, 0.72));
+  --sr-shadow-modal: var(--ui-shadow-panel, 0 18px 48px rgba(0, 0, 0, 0.48));
+  --sr-shadow-dropdown: var(--ui-shadow-panel, 0 16px 40px rgba(0, 0, 0, 0.45));
 }
 
 body.theme-light,
 body.theme-fluent-light,
 body.fluent-light-resolved {
-  --sr-surface: #ffffff;
-  --sr-surface-elevated: #ffffff;
-  --sr-surface-subtle: rgba(15, 23, 42, 0.035);
-  --sr-surface-hover: rgba(15, 23, 42, 0.065);
-  --sr-track-bg: #f1f5f9;
+  --sr-surface: var(--ui-surface, #ffffff);
+  --sr-surface-elevated: var(--ui-surface-elevated, #ffffff);
+  --sr-surface-subtle: var(--ui-surface-subtle, rgba(15, 23, 42, 0.04));
+  --sr-surface-hover: var(--ui-surface-hover, rgba(15, 23, 42, 0.075));
+  --sr-track-bg: #eef2f6;
   --sr-seg-active-bg: #ffffff;
-  --sr-seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
-  --sr-input-bg: #ffffff;
-  --sr-border: rgba(15, 23, 42, 0.11);
-  --sr-border-strong: rgba(15, 23, 42, 0.22);
-  --sr-text: #0f172a;
-  --sr-text-muted: #334155;
-  --sr-text-subtle: #64748b;
-  --sr-accent-soft: rgba(225, 29, 72, 0.09);
-  --sr-accent-border: rgba(225, 29, 72, 0.45);
-  --sr-accent-text: #be123c;
-  --sr-backdrop: rgba(15, 23, 42, 0.45);
-  --sr-shadow-modal: 0 24px 56px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08);
-  --sr-shadow-dropdown: 0 16px 36px rgba(15, 23, 42, 0.14);
+  --sr-seg-shadow: none;
+  --sr-input-bg: var(--ui-input-bg, #ffffff);
+  --sr-border: var(--ui-border, rgba(15, 23, 42, 0.12));
+  --sr-border-strong: var(--ui-border-strong, rgba(15, 23, 42, 0.24));
+  --sr-text: var(--ui-text, #0f172a);
+  --sr-text-muted: var(--ui-text-muted, #475569);
+  --sr-text-subtle: var(--ui-text-subtle, #64748b);
+  --sr-accent: var(--ui-accent, #2563eb);
+  --sr-accent-soft: var(--ui-accent-soft, rgba(37, 99, 235, 0.1));
+  --sr-accent-border: var(--ui-accent-border, rgba(37, 99, 235, 0.42));
+  --sr-accent-text: var(--ui-accent, #2563eb);
+  --sr-backdrop: var(--ui-backdrop, rgba(15, 23, 42, 0.45));
+  --sr-shadow-modal: var(--ui-shadow-panel, 0 18px 44px rgba(15, 23, 42, 0.16));
+  --sr-shadow-dropdown: var(--ui-shadow-panel, 0 14px 36px rgba(15, 23, 42, 0.14));
 }
 
 @media (prefers-color-scheme: light) {
   body.theme-fluent-system {
-    --sr-surface: #ffffff;
-    --sr-surface-elevated: #ffffff;
-    --sr-surface-subtle: rgba(15, 23, 42, 0.035);
-    --sr-surface-hover: rgba(15, 23, 42, 0.065);
-    --sr-track-bg: #f1f5f9;
+    --sr-surface: var(--ui-surface, #ffffff);
+    --sr-surface-elevated: var(--ui-surface-elevated, #ffffff);
+    --sr-surface-subtle: var(--ui-surface-subtle, rgba(15, 23, 42, 0.04));
+    --sr-surface-hover: var(--ui-surface-hover, rgba(15, 23, 42, 0.075));
+    --sr-track-bg: #eef2f6;
     --sr-seg-active-bg: #ffffff;
-    --sr-seg-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
-    --sr-input-bg: #ffffff;
-    --sr-border: rgba(15, 23, 42, 0.11);
-    --sr-border-strong: rgba(15, 23, 42, 0.22);
-    --sr-text: #0f172a;
-    --sr-text-muted: #334155;
-    --sr-text-subtle: #64748b;
-    --sr-accent-soft: rgba(225, 29, 72, 0.09);
-    --sr-accent-border: rgba(225, 29, 72, 0.45);
-    --sr-accent-text: #be123c;
-    --sr-backdrop: rgba(15, 23, 42, 0.45);
-    --sr-shadow-modal: 0 24px 56px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08);
-    --sr-shadow-dropdown: 0 16px 36px rgba(15, 23, 42, 0.14);
+    --sr-seg-shadow: none;
+    --sr-input-bg: var(--ui-input-bg, #ffffff);
+    --sr-border: var(--ui-border, rgba(15, 23, 42, 0.12));
+    --sr-border-strong: var(--ui-border-strong, rgba(15, 23, 42, 0.24));
+    --sr-text: var(--ui-text, #0f172a);
+    --sr-text-muted: var(--ui-text-muted, #475569);
+    --sr-text-subtle: var(--ui-text-subtle, #64748b);
+    --sr-accent: var(--ui-accent, #2563eb);
+    --sr-accent-soft: var(--ui-accent-soft, rgba(37, 99, 235, 0.1));
+    --sr-accent-border: var(--ui-accent-border, rgba(37, 99, 235, 0.42));
+    --sr-accent-text: var(--ui-accent, #2563eb);
+    --sr-backdrop: var(--ui-backdrop, rgba(15, 23, 42, 0.45));
+    --sr-shadow-modal: var(--ui-shadow-panel, 0 18px 44px rgba(15, 23, 42, 0.16));
+    --sr-shadow-dropdown: var(--ui-shadow-panel, 0 14px 36px rgba(15, 23, 42, 0.14));
   }
 }
 
@@ -100,7 +102,7 @@ body.fluent-light-resolved {
   max-width: 680px;
   background: var(--sr-surface-elevated);
   border: 1px solid var(--sr-border-strong);
-  border-radius: 14px;
+  border-radius: var(--ui-radius-modal, 12px);
   box-shadow: var(--sr-shadow-modal);
   color: var(--sr-text);
   overflow: hidden;
@@ -295,7 +297,7 @@ body.fluent-light-resolved {
   right: 0;
   background: var(--sr-surface-elevated);
   border: 1px solid var(--sr-border-strong);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-card, 10px);
   box-shadow: var(--sr-shadow-dropdown);
   max-height: 460px;
   overflow-y: auto;
@@ -448,7 +450,7 @@ body.fluent-light-resolved {
   padding: 0;
   margin: 0;
   border: none;
-  border-radius: 0;
+  border-radius: var(--ui-radius-xs, 4px);
   background: transparent;
   color: var(--sr-text-muted);
   font-size: 12px;
@@ -465,19 +467,21 @@ body.fluent-light-resolved {
   flex-shrink: 0;
 }
 
-/* Quiet Unboxed Right-Aligned Type Label (Replaces Rainbow Pill Badges) */
+/* Quiet Rounded Right-Aligned Type Label */
 .search-ac-badge,
 .search-ac-badge-performer,
 .search-ac-badge-catalog,
 .search-ac-badge-tag,
 .search-ac-badge-location,
 .search-ac-badge-year {
-  background: transparent;
-  border: none;
-  padding: 0;
-  border-radius: 0;
-  font-size: 11.5px;
-  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  background: var(--sr-surface-subtle);
+  border: 1px solid var(--sr-border);
+  padding: 2px 7px;
+  border-radius: var(--ui-radius-xs, 4px);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--sr-text-subtle);
   flex-shrink: 0;
   white-space: nowrap;
@@ -721,9 +725,9 @@ body.fluent-light-resolved {
 }
 
 .search-empty-state-card {
-  background: var(--sr-surface-subtle);
+  background: var(--sr-surface);
   border: 1px solid var(--sr-border);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-card, 10px);
   padding: 48px 24px;
   max-width: 560px;
   margin: 24px auto;
@@ -804,7 +808,7 @@ body.fluent-light-resolved {
   height: 44px;
   background: var(--sr-input-bg);
   border: 1px solid var(--sr-border-strong);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   padding: 0 44px 0 42px;
   color: var(--sr-text);
   font-size: 14.5px;
@@ -820,7 +824,7 @@ body.fluent-light-resolved {
 
 .adv-command-bar .adv-search-input:focus {
   border-color: var(--sr-accent-border);
-  box-shadow: 0 0 0 3px var(--sr-accent-soft);
+  box-shadow: 0 0 0 2px var(--sr-accent-soft);
 }
 
 .adv-command-bar .adv-search-icon-left {
@@ -834,7 +838,7 @@ body.fluent-light-resolved {
   right: 8px;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm, 6px);
   background: transparent;
   color: var(--sr-text-subtle);
 }
@@ -858,7 +862,7 @@ body.fluent-light-resolved {
   gap: 7px;
   height: 44px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   border: 1px solid var(--sr-border-strong);
   background: var(--sr-surface-subtle);
   color: var(--sr-text);
@@ -905,7 +909,7 @@ body.fluent-light-resolved {
 .adv-search-container .adv-select {
   height: 44px;
   padding: 0 32px 0 12px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   border: 1px solid var(--sr-border-strong);
   background: var(--sr-input-bg);
   color: var(--sr-text);

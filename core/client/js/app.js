@@ -55,7 +55,21 @@ const state = {
 };
 window.state = state;
 
+function ensureUiControlAssets() {
+  if (typeof document === 'undefined' || !document.head) return;
+  if (!document.getElementById('ssUiControlsCss')) {
+    const link = document.createElement('link');
+    link.id = 'ssUiControlsCss';
+    link.rel = 'stylesheet';
+    link.href = '/css/ui_controls.css?v=1.0';
+    document.head.appendChild(link);
+  }
+}
+window.ensureUiControlAssets = ensureUiControlAssets;
+ensureUiControlAssets();
+
 function ensureDiscoveryStudioAssets() {
+  ensureUiControlAssets();
   if (typeof document === 'undefined' || !document.head) return;
   if (!document.getElementById('ssDiscoveryStudioCss')) {
     const link = document.createElement('link');
@@ -1062,11 +1076,11 @@ window.openMissingSetModal = async function(setNumber) {
 
         <div style="min-width: 0; max-width: 100%;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-            <span class="badge-type badge-missing" style="${isMissingVideoOnly || isMissingPhotosOnly ? 'background:rgba(234, 179, 8, 0.22); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : ''}">
-              ${isMissingVideoOnly ? '⚠️ MISSING VIDEO (PHOTOS IN VAULT)' : (isMissingPhotosOnly ? '⚠️ MISSING PHOTOS (VIDEO IN VAULT)' : '⚠️ UNARCHIVED RELEASE')}
+            <span class="badge-type badge-missing">
+              ${isMissingVideoOnly ? '⚠️ Missing Video (Photos in Vault)' : (isMissingPhotosOnly ? '⚠️ Missing Photos (Video in Vault)' : '⚠️ Unarchived Release')}
             </span>
             ${isMissingVideoOnly ? `
-              <span class="badge-studio" style="background:rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; padding:3px 8px; font-size:0.75rem; font-weight:700;">📷 Photos Archived in Vault</span>
+              <span class="badge-studio">📷 Photos Archived in Vault</span>
             ` : ''}
           </div>
 
@@ -8028,7 +8042,6 @@ function createSetCardHtml(set, options = {}) {
     const isMissingVideoOnly = Boolean(set.has_local_photos && !set.has_local_video);
     const isMissingPhotosOnly = Boolean(set.has_local_video && !set.has_local_photos);
     const badgeText = isMissingVideoOnly ? '⚠️ Missing Video' : (isMissingPhotosOnly ? '⚠️ Missing Photos' : '⚠️ Missing');
-    const badgeStyle = (isMissingVideoOnly || isMissingPhotosOnly) ? 'background:rgba(234, 179, 8, 0.22); color:#facc15; border:1px solid rgba(234, 179, 8, 0.45);' : '';
 
     const effectiveViewMode = (options && options.viewMode) || getActiveRouteMediaType() || '';
     const isPhotoView = effectiveViewMode === 'photo';
@@ -8056,9 +8069,9 @@ function createSetCardHtml(set, options = {}) {
         <a href="${_sanUrl(missingSetUrl, '#/sets')}" class="card-media lazy-loading" title="Open Set #${_esc(set.set_number)} studio preview">
           <img src="${PLACEHOLDER_THUMB_SVG}" data-src="${_sanUrl(set.cover_image, PLACEHOLDER_THUMB_SVG)}" alt="${_esc(displayTitle)}" class="card-thumb itc-missing-thumb lazy-thumb" loading="lazy" onerror="this.onerror=null; this.src='/api/itc/cover/${encodeURIComponent(String(set.set_number || ''))}';">
           <div class="card-badges">
-            <span class="badge-type badge-missing" ${badgeStyle ? `style="${badgeStyle}"` : ''}>${badgeText}</span>
+            <span class="badge-type badge-missing">${badgeText}</span>
             ${isMissingVideoOnly ? `
-              <span class="badge-studio" style="background:rgba(16, 185, 129, 0.2); color:#34d399; border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">📷 Photos in Vault</span>
+              <span class="badge-studio">📷 Photos in Vault</span>
             ` : ''}
           </div>
           ${cornerBadgeHtml}
@@ -8143,7 +8156,7 @@ function createSetCardHtml(set, options = {}) {
             <span class="badge-user-rating" title="Your Star Rating: ${Number(set.user_rating)} / 5 stars">★ ${Number(set.user_rating)}</span>
           ` : ''}
           ${(set.studio && set.studio !== 'InTheCrack') ? `
-            <span class="badge-studio" style="background:rgba(0,212,255,0.22); color:var(--accent-cyan); border:1px solid rgba(0,212,255,0.35); border-radius:4px; padding:2px 6px; font-size:0.68rem; font-weight:700;">${_esc(set.studio)}</span>
+            <span class="badge-studio">${_esc(set.studio)}</span>
           ` : ''}
           ${isVideoOrHybrid && set.resolution ? `
             <span class="badge-res">${_esc(set.resolution)}</span>

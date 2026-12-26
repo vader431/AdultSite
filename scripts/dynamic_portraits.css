@@ -1,6 +1,7 @@
 /* ==========================================================================
    StudioSites Universal Dynamic Profile Pictures (All 9 Vaults)
    Compositor-only cross-fade, hairline card progress, VIP hero scrim controls
+   Unified across all 10 light & dark vault themes via --ui-* tokens
    ========================================================================== */
 
 .dp-stage {
@@ -66,22 +67,22 @@
   flex: 1 1 0;
   height: 100%;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.34);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   transition: background-color 180ms ease;
 }
 
 .dp-card-seg.active {
-  background: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  background: var(--ui-accent, #3b82f6);
 }
 
-/* VIP Performer Hero Change Photo Action (Replaces old pin bar & slider) */
+/* VIP Performer Hero Change Photo Action */
 .model-vip-avatar-box {
   position: relative;
 }
 
 .model-vip-avatar-box:focus-visible {
-  outline: 2px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  outline: 2px solid var(--ui-accent, #3b82f6);
   outline-offset: 3px;
 }
 
@@ -121,10 +122,11 @@
   width: 100%;
   height: 32px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  background: rgba(12, 16, 26, 0.82);
+  background: rgba(12, 16, 26, 0.84);
   color: #f8fafc;
+  font-family: var(--ui-font-sans, inherit);
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -137,21 +139,16 @@
   backdrop-filter: blur(8px);
   transition:
     background-color 160ms ease,
-    border-color 160ms ease,
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 160ms ease;
 }
 
 .dp-hero-change-btn:hover {
-  background: rgba(30, 41, 59, 0.94);
-  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
-}
-
-.dp-hero-change-btn:active {
-  transform: scale(0.97);
+  background: rgba(18, 24, 38, 0.94);
+  border-color: var(--ui-accent, #3b82f6);
 }
 
 .dp-hero-change-btn:focus-visible {
-  outline: 2px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  outline: 2px solid var(--ui-accent, #3b82f6);
   outline-offset: 2px;
 }
 
@@ -167,7 +164,7 @@
   position: fixed;
   inset: 0;
   z-index: 12000;
-  background: rgba(5, 8, 15, 0.78);
+  background: var(--ui-backdrop, rgba(5, 8, 15, 0.72));
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -180,12 +177,12 @@
   max-height: min(84vh, 760px);
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  background: var(--bg-card, #111827);
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  border-radius: var(--ui-radius-modal, 12px);
+  background: var(--ui-surface-elevated, var(--bg-card, #111827));
+  border: 1px solid var(--ui-border-strong, rgba(255, 255, 255, 0.14));
+  box-shadow: var(--ui-shadow-modal, 0 18px 42px rgba(0, 0, 0, 0.45));
   overflow: hidden;
-  color: var(--text-main, #f1f5f9);
+  color: var(--ui-text, #f1f5f9);
 }
 
 .dp-picker-header {
@@ -194,14 +191,16 @@
   justify-content: space-between;
   gap: 12px;
   padding: 18px 20px 14px;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-bottom: 1px solid var(--ui-border, rgba(255, 255, 255, 0.08));
 }
 
 .dp-picker-title {
   margin: 0;
+  font-family: var(--ui-font-display, inherit);
   font-size: 17px;
   font-weight: 700;
-  color: var(--text-main, #f8fafc);
+  letter-spacing: -0.015em;
+  color: var(--ui-text, #f8fafc);
 }
 
 .dp-picker-sub {
@@ -210,7 +209,7 @@
   align-items: center;
   gap: 10px;
   font-size: 12.5px;
-  color: var(--text-muted, var(--text-dim, #94a3b8));
+  color: var(--ui-text-muted, #94a3b8);
 }
 
 .dp-picker-count {
@@ -219,12 +218,12 @@
 
 .dp-picker-close {
   appearance: none;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
-  background: transparent;
-  color: var(--text-main, #e2e8f0);
+  border: 1px solid var(--ui-border, rgba(255, 255, 255, 0.14));
+  background: var(--ui-surface-subtle, transparent);
+  color: var(--ui-text, #e2e8f0);
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md, 8px);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -235,8 +234,8 @@
 }
 
 .dp-picker-close:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.3);
+  background: var(--ui-surface-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--ui-border-strong, rgba(255, 255, 255, 0.3));
 }
 
 .dp-picker-tabs {
@@ -244,17 +243,18 @@
   align-items: center;
   gap: 6px;
   padding: 10px 20px;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.06));
+  border-bottom: 1px solid var(--ui-border, rgba(255, 255, 255, 0.08));
   overflow-x: auto;
 }
 
 .dp-picker-tab {
   appearance: none;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  border: 1px solid var(--ui-border, rgba(255, 255, 255, 0.12));
   background: transparent;
-  color: var(--text-muted, var(--text-dim, #94a3b8));
+  color: var(--ui-text-muted, #94a3b8);
   padding: 5px 12px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
+  font-family: var(--ui-font-sans, inherit);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -263,14 +263,14 @@
 }
 
 .dp-picker-tab:hover {
-  color: var(--text-main, #f1f5f9);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--ui-text, #f1f5f9);
+  background: var(--ui-surface-hover, rgba(255, 255, 255, 0.06));
 }
 
 .dp-picker-tab.active {
-  color: var(--text-main, #f8fafc);
-  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
-  background: rgba(0, 229, 255, 0.12);
+  color: var(--ui-text, #f8fafc);
+  border-color: var(--ui-accent-border, var(--ui-accent, #3b82f6));
+  background: var(--ui-accent-soft, rgba(59, 130, 246, 0.14));
 }
 
 .dp-picker-tab-count {
@@ -296,11 +296,11 @@
   appearance: none;
   padding: 0;
   margin: 0;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   overflow: hidden;
   aspect-ratio: 3 / 4;
-  background: var(--bg-elevated, #0f172a);
-  border: 2px solid transparent;
+  background: var(--ui-surface-subtle, #0f172a);
+  border: 2px solid var(--ui-border, transparent);
   cursor: pointer;
   display: block;
   transition: border-color 160ms ease, transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -308,12 +308,12 @@
 
 .dp-picker-tile:hover {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.35);
+  border-color: var(--ui-border-strong, rgba(255, 255, 255, 0.35));
 }
 
 .dp-picker-tile.is-selected {
-  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
-  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.24);
+  border-color: var(--ui-accent, #3b82f6);
+  box-shadow: 0 0 0 2px var(--ui-accent-soft, rgba(59, 130, 246, 0.24));
 }
 
 .dp-picker-img {
@@ -342,14 +342,14 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--accent-primary, var(--accent-cyan, #00e5ff));
-  color: #061018;
+  background: var(--ui-accent, #3b82f6);
+  color: var(--ui-accent-ink, #ffffff);
   font-size: 12px;
   font-weight: 800;
   display: none;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .dp-picker-tile.is-selected .dp-picker-tile-check {
@@ -359,9 +359,9 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
 .dp-picker-tile.is-loading {
   background: linear-gradient(
     110deg,
-    var(--bg-elevated, #0f172a) 25%,
-    rgba(255, 255, 255, 0.08) 50%,
-    var(--bg-elevated, #0f172a) 75%
+    var(--ui-surface-subtle, #0f172a) 25%,
+    var(--ui-surface-hover, rgba(255, 255, 255, 0.08)) 50%,
+    var(--ui-surface-subtle, #0f172a) 75%
   );
   background-size: 200% 100%;
   animation: dpPickerShimmer 1.4s ease-in-out infinite;
@@ -383,7 +383,7 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
   bottom: 0;
   padding: 18px 8px 6px;
   background: linear-gradient(to top, rgba(6, 9, 15, 0.85), transparent);
-  color: rgba(248, 250, 252, 0.92);
+  color: rgba(248, 250, 252, 0.94);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -396,7 +396,7 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
   padding: 36px 16px;
   text-align: center;
   font-size: 13px;
-  color: var(--text-muted, var(--text-dim, #94a3b8));
+  color: var(--ui-text-muted, #94a3b8);
 }
 
 .dp-picker-footer {
@@ -406,7 +406,7 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
   gap: 10px;
   flex-wrap: wrap;
   padding: 12px 20px;
-  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  border-top: 1px solid var(--ui-border, rgba(255, 255, 255, 0.08));
 }
 
 .dp-picker-footer-right {
@@ -419,7 +419,8 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
   appearance: none;
   height: 34px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md, 8px);
+  font-family: var(--ui-font-sans, inherit);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -432,39 +433,55 @@ body.catalog-monochrome-mode .dp-picker-tile:hover .dp-picker-img {
 }
 
 .dp-picker-btn-ghost {
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.16));
-  background: transparent;
-  color: var(--text-main, #e2e8f0);
+  border: 1px solid var(--ui-border, rgba(255, 255, 255, 0.16));
+  background: var(--ui-surface-subtle, transparent);
+  color: var(--ui-text, #e2e8f0);
 }
 
 .dp-picker-btn-ghost:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--ui-surface-hover, rgba(255, 255, 255, 0.08));
+  border-color: var(--ui-border-strong, rgba(255, 255, 255, 0.28));
 }
 
 .dp-picker-btn-primary {
-  border: 1px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
-  background: var(--accent-primary, var(--accent-cyan, #00e5ff));
-  color: #061018;
+  border: 1px solid var(--ui-accent, #3b82f6);
+  background: var(--ui-accent, #3b82f6);
+  color: var(--ui-accent-ink, #ffffff);
 }
 
 .dp-picker-btn-primary:hover {
-  filter: brightness(1.08);
+  background: var(--ui-accent-hover, #2563eb);
+  border-color: var(--ui-accent-hover, #2563eb);
 }
 
-/* Light theme support */
+/* Light, Fluent Light & System Light support */
 body.light-theme .dp-picker-dialog,
-body.theme-fluent-light .dp-picker-dialog {
-  background: var(--bg-card, #ffffff);
-  color: #0f172a;
-  border-color: rgba(15, 23, 42, 0.14);
+body.theme-light .dp-picker-dialog,
+body.theme-fluent-light .dp-picker-dialog,
+body.fluent-light-resolved .dp-picker-dialog {
+  background: var(--ui-surface-elevated, #ffffff);
+  color: var(--ui-text, #0f172a);
+  border-color: var(--ui-border-strong, rgba(15, 23, 42, 0.16));
 }
 
 body.light-theme .dp-picker-close,
+body.theme-light .dp-picker-close,
 body.theme-fluent-light .dp-picker-close,
+body.fluent-light-resolved .dp-picker-close,
 body.light-theme .dp-picker-btn-ghost,
-body.theme-fluent-light .dp-picker-btn-ghost {
-  color: #0f172a;
-  border-color: rgba(15, 23, 42, 0.18);
+body.theme-light .dp-picker-btn-ghost,
+body.theme-fluent-light .dp-picker-btn-ghost,
+body.fluent-light-resolved .dp-picker-btn-ghost {
+  color: var(--ui-text, #0f172a);
+  border-color: var(--ui-border, rgba(15, 23, 42, 0.18));
+}
+
+@media (prefers-color-scheme: light) {
+  body.theme-fluent-system .dp-picker-dialog {
+    background: var(--ui-surface-elevated, #ffffff);
+    color: var(--ui-text, #0f172a);
+    border-color: var(--ui-border-strong, rgba(15, 23, 42, 0.16));
+  }
 }
 
 /* Coarse pointer / Mobile touch targets */

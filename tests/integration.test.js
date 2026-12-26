@@ -1229,7 +1229,68 @@ test('Assistant drawer slash autocomplete UI, keyboard controls, and allowlisted
   assert.equal(sandbox.window.ArchiveAssistant.getModules().customChips.length, 0, 'Reset Defaults clears custom chips');
   assert.equal(sandbox.window.ArchiveAssistant.getModules().disabledQuickActionIds.length, 0, 'Reset Defaults re-enables all built-in presets');
   assert.ok(sandbox.window.ArchiveAssistant.getActiveQuickChips().some(c => c.id === 'archive-gaps'), 'Archive Gaps returns after Reset Defaults');
+
+  // Categorized Quick Actions groups & expand toggle (matching Quick Vault Search)
+  const groups = sandbox.window.ArchiveAssistant.getQuickChipGroups();
+  assert.ok(groups.some(g => g.id === 'context' && g.label === 'This Page'), 'groups performer context chips under This Page');
+  assert.ok(groups.some(g => g.id === 'insights' && g.label === 'Insights'), 'groups insight presets under Insights');
+  assert.ok(groups.some(g => g.id === 'discover' && g.label === 'Discover'), 'groups discovery presets under Discover');
+  assert.ok(groups.some(g => g.id === 'admin' && g.label === 'Admin & Sync'), 'groups slash command chips under Admin & Sync');
+  assert.ok(quickActionsBar.innerHTML.includes('data-va-quick-category="context"'), 'renders categorized This Page group in #vaQuickActions');
+  assert.ok(quickActionsBar.innerHTML.includes('data-va-quick-category="admin"'), 'renders categorized Admin & Sync group in #vaQuickActions');
+  assert.ok(quickActionsBar.innerHTML.includes('/audit'), 'surfaces /audit chip directly in #vaQuickActions');
+  assert.ok(quickActionsBar.innerHTML.includes('data-va-quick-expand'), 'renders Categories expand toggle button');
+  sandbox.window.ArchiveAssistant.setQuickActionsExpanded(true);
+  assert.ok(quickActionsBar.innerHTML.includes('Compact'), 'expanded Quick Actions bar switches toggle label to Compact');
+  sandbox.window.ArchiveAssistant.setQuickActionsExpanded(false);
+
+  // Release route surfaces contextual clip navigation command chips
+  sandbox.location.hash = '#/sets/2096-luxe-la-fox';
+  sandbox.window.ArchiveAssistant.open();
+  {
+    const releaseChips = sandbox.window.ArchiveAssistant.getActiveQuickChips();
+    assert.ok(releaseChips.some(c => c.prompt === '/nextclip'), 'release detail route includes /nextclip quick chip');
+    assert.ok(releaseChips.some(c => c.prompt === '/prevclip'), 'release detail route includes /prevclip quick chip');
+  }
+
+  // Categorized Quick Discover sections in empty state (including Admin & Sync, Scenes & Clips, Performer Attributes, Voice & Controls)
+  sandbox.window.ArchiveAssistant.clearHistory();
+  const discoverCats = sandbox.window.ArchiveAssistant.getDiscoverCategories();
+  assert.ok(discoverCats.some(c => c.id === 'insights' && c.label === 'Catalog & Insights'), 'empty state exposes Catalog & Insights category');
+  assert.ok(discoverCats.some(c => c.id === 'shortcuts' && c.label === 'Studio Shortcuts'), 'empty state exposes Studio Shortcuts category');
+  {
+    const adminCat = discoverCats.find(c => c.id === 'cmd-admin' && c.label === 'Admin & Sync');
+    const scenesCat = discoverCats.find(c => c.id === 'cmd-scenes' && c.label === 'Scenes & Clips');
+    const attrsCat = discoverCats.find(c => c.id === 'cmd-attributes' && c.label === 'Performer Attributes');
+    const controlsCat = discoverCats.find(c => c.id === 'cmd-controls' && c.label === 'Voice & Controls');
+    assert.ok(adminCat, 'empty state exposes Admin & Sync command category');
+    assert.ok(adminCat.items.some(i => i.prompt === '/audit' && i.execMode === 'run'), 'Admin & Sync includes /audit run chip');
+    assert.ok(adminCat.items.some(i => i.prompt === '/posture' && i.execMode === 'run'), 'Admin & Sync includes /posture run chip');
+    assert.ok(adminCat.items.some(i => i.prompt === '/cache status' && i.execMode === 'run'), 'Admin & Sync includes safe /cache status chip');
+    assert.ok(adminCat.items.some(i => i.prompt === '/sync status' && i.execMode === 'run'), 'Admin & Sync includes safe /sync status chip');
+    assert.ok(adminCat.items.some(i => i.prompt === '/dlq status' && i.execMode === 'run'), 'Admin & Sync includes safe /dlq status chip');
+    assert.ok(adminCat.items.some(i => i.prompt === '/admin' && i.execMode === 'run'), 'Admin & Sync includes /admin chip');
+    assert.ok(scenesCat && scenesCat.items.some(i => i.prompt === '/scene ' && i.execMode === 'prefill'), 'Scenes & Clips includes /scene prefill chip');
+    assert.ok(attrsCat && attrsCat.items.some(i => i.prompt === '/bust ' && i.execMode === 'prefill'), 'Performer Attributes includes /bust prefill chip');
+    assert.ok(controlsCat && controlsCat.items.some(i => i.prompt === '/help' && i.execMode === 'run'), 'Voice & Controls includes /help chip');
+
+    assert.ok(messagesEl.innerHTML.includes('va-discover-sections'), 'empty state renders categorized Quick Discover sections');
+    assert.ok(messagesEl.innerHTML.includes('data-va-discover-cat="cmd-admin"'), 'empty state renders Admin & Sync command pill section');
+    assert.ok(messagesEl.innerHTML.includes('data-va-discover-more="insights"'), 'empty state renders Show more toggle for categories exceeding default limit');
+    assert.ok(messagesEl.innerHTML.includes('data-va-discover-more="cmd-admin"'), 'empty state renders Show more toggle for Admin & Sync');
+
+    // Prefill command chip loads into composer with trailing space without immediately sending /api/chat
+    const chatCountBeforePrefill = fetchCalls.filter(c => c.url === '/api/chat').length;
+    input.value = '';
+    sandbox.window.ArchiveAssistant.activateQuickChip({ id: 'test-prefill-bust', prompt: '/bust ', execMode: 'prefill' });
+    assert.equal(input.value, '/bust ', 'prefill command chip loads "/bust " into composer ready for argument');
+    assert.equal(fetchCalls.filter(c => c.url === '/api/chat').length, chatCountBeforePrefill, 'prefill command chip does not send /api/chat immediately');
+
+    // Run command chip (/audit) sends immediately to /api/chat
+    sandbox.window.ArchiveAssistant.activateQuickChip({ id: 'cmd-audit', prompt: '/audit', execMode: 'run' });
+    await new Promise(r => setTimeout(r, 15));
+    const chatCallsAfterRun = fetchCalls.filter(c => c.url === '/api/chat');
+    assert.equal(chatCallsAfterRun.length, chatCountBeforePrefill + 1, 'run command chip sends /audit immediately');
+    assert.equal(JSON.parse(chatCallsAfterRun[chatCallsAfterRun.length - 1].opts.body).message, '/audit');
+  }
 });
-
-
-

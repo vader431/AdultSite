@@ -1,0 +1,1206 @@
+/* ==========================================================================
+   StudioSites Unified Architectural Design System
+   Shared across all 9 Studio Vaults, Search, Assistant, Overlays & Admin CMS
+   - Architectural flat surfaces with 1px hairline borders & stepped backgrounds
+   - Unified container radii (4px / 6px / 8px / 10px cards / 12px modals)
+   - Two-tier rounded label & badge contract (zero 0px square boxes, zero leaks)
+   - Editorial typography hierarchy, natural-case quiet labels & tabular-nums
+   - Full dual-theme parity across all 10 gallery themes + Admin portal
+   ========================================================================== */
+
+:root {
+  /* Corner Geometry & Nested Radius Math */
+  --ui-radius-xs: 4px;
+  --ui-radius-sm: 6px;
+  --ui-radius-md: 8px;
+  --ui-radius-lg: 10px;
+  --ui-radius-card: 10px;
+  --ui-radius-modal: 12px;
+
+  /* Control Heights & Spacing Rhythm */
+  --ui-h-sm: 30px;
+  --ui-h-md: 36px;
+  --ui-h-lg: 40px;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+  --ui-transition: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Offline-First 2+1 Editorial Font Stacks */
+  --ui-font-display: var(--font-display, 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Roboto, sans-serif);
+  --ui-font-sans: var(--font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Roboto, sans-serif);
+  --ui-font-mono: var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+
+  /* Stepped Neutral Surfaces (Dark Default — 60/30/10 Discipline) */
+  --ui-canvas: #0d1219;
+  --ui-surface: #131a24;
+  --ui-surface-elevated: #18212e;
+  --ui-surface-subtle: rgba(255, 255, 255, 0.045);
+  --ui-surface-hover: rgba(255, 255, 255, 0.085);
+  --ui-input-bg: #0f151f;
+  --ui-track: rgba(255, 255, 255, 0.045);
+  --ui-backdrop: rgba(6, 10, 16, 0.72);
+  --ui-border: rgba(255, 255, 255, 0.11);
+  --ui-border-strong: rgba(255, 255, 255, 0.21);
+  --ui-shadow-panel: 0 18px 48px rgba(0, 0, 0, 0.48);
+
+  /* Typography Ink Hierarchy (WCAG AA) */
+  --ui-text: #eef2f7;
+  --ui-text-muted: #a6b3c2;
+  --ui-text-subtle: #7f8d9e;
+
+  /* 10% Studio Accent (Primary Actions, Active States & Focus Rings Only) */
+  --ui-accent: var(--accent-primary, var(--accent-ruby, #3b82f6));
+  --ui-accent-hover: var(--accent-primary-hover, #2563eb);
+  --ui-accent-soft: rgba(59, 130, 246, 0.15);
+  --ui-accent-border: rgba(59, 130, 246, 0.5);
+  --ui-accent-ink: #ffffff;
+  --ui-focus-ring: rgba(96, 165, 250, 0.85);
+
+  /* Semantic Status Surfaces */
+  --ui-danger: #f87171;
+  --ui-danger-soft: rgba(239, 68, 68, 0.14);
+  --ui-danger-border: rgba(248, 113, 113, 0.42);
+  --ui-success: #34d399;
+  --ui-success-soft: rgba(16, 185, 129, 0.14);
+  --ui-success-border: rgba(52, 211, 153, 0.4);
+  --ui-warning: #fbbf24;
+  --ui-warning-soft: rgba(245, 158, 11, 0.14);
+  --ui-warning-border: rgba(251, 191, 36, 0.42);
+  --ui-info: #93c5fd;
+  --ui-info-soft: rgba(59, 130, 246, 0.14);
+  --ui-info-border: rgba(147, 197, 253, 0.4);
+}
+
+/* ==========================================================================
+   Theme Surface & Accent Bindings (10 Gallery Themes + Admin)
+   ========================================================================== */
+
+body.theme-ruby {
+  --ui-canvas: #0f1117;
+  --ui-surface: #151822;
+  --ui-surface-elevated: #1b1f2c;
+  --ui-input-bg: #10131c;
+  --ui-accent: #e11d48;
+  --ui-accent-hover: #be123c;
+  --ui-accent-soft: rgba(225, 29, 72, 0.15);
+  --ui-accent-border: rgba(244, 63, 94, 0.52);
+  --ui-accent-ink: #ffffff;
+  --ui-focus-ring: rgba(244, 63, 94, 0.8);
+}
+
+body.theme-gold,
+body.admin-body {
+  --ui-canvas: #0c0f16;
+  --ui-surface: #131722;
+  --ui-surface-elevated: #191f2d;
+  --ui-input-bg: #0f131c;
+  --ui-accent: #f59e0b;
+  --ui-accent-hover: #d97706;
+  --ui-accent-soft: rgba(245, 158, 11, 0.15);
+  --ui-accent-border: rgba(245, 158, 11, 0.52);
+  --ui-accent-ink: #0f172a;
+  --ui-focus-ring: rgba(245, 158, 11, 0.85);
+}
+
+body.theme-emerald {
+  --ui-canvas: #0c1413;
+  --ui-surface: #121d1b;
+  --ui-surface-elevated: #182624;
+  --ui-input-bg: #0e1716;
+  --ui-accent: #10b981;
+  --ui-accent-hover: #059669;
+  --ui-accent-soft: rgba(16, 185, 129, 0.15);
+  --ui-accent-border: rgba(16, 185, 129, 0.5);
+  --ui-accent-ink: #042f2e;
+  --ui-focus-ring: rgba(16, 185, 129, 0.85);
+}
+
+body.theme-cyber {
+  --ui-canvas: #0b1218;
+  --ui-surface: #111b24;
+  --ui-surface-elevated: #172430;
+  --ui-input-bg: #0d161e;
+  --ui-accent: #06b6d4;
+  --ui-accent-hover: #0891b2;
+  --ui-accent-soft: rgba(6, 182, 212, 0.16);
+  --ui-accent-border: rgba(34, 211, 238, 0.52);
+  --ui-accent-ink: #082f49;
+  --ui-focus-ring: rgba(34, 211, 238, 0.85);
+}
+
+body.theme-nexora {
+  --ui-canvas: #0e0e18;
+  --ui-surface: #151524;
+  --ui-surface-elevated: #1c1c2f;
+  --ui-input-bg: #10101d;
+  --ui-accent: #8b5cf6;
+  --ui-accent-hover: #7c3aed;
+  --ui-accent-soft: rgba(139, 92, 246, 0.16);
+  --ui-accent-border: rgba(167, 139, 250, 0.52);
+  --ui-accent-ink: #ffffff;
+  --ui-focus-ring: rgba(167, 139, 250, 0.85);
+}
+
+body.theme-sapphire,
+body.theme-fluent-dark {
+  --ui-canvas: #0f1419;
+  --ui-surface: #151c24;
+  --ui-surface-elevated: #1b242f;
+  --ui-input-bg: #11171f;
+  --ui-accent: #3b82f6;
+  --ui-accent-hover: #2563eb;
+  --ui-accent-soft: rgba(59, 130, 246, 0.15);
+  --ui-accent-border: rgba(96, 165, 250, 0.52);
+  --ui-accent-ink: #ffffff;
+  --ui-focus-ring: rgba(96, 165, 250, 0.85);
+}
+
+/* Light Mode Parity (Light, Fluent Light, Resolved System Light) */
+body.theme-light,
+body.theme-fluent-light,
+body.fluent-light-resolved {
+  --ui-canvas: #f4f6f9;
+  --ui-surface: #ffffff;
+  --ui-surface-elevated: #ffffff;
+  --ui-surface-subtle: rgba(15, 23, 42, 0.04);
+  --ui-surface-hover: rgba(15, 23, 42, 0.075);
+  --ui-input-bg: #ffffff;
+  --ui-track: rgba(15, 23, 42, 0.05);
+  --ui-backdrop: rgba(15, 23, 42, 0.45);
+  --ui-border: rgba(15, 23, 42, 0.12);
+  --ui-border-strong: rgba(15, 23, 42, 0.24);
+  --ui-shadow-panel: 0 18px 44px rgba(15, 23, 42, 0.16);
+
+  --ui-text: #0f172a;
+  --ui-text-muted: #475569;
+  --ui-text-subtle: #64748b;
+
+  --ui-accent: #2563eb;
+  --ui-accent-hover: #1d4ed8;
+  --ui-accent-soft: rgba(37, 99, 235, 0.1);
+  --ui-accent-border: rgba(37, 99, 235, 0.42);
+  --ui-accent-ink: #ffffff;
+  --ui-focus-ring: rgba(37, 99, 235, 0.78);
+
+  --ui-danger: #dc2626;
+  --ui-danger-soft: rgba(220, 38, 38, 0.09);
+  --ui-danger-border: rgba(220, 38, 38, 0.36);
+  --ui-success: #059669;
+  --ui-success-soft: rgba(5, 150, 105, 0.1);
+  --ui-success-border: rgba(5, 150, 105, 0.34);
+  --ui-warning: #b45309;
+  --ui-warning-soft: rgba(217, 119, 6, 0.1);
+  --ui-warning-border: rgba(217, 119, 6, 0.34);
+  --ui-info: #1d4ed8;
+  --ui-info-soft: rgba(37, 99, 235, 0.1);
+  --ui-info-border: rgba(37, 99, 235, 0.34);
+}
+
+@media (prefers-color-scheme: light) {
+  body.theme-fluent-system {
+    --ui-canvas: #f4f6f9;
+    --ui-surface: #ffffff;
+    --ui-surface-elevated: #ffffff;
+    --ui-surface-subtle: rgba(15, 23, 42, 0.04);
+    --ui-surface-hover: rgba(15, 23, 42, 0.075);
+    --ui-input-bg: #ffffff;
+    --ui-track: rgba(15, 23, 42, 0.05);
+    --ui-backdrop: rgba(15, 23, 42, 0.45);
+    --ui-border: rgba(15, 23, 42, 0.12);
+    --ui-border-strong: rgba(15, 23, 42, 0.24);
+    --ui-shadow-panel: 0 18px 44px rgba(15, 23, 42, 0.16);
+
+    --ui-text: #0f172a;
+    --ui-text-muted: #475569;
+    --ui-text-subtle: #64748b;
+
+    --ui-accent: #2563eb;
+    --ui-accent-hover: #1d4ed8;
+    --ui-accent-soft: rgba(37, 99, 235, 0.1);
+    --ui-accent-border: rgba(37, 99, 235, 0.42);
+    --ui-accent-ink: #ffffff;
+    --ui-focus-ring: rgba(37, 99, 235, 0.78);
+
+    --ui-danger: #dc2626;
+    --ui-danger-soft: rgba(220, 38, 38, 0.09);
+    --ui-danger-border: rgba(220, 38, 38, 0.36);
+    --ui-success: #059669;
+    --ui-success-soft: rgba(5, 150, 105, 0.1);
+    --ui-success-border: rgba(5, 150, 105, 0.34);
+    --ui-warning: #b45309;
+    --ui-warning-soft: rgba(217, 119, 6, 0.1);
+    --ui-warning-border: rgba(217, 119, 6, 0.34);
+    --ui-info: #1d4ed8;
+    --ui-info-soft: rgba(37, 99, 235, 0.1);
+    --ui-info-border: rgba(37, 99, 235, 0.34);
+  }
+}
+
+/* ==========================================================================
+   1. Cohesive Canvas, Header & Architectural Flat Surfaces (All 9 Vaults)
+   ========================================================================== */
+
+body.theme-nexora,
+body.theme-gold,
+body.theme-ruby,
+body.theme-cyber,
+body.theme-emerald,
+body.theme-sapphire,
+body.theme-fluent-dark,
+body.theme-light,
+body.theme-fluent-light,
+body.theme-fluent-system {
+  background-color: var(--ui-canvas);
+  background-image: none;
+  color: var(--ui-text);
+  font-family: var(--ui-font-sans);
+}
+
+.app-header,
+body.theme-nexora .app-header,
+body.theme-light .app-header,
+body.theme-fluent-light .app-header {
+  background: var(--ui-surface-elevated);
+  border-bottom: 1px solid var(--ui-border);
+  box-shadow: none;
+}
+
+body.theme-nexora .nav-links,
+body.theme-nexora .header-utility-dock,
+body.theme-light .nav-links,
+body.theme-light .header-utility-dock {
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  box-shadow: none;
+}
+
+/* Cards & Panels: Unified 10px Flat Frame + 1px Hairline Border */
+.set-card,
+.model-card-luxe,
+.upcoming-card,
+.collection-portal-card,
+.home-explore-card,
+.stat-card,
+.model-stat-tile,
+.models-toolbar,
+.sets-toolbar,
+.models-header-banner,
+.featured-spotlight-card,
+.sig-spotlight-card,
+.nationality-hero-card,
+body.theme-nexora .set-card,
+body.theme-nexora .model-card-luxe,
+body.theme-nexora .home-explore-card,
+body.theme-nexora .collection-portal-card,
+body.theme-nexora .upcoming-card,
+body.theme-nexora .models-header-banner,
+body.theme-nexora .models-toolbar,
+body.theme-nexora .sets-toolbar,
+body.theme-nexora .nationality-hero-card,
+body.theme-nexora .sig-spotlight-card,
+body.theme-nexora .featured-spotlight-card,
+body.theme-light .model-stat-tile {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-card);
+  box-shadow: none;
+}
+
+.set-card:hover,
+.model-card-luxe:hover,
+.home-explore-card:hover,
+.collection-portal-card:hover,
+.upcoming-card:hover,
+body.theme-nexora .set-card:hover,
+body.theme-nexora .model-card-luxe:hover,
+body.theme-nexora .home-explore-card:hover,
+body.theme-nexora .collection-portal-card:hover {
+  border-color: var(--ui-border-strong);
+  box-shadow: none;
+}
+
+body[data-grid-density="dense"] .set-card {
+  border-radius: var(--ui-radius-md);
+}
+
+/* Hero Frames & Modals: Unified 12px Architectural Radius */
+.hero-banner,
+.model-vip-header,
+body.theme-nexora .hero-banner,
+body.theme-light .model-vip-header {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-modal);
+  box-shadow: none;
+}
+
+.settings-modal,
+.lightbox-modal,
+body.theme-light .lightbox-modal {
+  background: var(--ui-backdrop);
+}
+
+.settings-dialog,
+.model-edit-dialog,
+.settings-dialog.settings-dialog-studio,
+body.theme-light .settings-dialog,
+body.theme-light .model-edit-dialog,
+body.theme-nexora .settings-dialog.settings-dialog-studio {
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-modal);
+  box-shadow: var(--ui-shadow-panel);
+  color: var(--ui-text);
+}
+
+.settings-dialog-header,
+body.theme-light .settings-dialog-header {
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.settings-sidebar,
+body.theme-nexora .settings-sidebar {
+  background: var(--ui-surface);
+  border-right: 1px solid var(--ui-border);
+}
+
+.country-dropdown-menu,
+.country-flag-menu,
+body.theme-light .country-dropdown-menu,
+body.theme-light .country-flag-menu {
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-shadow-panel);
+}
+
+/* Unified Form Inputs & Search Fields */
+.search-box input,
+.models-search-input,
+.sets-search-input,
+.portfolio-search-input,
+.models-sort-select,
+body.theme-nexora .search-box input,
+body.theme-nexora .models-search-input,
+body.theme-nexora .sets-search-input,
+body.theme-nexora .portfolio-search-input,
+body.theme-light .search-box input,
+body.theme-light .portfolio-search-input,
+body.theme-light .models-sort-select,
+body.theme-light .models-search-input {
+  background: var(--ui-input-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  color: var(--ui-text);
+  box-shadow: none;
+}
+
+.search-box input:focus,
+.models-search-input:focus,
+.sets-search-input:focus,
+.portfolio-search-input:focus,
+body.theme-nexora .search-box input:focus,
+body.theme-nexora .models-search-input:focus,
+body.theme-nexora .sets-search-input:focus,
+body.theme-nexora .portfolio-search-input:focus {
+  border-color: var(--ui-accent-border);
+  box-shadow: 0 0 0 2px var(--ui-accent-soft);
+}
+
+/* ==========================================================================
+   2. Editorial Typography Hierarchy & Section Spacing Rhythm
+   ========================================================================== */
+
+.hero-title,
+.model-vip-name,
+.set-title-lg,
+.featured-spotlight-name {
+  font-family: var(--ui-font-display);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-3);
+  margin-bottom: var(--ui-space-4);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.section-title {
+  font-family: var(--ui-font-display);
+  font-size: clamp(1.1rem, 1.5vw, 1.25rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--ui-text);
+}
+
+.card-title,
+.card-title-profile,
+.model-card-name {
+  font-family: var(--ui-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.settings-section-title,
+.model-stat-tile-label,
+.stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ui-text-subtle);
+}
+
+.model-stat-tile-val,
+.stat-val,
+.card-duration,
+.section-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.model-bio-text,
+.set-description,
+.hero-desc {
+  max-width: 72ch;
+  line-height: 1.58;
+}
+
+/* ==========================================================================
+   3. Primary & Secondary Gallery Buttons (8px Architectural Flat Controls)
+   ========================================================================== */
+
+.btn-primary,
+.btn-date-save,
+body.theme-nexora .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ui-h-md);
+  padding: 0 16px;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-accent);
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color var(--ui-transition), border-color var(--ui-transition), opacity var(--ui-transition);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-date-save:hover:not(:disabled),
+body.theme-nexora .btn-primary:hover:not(:disabled) {
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-secondary,
+.btn-scan,
+.btn-header-search,
+.btn-breadcrumb-back,
+.btn-model-explore,
+.btn-inline-edit,
+.btn-date-cancel,
+.btn-clear-rating,
+.btn-ai-sparkle,
+.autofill-performer-btn,
+.lb-btn,
+.country-dropdown-btn,
+body.theme-nexora .btn-scan,
+body.theme-nexora .header-settings-btn,
+body.theme-light .btn-scan,
+body.theme-light .btn-secondary {
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-text);
+  box-shadow: none;
+  white-space: nowrap;
+  transition: background-color var(--ui-transition), border-color var(--ui-transition), color var(--ui-transition), opacity var(--ui-transition);
+}
+
+.btn-secondary,
+.btn-breadcrumb-back,
+.btn-model-explore,
+.btn-date-cancel {
+  min-height: var(--ui-h-md);
+  padding: 0 14px;
+}
+
+.btn-scan,
+.btn-header-search,
+.btn-inline-edit,
+.btn-clear-rating,
+.btn-ai-sparkle,
+.autofill-performer-btn,
+.lb-btn {
+  min-height: 34px;
+}
+
+.btn-secondary:hover:not(:disabled),
+.btn-scan:hover:not(:disabled),
+.btn-header-search:hover:not(:disabled),
+.btn-breadcrumb-back:hover:not(:disabled),
+.btn-model-explore:hover:not(:disabled),
+.btn-inline-edit:hover:not(:disabled),
+.btn-date-cancel:hover:not(:disabled),
+.btn-clear-rating:hover:not(:disabled),
+.btn-ai-sparkle:hover:not(:disabled),
+.autofill-performer-btn:hover:not(:disabled),
+.lb-btn:hover:not(:disabled),
+.country-dropdown-btn:hover:not(:disabled),
+body.theme-nexora .btn-scan:hover,
+body.theme-light .btn-scan:hover,
+body.theme-light .btn-secondary:hover {
+  background: var(--ui-surface-hover);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-fav,
+.btn-model-fav,
+.btn-close-settings,
+.btn-remove-path {
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-text-muted);
+  box-shadow: none;
+  transition: background-color var(--ui-transition), border-color var(--ui-transition), color var(--ui-transition);
+}
+
+.btn-fav:hover,
+.btn-model-fav:hover,
+.btn-close-settings:hover {
+  background: var(--ui-surface-hover);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+  transform: none;
+}
+
+.btn-fav.active,
+.btn-model-fav.active {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-text);
+}
+
+.btn-remove-path:hover {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+
+/* Primary Navigation Links: Clean Typographic Controls (No Capsule Pills) */
+.app-header .nav-links .nav-item,
+body.theme-nexora .app-header .nav-links .nav-item {
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid transparent;
+  box-shadow: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color var(--ui-transition), color var(--ui-transition), border-color var(--ui-transition);
+}
+
+.app-header .nav-links .nav-item.active,
+body.theme-nexora .app-header .nav-links .nav-item.active {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-text);
+  box-shadow: none;
+}
+
+/* ==========================================================================
+   4. Interactive Chips, Filter Strips & Segmented Controls (6px Flat)
+   ========================================================================== */
+
+.filter-pill,
+.models-filter-pill,
+.sets-filter-pill,
+.collections-switch-pill,
+.alphabet-btn,
+.year-btn,
+.age-btn,
+.tag-chip,
+.costar-chip,
+.btn-synopsis-toggle,
+.btn-toggle-enable,
+.model-tag-pill,
+.set-tag-pill,
+.settings-tab-btn,
+body.theme-light .collections-switch-pill,
+body.theme-light .year-btn,
+body.theme-light .age-btn,
+body.theme-light .settings-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ui-h-sm);
+  padding: 4px 10px;
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color var(--ui-transition), border-color var(--ui-transition), color var(--ui-transition);
+}
+
+/* Strip rainbow category candy tints on interactive tag chips */
+.tag-chip.cat-attire,
+.tag-chip.cat-setting,
+.tag-chip.cat-pose,
+.tag-chip.cat-appearance,
+.tag-chip.cat-rating {
+  background: var(--ui-surface-subtle);
+  border-color: var(--ui-border);
+  color: var(--ui-text-muted);
+}
+
+.filter-pill:hover,
+.models-filter-pill:hover,
+.sets-filter-pill:hover,
+.collections-switch-pill:hover,
+.alphabet-btn:hover,
+.year-btn:hover,
+.age-btn:hover,
+.tag-chip:hover,
+.tag-chip.cat-attire:hover,
+.tag-chip.cat-setting:hover,
+.tag-chip.cat-pose:hover,
+.tag-chip.cat-appearance:hover,
+.tag-chip.cat-rating:hover,
+.costar-chip:hover,
+.btn-synopsis-toggle:hover,
+.btn-toggle-enable:hover,
+.model-tag-pill:hover,
+.set-tag-pill:hover,
+.settings-tab-btn:hover,
+body.theme-light .collections-switch-pill:hover,
+body.theme-light .year-btn:hover,
+body.theme-light .age-btn:hover {
+  background: var(--ui-surface-hover);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+  transform: none;
+  box-shadow: none;
+}
+
+.filter-pill.active,
+.models-filter-pill.active,
+.sets-filter-pill.active,
+.collections-switch-pill.active,
+.alphabet-btn.active,
+.year-btn.active,
+.age-btn.active,
+.btn-synopsis-toggle.active,
+.btn-toggle-enable.active,
+.tag-chip.active,
+.model-tag-pill.active,
+.set-tag-pill.active,
+.settings-tab-btn.active,
+body.theme-nexora .models-filter-pill.active,
+body.theme-nexora .sets-filter-pill.active,
+body.theme-nexora .alphabet-btn.active,
+body.theme-nexora .year-btn.active,
+body.theme-nexora .age-btn.active,
+body.theme-nexora .portfolio-tab-btn.active,
+body.theme-nexora .fav-tab-btn.active,
+body.theme-nexora .settings-dialog-studio .settings-tab-btn.active,
+body.theme-light .collections-switch-pill.active,
+body.theme-light .year-btn.active,
+body.theme-light .age-btn.active,
+body.theme-light .settings-tab-btn.active {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-text);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.filter-pills,
+.models-filter-pills,
+.sets-filter-pills {
+  gap: 6px;
+}
+
+/* ==========================================================================
+   5. Two-Tier Rounded Label & Badge System
+      - Tier 1: Quiet inline unboxed metadata (specificity-hardened transparent)
+      - Tier 2: Framed micro-labels, status tags & media scrims (4px/6px rounded)
+      Zero sharp 0px square boxes, zero leaking legacy theme/density fills
+   ========================================================================== */
+
+/* Tier 1 — Quiet Inline Unboxed Metadata (Never leaks square tinted boxes) */
+.badge-type,
+.badge-photo,
+.badge-video,
+.badge-hybrid,
+.badge-res,
+.badge-missing,
+.card-model-duo-tag,
+.model-stat-pill,
+.model-stat-pill.highlight,
+.model-stat-pill.video-pill,
+.hero-tag,
+.model-badge-exclusive,
+.model-badge-verified,
+.badge-user-rating,
+.tag-confidence,
+.logo-badge,
+.age-live-badge,
+body.theme-nexora .logo-badge,
+body.theme-nexora .badge-video,
+body.theme-nexora .badge-photo,
+body.theme-light .model-stat-pill,
+body.theme-fluent-light .model-stat-pill,
+body[data-grid-density="compact"] .set-card .badge-type,
+body[data-grid-density="compact"] .set-card .badge-res,
+body[data-grid-density="compact"] .set-card .badge-missing,
+body[data-grid-density="compact"] .set-card .badge-user-rating,
+body[data-grid-density="dense"] .set-card .badge-type,
+body[data-grid-density="dense"] .set-card .badge-res,
+body[data-grid-density="dense"] .set-card .badge-missing,
+body[data-grid-density="dense"] .set-card .badge-user-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  border-radius: var(--ui-radius-xs);
+  padding: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.logo-badge,
+body.theme-nexora .logo-badge {
+  color: var(--ui-text-subtle);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  margin-left: 6px;
+}
+
+.hero-tag,
+.model-stat-pill,
+.model-stat-pill.highlight,
+.model-stat-pill.video-pill,
+.tag-confidence,
+.age-live-badge,
+body.theme-light .model-stat-pill,
+body.theme-fluent-light .model-stat-pill {
+  color: var(--ui-text-muted);
+}
+
+.model-stat-pill strong,
+.model-stat-pill.highlight strong,
+.model-stat-pill.video-pill strong {
+  color: var(--ui-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-user-rating {
+  color: var(--ui-warning);
+}
+
+/* Standalone semantic warning badge (e.g. "0 Sets in Vault", "Unindexed") — defeats legacy !important brown box */
+.badge-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--ui-radius-sm) !important;
+  background: var(--ui-warning-soft) !important;
+  border: 1px solid var(--ui-warning-border) !important;
+  color: var(--ui-warning) !important;
+  box-shadow: none !important;
+  font-size: 11px;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-badge-exclusive {
+  color: var(--ui-accent);
+}
+
+.model-badge-verified {
+  color: var(--ui-success);
+}
+
+/* Tier 2A — Measured Contrast Scrims over Card & Media Photography (Rounded 4px/6px)
+   .card-badges is strictly a transparent flex positioning container (left:10px; right:10px)
+   so it never stretches a dark bar across the image; individual child badges render as crisp chips. */
+.card-badges,
+body[data-grid-density="compact"] .set-card .card-badges,
+body[data-grid-density="dense"] .set-card .card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+
+.card-badges > *,
+.card-badges > .badge-type,
+.card-badges > .badge-photo,
+.card-badges > .badge-video,
+.card-badges > .badge-hybrid,
+.card-badges > .badge-res,
+.card-badges > .badge-user-rating,
+.card-badges > .badge-studio,
+body.theme-nexora .card-badges > .badge-video,
+body.theme-nexora .card-badges > .badge-photo,
+body[data-grid-density="compact"] .set-card .card-badges > *,
+body[data-grid-density="dense"] .set-card .card-badges > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 8px !important;
+  border-radius: var(--ui-radius-sm) !important;
+  background: rgba(10, 14, 22, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #f8fafc !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: none !important;
+  font-size: 11px;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-badges > .badge-missing,
+body[data-grid-density="compact"] .set-card .card-badges > .badge-missing,
+body[data-grid-density="dense"] .set-card .card-badges > .badge-missing {
+  background: rgba(12, 16, 24, 0.86) !important;
+  border: 1px solid rgba(251, 191, 36, 0.44) !important;
+  color: #fbbf24 !important;
+  box-shadow: none !important;
+}
+
+.card-badges > .badge-user-rating {
+  color: #fbbf24 !important;
+}
+
+body[data-grid-density="compact"] .set-card .card-badges > *,
+body[data-grid-density="dense"] .set-card .card-badges > * {
+  padding: 2px 6px !important;
+  border-radius: var(--ui-radius-xs) !important;
+  font-size: 10.5px;
+}
+
+.card-duration,
+body[data-grid-density="dense"] .set-card .card-duration {
+  border-radius: var(--ui-radius-xs);
+  padding: 2px 7px;
+  background: rgba(10, 14, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-card-badge-vip,
+.col-card-badge,
+.filmstrip-badge,
+.model-card-badge-memorial {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--ui-radius-sm);
+  background: rgba(10, 14, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-card-badge-vip.badge-missing {
+  background: rgba(12, 16, 24, 0.86) !important;
+  border: 1px solid rgba(251, 191, 36, 0.44) !important;
+  color: #fbbf24 !important;
+}
+
+/* Tier 2B — Framed Micro-Labels, Status Tags & Metadata Chips (Consistent Rounded 4px/6px) */
+.model-badge-rank-vip,
+.model-badge-rank-vip.rank-1,
+.model-badge-rank-vip.rank-2,
+.model-badge-rank-vip.rank-3,
+.model-badge-age,
+.model-badge-deceased,
+.model-badge-rating-vip,
+.badge-studio,
+.missing-badge-pill,
+.section-count,
+.stat-chip,
+.card-shoot-age,
+.model-meta-age,
+body.theme-light .stat-chip,
+body.theme-light .section-count,
+body.theme-light .card-shoot-age,
+body.theme-light .model-meta-age,
+body[data-grid-density="compact"] .set-card .badge-studio,
+body[data-grid-density="dense"] .set-card .badge-studio,
+body[data-grid-density="dense"] .set-card .missing-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-subtle);
+  border: 1px solid var(--ui-border);
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.model-badge-rank-vip.rank-1 {
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning-border);
+  color: var(--ui-warning);
+}
+
+.model-badge-rank-vip.rank-2 {
+  background: var(--ui-surface-hover);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text);
+}
+
+.model-badge-rank-vip.rank-3 {
+  background: var(--ui-accent-soft);
+  border-color: var(--ui-accent-border);
+  color: var(--ui-text);
+}
+
+.model-badge-rating-vip {
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning-border);
+  color: var(--ui-warning);
+}
+
+.model-badge-deceased {
+  background: var(--ui-surface-subtle);
+  border-color: var(--ui-border-strong);
+  color: var(--ui-text-muted);
+}
+
+.missing-badge-pill {
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning-border);
+  color: var(--ui-warning);
+}
+
+/* Framed Status Indicators (Settings, Health, Sync, Storage) */
+.settings-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-status-badge.badge-healthy {
+  background: var(--ui-success-soft);
+  border-color: var(--ui-success-border);
+  color: var(--ui-success);
+}
+
+.settings-status-badge.badge-warning {
+  background: var(--ui-warning-soft);
+  border-color: var(--ui-warning-border);
+  color: var(--ui-warning);
+}
+
+.settings-status-badge.badge-critical {
+  background: var(--ui-danger-soft);
+  border-color: var(--ui-danger-border);
+  color: var(--ui-danger);
+}
+
+/* Quiet Typographic Separators on Unboxed Performer & Detail Meta Rows */
+.model-vip-meta-pills,
+.model-vip-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.model-vip-meta-pills > * + *::before {
+  content: "·";
+  margin-right: 8px;
+  color: var(--ui-text-subtle);
+  font-weight: 400;
+}
+
+/* ==========================================================================
+   6. Unified Focus Rings, Disabled States, Mobile Targets & Reduced Motion
+   ========================================================================== */
+
+:is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-scan,
+  .btn-header-search,
+  .btn-breadcrumb-back,
+  .btn-model-explore,
+  .btn-fav,
+  .btn-model-fav,
+  .btn-inline-edit,
+  .btn-date-save,
+  .btn-date-cancel,
+  .btn-clear-rating,
+  .btn-ai-sparkle,
+  .btn-synopsis-toggle,
+  .btn-toggle-enable,
+  .btn-remove-path,
+  .autofill-performer-btn,
+  .lb-btn,
+  .filter-pill,
+  .models-filter-pill,
+  .sets-filter-pill,
+  .collections-switch-pill,
+  .alphabet-btn,
+  .year-btn,
+  .age-btn,
+  .tag-chip,
+  .costar-chip,
+  .settings-tab-btn,
+  .nav-item
+):focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+:is(
+  .btn-primary,
+  .btn-secondary,
+  .btn-scan,
+  .btn-ai-sparkle,
+  .autofill-performer-btn,
+  .filter-pill
+):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-scan,
+  .btn-header-search,
+  .btn-breadcrumb-back,
+  .btn-model-explore,
+  .btn-inline-edit,
+  .btn-date-save,
+  .btn-date-cancel,
+  .btn-synopsis-toggle,
+  .filter-pill,
+  .models-filter-pill,
+  .sets-filter-pill,
+  .collections-switch-pill,
+  .alphabet-btn,
+  .year-btn,
+  .age-btn,
+  .tag-chip,
+  .costar-chip,
+  .settings-tab-btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary,
+  .btn-secondary,
+  .btn-scan,
+  .btn-header-search,
+  .btn-breadcrumb-back,
+  .btn-model-explore,
+  .btn-fav,
+  .btn-model-fav,
+  .filter-pill,
+  .models-filter-pill,
+  .sets-filter-pill,
+  .collections-switch-pill,
+  .alphabet-btn,
+  .year-btn,
+  .age-btn,
+  .tag-chip,
+  .costar-chip,
+  .btn-synopsis-toggle,
+  .settings-tab-btn,
+  .set-card,
+  .model-card-luxe,
+  .upcoming-card {
+    transition: none !important;
+  }
+}

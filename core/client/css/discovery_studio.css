@@ -4,33 +4,34 @@
    ========================================================================== */
 
 :root {
-  --ds-surface: rgba(18, 25, 34, 0.94);
-  --ds-surface-card: rgba(255, 255, 255, 0.045);
-  --ds-surface-hover: rgba(255, 255, 255, 0.085);
-  --ds-border: rgba(255, 255, 255, 0.12);
-  --ds-text: #e6edf3;
-  --ds-muted: #9aa7b4;
-  --ds-accent: var(--accent-cyan, #3b82f6);
+  --ds-surface: var(--ui-surface-elevated, #18212e);
+  --ds-surface-card: var(--ui-surface, #131a24);
+  --ds-surface-hover: var(--ui-surface-hover, rgba(255, 255, 255, 0.085));
+  --ds-border: var(--ui-border, rgba(255, 255, 255, 0.11));
+  --ds-text: var(--ui-text, #eef2f7);
+  --ds-muted: var(--ui-text-muted, #a6b3c2);
+  --ds-accent: var(--ui-accent, #3b82f6);
 }
 
 body.theme-fluent-light,
-body.theme-light {
-  --ds-surface: rgba(255, 255, 255, 0.96);
-  --ds-surface-card: rgba(15, 23, 42, 0.04);
-  --ds-surface-hover: rgba(15, 23, 42, 0.08);
-  --ds-border: rgba(15, 23, 42, 0.13);
-  --ds-text: #1f2328;
-  --ds-muted: #57606a;
+body.theme-light,
+body.fluent-light-resolved {
+  --ds-surface: var(--ui-surface-elevated, #ffffff);
+  --ds-surface-card: var(--ui-surface, #ffffff);
+  --ds-surface-hover: var(--ui-surface-hover, rgba(15, 23, 42, 0.075));
+  --ds-border: var(--ui-border, rgba(15, 23, 42, 0.12));
+  --ds-text: var(--ui-text, #0f172a);
+  --ds-muted: var(--ui-text-muted, #475569);
 }
 
 @media (prefers-color-scheme: light) {
   body.theme-fluent-system {
-    --ds-surface: rgba(255, 255, 255, 0.96);
-    --ds-surface-card: rgba(15, 23, 42, 0.04);
-    --ds-surface-hover: rgba(15, 23, 42, 0.08);
-    --ds-border: rgba(15, 23, 42, 0.13);
-    --ds-text: #1f2328;
-    --ds-muted: #57606a;
+    --ds-surface: var(--ui-surface-elevated, #ffffff);
+    --ds-surface-card: var(--ui-surface, #ffffff);
+    --ds-surface-hover: var(--ui-surface-hover, rgba(15, 23, 42, 0.075));
+    --ds-border: var(--ui-border, rgba(15, 23, 42, 0.12));
+    --ds-text: var(--ui-text, #0f172a);
+    --ds-muted: var(--ui-text-muted, #475569);
   }
 }
 
@@ -69,8 +70,9 @@ body.theme-light {
 }
 
 .ds-seg-btn.is-active {
-  background: var(--ds-accent);
-  color: #0b0f17;
+  background: var(--ui-accent-soft, rgba(59, 130, 246, 0.16));
+  border: 1px solid var(--ui-accent-border, var(--ds-accent));
+  color: var(--ds-text);
 }
 
 .ds-tool-btn {
@@ -160,10 +162,10 @@ body.theme-light {
 }
 
 .ds-attr-opt.is-active {
-  background: var(--ds-accent);
-  border-color: var(--ds-accent);
-  color: #0b0f17;
-  font-weight: 700;
+  background: var(--ui-accent-soft, rgba(59, 130, 246, 0.15));
+  border-color: var(--ui-accent-border, var(--ds-accent));
+  color: var(--ds-text);
+  font-weight: 600;
 }
 
 .ds-model-specs-line {
@@ -282,9 +284,9 @@ body.theme-light {
 }
 
 .ds-compare-btn.is-compared {
-  background: var(--ds-accent);
-  border-color: var(--ds-accent);
-  color: #0b0f17;
+  background: var(--ui-accent-soft, rgba(59, 130, 246, 0.16));
+  border-color: var(--ui-accent-border, var(--ds-accent));
+  color: var(--ds-text);
 }
 
 /* Compact Catalog Grid Density */
@@ -303,13 +305,11 @@ body.theme-light {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--ds-border);
+  border-radius: var(--ui-radius-card, 10px);
+  border: 1px solid var(--ui-border-strong, var(--ds-border));
   background: var(--ds-surface);
   color: var(--ds-text);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--ui-shadow-panel, 0 16px 36px rgba(0, 0, 0, 0.42));
   max-width: min(640px, calc(100vw - 24px));
 }
 
@@ -325,9 +325,9 @@ body.theme-light {
   align-items: center;
   gap: 7px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid var(--ds-border);
-  background: var(--ds-surface-card);
+  background: var(--ui-surface-subtle, var(--ds-surface-card));
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -335,7 +335,7 @@ body.theme-light {
 .ds-dock-avatar {
   width: 22px;
   height: 22px;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-xs, 4px);
   object-fit: cover;
 }
 
@@ -370,7 +370,7 @@ body.theme-light {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(6, 10, 16, 0.68);
+  background: var(--ui-backdrop, rgba(6, 10, 16, 0.72));
   backdrop-filter: blur(6px);
 }
 
@@ -379,11 +379,11 @@ body.theme-light {
   max-height: 88dvh;
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
-  border: 1px solid var(--ds-border);
+  border-radius: var(--ui-radius-modal, 12px);
+  border: 1px solid var(--ui-border-strong, var(--ds-border));
   background: var(--ds-surface);
   color: var(--ds-text);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--ui-shadow-panel, 0 20px 52px rgba(0, 0, 0, 0.5));
   overflow: hidden;
   animation: dsFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -516,7 +516,7 @@ body.theme-light {
 .ds-btn--primary {
   background: var(--ds-accent);
   border-color: var(--ds-accent);
-  color: #0b0f17;
+  color: var(--ui-accent-ink, #ffffff);
 }
 
 .ds-btn--primary:disabled {

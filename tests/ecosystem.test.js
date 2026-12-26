@@ -3034,8 +3034,118 @@ test('Twistys-only /totm and /toty commands filter by year, range, month, perfor
   assert.ok(nameRes.reply.includes('Bella Sky') && !nameRes.reply.includes('Clara Sun'));
 });
 
+test('Unified architectural button, chip, and unboxed metadata design system rolls out across vaults, Admin, Search, Assistant, and Ecosystem Bar', () => {
+  const rootDir = path.join(__dirname, '..');
+  const uiControlsCss = fs.readFileSync(path.join(rootDir, 'core', 'client', 'css', 'ui_controls.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'core', 'client', 'js', 'app.js'), 'utf8');
+  const adminHtml = fs.readFileSync(path.join(rootDir, 'core', 'client', 'admin.html'), 'utf8');
+  const adminCss = fs.readFileSync(path.join(rootDir, 'core', 'client', 'css', 'admin.css'), 'utf8');
+  const searchRedesignCss = fs.readFileSync(path.join(rootDir, 'core', 'client', 'css', 'search_redesign.css'), 'utf8');
+  const discoveryCss = fs.readFileSync(path.join(rootDir, 'core', 'client', 'css', 'discovery_studio.css'), 'utf8');
+  const assistantCss = fs.readFileSync(path.join(rootDir, 'scripts', 'assistant_drawer.css'), 'utf8');
+  const ecoJs = fs.readFileSync(path.join(rootDir, 'scripts', 'ecosystem_bar.js'), 'utf8');
 
+  // Core shared tokens & unboxed metadata rules
+  assert.ok(uiControlsCss.includes('--ui-radius-sm: 6px;'), 'ui_controls.css defines 6px small control radius');
+  assert.ok(uiControlsCss.includes('--ui-radius-md: 8px;'), 'ui_controls.css defines 8px standard control radius');
+  assert.ok(uiControlsCss.includes('body.theme-fluent-light') && uiControlsCss.includes('body.theme-ruby') && uiControlsCss.includes('body.theme-gold'), 'ui_controls.css defines tokens across gallery themes');
+  assert.ok(uiControlsCss.includes('.card-badges') && uiControlsCss.includes('.badge-type'), 'ui_controls.css unboxes static card badges');
+  assert.ok(uiControlsCss.includes('prefers-reduced-motion: reduce'), 'ui_controls.css respects reduced motion');
 
+  // Auto-wired to all 9 vaults via core app.js and Admin CMS HTML
+  assert.ok(appJs.includes('/css/ui_controls.css?v=1.0'), 'core app.js injects ui_controls.css across all vaults');
+  assert.ok(adminHtml.includes('/css/ui_controls.css?v=1.0'), 'Admin CMS links ui_controls.css');
 
+  // Downstream surfaces bind to --ui-* tokens and 6px/8px flat geometry
+  assert.ok(adminCss.includes('--ui-radius-sm') && adminCss.includes('--ui-radius-md'), 'admin.css binds controls to --ui-* radius tokens');
+  assert.ok(searchRedesignCss.includes('var(--ui-accent'), 'search_redesign.css binds accent to --ui-accent');
+  assert.ok(discoveryCss.includes('var(--ui-accent'), 'discovery_studio.css binds accent to --ui-accent');
+  assert.ok(assistantCss.includes('var(--ui-accent') && assistantCss.includes('.va-discover-chip-cmd'), 'assistant_drawer.css binds --ui-accent and styles command chips');
+  assert.ok(!assistantCss.includes('border-left: 2px solid var(--va-accent);'), 'assistant_drawer.css retires asymmetric left-border accent bars');
+  assert.ok(ecoJs.includes('border-radius: var(--ui-radius-sm, 6px);') && !ecoJs.includes('border-radius: 999px;'), 'ecosystem_bar.js replaces capsule pills with 6px flat controls');
+});
 
+test('Ecosystem-wide flat surface geometry, typography rhythm, rounded labels, and 10-theme background parity hold across vaults, Admin, and overlays', () => {
+  const rootDir = path.join(__dirname, '..');
+  const read = (...parts) => fs.readFileSync(path.join(rootDir, ...parts), 'utf8');
+
+  const uiControlsCss = read('core', 'client', 'css', 'ui_controls.css');
+  const adminCss = read('core', 'client', 'css', 'admin.css');
+  const searchCss = read('core', 'client', 'css', 'search_redesign.css');
+  const discoveryCss = read('core', 'client', 'css', 'discovery_studio.css');
+  const ageGateCss = read('core', 'client', 'css', 'age_gate.css');
+  const assistantCss = read('scripts', 'assistant_drawer.css');
+  const timelineCss = read('scripts', 'age_timeline.css');
+  const linkingCss = read('scripts', 'collection_linking.css');
+  const portraitsCss = read('scripts', 'dynamic_portraits.css');
+  const filterDrawerCss = read('AdultSite', 'client', 'css', 'filter_drawer.css');
+  const mapCss = read('AdultSite', 'client', 'css', 'map_explorer.css');
+  const ecoJs = read('scripts', 'ecosystem_bar.js');
+
+  // 1. Stepped surfaces, radii, and editorial typography tokens in shared core stylesheet
+  for (const token of [
+    '--ui-canvas:',
+    '--ui-surface:',
+    '--ui-surface-elevated:',
+    '--ui-surface-subtle:',
+    '--ui-input-bg:',
+    '--ui-backdrop:',
+    '--ui-radius-xs: 4px;',
+    '--ui-radius-card: 10px;',
+    '--ui-radius-modal: 12px;',
+    '--ui-font-display:',
+    '--ui-font-sans:',
+    '--ui-font-mono:'
+  ]) {
+    assert.ok(uiControlsCss.includes(token), `ui_controls.css missing design token ${token}`);
+  }
+
+  for (const themeSel of [
+    'body.theme-fluent-dark',
+    'body.theme-fluent-light',
+    'body.fluent-light-resolved',
+    'body.theme-fluent-system',
+    'body.theme-light',
+    'body.theme-ruby',
+    'body.theme-gold',
+    'body.theme-emerald',
+    'body.theme-cyber',
+    'body.theme-nexora',
+    'body.theme-sapphire',
+    'body.admin-body'
+  ]) {
+    assert.ok(uiControlsCss.includes(themeSel), `ui_controls.css missing theme parity block ${themeSel}`);
+  }
+
+  // 2. Rounded label & badge discipline + theme/density specificity shields (no 0px square labels)
+  assert.ok(!/border-radius:\s*0(?:\s|;|!important)/.test(uiControlsCss), 'ui_controls.css must not force square border-radius: 0 on labels or badges');
+  assert.ok(!/border-radius:\s*0(?:\s|;|!important)/.test(adminCss), 'admin.css must not force square border-radius: 0 on badges');
+  assert.ok(!/border-radius:\s*0(?:\s|;|!important)/.test(searchCss), 'search_redesign.css must not force square border-radius: 0 on badges');
+  assert.ok(uiControlsCss.includes('body.theme-nexora .badge-video'), 'ui_controls.css shields nexora badge overrides');
+  assert.ok(uiControlsCss.includes('body[data-grid-density="compact"]') && uiControlsCss.includes('body[data-grid-density="dense"]'), 'ui_controls.css shields compact and dense density badge overrides');
+  assert.ok(uiControlsCss.includes('.settings-status-badge') && uiControlsCss.includes('.model-badge-rank-vip'), 'ui_controls.css styles framed semantic status and rank badges with rounded corners');
+  assert.ok(uiControlsCss.includes('.card-badges > .badge-missing') && uiControlsCss.includes('background: transparent !important;'), 'ui_controls.css keeps .card-badges transparent and styles child overlay badges individually');
+
+  // 3. Downstream overlays & drawers consume stepped --ui-* surfaces and support light/fluent-light themes
+  assert.ok(adminCss.includes('--ui-surface-elevated') && adminCss.includes('--ui-radius-modal'), 'admin.css binds panels and dialogs to stepped --ui-* surfaces');
+  assert.ok(searchCss.includes('--ui-surface-elevated') && searchCss.includes('--ui-radius-modal'), 'search_redesign.css binds Spotlight dialog to --ui-* tokens');
+  assert.ok(discoveryCss.includes('body.fluent-light-resolved') && discoveryCss.includes('--ui-radius-modal'), 'discovery_studio.css aligns surfaces and light theme parity');
+  assert.ok(ageGateCss.includes('var(--ui-radius-modal, 12px)') && ageGateCss.includes('body.theme-fluent-light'), 'age_gate.css aligns dialog radius and fluent-light parity');
+  assert.ok(assistantCss.includes('var(--ui-surface-elevated') && assistantCss.includes('body.fluent-light-resolved') && !assistantCss.includes('var(--ui-muted'), 'assistant_drawer.css binds --ui-* surfaces and valid --ui-text-muted token');
+
+  for (const [label, css] of [
+    ['age_timeline.css', timelineCss],
+    ['collection_linking.css', linkingCss],
+    ['dynamic_portraits.css', portraitsCss]
+  ]) {
+    assert.ok(css.includes('var(--ui-surface') && css.includes('var(--ui-accent'), `${label} must bind surfaces and accents to --ui-* tokens`);
+    assert.ok(css.includes('body.theme-light') && css.includes('body.fluent-light-resolved'), `${label} must cover theme-light and fluent-light-resolved`);
+    assert.ok(!css.includes('rgba(0, 229, 255,'), `${label} must not hardcode legacy cyan tints`);
+  }
+
+  assert.ok(filterDrawerCss.includes('var(--ui-surface-elevated') && filterDrawerCss.includes('var(--ui-radius-sm, 6px)'), 'filter_drawer.css binds drawer and chips to --ui-* tokens');
+  assert.ok(!filterDrawerCss.includes('#0f1017') && !filterDrawerCss.includes('rgba(255, 42, 95,'), 'filter_drawer.css retires hardcoded dark-only neon styles');
+  assert.ok(mapCss.includes('var(--ui-radius-card, 10px)') && mapCss.includes('var(--ui-font-display'), 'map_explorer.css aligns outer frame and header typography to --ui-* tokens');
+  assert.ok(ecoJs.includes('body.theme-fluent-light select') && ecoJs.includes('var(--ui-surface-elevated') && ecoJs.includes('var(--ui-radius-modal, 12px)'), 'ecosystem_bar.js aligns bar, selects, and modal cards across light and dark themes');
+});
 

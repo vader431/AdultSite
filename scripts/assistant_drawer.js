@@ -58,7 +58,25 @@
     { name: 'mute', aliases: ['stop', 'shush'], syntax: '/mute', example: '/mute', category: 'Voice', requiresArg: false, description: 'Stop active voice playback immediately.' },
     { name: 'voice', aliases: ['speaker'], syntax: '/voice <speaker>', example: '/voice Vivian', category: 'Voice', requiresArg: true, description: 'Switch the active Qwen3-TTS speaker voice.' },
     { name: 'clear', aliases: ['reset'], syntax: '/clear', example: '/clear', category: 'Navigation', requiresArg: false, description: 'Clear conversation history for this vault.' },
-    { name: 'help', aliases: ['commands', '?'], syntax: '/help [command]', example: '/help bust', category: 'Navigation', requiresArg: false, description: 'Show available slash commands and phrase examples.' }
+    { name: 'help', aliases: ['commands', '?'], syntax: '/help [command]', example: '/help bust', category: 'Navigation', requiresArg: false, description: 'Show available slash commands and phrase examples.' },
+    { name: 'sync', aliases: ['rescan', 'scan'], syntax: '/sync [status|start|stop|rescan]', example: '/sync status', category: 'Admin & Sync', requiresArg: false, description: 'Check or trigger metadata sync and library scan.' },
+    { name: 'cache', aliases: ['purge'], syntax: '/cache [status|purge <bucket>]', example: '/cache status', category: 'Admin & Sync', requiresArg: false, description: 'Inspect cache disk usage or purge a cache bucket.' },
+    { name: 'prewarm', aliases: ['warmup'], syntax: '/prewarm [status|start|stop]', example: '/prewarm status', category: 'Admin & Sync', requiresArg: false, description: 'Check or control background thumbnail pre-warming.' },
+    { name: 'posture', aliases: ['security', 'sec'], syntax: '/posture', example: '/posture', category: 'Admin & Sync', requiresArg: false, description: 'Inspect security posture, passcode lock, and audit status.' },
+    { name: 'audit', aliases: ['auditlog', 'logs'], syntax: '/audit [category] [limit]', example: '/audit', category: 'Admin & Sync', requiresArg: false, description: 'View recent admin audit log entries.' },
+    { name: 'dlq', aliases: ['failures'], syntax: '/dlq [status|retry|clear]', example: '/dlq status', category: 'Admin & Sync', requiresArg: false, description: 'Inspect, retry, or clear failed AI jobs in the DLQ.' },
+    { name: 'admin', aliases: ['dashboard', 'cms'], syntax: '/admin [tab]', example: '/admin', category: 'Admin & Sync', requiresArg: false, description: 'Open the Admin CMS console.' },
+    { name: 'scene', aliases: ['chapter'], syntax: '/scene <title|number>', example: '/scene 1', category: 'Scenes & Clips', requiresArg: true, description: 'Inspect a specific scene or chapter breakdown.' },
+    { name: 'clips', aliases: ['chapters'], syntax: '/clips <release>', example: '/clips 2096', category: 'Scenes & Clips', requiresArg: true, description: 'List clips and chapters for a release.' },
+    { name: 'findclip', aliases: ['clipsearch'], syntax: '/findclip <query>', example: '/findclip beach', category: 'Scenes & Clips', requiresArg: true, description: 'Search clips by title, scene, or tag.' },
+    { name: 'runtime', aliases: ['duration'], syntax: '/runtime <query>', example: '/runtime 2096', category: 'Scenes & Clips', requiresArg: true, description: 'Check video runtime and chapter lengths.' },
+    { name: 'play', aliases: ['jump'], syntax: '/play <scene.clip|number>', example: '/play 1.2', category: 'Scenes & Clips', requiresArg: true, description: 'Jump to a chapter or clip in the active player.' },
+    { name: 'seek', aliases: ['timestamp'], syntax: '/seek <MM:SS>', example: '/seek 05:30', category: 'Scenes & Clips', requiresArg: true, description: 'Seek the active video player to a timestamp.' },
+    { name: 'nextclip', aliases: ['nc'], syntax: '/nextclip', example: '/nextclip', category: 'Scenes & Clips', requiresArg: false, description: 'Step to the next clip in the active release.' },
+    { name: 'prevclip', aliases: ['pc'], syntax: '/prevclip', example: '/prevclip', category: 'Scenes & Clips', requiresArg: false, description: 'Step to the previous clip in the active release.' },
+    { name: 'next', aliases: ['nextset'], syntax: '/next', example: '/next', category: 'Scenes & Clips', requiresArg: false, description: 'Navigate to the next release.' },
+    { name: 'prev', aliases: ['prevset'], syntax: '/prev', example: '/prev', category: 'Scenes & Clips', requiresArg: false, description: 'Navigate to the previous release.' },
+    { name: 'navmode', aliases: ['navigation'], syntax: '/navmode <auto|browse|performer>', example: '/navmode performer', category: 'Scenes & Clips', requiresArg: true, description: 'Switch release navigation mode.' }
   ];
 
   const DEFAULT_OLLAMA_CONFIG = {
@@ -234,7 +252,8 @@
     suggestionSeed: {
       performers: [],
       tags: [],
-      locations: []
+      locations: [],
+      years: []
     },
     liveSuggestions: {
       query: '',
@@ -263,6 +282,8 @@
     chipStatus: '',
     chipStatusState: 'idle',
     activeQuickChips: [],
+    quickActionsExpanded: false,
+    discoverExpanded: {},
     modules: {
       persona: 'curator',
       groundingEnabled: true,
@@ -480,9 +501,74 @@
         return `<svg ${attrs}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>`;
       case 'map':
         return `<svg ${attrs}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>`;
+      case 'shield':
+        return `<svg ${attrs}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`;
+      case 'sync':
+        return `<svg ${attrs}><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>`;
+      case 'database':
+        return `<svg ${attrs}><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>`;
+      case 'sliders':
+        return `<svg ${attrs}><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>`;
+      case 'skip-next':
+        return `<svg ${attrs}><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>`;
+      case 'skip-prev':
+        return `<svg ${attrs}><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg>`;
       default:
         return `<svg ${attrs}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`;
     }
+  }
+
+  const QUICK_CHIP_CATEGORY_ORDER = ['custom', 'context', 'insights', 'discover', 'admin'];
+  const QUICK_CHIP_CATEGORY_LABELS = {
+    custom: 'Custom',
+    context: 'This Page',
+    insights: 'Insights',
+    discover: 'Discover',
+    admin: 'Admin & Sync'
+  };
+  const INSIGHT_PRESET_IDS = new Set(['summarize-tags', 'vault-stats', 'archive-gaps']);
+
+  const ADMIN_QUICK_COMMAND_CHIPS = [
+    { id: 'cmd-audit', cmdPrefix: '/audit', label: 'Audit', prompt: '/audit', title: 'View recent admin audit log entries', icon: 'shield', execMode: 'run' },
+    { id: 'cmd-posture', cmdPrefix: '/posture', label: 'Posture', prompt: '/posture', title: 'Inspect security posture and passcode lock status', icon: 'shield', execMode: 'run' },
+    { id: 'cmd-cache', cmdPrefix: '/cache', label: 'Cache', prompt: '/cache status', title: 'Inspect cache disk usage by bucket', icon: 'database', execMode: 'run' },
+    { id: 'cmd-sync', cmdPrefix: '/sync', label: 'Sync', prompt: '/sync status', title: 'Check metadata sync and scan status', icon: 'sync', execMode: 'run' },
+    { id: 'cmd-prewarm', cmdPrefix: '/prewarm', label: 'Prewarm', prompt: '/prewarm status', title: 'Check thumbnail pre-warm progress', icon: 'sync', execMode: 'run' },
+    { id: 'cmd-dlq', cmdPrefix: '/dlq', label: 'AI DLQ', prompt: '/dlq status', title: 'Inspect AI Dead-Letter Queue failures', icon: 'database', execMode: 'run' },
+    { id: 'cmd-admin', cmdPrefix: '/admin', label: 'Admin', prompt: '/admin', title: 'Open Admin CMS console', icon: 'sliders', execMode: 'run' }
+  ];
+
+  function resolveChipCategory(source, id) {
+    if (source === 'custom') return 'custom';
+    if (source === 'context') return 'context';
+    if (source === 'command') return 'admin';
+    if (INSIGHT_PRESET_IDS.has(String(id || ''))) return 'insights';
+    return 'discover';
+  }
+
+  function groupQuickChipsByCategory(chips) {
+    const buckets = new Map();
+    for (let i = 0; i < chips.length; i += 1) {
+      const chip = chips[i];
+      if (!chip) continue;
+      const catId = chip.category || resolveChipCategory(chip.source, chip.id);
+      if (!buckets.has(catId)) {
+        buckets.set(catId, {
+          id: catId,
+          label: chip.categoryLabel || QUICK_CHIP_CATEGORY_LABELS[catId] || 'Actions',
+          items: []
+        });
+      }
+      buckets.get(catId).items.push({ chip, idx: i });
+    }
+    const ordered = [];
+    for (const key of QUICK_CHIP_CATEGORY_ORDER) {
+      if (buckets.has(key)) ordered.push(buckets.get(key));
+    }
+    for (const [key, group] of buckets.entries()) {
+      if (!QUICK_CHIP_CATEGORY_ORDER.includes(key)) ordered.push(group);
+    }
+    return ordered;
   }
 
   function resolveActiveQuickChips() {
@@ -506,7 +592,9 @@
       if (seenIds.has(chip.id) || seenPrompts.has(promptKey)) return;
       seenIds.add(chip.id);
       seenPrompts.add(promptKey);
-      out.push(chip);
+      const category = chip.category || resolveChipCategory(chip.source, chip.id);
+      const categoryLabel = chip.categoryLabel || QUICK_CHIP_CATEGORY_LABELS[category] || 'Actions';
+      out.push({ ...chip, category, categoryLabel });
     };
 
     // 1. User-created custom chips (matching active route scope)
@@ -570,6 +658,24 @@
         title: `Search ${releasePlural} related to ${ctx.releaseTitle}`,
         prompt: `/search ${ctx.releaseTitle}`,
         icon: 'film',
+        source: 'context'
+      });
+      pushChip({
+        id: 'ctx-release-prevclip',
+        cmdPrefix: '/prevclip',
+        label: 'Prev Clip',
+        title: 'Step to the previous clip in this release',
+        prompt: '/prevclip',
+        icon: 'skip-prev',
+        source: 'context'
+      });
+      pushChip({
+        id: 'ctx-release-nextclip',
+        cmdPrefix: '/nextclip',
+        label: 'Next Clip',
+        title: 'Step to the next clip in this release',
+        prompt: '/nextclip',
+        icon: 'skip-next',
         source: 'context'
       });
     } else if (ctx.kind === 'photos') {
@@ -636,6 +742,23 @@
         prompt: preset.prompt,
         icon: preset.icon || 'tag',
         source: 'preset'
+      });
+    }
+
+    // 4. Admin & Sync slash command chips for one-click access
+    for (const cmdChip of ADMIN_QUICK_COMMAND_CHIPS) {
+      if (disabled.has(cmdChip.id)) continue;
+      pushChip({
+        id: cmdChip.id,
+        cmdPrefix: cmdChip.cmdPrefix,
+        label: cmdChip.label,
+        title: cmdChip.title,
+        prompt: cmdChip.prompt,
+        icon: cmdChip.icon,
+        execMode: cmdChip.execMode,
+        source: 'command',
+        category: 'admin',
+        categoryLabel: 'Admin & Sync'
       });
     }
 
@@ -2711,6 +2834,12 @@
 
     if (els.quickActions) {
       els.quickActions.addEventListener('click', (e) => {
+        const expandBtn = e.target.closest('[data-va-quick-expand]');
+        if (expandBtn) {
+          state.quickActionsExpanded = !state.quickActionsExpanded;
+          syncQuickActionUi();
+          return;
+        }
         const btn = e.target.closest('[data-va-chip-idx]');
         if (!btn || btn.disabled) return;
         const idx = Number.parseInt(btn.getAttribute('data-va-chip-idx') || '-1', 10);
@@ -2750,15 +2879,40 @@
       });
     }
 
+    const handleRouteSync = () => {
+      syncQuickActionUi();
+      if (state.messages.length === 0 && !state.isSending) {
+        renderMessages();
+      }
+    };
+
     if (typeof window.addEventListener === 'function') {
-      window.addEventListener('hashchange', syncQuickActionUi);
-      window.addEventListener('popstate', syncQuickActionUi);
+      window.addEventListener('hashchange', handleRouteSync);
+      window.addEventListener('popstate', handleRouteSync);
     }
 
     els.messages.addEventListener('click', (e) => {
+      const moreBtn = e.target.closest('[data-va-discover-more]');
+      if (moreBtn) {
+        const catId = moreBtn.getAttribute('data-va-discover-more') || '';
+        if (catId) {
+          const prevScroll = els.messages.scrollTop;
+          state.discoverExpanded[catId] = !state.discoverExpanded[catId];
+          renderMessages();
+          els.messages.scrollTop = prevScroll;
+        }
+        return;
+      }
+
       const starter = e.target.closest('[data-va-prompt]');
       if (starter) {
-        sendMessage(starter.getAttribute('data-va-prompt') || '');
+        const promptText = starter.getAttribute('data-va-prompt') || '';
+        const execMode = starter.getAttribute('data-va-exec-mode') || 'run';
+        if (e.shiftKey || execMode === 'prefill') {
+          fillComposerWithPrompt(promptText);
+        } else {
+          sendMessage(promptText);
+        }
         return;
       }
 
@@ -3643,16 +3797,425 @@
 
 
 
+  function collectFallbackCatalogCounts() {
+    const sets = Array.isArray(window.state?.sets) ? window.state.sets : [];
+    const yearMap = new Map();
+    const locMap = new Map();
+    const tagMap = new Map();
+    for (const s of sets) {
+      if (!s || typeof s !== 'object') continue;
+      const dateStr = String(s.release_date || s.date || '').trim();
+      if (/^[12]\d{3}/.test(dateStr)) {
+        const yr = dateStr.slice(0, 4);
+        yearMap.set(yr, (yearMap.get(yr) || 0) + 1);
+      }
+      const loc = String(s.shoot_location || s.location || '').trim();
+      if (loc) {
+        locMap.set(loc, (locMap.get(loc) || 0) + 1);
+      }
+      const rawTags = Array.isArray(s.tags)
+        ? s.tags
+        : (typeof s.tags === 'string' ? s.tags.split(',') : []);
+      for (const t of rawTags) {
+        const cleanTag = String(typeof t === 'object' ? (t?.name || '') : t).trim();
+        if (cleanTag) tagMap.set(cleanTag, (tagMap.get(cleanTag) || 0) + 1);
+      }
+    }
+    return {
+      years: Array.from(yearMap.entries())
+        .sort((a, b) => b[0].localeCompare(a[0]))
+        .slice(0, 16)
+        .map(([year, count]) => ({ year, count })),
+      locations: Array.from(locMap.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 16)
+        .map(([name, count]) => ({ name, count })),
+      tags: Array.from(tagMap.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 18)
+        .map(([name, count]) => ({ name, count }))
+    };
+  }
+
+  const COMMAND_CHIP_META = {
+    audit: { label: 'Audit Log', prompt: '/audit', execMode: 'run' },
+    posture: { label: 'Security Posture', prompt: '/posture', execMode: 'run' },
+    cache: { label: 'Cache Usage', prompt: '/cache status', execMode: 'run' },
+    sync: { label: 'Sync Status', prompt: '/sync status', execMode: 'run' },
+    prewarm: { label: 'Prewarm Status', prompt: '/prewarm status', execMode: 'run' },
+    dlq: { label: 'AI DLQ', prompt: '/dlq status', execMode: 'run' },
+    admin: { label: 'Open Admin', prompt: '/admin', execMode: 'run' },
+    scene: { label: 'Scene Info', prompt: '/scene ', execMode: 'prefill' },
+    clips: { label: 'List Clips', prompt: '/clips ', execMode: 'prefill' },
+    findclip: { label: 'Find Clip', prompt: '/findclip ', execMode: 'prefill' },
+    runtime: { label: 'Runtime', prompt: '/runtime ', execMode: 'prefill' },
+    play: { label: 'Play Clip', prompt: '/play ', execMode: 'prefill' },
+    seek: { label: 'Seek Time', prompt: '/seek ', execMode: 'prefill' },
+    nextclip: { label: 'Next Clip', prompt: '/nextclip', execMode: 'run' },
+    prevclip: { label: 'Prev Clip', prompt: '/prevclip', execMode: 'run' },
+    next: { label: 'Next Set', prompt: '/next', execMode: 'run' },
+    prev: { label: 'Prev Set', prompt: '/prev', execMode: 'run' },
+    navmode: { label: 'Nav Mode', prompt: '/navmode ', execMode: 'prefill' },
+    bust: { label: 'Bust Size', prompt: '/bust ', execMode: 'prefill' },
+    measurements: { label: 'Measurements', prompt: '/measurements ', execMode: 'prefill' },
+    height: { label: 'Height', prompt: '/height ', execMode: 'prefill' },
+    weight: { label: 'Weight', prompt: '/weight ', execMode: 'prefill' },
+    ethnicity: { label: 'Ethnicity', prompt: '/ethnicity ', execMode: 'prefill' },
+    age: { label: 'Age Range', prompt: '/age ', execMode: 'prefill' },
+    country: { label: 'Country', prompt: '/country ', execMode: 'prefill' },
+    traits: { label: 'Traits Filter', prompt: '/traits ', execMode: 'prefill' },
+    speak: { label: 'Read Aloud', prompt: '/speak', execMode: 'run' },
+    mute: { label: 'Stop Voice', prompt: '/mute', execMode: 'run' },
+    voice: { label: 'Voice Speaker', prompt: '/voice ', execMode: 'prefill' },
+    theme: { label: 'Switch Theme', prompt: '/theme ', execMode: 'prefill' },
+    mode: { label: 'Switch Engine', prompt: '/mode ', execMode: 'prefill' },
+    help: { label: 'Command Help', prompt: '/help', execMode: 'run' },
+    clear: { label: 'Clear Chat', prompt: '/clear', execMode: 'run' },
+    totm: { label: 'Treat of Month', prompt: '/totm', execMode: 'run' },
+    toty: { label: 'Treat of Year', prompt: '/toty', execMode: 'run' }
+  };
+
+  function getMergedCommandsList() {
+    const primary = Array.isArray(state.commands) && state.commands.length ? state.commands : [];
+    const seen = new Set();
+    const out = [];
+    for (const src of [primary, FALLBACK_COMMANDS]) {
+      for (const cmd of src) {
+        if (!cmd || !cmd.name) continue;
+        const key = String(cmd.name).trim().toLowerCase();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push(cmd);
+      }
+    }
+    return out;
+  }
+
+  function formatCommandChipItem(cmd) {
+    const name = String(cmd.name || '').trim().toLowerCase();
+    const meta = COMMAND_CHIP_META[name] || null;
+    const requiresArg = Boolean(cmd.requiresArg);
+    const execMode = meta ? meta.execMode : (requiresArg ? 'prefill' : 'run');
+    const prompt = meta ? meta.prompt : (requiresArg ? `/${name} ` : `/${name}`);
+    const label = meta ? meta.label : capitalizeLabel(name);
+    const title = cmd.description
+      ? `/${name} — ${cmd.description}`
+      : (cmd.syntax || `/${name}`);
+    return {
+      cmdPrefix: `/${name}`,
+      label,
+      prompt,
+      execMode,
+      title
+    };
+  }
+
+  function buildCommandDiscoverCategories() {
+    const allCmds = getMergedCommandsList();
+    const adminItems = [];
+    const sceneItems = [];
+    const attrItems = [];
+    const controlItems = [];
+    const studioGroups = new Map();
+
+    const adminOrder = ['audit', 'posture', 'cache', 'sync', 'prewarm', 'dlq', 'admin'];
+    const sortByNames = (arr, order) => arr.sort((a, b) => {
+      const ia = order.indexOf(a.cmdPrefix.slice(1));
+      const ib = order.indexOf(b.cmdPrefix.slice(1));
+      if (ia === -1 && ib === -1) return a.cmdPrefix.localeCompare(b.cmdPrefix);
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+
+    for (const cmd of allCmds) {
+      const name = String(cmd.name || '').trim().toLowerCase();
+      const cat = String(cmd.category || '').trim();
+      const catLower = cat.toLowerCase();
+
+      if (catLower === 'admin & sync' || adminOrder.includes(name)) {
+        adminItems.push(formatCommandChipItem(cmd));
+      } else if (catLower === 'scenes & clips') {
+        sceneItems.push(formatCommandChipItem(cmd));
+      } else if (catLower === 'attributes') {
+        attrItems.push(formatCommandChipItem(cmd));
+      } else if (catLower === 'voice' || (catLower === 'navigation' && name !== 'open')) {
+        controlItems.push(formatCommandChipItem(cmd));
+      } else if (catLower !== 'discovery' && catLower !== 'navigation' && cat) {
+        const slug = `cmd-${catLower.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+        if (!studioGroups.has(slug)) {
+          studioGroups.set(slug, { id: slug, label: cat, defaultLimit: 6, items: [] });
+        }
+        studioGroups.get(slug).items.push(formatCommandChipItem(cmd));
+      }
+    }
+
+    sortByNames(adminItems, adminOrder);
+
+    return {
+      adminCategory: adminItems.length ? { id: 'cmd-admin', label: 'Admin & Sync', defaultLimit: 6, items: adminItems } : null,
+      extraCategories: [
+        sceneItems.length ? { id: 'cmd-scenes', label: 'Scenes & Clips', defaultLimit: 6, items: sceneItems } : null,
+        attrItems.length ? { id: 'cmd-attributes', label: 'Performer Attributes', defaultLimit: 6, items: attrItems } : null,
+        controlItems.length ? { id: 'cmd-controls', label: 'Voice & Controls', defaultLimit: 6, items: controlItems } : null,
+        ...Array.from(studioGroups.values()).filter(g => g.items.length > 0)
+      ].filter(Boolean)
+    };
+  }
+
+  function buildEmptyDiscoverCategories() {
+    const categories = [];
+    const performerPluralCap = capitalizeLabel(state.labels?.performerPlural || 'models');
+    const activeChips = Array.isArray(state.activeQuickChips) && state.activeQuickChips.length
+      ? state.activeQuickChips
+      : resolveActiveQuickChips();
+    const commandCats = buildCommandDiscoverCategories();
+
+    // 1. Contextual chips for the active page (only when applicable)
+    const contextItems = activeChips
+      .filter(c => c && (c.source === 'context' || c.source === 'custom'))
+      .map(c => ({
+        cmdPrefix: c.cmdPrefix || '',
+        label: c.label,
+        prompt: c.prompt,
+        execMode: c.execMode || 'run',
+        title: c.title || c.label
+      }));
+    if (contextItems.length > 0) {
+      categories.push({
+        id: 'context',
+        label: 'This Page',
+        defaultLimit: 6,
+        items: contextItems
+      });
+    }
+
+    // 2. Catalog & Insights (presets + curated discovery prompts + server starter prompts)
+    const insightItems = [];
+    const seenPrompts = new Set();
+    const pushInsight = (label, prompt, title) => {
+      const cleanPrompt = String(prompt || '').trim();
+      if (!label || !cleanPrompt) return;
+      const key = cleanPrompt.toLowerCase();
+      if (seenPrompts.has(key)) return;
+      seenPrompts.add(key);
+      insightItems.push({ label, prompt: cleanPrompt, title: title || label });
+    };
+
+    pushInsight('Summarize Tags', 'Summarize archive tags', 'Summarize archive tags and top catalog categories');
+    pushInsight('Vault Stats', '/stats', 'Show release, performer, and collection totals');
+    pushInsight('Top Rated', '/top', 'Show top-rated releases in this vault');
+    pushInsight('Random Pick', '/random', 'Pick a random release spotlight');
+    pushInsight('Performer Bio', 'Generate a performer biography', 'Generate a biography for a featured performer');
+    pushInsight('Archive Gaps', '/gaps', 'Check missing or unarchived release numbers');
+    pushInsight('Upcoming', '/upcoming', 'Check upcoming scheduled releases');
+    pushInsight('Release Years', '/years', 'Show release counts by year');
+    pushInsight('Active Locations', '/locations', 'List active filming locations');
+
+    for (const starter of (Array.isArray(state.starterPrompts) ? state.starterPrompts : [])) {
+      const clean = String(starter || '').trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (seenPrompts.has(key)) continue;
+      const shortLabel = clean.replace(/^\/(who is|whois|open)\s+/i, (m, cmd) => (
+        cmd.toLowerCase() === 'open' ? 'Open: ' : 'Bio: '
+      ));
+      pushInsight(shortLabel.slice(0, 32), clean, clean);
+    }
+
+    categories.push({
+      id: 'insights',
+      label: 'Catalog & Insights',
+      defaultLimit: 6,
+      items: insightItems
+    });
+
+    // 3. Admin & Sync commands (surfaced directly as pills for easy one-click access)
+    if (commandCats.adminCategory) {
+      categories.push(commandCats.adminCategory);
+    }
+
+    const fallback = (
+      (!state.suggestionSeed.years?.length) ||
+      (!state.suggestionSeed.locations?.length) ||
+      (!state.suggestionSeed.tags?.length)
+    ) ? collectFallbackCatalogCounts() : null;
+
+    // 4. Years (with inline release counts)
+    const yearPool = (Array.isArray(state.suggestionSeed.years) && state.suggestionSeed.years.length)
+      ? state.suggestionSeed.years
+      : (fallback?.years || []);
+    if (yearPool.length > 0) {
+      categories.push({
+        id: 'years',
+        label: 'Years',
+        defaultLimit: 6,
+        items: yearPool
+          .map(entry => {
+            const yr = String(typeof entry === 'object' ? (entry.year || entry.name || '') : entry).trim();
+            const count = typeof entry === 'object' ? Number(entry.count || 0) : 0;
+            return yr ? {
+              label: yr,
+              count: count > 0 ? count : null,
+              prompt: `/years ${yr}`,
+              title: `Browse releases from ${yr}`
+            } : null;
+          })
+          .filter(Boolean)
+      });
+    }
+
+    // 5. Locations (with inline counts)
+    const locPool = (Array.isArray(state.suggestionSeed.locations) && state.suggestionSeed.locations.length)
+      ? state.suggestionSeed.locations
+      : (fallback?.locations || []);
+    if (locPool.length > 0) {
+      categories.push({
+        id: 'locations',
+        label: 'Locations',
+        defaultLimit: 6,
+        items: locPool
+          .map(entry => {
+            const name = String(typeof entry === 'object' ? (entry.name || '') : entry).trim();
+            const count = typeof entry === 'object' ? Number(entry.count || 0) : 0;
+            return name ? {
+              label: name,
+              count: count > 0 ? count : null,
+              prompt: `/search --country "${name.replace(/"/g, '')}"`,
+              title: `Search releases filmed in ${name}`
+            } : null;
+          })
+          .filter(Boolean)
+      });
+    }
+
+    // 6. Tags (with inline counts)
+    const tagPool = (Array.isArray(state.suggestionSeed.tags) && state.suggestionSeed.tags.length)
+      ? state.suggestionSeed.tags
+      : (fallback?.tags || []);
+    if (tagPool.length > 0) {
+      categories.push({
+        id: 'tags',
+        label: 'Tags',
+        defaultLimit: 6,
+        items: tagPool
+          .map(entry => {
+            const name = String(typeof entry === 'object' ? (entry.name || '') : entry).trim();
+            const count = typeof entry === 'object' ? Number(entry.count || 0) : 0;
+            return name ? {
+              label: name,
+              count: count > 0 ? count : null,
+              prompt: `/search ${name}`,
+              title: `Search releases tagged ${name}`
+            } : null;
+          })
+          .filter(Boolean)
+      });
+    }
+
+    // 7. Top Performers (with inline release counts)
+    const perfPool = Array.isArray(state.suggestionSeed.performers) ? state.suggestionSeed.performers : [];
+    if (perfPool.length > 0) {
+      categories.push({
+        id: 'performers',
+        label: `Top ${performerPluralCap}`,
+        defaultLimit: 6,
+        items: perfPool
+          .slice(0, 18)
+          .map(entry => {
+            const name = String(typeof entry === 'object' ? (entry.name || '') : entry).trim();
+            const count = typeof entry === 'object' ? Number(entry.releaseCount || entry.count || 0) : 0;
+            return name ? {
+              label: name,
+              count: count > 0 ? count : null,
+              prompt: `/who is ${name}`,
+              title: `View dossier and releases for ${name}`
+            } : null;
+          })
+          .filter(Boolean)
+      });
+    }
+
+    // 8. Studio Shortcuts (navigation commands)
+    categories.push({
+      id: 'shortcuts',
+      label: 'Studio Shortcuts',
+      defaultLimit: 6,
+      items: [
+        { label: 'Photo Sets', prompt: '/open photos', title: 'Open Photo Sets gallery' },
+        { label: 'Videos', prompt: '/open videos', title: 'Open Video releases' },
+        { label: 'Featured', prompt: '/open featured', title: 'Open Featured spotlight' },
+        { label: 'World Map', prompt: '/open map', title: 'Open filming locations World Map' },
+        { label: 'Collections', prompt: '/open collections', title: 'Open Collections view' },
+        { label: performerPluralCap, prompt: '/open models', title: `Open ${performerPluralCap} directory` },
+        { label: 'Favorites', prompt: '/open favorites', title: 'Open saved Favorites' },
+        { label: 'Age Explorer', prompt: '/open age', title: 'Open Age Explorer timeline' }
+      ]
+    });
+
+    // 9. Remaining slash command categories (Scenes & Clips, Performer Attributes, Voice & Controls, studio-specific awards)
+    for (const extraCat of commandCats.extraCategories) {
+      categories.push(extraCat);
+    }
+
+    return categories;
+  }
+
+  function renderEmptyDiscoverHtml() {
+    const categories = buildEmptyDiscoverCategories();
+    const sectionsHtml = categories.map(cat => {
+      const isExpanded = Boolean(state.discoverExpanded[cat.id]);
+      const limit = isExpanded ? cat.items.length : (cat.defaultLimit || 6);
+      const visibleItems = cat.items.slice(0, limit);
+      const hiddenCount = Math.max(0, cat.items.length - visibleItems.length);
+      const canToggle = cat.items.length > (cat.defaultLimit || 6);
+
+      const toggleHtml = canToggle
+        ? `<button type="button" class="va-discover-more-btn" data-va-discover-more="${escapeHtml(cat.id)}" aria-expanded="${isExpanded ? 'true' : 'false'}">${isExpanded ? 'Show less' : `Show more (+${hiddenCount})`}</button>`
+        : '';
+
+      const chipsHtml = visibleItems.map(item => {
+        const execMode = item.execMode === 'prefill' ? 'prefill' : 'run';
+        const hintSuffix = execMode === 'prefill' ? 'Click to fill command' : 'Shift-click to edit';
+        return `
+        <button
+          type="button"
+          class="va-discover-chip${item.cmdPrefix ? ' va-discover-chip--cmd' : ''}"
+          data-va-prompt="${escapeHtml(item.prompt)}"
+          data-va-exec-mode="${execMode}"
+          title="${escapeHtml(`${item.title || item.label} · ${hintSuffix}`)}"
+        >
+          ${item.cmdPrefix ? `<code class="va-discover-chip-cmd">${escapeHtml(item.cmdPrefix)}</code>` : ''}
+          <span class="va-discover-chip-label">${escapeHtml(item.label)}</span>
+          ${item.count != null ? `<span class="va-discover-chip-count">${escapeHtml(String(item.count))}</span>` : ''}
+        </button>
+      `;
+      }).join('');
+
+      return `
+        <div class="va-discover-cat" data-va-discover-cat="${escapeHtml(cat.id)}">
+          <div class="va-discover-cat-head">
+            <span class="va-discover-cat-label">${escapeHtml(cat.label)}</span>
+            ${toggleHtml}
+          </div>
+          <div class="va-discover-chips">${chipsHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `<div class="va-discover-sections" role="region" aria-label="Quick Discover categories">${sectionsHtml}</div>`;
+  }
+
   function renderMessages() {
     if (!els) return;
     if (state.messages.length === 0 && !state.isSending) {
       els.messages.innerHTML = `
         <div class="va-empty">
-          <h3 class="va-empty-heading">Explore ${escapeHtml(state.studioName)}</h3>
-          <p class="va-empty-copy">Ask naturally or type <code>/</code> for quick commands across performer attributes, dossiers, and UI navigation.</p>
-          <div class="va-starter-list">
-            ${state.starterPrompts.map(p => `<button type="button" class="va-starter-btn" data-va-prompt="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
+          <div class="va-empty-intro">
+            <h3 class="va-empty-heading">Explore ${escapeHtml(state.studioName)}</h3>
+            <p class="va-empty-copy">Pick a category below, ask naturally, or type <code>/</code> for commands. Shift-click any chip to edit first.</p>
           </div>
+          ${renderEmptyDiscoverHtml()}
         </div>
       `;
       return;
@@ -3714,8 +4277,10 @@
 
   function fillComposerWithPrompt(promptText) {
     if (!els || !els.input) return;
-    const text = String(promptText || '').trim();
-    if (!text) return;
+    const raw = String(promptText || '');
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const text = raw.endsWith(' ') ? `${trimmed} ` : trimmed;
     els.input.value = text;
     els.input.style.height = 'auto';
     els.input.style.height = `${Math.min(112, els.input.scrollHeight || 40)}px`;
@@ -3740,7 +4305,7 @@
 
   function activateQuickChip(chip, opts = {}) {
     if (!chip || !chip.prompt || state.isSending) return;
-    if (opts && opts.editOnly) {
+    if ((opts && opts.editOnly) || chip.execMode === 'prefill') {
       fillComposerWithPrompt(chip.prompt);
       return;
     }
@@ -3754,28 +4319,57 @@
 
     if (els.quickActions) {
       els.quickActions.hidden = chips.length === 0;
+      els.quickActions.classList?.toggle?.('is-expanded', Boolean(state.quickActionsExpanded));
       const disabledAttr = state.isSending ? ' disabled' : '';
-      els.quickActions.innerHTML = chips.map((chip, idx) => {
-        const idAttr = chip.id === 'summarize-tags'
-          ? ' id="vaQuickTagSummaryBtn"'
-          : (chip.id === 'performer-bio' ? ' id="vaQuickPerformerBioBtn"' : '');
-        const extraClass = chip.source === 'custom'
-          ? ' va-quick-chip--custom'
-          : (chip.source === 'context' ? ' va-quick-chip--context' : '');
-        const titleText = `${chip.title || chip.label} · Shift-click to edit`;
+      const groups = groupQuickChipsByCategory(chips);
+      const expanded = Boolean(state.quickActionsExpanded);
+
+      const groupsHtml = groups.map(group => {
+        const chipsHtml = group.items.map(({ chip, idx }) => {
+          const idAttr = chip.id === 'summarize-tags'
+            ? ' id="vaQuickTagSummaryBtn"'
+            : (chip.id === 'performer-bio' ? ' id="vaQuickPerformerBioBtn"' : '');
+          const extraClass = chip.source === 'custom'
+            ? ' va-quick-chip--custom'
+            : (chip.source === 'context' ? ' va-quick-chip--context' : (chip.source === 'command' ? ' va-quick-chip--cmd' : ''));
+          const titleText = `${chip.title || chip.label} · Shift-click to edit`;
+          return `
+            <button
+              type="button"${idAttr}
+              class="va-quick-chip${extraClass}"
+              data-va-chip-idx="${idx}"
+              data-va-quick-action="${escapeHtml(chip.id)}"
+              title="${escapeHtml(titleText)}"${disabledAttr}
+            >
+              ${chip.cmdPrefix ? `<code class="va-quick-chip-cmd">${escapeHtml(chip.cmdPrefix)}</code>` : getChipIconSvg(chip.icon)}
+              <span class="va-quick-chip-label">${escapeHtml(chip.label)}</span>
+            </button>
+          `;
+        }).join('');
+
         return `
-          <button
-            type="button"${idAttr}
-            class="va-quick-chip${extraClass}"
-            data-va-chip-idx="${idx}"
-            data-va-quick-action="${escapeHtml(chip.id)}"
-            title="${escapeHtml(titleText)}"${disabledAttr}
-          >
-            ${getChipIconSvg(chip.icon)}
-            <span class="va-quick-chip-label">${escapeHtml(chip.label)}</span>
-          </button>
+          <div class="va-quick-group" data-va-quick-category="${escapeHtml(group.id)}">
+            <div class="va-quick-group-head">
+              <span class="va-quick-group-label">${escapeHtml(group.label)}</span>
+              <span class="va-quick-group-count">${group.items.length}</span>
+            </div>
+            <div class="va-quick-group-chips">${chipsHtml}</div>
+          </div>
         `;
       }).join('');
+
+      const expandBtnHtml = groups.length > 0
+        ? `<button type="button" class="va-quick-expand-btn" data-va-quick-expand aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'Compact' : 'Categories'}</button>`
+        : '';
+
+      els.quickActions.innerHTML = `
+        <div class="va-quick-actions-head">
+          <span class="va-quick-actions-title">Quick Actions</span>
+          <span class="va-quick-actions-meta">${groups.length} ${groups.length === 1 ? 'group' : 'groups'}</span>
+          ${expandBtnHtml}
+        </div>
+        <div class="va-quick-actions-body">${groupsHtml}</div>
+      `;
     }
 
     const tagChip = chips.find(c => c.id === 'summarize-tags');
@@ -3813,6 +4407,9 @@
     if (!els) return;
     state.isOpen = true;
     syncQuickActionUi();
+    if (state.messages.length === 0 && !state.isSending) {
+      renderMessages();
+    }
     els.drawer.classList.add('is-open');
     els.backdrop.classList.add('is-open');
     els.launcher.setAttribute('aria-expanded', 'true');
@@ -3969,7 +4566,8 @@
           state.suggestionSeed = {
             performers: Array.isArray(status.suggestionSeed.performers) ? status.suggestionSeed.performers : [],
             tags: Array.isArray(status.suggestionSeed.tags) ? status.suggestionSeed.tags : [],
-            locations: Array.isArray(status.suggestionSeed.locations) ? status.suggestionSeed.locations : []
+            locations: Array.isArray(status.suggestionSeed.locations) ? status.suggestionSeed.locations : [],
+            years: Array.isArray(status.suggestionSeed.years) ? status.suggestionSeed.years : []
           };
         }
         if (Array.isArray(status.commands) && status.commands.length) {
@@ -4019,6 +4617,9 @@
               releaseCount: Number(m.set_count || m.releaseCount || 0)
             }));
           state.suggestionSeed.performers = mergeNamedPool(state.suggestionSeed.performers, normalized);
+          if (state.messages.length === 0 && !state.isSending) {
+            renderMessages();
+          }
           if (state.isOpen && els && els.input && els.input.value.trim()) {
             updateSlashAutocomplete(true);
           }
@@ -4045,6 +4646,12 @@
     resetQuickChips,
     activateQuickChip,
     getActiveQuickChips: () => state.activeQuickChips.slice(),
+    getQuickChipGroups: () => groupQuickChipsByCategory(state.activeQuickChips),
+    getDiscoverCategories: () => buildEmptyDiscoverCategories(),
+    setQuickActionsExpanded: (expanded) => {
+      state.quickActionsExpanded = Boolean(expanded);
+      syncQuickActionUi();
+    },
     triggerQuickAction,
     getMode: () => state.mode,
     getModules: () => ({ ...state.modules }),

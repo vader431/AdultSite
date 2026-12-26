@@ -4,67 +4,75 @@
    ========================================================================== */
 
 :root {
-  --va-bg: #111820;
-  --va-surface: rgba(18, 25, 34, 0.90);
-  --va-surface-solid: #121922;
-  --va-card: rgba(255, 255, 255, 0.045);
-  --va-card-hover: rgba(255, 255, 255, 0.08);
-  --va-border: rgba(255, 255, 255, 0.11);
-  --va-text: #e6edf3;
-  --va-muted: #9aa7b4;
-  --va-accent: #3b82f6;
-  --va-accent-hover: #2563eb;
-  --va-accent-soft: rgba(59, 130, 246, 0.16);
-  --va-offline: #10b981;
-  --va-offline-soft: rgba(16, 185, 129, 0.16);
-  --va-danger: #f87171;
-  --va-danger-soft: rgba(248, 113, 113, 0.14);
-  --va-user-bubble: #2563eb;
-  --va-bot-bubble: rgba(255, 255, 255, 0.055);
-  --va-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  --va-bg: var(--ui-canvas, #111820);
+  --va-surface: var(--ui-surface-elevated, #121922);
+  --va-surface-solid: var(--ui-surface-elevated, #121922);
+  --va-card: var(--ui-surface-subtle, rgba(255, 255, 255, 0.045));
+  --va-card-hover: var(--ui-surface-hover, rgba(255, 255, 255, 0.08));
+  --va-border: var(--ui-border, rgba(255, 255, 255, 0.11));
+  --va-text: var(--ui-text, #e6edf3);
+  --va-muted: var(--ui-text-muted, #9aa7b4);
+  --va-accent: var(--ui-accent, #3b82f6);
+  --va-accent-hover: var(--ui-accent-hover, #2563eb);
+  --va-accent-soft: var(--ui-accent-soft, rgba(59, 130, 246, 0.16));
+  --va-accent-border: var(--ui-accent-border, rgba(59, 130, 246, 0.42));
+  --va-accent-fg: var(--ui-accent-ink, #ffffff);
+  --va-offline: var(--ui-success, #10b981);
+  --va-offline-soft: var(--ui-success-soft, rgba(16, 185, 129, 0.16));
+  --va-danger: var(--ui-danger, #f87171);
+  --va-danger-soft: var(--ui-danger-soft, rgba(248, 113, 113, 0.14));
+  --va-user-bubble: var(--ui-accent, #2563eb);
+  --va-bot-bubble: var(--ui-surface-subtle, rgba(255, 255, 255, 0.055));
+  --va-shadow: var(--ui-shadow-modal, 0 18px 42px rgba(0, 0, 0, 0.42));
 }
 
 body.theme-fluent-light,
+body.fluent-light-resolved,
 body.theme-light {
-  --va-bg: #f6f8fa;
-  --va-surface: rgba(255, 255, 255, 0.92);
-  --va-surface-solid: #ffffff;
-  --va-card: rgba(15, 23, 42, 0.035);
-  --va-card-hover: rgba(15, 23, 42, 0.07);
-  --va-border: rgba(15, 23, 42, 0.12);
-  --va-text: #1f2328;
-  --va-muted: #57606a;
-  --va-accent: #2563eb;
-  --va-accent-hover: #1d4ed8;
-  --va-accent-soft: rgba(37, 99, 235, 0.12);
-  --va-offline: #059669;
-  --va-offline-soft: rgba(5, 150, 105, 0.12);
-  --va-danger: #dc2626;
-  --va-danger-soft: rgba(220, 38, 38, 0.09);
-  --va-user-bubble: #2563eb;
-  --va-bot-bubble: rgba(15, 23, 42, 0.045);
-  --va-shadow: 0 20px 56px rgba(15, 23, 42, 0.22);
+  --va-bg: var(--ui-canvas, #f6f8fa);
+  --va-surface: var(--ui-surface-elevated, #ffffff);
+  --va-surface-solid: var(--ui-surface-elevated, #ffffff);
+  --va-card: var(--ui-surface-subtle, rgba(15, 23, 42, 0.035));
+  --va-card-hover: var(--ui-surface-hover, rgba(15, 23, 42, 0.07));
+  --va-border: var(--ui-border, rgba(15, 23, 42, 0.12));
+  --va-text: var(--ui-text, #1f2328);
+  --va-muted: var(--ui-text-muted, #57606a);
+  --va-accent: var(--ui-accent, #2563eb);
+  --va-accent-hover: var(--ui-accent-hover, #1d4ed8);
+  --va-accent-soft: var(--ui-accent-soft, rgba(37, 99, 235, 0.12));
+  --va-accent-border: var(--ui-accent-border, rgba(37, 99, 235, 0.36));
+  --va-accent-fg: var(--ui-accent-ink, #ffffff);
+  --va-offline: var(--ui-success, #059669);
+  --va-offline-soft: var(--ui-success-soft, rgba(5, 150, 105, 0.12));
+  --va-danger: var(--ui-danger, #dc2626);
+  --va-danger-soft: var(--ui-danger-soft, rgba(220, 38, 38, 0.09));
+  --va-user-bubble: var(--ui-accent, #2563eb);
+  --va-bot-bubble: var(--ui-surface-subtle, rgba(15, 23, 42, 0.045));
+  --va-shadow: var(--ui-shadow-modal, 0 14px 36px rgba(15, 23, 42, 0.14));
 }
 
 @media (prefers-color-scheme: light) {
   body.theme-fluent-system {
-    --va-bg: #f6f8fa;
-    --va-surface: rgba(255, 255, 255, 0.92);
-    --va-surface-solid: #ffffff;
-    --va-card: rgba(15, 23, 42, 0.035);
-    --va-card-hover: rgba(15, 23, 42, 0.07);
-    --va-border: rgba(15, 23, 42, 0.12);
-    --va-text: #1f2328;
-    --va-muted: #57606a;
-    --va-accent: #2563eb;
-    --va-accent-hover: #1d4ed8;
-    --va-accent-soft: rgba(37, 99, 235, 0.12);
-    --va-offline: #059669;
-    --va-offline-soft: rgba(5, 150, 105, 0.12);
-    --va-danger: #dc2626;
-    --va-danger-soft: rgba(220, 38, 38, 0.09);
-    --va-bot-bubble: rgba(15, 23, 42, 0.045);
-    --va-shadow: 0 20px 56px rgba(15, 23, 42, 0.22);
+    --va-bg: var(--ui-canvas, #f6f8fa);
+    --va-surface: var(--ui-surface-elevated, #ffffff);
+    --va-surface-solid: var(--ui-surface-elevated, #ffffff);
+    --va-card: var(--ui-surface-subtle, rgba(15, 23, 42, 0.035));
+    --va-card-hover: var(--ui-surface-hover, rgba(15, 23, 42, 0.07));
+    --va-border: var(--ui-border, rgba(15, 23, 42, 0.12));
+    --va-text: var(--ui-text, #1f2328);
+    --va-muted: var(--ui-text-muted, #57606a);
+    --va-accent: var(--ui-accent, #2563eb);
+    --va-accent-hover: var(--ui-accent-hover, #1d4ed8);
+    --va-accent-soft: var(--ui-accent-soft, rgba(37, 99, 235, 0.12));
+    --va-accent-border: var(--ui-accent-border, rgba(37, 99, 235, 0.36));
+    --va-accent-fg: var(--ui-accent-ink, #ffffff);
+    --va-offline: var(--ui-success, #059669);
+    --va-offline-soft: var(--ui-success-soft, rgba(5, 150, 105, 0.12));
+    --va-danger: var(--ui-danger, #dc2626);
+    --va-danger-soft: var(--ui-danger-soft, rgba(220, 38, 38, 0.09));
+    --va-user-bubble: var(--ui-accent, #2563eb);
+    --va-bot-bubble: var(--ui-surface-subtle, rgba(15, 23, 42, 0.045));
+    --va-shadow: var(--ui-shadow-modal, 0 14px 36px rgba(15, 23, 42, 0.14));
   }
 }
 
@@ -77,20 +85,18 @@ body.theme-light {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 46px;
-  padding: 0 16px;
-  border-radius: 14px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--ui-radius-md, 8px);
   border: 1px solid var(--va-border);
   background: var(--va-surface);
   color: var(--va-text);
-  font-family: inherit;
+  font-family: var(--ui-font-sans, inherit);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--ui-shadow-floating, 0 8px 24px rgba(0, 0, 0, 0.24));
   transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
@@ -125,7 +131,7 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
   font-weight: 500;
   color: var(--va-muted);
   border: 1px solid var(--va-border);
-  border-radius: 6px;
+  border-radius: var(--ui-radius-xs, 4px);
   padding: 1px 5px;
   font-variant-numeric: tabular-nums;
 }
@@ -135,7 +141,7 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
   position: fixed;
   inset: 0;
   z-index: 99980;
-  background: rgba(6, 10, 15, 0.52);
+  background: var(--ui-backdrop, rgba(6, 10, 15, 0.56));
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
@@ -160,11 +166,9 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
   color: var(--va-text);
   border-left: 1px solid var(--va-border);
   box-shadow: var(--va-shadow);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
   transform: translateX(102%);
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
+  font-family: var(--ui-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Roboto, sans-serif);
 }
 
 .va-drawer.is-open {
@@ -267,7 +271,7 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   background: var(--va-card);
   border: 1px solid var(--va-border);
 }
@@ -280,7 +284,7 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
   height: 32px;
   padding: 0 6px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   background: transparent;
   color: var(--va-muted);
   font-family: inherit;
@@ -332,25 +336,166 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
 }
 
 .va-empty {
-  margin: auto 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 10px 2px;
+  gap: 12px;
+  padding: 2px 0 8px;
+}
+
+.va-empty-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .va-empty-heading {
   margin: 0;
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .va-empty-copy {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
   color: var(--va-muted);
+}
+
+.va-empty-copy code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--va-card-hover);
+  color: var(--va-text);
+}
+
+/* Categorized Quick Discover Panel (mirrors Quick Vault Search) */
+.va-discover-sections {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--va-border);
+  border-radius: var(--ui-radius-md, 8px);
+  background: var(--va-card);
+  overflow: hidden;
+}
+
+.va-discover-cat {
+  padding: 9px 11px 10px;
+  border-top: 1px solid var(--va-border);
+}
+
+.va-discover-cat:first-child {
+  border-top: none;
+}
+
+.va-discover-cat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.va-discover-cat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--va-muted);
+}
+
+.va-discover-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--va-accent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.va-discover-more-btn:hover {
+  background: var(--va-accent-soft);
+  color: var(--va-text);
+}
+
+.va-discover-more-btn:focus-visible {
+  outline: 2px solid var(--va-accent);
+  outline-offset: 1px;
+}
+
+.va-discover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.va-discover-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--ui-radius-sm, 6px);
+  background: var(--va-surface-solid);
+  border: 1px solid var(--va-border);
+  color: var(--va-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.va-discover-chip:hover {
+  background: var(--va-card-hover);
+  border-color: var(--va-accent);
+  color: var(--va-text);
+}
+
+.va-discover-chip:focus-visible {
+  outline: 2px solid var(--va-accent);
+  outline-offset: 1px;
+}
+
+.va-discover-chip-cmd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--va-accent);
+  flex-shrink: 0;
+}
+
+.va-discover-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.va-discover-chip-count {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--va-muted);
+  flex-shrink: 0;
+}
+
+.va-discover-chip:hover .va-discover-chip-count {
+  color: var(--va-text);
 }
 
 .va-starter-list {
@@ -362,7 +507,7 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
 .va-starter-btn {
   text-align: left;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
@@ -411,7 +556,7 @@ body:has(.pwa-install-btn:not([hidden])) .va-launcher {
 
 .va-msg--user .va-bubble {
   background: var(--va-user-bubble);
-  color: #ffffff;
+  color: var(--va-accent-fg);
   border-bottom-right-radius: 4px;
 }
 
@@ -688,27 +833,25 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   align-items: center;
   gap: 6px;
   padding: 5px 10px;
-  border-left: 2px solid var(--va-accent);
+  border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
   text-align: left;
-  border-top: none;
-  border-right: none;
-  border-bottom: none;
-  border-radius: 0 6px 6px 0;
+  border-radius: var(--ui-radius-sm, 6px);
 }
 
 .va-action-receipt--btn {
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.14s ease, color 0.14s ease;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .va-action-receipt--btn:hover {
   background: var(--va-card-hover);
+  border-color: var(--va-accent);
   color: var(--va-accent);
 }
 
@@ -725,12 +868,71 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
 
 .va-quick-actions {
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
-  padding: 8px 14px 6px;
+  padding: 7px 14px 8px;
   border-top: 1px solid var(--va-border);
   background: var(--va-surface-solid);
+}
+
+.va-quick-actions[hidden] {
+  display: none !important;
+}
+
+.va-quick-actions-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+
+.va-quick-actions-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--va-muted);
+}
+
+.va-quick-actions-meta {
+  font-size: 11px;
+  color: var(--va-muted);
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+.va-quick-expand-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  border-radius: var(--ui-radius-sm, 6px);
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--va-accent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.va-quick-expand-btn:hover {
+  background: var(--va-accent-soft);
+  color: var(--va-text);
+}
+
+.va-quick-expand-btn:focus-visible {
+  outline: 2px solid var(--va-accent);
+  outline-offset: 1px;
+}
+
+.va-quick-actions-body {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-behavior: smooth;
@@ -738,12 +940,99 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   -webkit-overflow-scrolling: touch;
 }
 
-.va-quick-actions[hidden] {
-  display: none !important;
+.va-quick-actions-body::-webkit-scrollbar {
+  display: none;
 }
 
-.va-quick-actions::-webkit-scrollbar {
+.va-quick-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.va-quick-group + .va-quick-group {
+  padding-left: 10px;
+  border-left: 1px solid var(--va-border);
+}
+
+.va-quick-group-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.va-quick-group-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--va-muted);
+  white-space: nowrap;
+}
+
+.va-quick-group-count {
   display: none;
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--va-muted);
+}
+
+.va-quick-group-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Expanded Categorized Rows Mode (mirrors Quick Vault Search) */
+.va-quick-actions.is-expanded .va-quick-actions-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  max-height: 210px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--va-border);
+  border-radius: 8px;
+  background: var(--va-card);
+  scrollbar-width: thin;
+}
+
+.va-quick-actions.is-expanded .va-quick-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 9px 9px;
+  border-top: 1px solid var(--va-border);
+  border-left: none;
+}
+
+.va-quick-actions.is-expanded .va-quick-group:first-child {
+  border-top: none;
+}
+
+.va-quick-actions.is-expanded .va-quick-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.va-quick-actions.is-expanded .va-quick-group-label {
+  font-size: 11.5px;
+}
+
+.va-quick-actions.is-expanded .va-quick-group-count {
+  display: inline;
+}
+
+.va-quick-actions.is-expanded .va-quick-group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .va-quick-chip {
@@ -753,7 +1042,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   max-width: 100%;
   height: 30px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: 6px;
   border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
@@ -764,22 +1053,39 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.va-quick-actions.is-expanded .va-quick-chip {
+  background: var(--va-surface-solid);
 }
 
 .va-quick-chip--context {
-  border-color: var(--va-accent);
   background: var(--va-accent-soft);
+  border-color: var(--va-accent-border);
 }
 
 .va-quick-chip--custom {
-  border-style: dashed;
-  border-color: var(--va-accent);
+  border-color: var(--va-border);
+}
+
+.va-quick-chip-cmd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--va-accent);
+  flex-shrink: 0;
 }
 
 .va-quick-chip svg {
-  color: var(--va-accent);
+  color: var(--va-muted);
   flex-shrink: 0;
+  transition: color 140ms ease;
+}
+
+.va-quick-chip--context svg,
+.va-quick-chip:hover:not(:disabled) svg {
+  color: var(--va-accent);
 }
 
 .va-quick-chip-label {
@@ -790,14 +1096,14 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
 }
 
 .va-quick-chip:hover:not(:disabled) {
-  background: var(--va-accent-soft);
+  background: var(--va-card-hover);
   border-color: var(--va-accent);
   color: var(--va-text);
 }
 
 .va-quick-chip:focus-visible {
   outline: 2px solid var(--va-accent);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .va-quick-chip:disabled {
@@ -879,10 +1185,10 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   display: flex;
   flex-direction: column;
   max-height: 280px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-card, 10px);
   border: 1px solid var(--va-border);
   background: var(--va-surface-solid);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--ui-shadow-floating, 0 10px 28px rgba(0, 0, 0, 0.32));
   overflow: hidden;
   animation: vaSlashIn 0.14s ease-out;
 }
@@ -906,10 +1212,9 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   padding: 7px 11px;
   border-bottom: 1px solid var(--va-border);
   background: var(--va-card);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--va-muted);
 }
 
@@ -1035,7 +1340,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   min-height: 40px;
   max-height: 112px;
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
@@ -1055,6 +1360,39 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   box-shadow: 0 0 0 2px var(--va-accent-soft);
 }
 
+.va-voice-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--ui-radius-md, 8px);
+  border: 1px solid var(--va-border);
+  background: var(--va-card);
+  color: var(--va-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.va-voice-btn:hover {
+  background: var(--va-card-hover);
+  border-color: var(--va-accent);
+  color: var(--va-text);
+}
+
+.va-voice-btn.is-recording {
+  background: var(--va-danger-soft);
+  border-color: var(--va-danger);
+  color: var(--va-danger);
+}
+
+.va-voice-btn:focus-visible {
+  outline: 2px solid var(--va-accent);
+  outline-offset: 2px;
+}
+
 .va-send-btn {
   display: inline-flex;
   align-items: center;
@@ -1062,10 +1400,10 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   min-width: 44px;
   height: 40px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   border: none;
   background: var(--va-accent);
-  color: #ffffff;
+  color: var(--va-accent-fg);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -1193,7 +1531,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
 .va-select {
   height: 34px;
   padding: 0 9px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
@@ -1226,7 +1564,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   width: 100%;
   height: 34px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
@@ -1246,7 +1584,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   justify-content: center;
   height: 34px;
   padding: 0 12px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid var(--va-border);
   background: var(--va-card);
   color: var(--va-text);
@@ -1372,7 +1710,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid var(--va-border);
   background: var(--va-card);
   font-size: 12px;
@@ -1490,7 +1828,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm, 6px);
   border: 1px solid var(--va-border);
   background: var(--va-card);
   font-size: 12px;
@@ -1582,6 +1920,7 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   }
 
   .va-send-btn,
+  .va-voice-btn,
   .va-icon-btn,
   .va-mode-btn,
   .va-action-btn,
@@ -1589,9 +1928,20 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   .va-settings-tab,
   .va-ollama-btn,
   .va-quick-chip,
+  .va-discover-chip,
   .va-speak-btn,
   .va-alias-del {
     min-height: 44px;
+  }
+
+  .va-voice-btn {
+    min-width: 44px;
+  }
+
+  .va-discover-more-btn,
+  .va-quick-expand-btn {
+    min-height: 36px;
+    padding: 4px 8px;
   }
 
   .va-alias-del {
@@ -1611,6 +1961,9 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   .va-slash-row,
   .va-action-receipt--btn,
   .va-quick-chip,
+  .va-quick-expand-btn,
+  .va-discover-chip,
+  .va-discover-more-btn,
   .va-input,
   .va-speak-btn,
   .va-alias-del,
@@ -1620,7 +1973,8 @@ body.catalog-monochrome-mode .va-card:hover .va-card-thumb {
   .va-roulette-progress-fill {
     transition: none !important;
   }
-  .va-quick-actions {
+  .va-quick-actions,
+  .va-quick-actions-body {
     scroll-behavior: auto !important;
   }
   .va-slash-menu,

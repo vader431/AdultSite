@@ -2218,6 +2218,7 @@ function createArchiveAssistant(options = {}) {
       const performers = [];
       const tags = [];
       const locations = [];
+      const years = [];
 
       if ((wanted === 'all' || wanted === 'performers' || wanted === 'models') && performerTable) {
         const pc = cols(performerTable);
@@ -2357,8 +2358,31 @@ function createArchiveAssistant(options = {}) {
         }
       }
 
-      return { performers, tags, locations };
-    }) || { performers: [], tags: [], locations: [] };
+      if ((wanted === 'all' || wanted === 'years') && releaseTable) {
+        const rc = cols(releaseTable);
+        if (rc.has('release_date')) {
+          const yrParams = cleanQuery && /^\d{1,4}$/.test(cleanQuery)
+            ? [`${cleanQuery}%`, maxItems]
+            : [maxItems];
+          const yrWhere = cleanQuery && /^\d{1,4}$/.test(cleanQuery)
+            ? `WHERE release_date IS NOT NULL AND length(release_date) >= 4 AND substr(release_date, 1, 4) LIKE ?`
+            : `WHERE release_date IS NOT NULL AND length(release_date) >= 4 AND substr(release_date, 1, 4) GLOB '[12][0-9][0-9][0-9]'`;
+          const yrRows = db.prepare(`
+            SELECT substr(release_date, 1, 4) AS year, COUNT(*) AS count
+            FROM "${releaseTable}"
+            ${yrWhere}
+            GROUP BY substr(release_date, 1, 4)
+            ORDER BY year DESC
+            LIMIT ?
+          `).all(...yrParams);
+          for (const r of yrRows) {
+            years.push({ year: String(r.year), count: Number(r.count || 0) });
+          }
+        }
+      }
+
+      return { performers, tags, locations, years };
+    }) || { performers: [], tags: [], locations: [], years: [] };
 
     return {
       ok: true,
@@ -2432,7 +2456,8 @@ function createArchiveAssistant(options = {}) {
       suggestionSeed: {
         performers: seed.performers || [],
         tags: seed.tags || [],
-        locations: seed.locations || []
+        locations: seed.locations || [],
+        years: seed.years || []
       },
       commands: cmdRunner.catalog,
       availableModules: {
@@ -2749,7 +2774,8 @@ function createArchiveAssistant(options = {}) {
       status.suggestionSeed = {
         performers: seed.performers || [],
         tags: seed.tags || [],
-        locations: seed.locations || []
+        locations: seed.locations || [],
+        years: seed.years || []
       };
     }
     return status;

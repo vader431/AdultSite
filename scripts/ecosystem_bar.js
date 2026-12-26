@@ -33,7 +33,9 @@
       :root {
         color-scheme: dark;
       }
-      body.theme-light {
+      body.theme-light,
+      body.theme-fluent-light,
+      body.fluent-light-resolved {
         color-scheme: light;
       }
       select,
@@ -41,39 +43,57 @@
       select.ss-eco-select,
       select.chemistry-partner-select {
         color-scheme: dark;
-        background-color: #0f172a !important;
-        color: #f1f5f9 !important;
+        background-color: var(--ui-input-bg, #0f172a) !important;
+        color: var(--ui-text, #f1f5f9) !important;
       }
       select option,
       select optgroup {
-        background-color: #0b1120 !important;
-        color: #f1f5f9 !important;
+        background-color: var(--ui-surface-elevated, #0b1120) !important;
+        color: var(--ui-text, #f1f5f9) !important;
       }
       select option:checked,
       select option:hover {
-        background-color: #1e293b !important;
-        color: #38bdf8 !important;
+        background-color: var(--ui-surface-hover, #1e293b) !important;
+        color: var(--ui-accent, #38bdf8) !important;
       }
       body.theme-light select,
       body.theme-light select option,
-      body.theme-light select optgroup {
+      body.theme-light select optgroup,
+      body.theme-fluent-light select,
+      body.theme-fluent-light select option,
+      body.theme-fluent-light select optgroup,
+      body.fluent-light-resolved select,
+      body.fluent-light-resolved select option,
+      body.fluent-light-resolved select optgroup {
         color-scheme: light;
-        background-color: #ffffff !important;
-        color: #0f172a !important;
+        background-color: var(--ui-input-bg, #ffffff) !important;
+        color: var(--ui-text, #0f172a) !important;
+      }
+      @media (prefers-color-scheme: light) {
+        body.theme-fluent-system {
+          color-scheme: light;
+        }
+        body.theme-fluent-system select,
+        body.theme-fluent-system select option,
+        body.theme-fluent-system select optgroup {
+          color-scheme: light;
+          background-color: var(--ui-input-bg, #ffffff) !important;
+          color: var(--ui-text, #0f172a) !important;
+        }
       }
       .ss-eco-bar {
         position: relative;
         z-index: 9990;
-        background: linear-gradient(90deg, rgba(8,10,16,0.97) 0%, rgba(15,19,30,0.97) 50%, rgba(8,10,16,0.97) 100%);
-        border-bottom: 1px solid rgba(255,255,255,0.09);
+        background: var(--ui-surface, #10141e);
+        border-bottom: 1px solid var(--ui-border, rgba(255,255,255,0.09));
         padding: 6px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: var(--ui-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
         font-size: 11.5px;
-        color: #cbd5e1;
+        color: var(--ui-text-muted, #cbd5e1);
         flex-wrap: nowrap;
         overflow-x: auto;
         scrollbar-width: none;
@@ -89,15 +109,14 @@
         white-space: nowrap;
       }
       .ss-eco-hub-badge {
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        font-size: 10.5px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: rgba(56, 189, 248, 0.14);
-        color: #38bdf8;
-        border: 1px solid rgba(56, 189, 248, 0.32);
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        font-size: 11px;
+        padding: 2px 6px;
+        border-radius: var(--ui-radius-xs, 4px);
+        background: transparent;
+        color: var(--ui-text-muted, #94a3b8);
+        border: none;
         margin-right: 4px;
         display: inline-flex;
         align-items: center;
@@ -107,29 +126,37 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 4px 11px;
-        border-radius: 999px;
+        min-height: 28px;
+        padding: 3px 10px;
+        border-radius: var(--ui-radius-sm, 6px);
         text-decoration: none;
-        color: #cbd5e1;
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.1);
-        font-weight: 600;
-        font-size: 11px;
+        color: var(--ui-text-muted, #cbd5e1);
+        background: var(--ui-surface-subtle, rgba(255,255,255,0.045));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.1));
+        font-weight: 500;
+        font-size: 11.5px;
         font-family: inherit;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
         cursor: pointer;
-        transition: all 0.16s ease;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
       }
       .ss-studio-pill:hover, .ss-eco-btn:hover {
-        background: rgba(56, 189, 248, 0.16);
-        border-color: rgba(56, 189, 248, 0.45);
-        color: #fff;
-        transform: translateY(-1px);
+        background: var(--ui-surface-hover, rgba(255,255,255,0.09));
+        border-color: var(--ui-border-strong, rgba(255,255,255,0.22));
+        color: var(--ui-text, #fff);
       }
+      .ss-eco-btn--accent,
       .ss-studio-pill.is-current {
-        background: rgba(56, 189, 248, 0.18);
-        border-color: rgba(56, 189, 248, 0.55);
-        color: #fff;
-        font-weight: 700;
+        background: var(--ui-accent-soft, rgba(59, 130, 246, 0.16));
+        border-color: var(--ui-accent-border, rgba(96, 165, 250, 0.52));
+        color: var(--ui-text, #fff);
+        font-weight: 600;
+      }
+      .ss-eco-btn--accent:hover {
+        background: var(--ui-accent, #3b82f6);
+        border-color: var(--ui-accent, #3b82f6);
+        color: var(--ui-accent-ink, #fff);
       }
       .ss-dot {
         width: 6px;
@@ -139,19 +166,18 @@
         display: inline-block;
       }
       .ss-dot.online {
-        background: #10b981;
-        box-shadow: 0 0 6px rgba(16,185,129,0.8);
+        background: var(--ui-success, #10b981);
       }
       .ss-eco-select {
-        background: rgba(15, 23, 42, 0.92);
-        color: #e2e8f0;
+        background: var(--ui-input-bg, rgba(15, 23, 42, 0.92));
+        color: var(--ui-text, #e2e8f0);
       }
       .ss-cross-banner {
         margin: 14px 0 18px 0;
         padding: 12px 16px;
-        border-radius: 12px;
-        background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(9,13,22,0.96));
-        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: var(--ui-radius-card, 10px);
+        background: var(--ui-surface, rgba(15,23,42,0.72));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.12));
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -161,33 +187,33 @@
       .ss-cross-badges {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-wrap: wrap;
       }
       .ss-cross-pill {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 5px 12px;
-        border-radius: 999px;
+        min-height: 30px;
+        padding: 4px 10px;
+        border-radius: var(--ui-radius-sm, 6px);
         font-size: 12px;
-        font-weight: 700;
+        font-weight: 500;
         text-decoration: none;
-        color: #fff;
-        background: rgba(255,255,255,0.07);
-        border: 1px solid rgba(255,255,255,0.16);
-        transition: all 0.15s ease;
+        color: var(--ui-text, #fff);
+        background: var(--ui-surface-subtle, rgba(255,255,255,0.05));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.12));
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
       }
       .ss-cross-pill:hover {
-        transform: translateY(-1px);
-        border-color: #38bdf8;
-        background: rgba(56, 189, 248, 0.18);
+        border-color: var(--ui-accent-border, rgba(96, 165, 250, 0.55));
+        background: var(--ui-accent-soft, rgba(59, 130, 246, 0.14));
       }
       .ss-modal-backdrop {
         position: fixed;
         inset: 0;
         z-index: 999990;
-        background: rgba(3, 6, 12, 0.84);
+        background: var(--ui-backdrop, rgba(3, 6, 12, 0.72));
         backdrop-filter: blur(8px);
         display: flex;
         align-items: center;
@@ -199,13 +225,13 @@
         max-width: 980px;
         max-height: 90vh;
         overflow-y: auto;
-        background: #0b0f19;
-        border: 1px solid rgba(255,255,255,0.14);
-        border-radius: 16px;
+        background: var(--ui-surface-elevated, #0b0f19);
+        border: 1px solid var(--ui-border-strong, rgba(255,255,255,0.14));
+        border-radius: var(--ui-radius-modal, 12px);
         padding: 22px 24px;
-        color: #f8fafc;
-        box-shadow: 0 24px 60px rgba(0,0,0,0.75);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        color: var(--ui-text, #f8fafc);
+        box-shadow: var(--ui-shadow-modal, 0 18px 42px rgba(0,0,0,0.45));
+        font-family: var(--ui-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       }
     `;
     document.head.appendChild(style);
@@ -246,13 +272,13 @@
         <select id="ssSoloPortalsSelect" class="ss-eco-select" title="Jump to SinglePerformer Dedicated Portal (:3020–:3039)">
           <option value="">👑 Solo Portals (20)...</option>
         </select>
-        <a href="/admin" target="_blank" class="ss-eco-btn" id="ssBtnAdminCms" title="Open Studio CMS & Admin Portal (Quick Edit, Scanners, AI Vision, Database)" style="background:linear-gradient(135deg, rgba(234,179,8,0.25), rgba(249,115,22,0.2)); color:#fef08a; border:1px solid rgba(234,179,8,0.45); font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
+        <a href="/admin" target="_blank" class="ss-eco-btn ss-eco-btn--accent" id="ssBtnAdminCms" title="Open Studio CMS & Admin Portal (Quick Edit, Scanners, AI Vision, Database)">
           ⚡ Admin CMS
         </a>
-        <button type="button" class="ss-eco-btn" id="ssBtnSignatureSuite" title="Open Studio Bespoke Signature Features (3 tailored modules for this vault)" style="border-color:rgba(251,191,36,0.45); color:#fde68a;">
+        <button type="button" class="ss-eco-btn" id="ssBtnSignatureSuite" title="Open Studio Bespoke Signature Features (3 tailored modules for this vault)">
           ✨ Signature Suite
         </button>
-        <button type="button" class="ss-eco-btn" id="ssBtnAiVisionStudio" title="Local LLM & Multimodal Vision Keyframe/Cover Inspector + Studio Persona Presets (Alt+V)" style="border-color:rgba(168,85,247,0.45); color:#e9d5ff;">
+        <button type="button" class="ss-eco-btn" id="ssBtnAiVisionStudio" title="Local LLM & Multimodal Vision Keyframe/Cover Inspector + Studio Persona Presets (Alt+V)">
           🤖 AI Vision &amp; Persona
         </button>
         <button type="button" class="ss-eco-btn" id="ssBtnBiometricCompare" title="Compare 2 Performers' Biometric Silhouettes Side-by-Side (Alt+C)">
@@ -708,7 +734,7 @@
             <p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Dynamic Ollama &amp; OpenAI-Compatible Model Auto-Discovery • 9 Studio Aesthetic Personas • Base64 Cover &amp; Keyframe Inspection</p>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <span id="ssAiOnlineBadge" style="padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:${modelsPayload?.online ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)'}; color:${modelsPayload?.online ? '#34d399' : '#fbbf24'}; border:1px solid ${modelsPayload?.online ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'};">
+            <span id="ssAiOnlineBadge" style="font-size:11.5px; font-weight:600; color:${modelsPayload?.online ? '#34d399' : '#fbbf24'};">
               ${modelsPayload?.online ? `🟢 ${modelsPayload.provider === 'openai-compatible' ? 'OpenAI Endpoint' : 'Ollama'} Online (${(modelsPayload.models || []).length} models)` : '✨ Smart Studio Synthesizer Active (Endpoint Offline)'}
             </span>
             <button type="button" class="ss-eco-btn" onclick="document.getElementById('ssAiVisionStudioModal').remove()">✕ Close</button>
@@ -937,7 +963,7 @@
               </div>
               <div style="font-size:13px; line-height:1.55; color:#f8fafc; margin-bottom:8px;">${escapeHtml(va.editorialSynopsis || '')}</div>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                ${(va.suggestedTags || []).map(t => `<span style="font-size:11px; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,0.08); color:#cbd5e1;">#${escapeHtml(t)}</span>`).join('')}
+                ${(va.suggestedTags || []).map(t => `<span style="font-size:11.5px; color:#cbd5e1;">#${escapeHtml(t)}</span>`).join(' <span style="opacity:0.4;">·</span> ')}
               </div>
             </div>
           `;

@@ -1,14 +1,15 @@
 /* ==========================================================================
    StudioSites Universal Studio-Only Age Progression Timeline (All 9 Vaults)
    Editorial 3:4 portrait rail, connected axis, tabular age numerals
+   Unified across all 10 light & dark vault themes via --ui-* tokens
    ========================================================================== */
 
 .age-timeline-section {
-  margin: 0 0 24px;
+  margin: 0 0 var(--ui-space-section, 24px);
   padding: 18px 20px 16px;
-  border-radius: 14px;
-  background: var(--bg-card, rgba(20, 26, 36, 0.72));
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
+  border-radius: var(--ui-radius-card, 10px);
+  background: var(--ui-surface, var(--bg-card, #141b25));
+  border: 1px solid var(--ui-border, var(--border-subtle, rgba(255, 255, 255, 0.1)));
 }
 
 .at-header {
@@ -30,17 +31,18 @@
 
 .at-title {
   margin: 0;
+  font-family: var(--ui-font-display, inherit);
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text-main, #f1f5f9);
+  letter-spacing: -0.015em;
+  color: var(--ui-text, var(--text-main, #f1f5f9));
   white-space: nowrap;
 }
 
 .at-summary {
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--text-muted, var(--text-dim, #94a3b8));
+  color: var(--ui-text-muted, var(--text-muted, #94a3b8));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -54,12 +56,13 @@
 
 .at-reset-btn {
   appearance: none;
-  border: 1px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
-  background: rgba(0, 229, 255, 0.12);
-  color: var(--text-main, #f8fafc);
+  border: 1px solid var(--ui-accent-border, var(--ui-border-strong, rgba(59, 130, 246, 0.42)));
+  background: var(--ui-accent-soft, rgba(59, 130, 246, 0.14));
+  color: var(--ui-text, #f8fafc);
   height: 32px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md, 8px);
+  font-family: var(--ui-font-sans, inherit);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -70,25 +73,23 @@
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
-    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    color 160ms ease;
 }
 
 .at-reset-btn:hover {
-  background: rgba(0, 229, 255, 0.22);
-}
-
-.at-reset-btn:active {
-  transform: scale(0.97);
+  background: var(--ui-accent, #3b82f6);
+  border-color: var(--ui-accent, #3b82f6);
+  color: var(--ui-accent-ink, #ffffff);
 }
 
 .at-nav-btn {
   appearance: none;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
-  background: var(--bg-elevated, rgba(255, 255, 255, 0.04));
-  color: var(--text-main, #e2e8f0);
+  border: 1px solid var(--ui-border, rgba(255, 255, 255, 0.14));
+  background: var(--ui-surface-subtle, rgba(255, 255, 255, 0.04));
+  color: var(--ui-text, #e2e8f0);
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md, 8px);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -102,19 +103,19 @@
 }
 
 .at-nav-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
+  background: var(--ui-surface-hover, rgba(255, 255, 255, 0.1));
+  border-color: var(--ui-accent-border, var(--ui-accent, #3b82f6));
 }
 
 .at-nav-btn:disabled {
-  opacity: 0.35;
+  opacity: 0.38;
   cursor: default;
 }
 
 .at-reset-btn:focus-visible,
 .at-nav-btn:focus-visible,
 .at-node:focus-visible {
-  outline: 2px solid var(--accent-primary, var(--accent-cyan, #00e5ff));
+  outline: 2px solid var(--ui-accent, #3b82f6);
   outline-offset: 2px;
 }
 
@@ -140,7 +141,7 @@
 }
 
 .at-rail::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.28);
+  background: var(--ui-border-strong, rgba(148, 163, 184, 0.28));
   border-radius: 3px;
 }
 
@@ -167,10 +168,10 @@
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-md, 8px);
   overflow: hidden;
-  background: var(--bg-elevated, #121822);
-  border: 1.5px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--ui-surface-subtle, #121822);
+  border: 1.5px solid var(--ui-border, rgba(255, 255, 255, 0.1));
   transition:
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 180ms ease,
@@ -180,12 +181,12 @@
 
 .at-node:hover .at-portrait-frame {
   transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.32);
+  border-color: var(--ui-border-strong, rgba(255, 255, 255, 0.32));
 }
 
 .at-node.is-active .at-portrait-frame {
-  border-color: var(--accent-primary, var(--accent-cyan, #00e5ff));
-  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.22);
+  border-color: var(--ui-accent, #3b82f6);
+  box-shadow: 0 0 0 2px var(--ui-accent-soft, rgba(59, 130, 246, 0.22));
   transform: translateY(-2px);
 }
 
@@ -217,8 +218,8 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
   justify-content: center;
   gap: 4px;
   padding: 10px;
-  background: linear-gradient(155deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
-  color: rgba(226, 232, 240, 0.85);
+  background: var(--ui-surface-subtle, #182230);
+  color: var(--ui-text-muted, #cbd5e1);
   text-align: center;
 }
 
@@ -235,11 +236,12 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
+  color: var(--ui-text, #f1f5f9);
 }
 
 .at-fallback-sub {
   font-size: 10.5px;
-  opacity: 0.75;
+  opacity: 0.78;
 }
 
 /* Measured Dark Contrast Scrim over Studio Portrait */
@@ -275,7 +277,7 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
 .at-bookend-tag {
   font-size: 10px;
   font-weight: 600;
-  color: rgba(248, 250, 252, 0.82);
+  color: rgba(248, 250, 252, 0.85);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
   white-space: nowrap;
 }
@@ -297,7 +299,7 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
   left: -6px;
   right: -6px;
   height: 1px;
-  background: var(--border-subtle, rgba(148, 163, 184, 0.28));
+  background: var(--ui-border-strong, rgba(148, 163, 184, 0.28));
   transform: translateY(-50%);
 }
 
@@ -319,8 +321,8 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--text-muted, #64748b);
-  border: 2px solid var(--bg-card, #111827);
+  background: var(--ui-text-muted, #64748b);
+  border: 2px solid var(--ui-surface, #111827);
   transition:
     transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 180ms ease;
@@ -328,13 +330,13 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
 
 .at-node:hover .at-axis-dot {
   transform: scale(1.25);
-  background: var(--text-main, #e2e8f0);
+  background: var(--ui-text, #e2e8f0);
 }
 
 .at-node.is-active .at-axis-dot {
   transform: scale(1.35);
-  background: var(--accent-primary, var(--accent-cyan, #00e5ff));
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.24);
+  background: var(--ui-accent, #3b82f6);
+  box-shadow: 0 0 0 3px var(--ui-accent-soft, rgba(59, 130, 246, 0.24));
 }
 
 /* Unboxed Tabular Metadata Under Axis */
@@ -346,7 +348,7 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
   font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--text-muted, var(--text-dim, #94a3b8));
+  color: var(--ui-text-muted, #94a3b8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -354,33 +356,50 @@ body.catalog-monochrome-mode .at-node:hover .at-portrait-img {
 }
 
 .at-node.is-active .at-meta {
-  color: var(--text-main, #f1f5f9);
+  color: var(--ui-text, #f1f5f9);
   font-weight: 600;
 }
 
-/* Light & Fluent Light Theme Polish */
+/* Light, Fluent Light & System Light Parity */
 body.light-theme .age-timeline-section,
-body.theme-fluent-light .age-timeline-section {
-  background: var(--bg-card, #ffffff);
-  border-color: var(--border-subtle, rgba(15, 23, 42, 0.12));
+body.theme-light .age-timeline-section,
+body.theme-fluent-light .age-timeline-section,
+body.fluent-light-resolved .age-timeline-section {
+  background: var(--ui-surface, #ffffff);
+  border-color: var(--ui-border, rgba(15, 23, 42, 0.12));
 }
 
 body.light-theme .at-reset-btn,
-body.theme-fluent-light .at-reset-btn {
-  background: rgba(37, 99, 235, 0.1);
-  color: #0f172a;
+body.theme-light .at-reset-btn,
+body.theme-fluent-light .at-reset-btn,
+body.fluent-light-resolved .at-reset-btn {
+  background: var(--ui-accent-soft, rgba(37, 99, 235, 0.1));
+  color: var(--ui-text, #0f172a);
 }
 
 body.light-theme .at-nav-btn,
-body.theme-fluent-light .at-nav-btn {
-  background: rgba(15, 23, 42, 0.04);
-  border-color: rgba(15, 23, 42, 0.15);
-  color: #0f172a;
+body.theme-light .at-nav-btn,
+body.theme-fluent-light .at-nav-btn,
+body.fluent-light-resolved .at-nav-btn {
+  background: var(--ui-surface-subtle, rgba(15, 23, 42, 0.04));
+  border-color: var(--ui-border, rgba(15, 23, 42, 0.15));
+  color: var(--ui-text, #0f172a);
 }
 
-body.light-theme .at-axis-row::before,
-body.theme-fluent-light .at-axis-row::before {
-  background: rgba(15, 23, 42, 0.18);
+@media (prefers-color-scheme: light) {
+  body.theme-fluent-system .age-timeline-section {
+    background: var(--ui-surface, #ffffff);
+    border-color: var(--ui-border, rgba(15, 23, 42, 0.12));
+  }
+  body.theme-fluent-system .at-reset-btn {
+    background: var(--ui-accent-soft, rgba(37, 99, 235, 0.1));
+    color: var(--ui-text, #0f172a);
+  }
+  body.theme-fluent-system .at-nav-btn {
+    background: var(--ui-surface-subtle, rgba(15, 23, 42, 0.04));
+    border-color: var(--ui-border, rgba(15, 23, 42, 0.15));
+    color: var(--ui-text, #0f172a);
+  }
 }
 
 /* Responsive Mobile Touch Ergonomics (>= 44px controls) */
