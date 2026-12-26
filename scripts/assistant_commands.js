@@ -12,6 +12,10 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const {
+  getExtendedCommandCatalog,
+  createExtendedCommandHandlers
+} = require('./assistant_extended_commands');
 
 const CUP_RANK = {
   AA: 0,
@@ -454,7 +458,7 @@ function parseAgeQuery(rawQuery) {
   return null;
 }
 
-function getCommandCatalog(labels) {
+function getCommandCatalog(labels, studio = null, vaultRoot = '') {
   const relPlural = labels.releasePlural || 'sets';
   const relSingular = labels.releaseSingular || 'set';
   const perfPlural = labels.performerPlural || 'models';
@@ -736,7 +740,8 @@ function getCommandCatalog(labels) {
       category: 'Navigation',
       requiresArg: false,
       description: `Show available slash commands and natural phrase examples.`
-    }
+    },
+    ...getExtendedCommandCatalog(labels, studio, vaultRoot)
   ];
 }
 
@@ -1009,8 +1014,9 @@ function createCommandRunner(ctx) {
     loadUnifiedCatalogSetsAll
   } = ctx;
 
-  const catalog = getCommandCatalog(labels);
+  const catalog = getCommandCatalog(labels, studio, vaultRoot);
   const destRoutes = buildDestinationRoutes(labels);
+  const extended = createExtendedCommandHandlers({ studio, vaultRoot, labels });
 
   function loadAllPerformersForAttributeFilter() {
     return withReadOnlyDb((db, tables, cols) => {
@@ -2629,9 +2635,13 @@ function createCommandRunner(ctx) {
         };
         break;
       case 'help':
-      default:
         out = runHelpCommand(args);
         break;
+      default: {
+        const extOut = extended.execute(command, args);
+        out = extOut || runHelpCommand(args);
+        break;
+      }
     }
 
     return {

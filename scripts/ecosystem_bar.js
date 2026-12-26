@@ -66,56 +66,68 @@
         z-index: 9990;
         background: linear-gradient(90deg, rgba(8,10,16,0.97) 0%, rgba(15,19,30,0.97) 50%, rgba(8,10,16,0.97) 100%);
         border-bottom: 1px solid rgba(255,255,255,0.09);
-        padding: 5px 14px;
+        padding: 6px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 12px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         font-size: 11.5px;
         color: #cbd5e1;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .ss-eco-bar::-webkit-scrollbar {
+        display: none;
       }
       .ss-eco-left, .ss-eco-right {
         display: flex;
         align-items: center;
         gap: 6px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        white-space: nowrap;
       }
       .ss-eco-hub-badge {
         font-weight: 800;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        font-size: 10px;
-        padding: 3px 8px;
+        font-size: 10.5px;
+        padding: 4px 10px;
         border-radius: 999px;
         background: rgba(56, 189, 248, 0.14);
         color: #38bdf8;
         border: 1px solid rgba(56, 189, 248, 0.32);
         margin-right: 4px;
-      }
-      .ss-studio-pill {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 3px 9px;
+      }
+      .ss-studio-pill, .ss-eco-btn, .ss-eco-select {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 11px;
         border-radius: 999px;
         text-decoration: none;
         color: #cbd5e1;
-        background: rgba(255,255,255,0.04);
-        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
         font-weight: 600;
         font-size: 11px;
+        font-family: inherit;
+        cursor: pointer;
         transition: all 0.16s ease;
       }
-      .ss-studio-pill:hover {
-        background: rgba(255,255,255,0.11);
+      .ss-studio-pill:hover, .ss-eco-btn:hover {
+        background: rgba(56, 189, 248, 0.16);
+        border-color: rgba(56, 189, 248, 0.45);
         color: #fff;
         transform: translateY(-1px);
       }
       .ss-studio-pill.is-current {
-        background: rgba(56, 189, 248, 0.16);
-        border-color: rgba(56, 189, 248, 0.5);
+        background: rgba(56, 189, 248, 0.18);
+        border-color: rgba(56, 189, 248, 0.55);
         color: #fff;
         font-weight: 700;
       }
@@ -130,34 +142,9 @@
         background: #10b981;
         box-shadow: 0 0 6px rgba(16,185,129,0.8);
       }
-      .ss-eco-btn {
-        background: rgba(255,255,255,0.06);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: #e2e8f0;
-        border-radius: 999px;
-        padding: 3px 10px;
-        font-size: 11px;
-        font-weight: 600;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        transition: all 0.15s ease;
-      }
-      .ss-eco-btn:hover {
-        background: rgba(56, 189, 248, 0.18);
-        border-color: rgba(56, 189, 248, 0.45);
-        color: #fff;
-      }
       .ss-eco-select {
-        background: rgba(15, 23, 42, 0.9);
-        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(15, 23, 42, 0.92);
         color: #e2e8f0;
-        border-radius: 999px;
-        padding: 2px 8px;
-        font-size: 11px;
-        font-weight: 600;
-        cursor: pointer;
       }
       .ss-cross-banner {
         margin: 14px 0 18px 0;
@@ -233,8 +220,27 @@
     bar.className = 'ss-eco-bar';
     bar.innerHTML = `
       <div class="ss-eco-left" id="ssEcoStudiosStrip">
-        <span class="ss-eco-hub-badge">StudioSites Hub</span>
-        <span style="color:#94a3b8; font-size:11px;">Loading studio network...</span>
+        <span class="ss-eco-hub-badge">🌐 StudioSites Hub</span>
+        <a href="http://localhost:3000" class="ss-studio-pill is-current" title="AdultSite :3000">
+          <span class="ss-dot online"></span>
+          <span>AdultSite</span>
+          <span style="opacity:0.65; font-size:10px;">:3000</span>
+        </a>
+        <a href="http://localhost:3002" class="ss-studio-pill" title="MetArtArchive :3002">
+          <span class="ss-dot online"></span>
+          <span>MetArt</span>
+          <span style="opacity:0.65; font-size:10px;">:3002</span>
+        </a>
+        <a href="http://localhost:3003" class="ss-studio-pill" title="TwistysArchive :3003">
+          <span class="ss-dot online"></span>
+          <span>Twistys</span>
+          <span style="opacity:0.65; font-size:10px;">:3003</span>
+        </a>
+        <a href="http://localhost:3001" class="ss-studio-pill" title="DigitalDesire :3001">
+          <span class="ss-dot online"></span>
+          <span>DigitalDesire</span>
+          <span style="opacity:0.65; font-size:10px;">:3001</span>
+        </a>
       </div>
       <div class="ss-eco-right">
         <select id="ssSoloPortalsSelect" class="ss-eco-select" title="Jump to SinglePerformer Dedicated Portal (:3020–:3039)">
@@ -1651,7 +1657,7 @@
     if (document.getElementById('ssArchiveAssistantScript')) return;
     const s = document.createElement('script');
     s.id = 'ssArchiveAssistantScript';
-    s.src = '/js/assistant_drawer.js?v=1.3';
+    s.src = '/js/assistant_drawer.js?v=1.4';
     s.defer = true;
     document.head.appendChild(s);
   }
@@ -1695,16 +1701,18 @@
       const link = document.createElement('link');
       link.id = 'ssCollectionLinkingCss';
       link.rel = 'stylesheet';
-      link.href = '/css/collection_linking.css?v=1.3';
+      link.href = '/css/collection_linking.css?v=2.1';
       document.head.appendChild(link);
     }
-    if (!document.getElementById('ssCollectionLinkingScript')) {
-      const s = document.createElement('script');
-      s.id = 'ssCollectionLinkingScript';
-      s.src = '/js/collection_linking.js?v=1.3';
-      s.defer = true;
-      document.head.appendChild(s);
+    let scriptEl = document.getElementById('ssCollectionLinkingScript');
+    if (scriptEl) {
+      scriptEl.remove();
     }
+    scriptEl = document.createElement('script');
+    scriptEl.id = 'ssCollectionLinkingScript';
+    scriptEl.src = '/js/collection_linking.js?v=2.1';
+    scriptEl.defer = true;
+    document.head.appendChild(scriptEl);
   }
 
   function loadDiscoveryStudioAssets() {

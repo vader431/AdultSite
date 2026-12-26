@@ -962,15 +962,10 @@ async function ensureCollectionLinkingLoaded() {
   return await new Promise((resolve) => {
     const existing = document.querySelector('script[data-collection-linking-js="1"], script[src*="/js/collection_linking.js"]');
     if (existing) {
-      let waited = 0;
-      const timer = setInterval(() => {
-        if (window.CollectionLinking) { clearInterval(timer); resolve(window.CollectionLinking); }
-        else if ((waited += 30) >= 2000) { clearInterval(timer); resolve(null); }
-      }, 30);
-      return;
+      existing.remove();
     }
     const s = document.createElement('script');
-    s.src = '/js/collection_linking.js?v=1.0';
+    s.src = '/js/collection_linking.js?v=2.1';
     s.dataset.collectionLinkingJs = '1';
     s.onload = () => resolve(window.CollectionLinking || null);
     s.onerror = () => resolve(null);
@@ -1690,12 +1685,19 @@ async function renderHome(container) {
   }
 
   const featured = allSets[0];
-  const photoSets = (latestPhotos && latestPhotos.length > 0)
-    ? latestPhotos.slice(0, 5)
-    : allSets.filter(s => s.type === 'photo' || s.type === 'hybrid' || (s.photo_count || 0) > 0).slice(0, 5);
-  const videoSets = (latestVideos && latestVideos.length > 0)
-    ? latestVideos.slice(0, 5)
-    : allSets.filter(s => s.type === 'video' || s.type === 'hybrid' || (s.video_duration || 0) > 0).slice(0, 5);
+  const seenIds = new Set();
+  const mergedCollections = [];
+  for (const s of [...(latestPhotos || []), ...(latestVideos || []), ...(allSets || [])]) {
+    if (!s) continue;
+    const k = s.id || s.slug || s.set_number;
+    if (k && !seenIds.has(k)) {
+      seenIds.add(k);
+      mergedCollections.push(s);
+    }
+  }
+  const collectionsList = mergedCollections
+    .filter(s => (s.id || s.slug || s.set_number) !== (featured?.id || featured?.slug || featured?.set_number))
+    .slice(0, 5);
   const upcomingConfig = upcomingData?.config || {};
   const isUpcomingEnabled = upcomingConfig.enabled !== false;
   const upcomingReleases = (upcomingData && Array.isArray(upcomingData.releases))
@@ -1899,25 +1901,14 @@ async function renderHome(container) {
       `}
     </section>
 
-    <!-- Latest Photo Sets (5 Items) -->
+    <!-- Latest Collections (5 Items) -->
     <section>
       <div class="section-header">
-        <h2 class="section-title">Latest High-Res Photo Sets <span class="section-count">${isLibraryEmpty ? 'Catalog Previews (Grayscale)' : 'Ultra-HD Stills'}</span></h2>
-        <a href="#/sets?type=photo" class="filter-pill">View All Photo Sets &rarr;</a>
+        <h2 class="section-title">Latest Collections <span class="section-count">${isLibraryEmpty ? 'Catalog Previews (Grayscale)' : 'Studio Releases'}</span></h2>
+        <a href="#/sets" class="filter-pill">View All Collections &rarr;</a>
       </div>
       <div class="media-grid">
-        ${photoSets.map(s => createSetCardHtml(s)).join('')}
-      </div>
-    </section>
-
-    <!-- Latest 4K Videos (5 Items) -->
-    <section>
-      <div class="section-header">
-        <h2 class="section-title">Latest 4K 60fps Videos <span class="section-count">${isLibraryEmpty ? 'Catalog Previews (Grayscale)' : 'Cinema Releases'}</span></h2>
-        <a href="#/sets?type=video" class="filter-pill">View All Videos &rarr;</a>
-      </div>
-      <div class="media-grid">
-        ${videoSets.map(s => createSetCardHtml(s)).join('')}
+        ${collectionsList.map(s => createSetCardHtml(s)).join('')}
       </div>
     </section>
 

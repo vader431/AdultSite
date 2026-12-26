@@ -738,6 +738,29 @@ body.theme-fluent-light .cl-nav-mode-btn.is-active {
 }
 
 @media (max-width: 640px) {
+  .cl-context-band,
+  .cl-catalog-hero {
+    padding: 12px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .cl-performer-row,
+  .cl-performer-info,
+  .cl-discog-btn,
+  .cl-discog-text {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .cl-discog-title,
+  .cl-performer-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
   .cl-breadcrumb-bar {
     flex-wrap: wrap;
     gap: 8px;

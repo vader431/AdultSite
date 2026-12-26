@@ -661,7 +661,108 @@
   };
 
   // --------------------------------------------------------------------------
-  // 7. Wire Extension Tab Loading & Save Hooks
+  // 7. Docs & Live Assistant Slash Command Reference
+  // --------------------------------------------------------------------------
+  let docsCommandsCache = [];
+  let activeDocsCategory = 'All';
+
+  function renderDocsCommands() {
+    const body = document.getElementById('adminDocsCommandsBody');
+    const countEl = document.getElementById('adminDocsCommandCount');
+    const query = (document.getElementById('adminDocsSearchInput')?.value || '').trim().toLowerCase();
+    if (!body) return;
+
+    const filtered = docsCommandsCache.filter((c) => {
+      if (activeDocsCategory !== 'All' && (c.category || 'General') !== activeDocsCategory) return false;
+      if (!query) return true;
+      const hay = `${c.name} ${(c.aliases || []).join(' ')} ${c.syntax || ''} ${c.description || ''} ${c.category || ''}`.toLowerCase();
+      return hay.includes(query);
+    });
+
+    if (countEl) {
+      countEl.textContent = `Showing ${filtered.length} of ${docsCommandsCache.length} live slash commands (synced from /api/chat/status).`;
+    }
+
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--admin-text-muted);">No commands match your filter.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = filtered.map((c) => {
+      const aliases = Array.isArray(c.aliases) && c.aliases.length ? ` <span style="color:var(--admin-text-dim); font-size:10.5px;">(${esc(c.aliases.join(', '))})</span>` : '';
+      const ex = c.example || `/${c.name}`;
+      return `
+        <tr>
+          <td style="white-space:nowrap;"><code>${esc(c.syntax || '/' + c.name)}</code>${aliases}</td>
+          <td><span class="admin-badge badge-info">${esc(c.category || 'General')}</span></td>
+          <td style="color:var(--admin-text-muted);">${esc(c.description || '')}</td>
+          <td style="white-space:nowrap;"><code>${esc(ex)}</code></td>
+          <td style="text-align:right;">
+            <button type="button" class="admin-btn-action admin-btn-sm" data-copy-cmd="${esc(ex)}">Copy</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    body.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const text = btn.dataset.copyCmd || '';
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text)
+            .then(() => window.showAdminToast(`Copied "${text}"`, 'success'))
+            .catch(() => window.showAdminToast(`Command: ${text}`, 'info'));
+        } else {
+          window.showAdminToast(`Command: ${text}`, 'info');
+        }
+      });
+    });
+  }
+
+  function renderDocsCategories() {
+    const wrap = document.getElementById('adminDocsCategoryChips');
+    if (!wrap) return;
+    const cats = ['All'];
+    for (const c of docsCommandsCache) {
+      const cat = c.category || 'General';
+      if (!cats.includes(cat)) cats.push(cat);
+    }
+    wrap.innerHTML = cats.map((cat) => (
+      `<button type="button" class="admin-chip${cat === activeDocsCategory ? ' active' : ''}" data-docs-cat="${esc(cat)}">${esc(cat)}</button>`
+    )).join('');
+    wrap.querySelectorAll('[data-docs-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeDocsCategory = btn.dataset.docsCat || 'All';
+        renderDocsCategories();
+        renderDocsCommands();
+      });
+    });
+  }
+
+  window.filterAdminDocsCommands = function() {
+    renderDocsCommands();
+  };
+
+  window.loadAdminDocs = async function(forceRefresh = false) {
+    const body = document.getElementById('adminDocsCommandsBody');
+    if (!body) return;
+    if (!forceRefresh && docsCommandsCache.length) {
+      renderDocsCategories();
+      renderDocsCommands();
+      return;
+    }
+    try {
+      const res = await fetch('/api/chat/status', { cache: 'no-store' });
+      const data = await res.json();
+      docsCommandsCache = Array.isArray(data.commands) ? data.commands : [];
+      renderDocsCategories();
+      renderDocsCommands();
+    } catch (err) {
+      body.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#f87171;">Failed to load live commands: ${esc(err.message)}</td></tr>`;
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // 8. Wire Extension Tab Loading & Save Hooks
   // --------------------------------------------------------------------------
   document.addEventListener('DOMContentLoaded', () => {
     const speedInput = document.getElementById('adminTtsSpeed');
@@ -680,6 +781,7 @@
         if (tabName === 'cache') window.loadAdminCacheStats(true);
         else if (tabName === 'prefs') window.loadAdminDisplayExtensions();
         else if (tabName === 'ai') window.loadAdminAssistantSettings();
+        else if (tabName === 'docs') window.loadAdminDocs(false);
         else if (tabName === 'vaultHealth') {
           window.loadAdminSecurityPosture();
           window.loadAdminAuditLog();
@@ -703,6 +805,7 @@
     if (activeTab === 'cache') window.loadAdminCacheStats(true);
     else if (activeTab === 'prefs') window.loadAdminDisplayExtensions();
     else if (activeTab === 'ai') window.loadAdminAssistantSettings();
+    else if (activeTab === 'docs') window.loadAdminDocs(false);
     else if (activeTab === 'vaultHealth') {
       window.loadAdminSecurityPosture();
       window.loadAdminAuditLog();

@@ -363,12 +363,20 @@
     // 2. Browse list mode: prefer active session snapshot (follows exact filters & sort)
     let browseMode = null;
     if (browseCtx && Array.isArray(browseCtx.items) && browseCtx.items.length > 0) {
-      const idx = browseCtx.items.findIndex((it) => matchesRelease(it, release));
+      const sortedItems = [...browseCtx.items].sort((a, b) => {
+        const numA = Number(a.set_number) || 0;
+        const numB = Number(b.set_number) || 0;
+        if (numA && numB) return numA - numB;
+        const da = a.release_date || a.shoot_date || '';
+        const db2 = b.release_date || b.shoot_date || '';
+        return da.localeCompare(db2);
+      });
+      const idx = sortedItems.findIndex((it) => matchesRelease(it, release));
       if (idx >= 0) {
         const singular = browseCtx.mode === 'photo'
           ? 'Photo Set'
           : (browseCtx.mode === 'video' ? 'Video' : 'Collection');
-        const hasMoreNext = idx === browseCtx.items.length - 1 && Boolean(browseCtx.hasMore);
+        const hasMoreNext = idx === sortedItems.length - 1 && Boolean(browseCtx.hasMore);
         browseMode = {
           key: 'browse',
           pillLabel: browseCtx.mode === 'photo' ? 'Photo Sets' : (browseCtx.mode === 'video' ? 'Videos' : 'Collections'),
@@ -380,9 +388,9 @@
           nextEmptyDir: 'End →',
           nextEmptyTitle: `Last ${singular.toLowerCase()} in list`,
           index: idx + 1,
-          total: Math.max(browseCtx.total || browseCtx.items.length, browseCtx.items.length),
-          prev: idx > 0 ? browseCtx.items[idx - 1] : null,
-          next: idx < browseCtx.items.length - 1 ? browseCtx.items[idx + 1] : null,
+          total: Math.max(browseCtx.total || sortedItems.length, sortedItems.length),
+          prev: idx > 0 ? sortedItems[idx - 1] : null,
+          next: idx < sortedItems.length - 1 ? sortedItems[idx + 1] : null,
           canPaginateNext: hasMoreNext,
           sourceSnapshot: browseCtx
         };
@@ -500,21 +508,30 @@
     const prevUrl = active.prev ? getCanonicalSetUrl(active.prev) : null;
     const nextUrl = active.next ? getCanonicalSetUrl(active.next) : null;
 
+    const primary = (ctx.performers && ctx.performers[0]) || null;
+
+    const prevSubTitle = navState.activeKey === 'performer'
+      ? (primary?.name || active.prev?.title || 'Model')
+      : (active.prev?.title || (active.prev?.set_number ? `Set #${active.prev.set_number}` : 'Collection'));
+    const nextSubTitle = navState.activeKey === 'performer'
+      ? (primary?.name || active.next?.title || 'Model')
+      : (active.next?.title || (active.next?.set_number ? `Set #${active.next.set_number}` : 'Collection'));
+
     const prevBtn = active.prev
       ? `
         <a href="${escapeHtml(prevUrl)}" class="cl-discog-btn is-prev" title="${escapeHtml(active.prevLabel.replace(/^←\s*/, ''))} (Alt+Left)">
           ${active.prev.cover_image ? `<img src="${escapeHtml(active.prev.cover_image)}" alt="" class="cl-discog-thumb${(active.prev.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
           <div class="cl-discog-text">
+            <div class="cl-discog-title">${escapeHtml(prevSubTitle)}</div>
             <div class="cl-discog-dir">${escapeHtml(active.prevLabel)}</div>
-            <div class="cl-discog-title">${escapeHtml(active.prev.title)}</div>
           </div>
         </a>
       `
       : `
         <div class="cl-discog-btn is-prev is-disabled" aria-disabled="true">
           <div class="cl-discog-text">
-            <div class="cl-discog-dir">${escapeHtml(active.prevEmptyDir)}</div>
             <div class="cl-discog-title">${escapeHtml(active.prevEmptyTitle)}</div>
+            <div class="cl-discog-dir">${escapeHtml(active.prevEmptyDir)}</div>
           </div>
         </div>
       `;
@@ -525,8 +542,8 @@
         <a href="${escapeHtml(nextUrl)}" class="cl-discog-btn is-next" title="${escapeHtml(active.nextLabel.replace(/\s*→$/, ''))} (Alt+Right)">
           ${active.next.cover_image ? `<img src="${escapeHtml(active.next.cover_image)}" alt="" class="cl-discog-thumb${(active.next.is_missing || ctx.isCatalogOnly) ? ' cl-is-missing' : ''}" loading="lazy" referrerpolicy="no-referrer">` : ''}
           <div class="cl-discog-text">
+            <div class="cl-discog-title">${escapeHtml(nextSubTitle)}</div>
             <div class="cl-discog-dir">${escapeHtml(active.nextLabel)}</div>
-            <div class="cl-discog-title">${escapeHtml(active.next.title)}</div>
           </div>
         </a>
       `;
@@ -534,8 +551,8 @@
       nextBtn = `
         <button type="button" class="cl-discog-btn is-next" data-cl-next-page="1" title="Load next page (Alt+Right)">
           <div class="cl-discog-text">
-            <div class="cl-discog-dir">${escapeHtml(active.nextLabel)}</div>
             <div class="cl-discog-title">Load next in list</div>
+            <div class="cl-discog-dir">${escapeHtml(active.nextLabel)}</div>
           </div>
         </button>
       `;
@@ -543,8 +560,8 @@
       nextBtn = `
         <div class="cl-discog-btn is-next is-disabled" aria-disabled="true">
           <div class="cl-discog-text">
-            <div class="cl-discog-dir">${escapeHtml(active.nextEmptyDir)}</div>
             <div class="cl-discog-title">${escapeHtml(active.nextEmptyTitle)}</div>
+            <div class="cl-discog-dir">${escapeHtml(active.nextEmptyDir)}</div>
           </div>
         </div>
       `;
@@ -606,6 +623,46 @@
     };
 
     bindInside();
+  }
+
+  function wireSwipeNavigation(container, navState) {
+    if (!container || !global.document) return;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchEndX = 0;
+    let touchEndY = 0;
+
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || e.changedTouches.length === 0) return;
+      touchEndX = e.changedTouches[0].clientX;
+      touchEndY = e.changedTouches[0].clientY;
+
+      const diffX = touchEndX - touchStartX;
+      const diffY = touchEndY - touchStartY;
+
+      if (Math.abs(diffX) > 60 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
+        const active = navState?.modes?.[navState.activeKey];
+        if (!active) return;
+        if (diffX < 0) {
+          if (active.next) {
+            navigateToUrl(getCanonicalSetUrl(active.next));
+          } else if (active.canPaginateNext && active.sourceSnapshot) {
+            fetchNextPageAndNavigate(active.sourceSnapshot);
+          }
+        } else {
+          if (active.prev) {
+            navigateToUrl(getCanonicalSetUrl(active.prev));
+          }
+        }
+      }
+    }, { passive: true });
   }
 
   function buildContextBandHtml(ctx, navState) {
@@ -799,6 +856,7 @@
     if (moreMount) moreMount.innerHTML = buildMoreByPerformerHtml(ctx);
 
     applyActiveNavHotkeys(navState);
+    wireSwipeNavigation(container, navState);
   }
 
   /**
@@ -997,6 +1055,7 @@
         .catch(() => {});
     }
 
+    wireSwipeNavigation(container, navState);
     return true;
   }
 

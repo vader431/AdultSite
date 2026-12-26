@@ -925,7 +925,203 @@
           saveModules();
           syncModulesUi();
         }
+      } else if (action.type === 'set_nav_mode') {
+        const nm = String(action.mode || '').toLowerCase();
+        if (nm === 'auto' || nm === 'browse' || nm === 'performer') {
+          try { localStorage.setItem('vault_nav_mode_v1', nm); } catch (_) {}
+          const btn = document.querySelector(`.cl-nav-mode-btn[data-nav-mode="${nm}"]`);
+          if (btn) btn.click();
+        }
+      } else if (action.type === 'open_admin') {
+        const tab = String(action.tab || 'dashboard').replace(/[^a-z]/gi, '');
+        window.location.href = `/admin#${encodeURIComponent(tab || 'dashboard')}`;
+      } else if (action.type === 'seek_video') {
+        const parts = String(action.timestamp || '').split(':').map(Number);
+        if (parts.every((n) => Number.isFinite(n) && n >= 0)) {
+          const secs = parts.length === 3
+            ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+            : parts[0] * 60 + parts[1];
+          const vid = document.querySelector('video');
+          if (vid) {
+            try { vid.currentTime = secs; } catch (_) {}
+          }
+        }
+      } else if (action.type === 'play_chapter') {
+        const rawTarget = String(action.target || '').trim().toLowerCase();
+        const rows = Array.from(document.querySelectorAll('.cl-chapter-row, .mp-chapter-item, [data-clip-index]'));
+        if (rows.length) {
+          const scMatch = rawTarget.match(/^(\d+)[.\s:-]+(\d+)$/);
+          let matched = null;
+          if (scMatch) {
+            matched = rows.find((el) => {
+              const txt = (el.textContent || '').toLowerCase();
+              return txt.includes(`scene ${scMatch[1]}`) && txt.includes(`clip ${scMatch[2]}`);
+            });
+          } else if (/^\d+$/.test(rawTarget)) {
+            const idx = Number.parseInt(rawTarget, 10) - 1;
+            matched = rows[idx] || null;
+          } else {
+            matched = rows.find((el) => (el.textContent || '').toLowerCase().includes(rawTarget)) || null;
+          }
+          if (matched) matched.click();
+        }
+      } else if (action.type === 'step_clip') {
+        const dir = action.dir < 0 ? -1 : 1;
+        const rows = Array.from(document.querySelectorAll('.cl-chapter-row, .mp-chapter-item, [data-clip-index]'));
+        if (rows.length) {
+          const curIdx = rows.findIndex((el) => el.classList.contains('active') || el.getAttribute('aria-current') === 'true');
+          const nextIdx = curIdx === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, curIdx + dir));
+          if (rows[nextIdx]) rows[nextIdx].click();
+        }
+      } else if (action.type === 'step_release') {
+        const dir = action.dir < 0 ? 'prev' : 'next';
+        const link = document.querySelector(`.cl-nav-btn[data-nav-dir="${dir}"], .cl-nav-btn.${dir}, a.cl-nav-btn:${dir === 'prev' ? 'first-child' : 'last-child'}`);
+        if (link) link.click();
+      } else if (action.type === 'admin_api') {
+        runAssistantAdminApiAction(action);
       }
+    }
+  }
+
+  function formatAdminApiResult(action, data) {
+    const ep = String(action.endpoint || '');
+    if (ep.startsWith('/api/admin/cache/stats')) {
+      const buckets = Array.isArray(data.buckets) ? data.buckets : [];
+      return [
+        `**Cache Usage:** ${data.formattedTotal || '0 B'} across **${data.totalFiles || 0}** files`,
+        ...buckets.map((b) => `- **${b.label}** (\`${b.id}\`): ${b.formattedSize} (${b.fileCount} files)`)
+      ].join('\n');
+    }
+    if (ep.startsWith('/api/admin/security/posture')) {
+      return [
+        '**Security Posture Flags:**',
+        `- Admin Passcode: **${data.passcodeConfigured ? (data.sessionUnlocked ? 'Enabled (Unlocked)' : 'Enabled (Locked)') : 'Not Set'}**`,
+        `- Gemini Key: **${data.geminiKeyConfigured ? 'Configured (Server-Only)' : 'Not Configured'}**`,
+        `- Security Headers: **${data.xPoweredByDisabled ? 'Hardened' : 'Standard'}**`,
+        `- Audit Entries: **${data.auditLogCount || 0}** · AI DLQ: **${data.dlqCount || 0}**`
+      ].join('\n');
+    }
+    if (ep.startsWith('/api/admin/audit')) {
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (!entries.length) return 'No audit log entries recorded yet.';
+      return [
+        `**Recent Audit Log (${entries.length}):**`,
+        ...entries.slice(0, 15).map((e) => `- [${e.category}/${e.status}] \`${e.action}\` — ${e.summary}`)
+      ].join('\n');
+    }
+    if (ep === '/api/admin/ai/dlq') {
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      if (!entries.length) return 'AI Dead-Letter Queue is empty.';
+      return [
+        `**AI DLQ (${data.count || entries.length} failures):**`,
+        ...entries.slice(0, 10).map((e) => `- \`${e.task}\`${e.setId ? ` (#${e.setId})` : ''} — ${e.error}`)
+      ].join('\n');
+    }
+    if (ep.startsWith('/api/admin/cache/prewarm/status')) {
+      return `**Pre-Warm:** \`${String(data.status || 'idle').toUpperCase()}\` — ${data.processed || 0}/${data.total || 0} (fetched ${data.fetched || 0}, skipped ${data.skipped || 0}, failed ${data.failed || 0})`;
+    }
+    if (ep.startsWith('/api/metadata/status')) {
+      return `**Metadata Status:** ${data.status || (data.running ? 'Running' : 'Idle')}${data.totalSets ? ` · ${data.totalSets} sets` : ''}${data.lastSync ? ` · Last sync: ${data.lastSync}` : ''}`;
+    }
+    if (ep.startsWith('/api/admin/cache/purge')) {
+      return `Purged **${data.removedFiles || 0}** cached files from \`${data.bucketId}\`.`;
+    }
+    if (data && data.message) return `**${action.title}:** ${data.message}`;
+    if (data && data.summary) return `**${action.title}:** ${data.summary}`;
+    return `**${action.title}** completed successfully.`;
+  }
+
+  function appendAssistantNotice(text, isError = false) {
+    state.messages.push({
+      role: 'assistant',
+      content: String(text || ''),
+      cards: [],
+      actions: [],
+      isError: Boolean(isError),
+      ts: Date.now()
+    });
+    saveHistory();
+    renderMessages();
+  }
+
+  function showDrawerConfirm(title, message, danger) {
+    if (typeof window.adminConfirm === 'function') {
+      return window.adminConfirm({ title, message, confirmLabel: 'Confirm', danger });
+    }
+    return new Promise((resolve) => {
+      const existing = document.getElementById('asstConfirmModal');
+      if (existing) existing.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'asstConfirmModal';
+      wrap.setAttribute('style', 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.72);display:flex;align-items:center;justify-content:center;padding:16px;');
+      const card = document.createElement('div');
+      card.setAttribute('style', 'width:100%;max-width:420px;background:#121520;border:1px solid rgba(255,255,255,0.12);border-radius:12px;overflow:hidden;color:#f8fafc;font-family:inherit;box-shadow:0 24px 64px rgba(0,0,0,0.85);');
+      const hdr = document.createElement('div');
+      hdr.setAttribute('style', 'padding:16px 20px;border-bottom:1px solid rgba(255,255,255,0.08);font-weight:700;font-size:15px;');
+      hdr.textContent = title || 'Confirm Action';
+      const body = document.createElement('div');
+      body.setAttribute('style', 'padding:16px 20px;font-size:13.5px;color:#cbd5e1;line-height:1.5;');
+      body.textContent = message || 'Proceed?';
+      const ftr = document.createElement('div');
+      ftr.setAttribute('style', 'padding:12px 20px;background:rgba(0,0,0,0.25);display:flex;justify-content:flex-end;gap:10px;');
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.setAttribute('style', 'padding:7px 14px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:#1e2438;color:#f8fafc;cursor:pointer;font-size:12.5px;font-weight:600;');
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.textContent = 'Confirm';
+      okBtn.setAttribute('style', `padding:7px 14px;border-radius:6px;border:1px solid ${danger ? '#ef4444' : '#f59e0b'};background:${danger ? 'rgba(239,68,68,0.2)' : '#f59e0b'};color:${danger ? '#fecaca' : '#000'};cursor:pointer;font-size:12.5px;font-weight:700;`);
+      function done(val) { wrap.remove(); resolve(val); }
+      cancelBtn.addEventListener('click', () => done(false));
+      okBtn.addEventListener('click', () => done(true));
+      wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); });
+      ftr.appendChild(cancelBtn);
+      ftr.appendChild(okBtn);
+      card.appendChild(hdr);
+      card.appendChild(body);
+      card.appendChild(ftr);
+      wrap.appendChild(card);
+      document.body.appendChild(wrap);
+      cancelBtn.focus();
+    });
+  }
+
+  async function runAssistantAdminApiAction(action) {
+    const endpoint = String(action.endpoint || '');
+    if (!endpoint.startsWith('/api/')) return;
+    if (action.confirmMessage) {
+      const ok = await showDrawerConfirm(action.title || 'Confirm Admin Task', action.confirmMessage, Boolean(action.danger));
+      if (!ok) {
+        appendAssistantNotice(`Cancelled **${action.title || 'action'}**.`);
+        return;
+      }
+    }
+    const headers = {};
+    try {
+      const savedPass = sessionStorage.getItem('studio_admin_passcode') || localStorage.getItem('studio_admin_passcode');
+      if (savedPass) headers['X-Admin-Passcode'] = savedPass;
+    } catch (_) {}
+    const method = action.method === 'POST' ? 'POST' : 'GET';
+    const opts = { method, headers };
+    if (method === 'POST' && action.body) {
+      headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(action.body);
+    }
+    try {
+      const res = await fetch(endpoint, opts);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        appendAssistantNotice(`**${action.title}** requires an unlocked Admin Passcode. Open **\`/admin\`**, unlock your session, and try again.`, true);
+        return;
+      }
+      if (!res.ok || data.success === false) {
+        appendAssistantNotice(`**${action.title}** failed: ${data.error || `HTTP ${res.status}`}`, true);
+        return;
+      }
+      appendAssistantNotice(formatAdminApiResult(action, data), false);
+    } catch (err) {
+      appendAssistantNotice(`**${action.title}** error: ${err.message}`, true);
     }
   }
 
@@ -2057,6 +2253,7 @@
             placeholder="Ask, type /open Model Name, or Tab to autocomplete..."
             aria-label="Message Archive Assistant"
           ></textarea>
+          <button type="button" class="va-voice-btn" id="vaVoiceBtn" title="Voice Dictation (Speech-to-Text)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v1a7 7 0 0 1-14 0v-1"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg></button>
           <button type="submit" class="va-send-btn" id="vaSendBtn">Send</button>
         </form>
       </div>
@@ -2144,13 +2341,15 @@
       quickPerformerBioBtn: drawer.querySelector('#vaQuickPerformerBioBtn'),
       composer: drawer.querySelector('#vaComposer'),
       input: drawer.querySelector('#vaInput'),
-      sendBtn: drawer.querySelector('#vaSendBtn')
+      sendBtn: drawer.querySelector('#vaSendBtn'),
+      voiceBtn: drawer.querySelector('#vaVoiceBtn')
     };
 
     launcher.addEventListener('click', toggle);
     backdrop.addEventListener('click', close);
     els.closeBtn.addEventListener('click', close);
     els.clearBtn.addEventListener('click', clearHistory);
+    els.voiceBtn?.addEventListener('click', toggleVoiceDictation);
     els.settingsBtn.addEventListener('click', () => {
       state.modulesPanelOpen = !state.modulesPanelOpen;
       els.modulesPanel.hidden = !state.modulesPanelOpen;
@@ -3080,6 +3279,83 @@
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  let activeSpeechRecognition = null;
+
+  function toggleVoiceDictation() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Speech recognition is not supported in this browser.');
+      return;
+    }
+    const voiceBtn = document.getElementById('vaVoiceBtn');
+    if (activeSpeechRecognition) {
+      try { activeSpeechRecognition.stop(); } catch (_) {}
+      activeSpeechRecognition = null;
+      if (voiceBtn) voiceBtn.classList.remove('is-recording');
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = window.navigator.language || 'en-US';
+
+    recognition.onstart = () => {
+      activeSpeechRecognition = recognition;
+      if (voiceBtn) {
+        voiceBtn.classList.add('is-recording');
+        voiceBtn.title = 'Listening... Click to stop';
+      }
+      if (els && els.input) {
+        els.input.placeholder = 'Listening... Speak your command or question...';
+      }
+    };
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let final = '';
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        const item = event.results[i];
+        if (item.isFinal) {
+          final += item[0].transcript;
+        } else {
+          interim += item[0].transcript;
+        }
+      }
+      const text = final || interim;
+      if (els && els.input) {
+        els.input.value = text;
+        els.input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+
+    recognition.onerror = () => {
+      stopVoiceDictation();
+    };
+
+    recognition.onend = () => {
+      stopVoiceDictation();
+    };
+
+    try {
+      recognition.start();
+    } catch (_) {
+      stopVoiceDictation();
+    }
+  }
+
+  function stopVoiceDictation() {
+    activeSpeechRecognition = null;
+    const voiceBtn = document.getElementById('vaVoiceBtn');
+    if (voiceBtn) {
+      voiceBtn.classList.remove('is-recording');
+      voiceBtn.title = 'Voice Dictation (Speech-to-Text)';
+    }
+    if (els && els.input) {
+      els.input.placeholder = 'Ask, type /open Model Name, or Tab to autocomplete...';
     }
   }
 

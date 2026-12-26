@@ -684,7 +684,7 @@ function resolveCollectionContext({
     .sort((a, b) => {
       const da = a.release_date || a.shoot_date || '';
       const db2 = b.release_date || b.shoot_date || '';
-      return db2.localeCompare(da) || (b.set_number || 0) - (a.set_number || 0);
+      return da.localeCompare(db2) || (a.set_number || 0) - (b.set_number || 0);
     });
   const browseIdx = browseFiltered.findIndex((item) =>
     (release.set_number && item.set_number === release.set_number) ||

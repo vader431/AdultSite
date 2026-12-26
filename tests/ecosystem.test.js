@@ -528,6 +528,13 @@ test('global search autocomplete highlights matches safely, includes tags/locati
   assert.ok(emptyPanelHtml.includes('&lt;img src=x onerror=alert(1)&gt;') && !emptyPanelHtml.includes('<img src=x'), 'escapes recent search HTML');
   assert.ok(emptyPanelHtml.includes('Quick Discover'), 'renders quick discovery chips section');
   assert.ok(emptyPanelHtml.includes('search-ac-quick-chip'), 'renders clickable quick chips');
+  assert.ok(emptyPanelHtml.includes('Format &amp; Quality'), 'renders Format & Quality category row');
+  assert.ok(emptyPanelHtml.includes('data-discover-category="years"'), 'renders Years category row');
+  assert.ok(emptyPanelHtml.includes('data-discover-category="tags"'), 'renders Tags category row');
+  assert.ok(emptyPanelHtml.includes('Studio Shortcuts'), 'renders Studio Shortcuts category row');
+  assert.ok(emptyPanelHtml.includes('data-ac-toggle-category="tags"'), 'renders Show more toggle when tags exceed default count');
+  const expandedPanelHtml = sandbox.buildEmptySearchPanelHtml({ idPrefix: 'testEmptyExp', expandedCategories: ['tags'] });
+  assert.ok(expandedPanelHtml.includes('Show less'), 'renders Show less when category is expanded');
 
   sandbox.removeRecentSearch('<img src=x onerror=alert(1)>');
   assert.equal(sandbox.getRecentSearches().length, 7, 'removeRecentSearch removes single entry');
@@ -987,7 +994,7 @@ test('Archive Assistant provides dual Gemini AI / Offline Catalog engines, all 6
     assert.ok(bridge.includes('attachArchiveAssistant('), 'bridge mounts assistant');
     assert.ok(bridge.includes('/js/assistant_drawer.js') && bridge.includes('/css/assistant_drawer.css'), 'bridge serves drawer assets');
     assert.ok(bar.includes('loadArchiveAssistantScript()'), 'ecosystem_bar auto-loads drawer');
-    assert.ok(bar.includes('/js/assistant_drawer.js?v=1.3'), 'ecosystem_bar cache-busts upgraded drawer');
+    assert.ok(bar.includes('/js/assistant_drawer.js?v=1.4'), 'ecosystem_bar cache-busts upgraded drawer');
     assert.ok(drawerJs.includes('vaModeGemini') && drawerJs.includes('vaModeOffline') && drawerJs.includes('vaModeOllama'), 'drawer exposes engine toggle with Ollama');
     assert.ok(drawerJs.includes('vaOllamaEndpointInput') && drawerJs.includes('vaOllamaModelInput'), 'drawer exposes Ollama config inputs');
     assert.ok(drawerJs.includes('vaSlashMenu') && drawerJs.includes('applySlashSelection') && drawerJs.includes('dispatchActions'), 'drawer exposes slash autocomplete & action dispatcher');
@@ -1021,7 +1028,7 @@ test('video collection runtimes preserve exact hh:mm:ss seconds and Photo Sets d
   assert.ok(adultJs.includes('window.state = state;'), 'core app.js must expose window.state for filter drawer');
   assert.ok(adultJs.includes('state.setTypeFilter = null;'), 'core app.js must clear stale setTypeFilter on navigation');
   assert.ok(adultJs.includes("(window.location.pathname + (window.location.search || ''))"), 'core app.js must preserve window.location.search in History Mode routing');
-  assert.ok(adultJs.includes("photoSets.map(s => createSetCardHtml(s)).join('')"), 'core app.js home Photo Sets row must display runtime');
+  assert.ok(adultJs.includes("collectionsList.map(s => createSetCardHtml(s)).join('')"), 'core app.js home Collections list row must display releases');
   assert.ok(adultJs.includes("hero-showcase-missing\" data-set-num="), 'core app.js hero showcase missing card must include runtime hydration attrs');
   assert.ok(adultJs.includes('card-photo-count'), 'core app.js must render image count badge on Photo Sets');
   assert.ok(adultJs.includes("const isPhotoView = effectiveViewMode === 'photo';"), 'core app.js missing Photo Sets page-only guard');
@@ -2896,13 +2903,13 @@ test('Shared Admin Backend Extensions enforce sanitization, cache confinement, r
   assert.ok(!adminHtml.includes('adminPrefDynPortraitsCadence'), 'stale Dynamic Portraits cadence select must be replaced');
   assert.ok(!adminHtml.includes('adminPrefDynPortraitsSource'), 'stale Dynamic Portraits source select must be replaced');
   for (const asset of [
-    '/css/admin.css?v=2.0',
+    '/css/admin.css?v=2.1',
     '/js/admin_passcode.js?v=1.1',
     '/js/api_explorer.js?v=1.1',
     '/js/admin_permalinks.js?v=1.1',
     '/js/admin_ai_studio.js?v=1.1',
-    '/js/admin.js?v=2.0',
-    '/js/admin_extensions.js?v=1.0'
+    '/js/admin.js?v=2.1',
+    '/js/admin_extensions.js?v=1.1'
   ]) {
     assert.ok(adminHtml.includes(asset), `admin.html must reference cache-busted ${asset}`);
   }
@@ -2912,6 +2919,119 @@ test('Shared Admin Backend Extensions enforce sanitization, cache confinement, r
     const src = fs.readFileSync(path.join(rootDir, 'core', 'client', 'js', rel), 'utf8');
     assert.ok(!/\b(alert|confirm)\s*\(/.test(src), `core/client/js/${rel} must not call native alert() or confirm()`);
   }
+});
+
+test('Extended assistant Scene/Clip & Admin/Sync slash commands and Admin Docs tab work end to end', () => {
+  const rootDir = path.join(__dirname, '..');
+  const extCmd = require('../scripts/assistant_extended_commands');
+  const { getCommandCatalog } = require('../scripts/assistant_commands');
+
+  const catalog = getCommandCatalog({ releaseSingular: 'set', releasePlural: 'sets', performerSingular: 'model', performerPlural: 'models' });
+  const names = new Set(catalog.map((c) => c.name));
+  for (const expected of ['scene', 'clips', 'findclip', 'runtime', 'play', 'seek', 'nextclip', 'prevclip', 'next', 'prev', 'navmode', 'sync', 'cache', 'prewarm', 'posture', 'audit', 'dlq', 'admin']) {
+    assert.ok(names.has(expected), `Command catalog must include /${expected}`);
+  }
+
+  const h = extCmd.createExtendedCommandHandlers({
+    studio: { name: 'AdultSite' },
+    vaultRoot: path.join(rootDir, 'AdultSite'),
+    labels: { releaseRoute: '#/sets/' }
+  });
+
+  // /sync subcommands map to real endpoints
+  assert.equal(h.execute('sync', 'models').actions[0].endpoint, '/api/metadata/sync-performers');
+  assert.equal(h.execute('sync', 'bios').actions[0].endpoint, '/api/performers/enrich-all');
+  assert.equal(h.execute('sync', 'bio Jane Doe').actions[0].endpoint, '/api/performers/lookup?name=Jane%20Doe');
+  assert.equal(h.execute('sync', 'model 42').actions[0].endpoint, '/api/models/42/sync-itc');
+  assert.equal(h.execute('sync', 'durations').actions[0].endpoint, '/api/catalog/exact-durations');
+  assert.equal(h.execute('sync', 'test stashdb').actions[0].endpoint, '/api/stashdb/test');
+
+  // Destructive commands require inline confirmation
+  const purge = h.execute('cache', 'purge clip_thumbs').actions[0];
+  assert.equal(purge.danger, true);
+  assert.ok(purge.confirmMessage && purge.confirmMessage.length > 10);
+
+  const dlqClear = h.execute('dlq', 'clear').actions[0];
+  assert.equal(dlqClear.danger, true);
+  assert.ok(dlqClear.confirmMessage && dlqClear.confirmMessage.length > 10);
+
+  // Scene/clip player commands & /admin deep link
+  assert.equal(h.execute('play', '2.1').actions[0].type, 'play_chapter');
+  assert.equal(h.execute('seek', '04:30').actions[0].timestamp, '04:30');
+  assert.equal(h.execute('navmode', 'browse').actions[0].mode, 'browse');
+  assert.equal(h.execute('admin', 'docs').actions[0].tab, 'docs');
+
+  // Admin Docs tab exists and both validTabs allow cache + docs
+  const adminHtml = fs.readFileSync(path.join(rootDir, 'core', 'client', 'admin.html'), 'utf8');
+  assert.ok(adminHtml.includes('data-tab="docs"'), 'admin.html must include Docs & Commands nav button');
+  assert.ok(adminHtml.includes('id="panelDocs"'), 'admin.html must include panelDocs section');
+  assert.ok(adminHtml.includes('id="adminDocsCommandsBody"'), 'panelDocs must render live command table');
+
+  const adminJs = fs.readFileSync(path.join(rootDir, 'core', 'client', 'js', 'admin.js'), 'utf8');
+  const matches = adminJs.match(/'cache', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api', 'docs'/g) || [];
+  assert.ok(matches.length >= 2, 'admin.js must include cache and docs in both switchAdminTab and initialTab validTabs');
+});
+
+test('Twistys-only /totm and /toty commands filter by year, range, month, performer, and availability', () => {
+  const rootDir = path.join(__dirname, '..');
+  const extCmd = require('../scripts/assistant_extended_commands');
+  const { getCommandCatalog } = require('../scripts/assistant_commands');
+
+  const labels = { releaseSingular: 'set', releasePlural: 'sets', performerSingular: 'model', performerPlural: 'models', releaseRoute: '#/sets/', performerRoute: '#/models/' };
+
+  // Scoped strictly to TwistysArchive
+  const twistysNames = new Set(getCommandCatalog(labels, { id: 'twistys', name: 'Twistys Archive' }, path.join(rootDir, 'TwistysArchive')).map((c) => c.name));
+  assert.ok(twistysNames.has('totm') && twistysNames.has('toty'), 'Twistys catalog must expose /totm and /toty');
+
+  const adultNames = new Set(getCommandCatalog(labels, { id: 'adultsite', name: 'InTheCrack' }, path.join(rootDir, 'AdultSite')).map((c) => c.name));
+  assert.ok(!adultNames.has('totm') && !adultNames.has('toty'), 'Non-Twistys vaults must not expose /totm or /toty');
+
+  const sampleAwards = [
+    { type: 'toty', year: 2024, month: 12, model_name: 'Alice Star', model_slug: 'alice-star', title: 'TOTY 2024 Crown', set_slug: 'toty-2024', is_missing: 0 },
+    { type: 'totm', year: 2024, month: 6, model_name: 'Bella Sky', model_slug: 'bella-sky', title: 'TOTM June 2024', set_slug: 'totm-jun-2024', is_missing: 1 },
+    { type: 'totm', year: 2022, month: 3, model_name: 'Clara Sun', model_slug: 'clara-sun', title: 'TOTM March 2022', set_slug: 'totm-mar-2022', is_missing: 0 },
+    { type: 'toty', year: 2020, month: 12, model_name: 'Dana Moon', model_slug: 'dana-moon', title: 'TOTY 2020 Crown', set_slug: 'toty-2020', is_missing: 1 }
+  ];
+
+  const h = extCmd.createExtendedCommandHandlers({
+    studio: { id: 'twistys', name: 'Twistys Archive' },
+    vaultRoot: path.join(rootDir, 'TwistysArchive'),
+    labels,
+    awardsLoader: () => sampleAwards
+  });
+
+  // Year range
+  const rangeRes = h.execute('totm', '2022-2024');
+  assert.ok(rangeRes.reply.includes('Alice Star') && rangeRes.reply.includes('Bella Sky') && rangeRes.reply.includes('Clara Sun'));
+  assert.ok(!rangeRes.reply.includes('Dana Moon'));
+
+  // Specific month + year
+  const moRes = h.execute('totm', 'june 2024');
+  assert.ok(moRes.reply.includes('Bella Sky'));
+  assert.ok(!moRes.reply.includes('Clara Sun'));
+
+  // YYYY-MM shorthand
+  const ymRes = h.execute('totm', '2022-03');
+  assert.ok(ymRes.reply.includes('Clara Sun'));
+  assert.equal(ymRes.cards.length, 1);
+
+  // Availability filter
+  const missRes = h.execute('totm', 'missing');
+  assert.ok(missRes.reply.includes('Bella Sky') && missRes.reply.includes('Dana Moon'));
+  assert.ok(!missRes.reply.includes('Alice Star'));
+
+  // TOTY single year & range
+  const totyYear = h.execute('toty', '2024');
+  assert.ok(totyYear.reply.includes('Alice Star'));
+  assert.ok(!totyYear.reply.includes('Dana Moon'));
+
+  const totyRange = h.execute('toty', '2020-2024');
+  assert.ok(totyRange.reply.includes('Alice Star') && totyRange.reply.includes('Dana Moon'));
+  assert.ok(!totyRange.reply.includes('Bella Sky'));
+
+  // Performer name filter
+  const nameRes = h.execute('totm', 'Bella');
+  assert.ok(nameRes.reply.includes('Bella Sky') && !nameRes.reply.includes('Clara Sun'));
 });
 
 

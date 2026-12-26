@@ -108,7 +108,7 @@ window.switchStudio = function(port) {
 
 // Tab Navigation
 window.switchAdminTab = function(tabName) {
-  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'cache', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api'];
+  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'cache', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api', 'docs'];
   const safeTab = (typeof tabName === 'string' && validTabs.includes(tabName)) ? tabName : 'dashboard';
   state.currentTab = safeTab;
 
@@ -141,7 +141,8 @@ window.switchAdminTab = function(tabName) {
       ai: 'AI Vision & Models',
       prefs: 'Display & Preferences',
       vaultHealth: 'Vault Health & Gaps',
-      api: 'REST API v1 Suite'
+      api: 'REST API v1 Suite',
+      docs: 'Docs & Commands'
     };
     breadcrumbEl.textContent = titles[safeTab] || 'Dashboard';
   }
@@ -2170,7 +2171,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const hashTab = (window.location.hash || '').replace('#tab=', '').replace('#', '');
   const rawTab = urlParams.get('tab') || hashTab || 'dashboard';
 
-  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api'];
+  const validTabs = ['dashboard', 'sets', 'models', 'storage', 'cache', 'scrapers', 'ai', 'prefs', 'vaultHealth', 'api', 'docs'];
   const initialTab = validTabs.includes(rawTab) ? rawTab : 'dashboard';
 
   window.switchAdminTab(initialTab);
