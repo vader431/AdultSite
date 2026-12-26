@@ -3149,3 +3149,45 @@ test('Ecosystem-wide flat surface geometry, typography rhythm, rounded labels, a
   assert.ok(ecoJs.includes('body.theme-fluent-light select') && ecoJs.includes('var(--ui-surface-elevated') && ecoJs.includes('var(--ui-radius-modal, 12px)'), 'ecosystem_bar.js aligns bar, selects, and modal cards across light and dark themes');
 });
 
+test('Deep UI polish & card layout refinement enforces equal-height cards, corner safe zones, and zero dark-only leaks across themes', () => {
+  const rootDir = path.resolve(__dirname, '..');
+  const uiControlsCss = fs.readFileSync(path.join(rootDir, 'core/client/css/ui_controls.css'), 'utf8');
+  const discoveryCss = fs.readFileSync(path.join(rootDir, 'core/client/css/discovery_studio.css'), 'utf8');
+  const adminCss = fs.readFileSync(path.join(rootDir, 'core/client/css/admin.css'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'core/client/js/app.js'), 'utf8');
+  const ecoJs = fs.readFileSync(path.join(rootDir, 'scripts/ecosystem_bar.js'), 'utf8');
+
+  // 1. Card flex-column anatomy, pinned footers, performer stat strip & neutral dock
+  assert.ok(uiControlsCss.includes('.set-card .card-footer') && uiControlsCss.includes('margin-top: auto;'), 'ui_controls.css pins release card footers to bottom');
+  assert.ok(uiControlsCss.includes('.model-card-luxe .model-card-stats-row > * + *::before'), 'ui_controls.css renders dot-separated unboxed performer stat strip');
+  assert.ok(uiControlsCss.includes('.model-card-luxe .model-card-actions') && uiControlsCss.includes('.model-card-luxe .model-card-util-btn'), 'ui_controls.css defines pinned neutral performer action dock');
+  assert.ok(uiControlsCss.includes('.set-card .card-badges') && uiControlsCss.includes('right: 46px;'), 'ui_controls.css reserves top-right safe zone for favorite button');
+  assert.ok(discoveryCss.includes('.ds-quick-peek-btn') && discoveryCss.includes('bottom: 8px;') && discoveryCss.includes('left: 8px;'), 'discovery_studio.css anchors Quick Peek button to bottom-left safe zone');
+
+  // 2. Zero dark-only inline style leaks in core gallery cards and spotlight templates
+  assert.ok(!appJs.includes('style="color:#d1d5db;"'), 'app.js missing release cards must not hardcode light-gray inline text color');
+  assert.ok(!appJs.includes('background:#0c0d12;'), 'app.js spotlight release cards must not hardcode #0c0d12 background');
+  assert.ok(!appJs.includes("border-color:rgba(0, 229, 255, 0.3); color:#38bdf8;"), 'app.js performer card CV button must use neutral semantic utility class');
+  assert.ok(!appJs.includes("border-color:rgba(245, 158, 11, 0.35); color:#fbbf24;"), 'app.js performer card ID button must use neutral semantic utility class');
+  assert.ok(appJs.includes('<div class="model-card-actions">') && appJs.includes('class="model-card-util-btn"'), 'app.js performer cards use structured .model-card-actions dock');
+
+  // 3. Shared ecosystem modals bind to --ui-* classes with zero hardcoded dark hex panels/inputs
+  for (const leak of ['background:#090d16', 'background:#070a12', 'background:#060911', 'border-left:3px solid #c084fc']) {
+    assert.ok(!ecoJs.includes(leak), `ecosystem_bar.js must not retain hardcoded dark inline style "${leak}"`);
+  }
+  for (const cls of ['.ss-modal-header', '.ss-modal-section', '.ss-modal-input', '.ss-modal-select', '.ss-modal-kbd', '.ss-modal-cta']) {
+    assert.ok(ecoJs.includes(cls), `ecosystem_bar.js defines reusable theme-aware modal class ${cls}`);
+  }
+
+  // 4. Admin CMS typography and compact table alignment
+  const tileBlock = adminCss.match(/\.admin-tile-title\s*\{[^}]*\}/)?.[0] || '';
+  const cardTitleBlock = adminCss.match(/\.admin-card-title\s*\{[^}]*\}/)?.[0] || '';
+  const inputBlock = adminCss.match(/\.admin-input\s*\{[^}]*\}/)?.[0] || '';
+  const selectBlock = adminCss.match(/\.admin-select\s*\{[^}]*\}/)?.[0] || '';
+  for (const [name, blk] of [['.admin-tile-title', tileBlock], ['.admin-card-title', cardTitleBlock], ['.admin-input', inputBlock], ['.admin-select', selectBlock]]) {
+    assert.ok(blk.includes('var(--admin-text-main)') && !blk.includes('#ffffff'), `admin.css ${name} must bind color to var(--admin-text-main)`);
+  }
+  assert.ok(adminCss.includes('.admin-table th.num') && adminCss.includes('.admin-table td.num'), 'admin.css supports right-aligned tabular numeric table columns');
+});
+
+

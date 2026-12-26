@@ -233,6 +233,98 @@
         box-shadow: var(--ui-shadow-modal, 0 18px 42px rgba(0,0,0,0.45));
         font-family: var(--ui-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
       }
+      .ss-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid var(--ui-border, rgba(255,255,255,0.1));
+        padding-bottom: 12px;
+      }
+      .ss-modal-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ui-text, #f8fafc);
+      }
+      .ss-modal-subtitle {
+        margin: 3px 0 0 0;
+        font-size: 12px;
+        color: var(--ui-text-muted, #94a3b8);
+      }
+      .ss-modal-section {
+        background: var(--ui-surface-subtle, rgba(255,255,255,0.03));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.1));
+        border-radius: var(--ui-radius-card, 10px);
+        padding: 12px 14px;
+        color: var(--ui-text, #f8fafc);
+      }
+      .ss-modal-label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--ui-text-muted, #94a3b8);
+        margin-bottom: 6px;
+      }
+      .ss-modal-input,
+      .ss-modal-select {
+        width: 100%;
+        padding: 8px 10px;
+        background: var(--ui-input-bg, rgba(15,23,42,0.86));
+        color: var(--ui-text, #f8fafc);
+        border: 1px solid var(--ui-border-strong, rgba(255,255,255,0.16));
+        border-radius: var(--ui-radius-sm, 6px);
+        font-size: 12.5px;
+        font-family: inherit;
+        outline: none;
+      }
+      .ss-modal-input:focus,
+      .ss-modal-select:focus {
+        border-color: var(--ui-accent, #3b82f6);
+      }
+      .ss-modal-stage {
+        background: var(--ui-surface, rgba(15,23,42,0.7));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.1));
+        border-radius: var(--ui-radius-card, 10px);
+        padding: 12px;
+        text-align: center;
+      }
+      .ss-modal-note {
+        font-size: 12px;
+        color: var(--ui-text-muted, #cbd5e1);
+        background: var(--ui-surface, rgba(15,23,42,0.55));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.1));
+        padding: 8px 12px;
+        border-radius: var(--ui-radius-sm, 6px);
+        line-height: 1.45;
+      }
+      .ss-modal-kbd {
+        background: var(--ui-surface-hover, rgba(255,255,255,0.08));
+        border: 1px solid var(--ui-border, rgba(255,255,255,0.12));
+        color: var(--ui-text, #f8fafc);
+        padding: 2px 7px;
+        border-radius: var(--ui-radius-xs, 4px);
+        font-family: var(--ui-font-mono, monospace);
+        font-size: 11.5px;
+      }
+      .ss-modal-cta {
+        width: 100%;
+        padding: 11px 16px;
+        border: 1px solid var(--ui-accent, #3b82f6);
+        border-radius: var(--ui-radius-md, 8px);
+        background: var(--ui-accent, #3b82f6);
+        color: var(--ui-accent-contrast, #ffffff);
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 140ms ease, border-color 140ms ease;
+      }
+      .ss-modal-cta:hover {
+        background: var(--ui-accent-hover, #2563eb);
+        border-color: var(--ui-accent-hover, #2563eb);
+      }
     `;
     document.head.appendChild(style);
   }
@@ -539,10 +631,10 @@
     modal.className = 'ss-modal-backdrop';
     modal.innerHTML = `
       <div class="ss-modal-card" onclick="event.stopPropagation()">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:12px;">
+        <div class="ss-modal-header">
           <div>
-            <h3 style="margin:0; font-size:19px; font-weight:800; color:#fff;">💃 Side-by-Side Performer Biometric &amp; Silhouette Comparison</h3>
-            <p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Compare parametric bust-waist-hip contours, stature, and waist-to-hip ratios across all 9 StudioSites vaults.</p>
+            <h3 class="ss-modal-title">💃 Side-by-Side Performer Biometric &amp; Silhouette Comparison</h3>
+            <p class="ss-modal-subtitle">Compare parametric bust-waist-hip contours, stature, and waist-to-hip ratios across all 9 StudioSites vaults.</p>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <button type="button" class="ss-eco-btn" id="ssBioToggleModeBtn">🔄 Toggle Overlay / Side-by-Side</button>
@@ -551,15 +643,15 @@
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; margin-bottom:16px;">
-          <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); padding:10px 14px; border-radius:10px;">
-            <label style="font-size:11px; font-weight:700; color:#38bdf8; display:block; margin-bottom:5px;">PERFORMER A (CYAN CONTOUR)</label>
-            <select id="ssBioSelectA" style="width:100%; padding:7px 10px; background:#090d16; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:8px; font-size:13px;">
+          <div class="ss-modal-section">
+            <label class="ss-modal-label" for="ssBioSelectA">Performer A (Cyan Contour)</label>
+            <select id="ssBioSelectA" class="ss-modal-select">
               ${performersIndexCache.map((p, i) => `<option value="${i}" ${i === idxA ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.measurements || '34C-24-35')} • ${escapeHtml((p.studios || []).map(s => s.name).join(', '))})</option>`).join('')}
             </select>
           </div>
-          <div style="background:rgba(244,63,94,0.08); border:1px solid rgba(244,63,94,0.3); padding:10px 14px; border-radius:10px;">
-            <label style="font-size:11px; font-weight:700; color:#fb7185; display:block; margin-bottom:5px;">PERFORMER B (ROSE CONTOUR)</label>
-            <select id="ssBioSelectB" style="width:100%; padding:7px 10px; background:#090d16; color:#fff; border:1px solid rgba(255,255,255,0.15); border-radius:8px; font-size:13px;">
+          <div class="ss-modal-section">
+            <label class="ss-modal-label" for="ssBioSelectB">Performer B (Rose Contour)</label>
+            <select id="ssBioSelectB" class="ss-modal-select">
               ${performersIndexCache.map((p, i) => `<option value="${i}" ${i === idxB ? 'selected' : ''}>${escapeHtml(p.name)} (${escapeHtml(p.measurements || '34C-24-35')} • ${escapeHtml((p.studios || []).map(s => s.name).join(', '))})</option>`).join('')}
             </select>
           </div>
@@ -586,45 +678,45 @@
 
       stage.innerHTML = `
         <div style="display:grid; grid-template-columns: 1.35fr 1fr; gap:18px; align-items:center;">
-          <div style="background:#060911; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:12px; text-align:center;">
+          <div class="ss-modal-stage">
             <svg viewBox="0 0 620 465" style="width:100%; max-height:410px;">
-              <rect x="16" y="16" width="588" height="434" rx="8" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 4"/>
-              <line x1="16" y1="405" x2="604" y2="405" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
-              ${renderSilhouettePath(cxA, bA, '#38bdf8', pA.name)}
-              ${renderSilhouettePath(cxB, bB, '#fb7185', pB.name)}
+              <rect x="16" y="16" width="588" height="434" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-dasharray="4 4"/>
+              <line x1="16" y1="405" x2="604" y2="405" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
+              ${renderSilhouettePath(cxA, bA, '#0284c7', pA.name)}
+              ${renderSilhouettePath(cxB, bB, '#e11d48', pB.name)}
             </svg>
           </div>
           <div style="display:flex; flex-direction:column; gap:10px;">
-            <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
-              <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Stature &amp; Height Delta</div>
-              <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;">
-                <span style="color:#38bdf8;">${escapeHtml(pA.name)}: ${escapeHtml(bA.heightCm)} cm</span>
-                <span style="color:#fb7185;">${escapeHtml(pB.name)}: ${escapeHtml(bB.heightCm)} cm</span>
+            <div class="ss-modal-section">
+              <div class="ss-modal-label">Stature &amp; Height Delta</div>
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums;">
+                <span style="color:var(--ui-info, #38bdf8);">${escapeHtml(pA.name)}: ${escapeHtml(bA.heightCm)} cm</span>
+                <span style="color:var(--ui-danger, #fb7185);">${escapeHtml(pB.name)}: ${escapeHtml(bB.heightCm)} cm</span>
               </div>
-              <div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">Difference: ${Math.abs(bA.heightCm - bB.heightCm)} cm</div>
+              <div style="font-size:11.5px; color:var(--ui-text-muted, #94a3b8); margin-top:4px; font-variant-numeric:tabular-nums;">Difference: ${Math.abs(bA.heightCm - bB.heightCm)} cm</div>
             </div>
 
-            <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
-              <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Bust-Waist-Hip Proportions</div>
-              <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-family:monospace;">
-                <span style="color:#38bdf8;">${escapeHtml(bA.raw)}</span>
-                <span style="color:#fb7185;">${escapeHtml(bB.raw)}</span>
+            <div class="ss-modal-section">
+              <div class="ss-modal-label">Bust-Waist-Hip Proportions</div>
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-family:var(--ui-font-mono, monospace); font-variant-numeric:tabular-nums;">
+                <span style="color:var(--ui-info, #38bdf8);">${escapeHtml(bA.raw)}</span>
+                <span style="color:var(--ui-danger, #fb7185);">${escapeHtml(bB.raw)}</span>
               </div>
             </div>
 
-            <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
-              <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Golden Waist-to-Hip Ratio (WHR)</div>
-              <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-family:monospace;">
-                <span style="color:#38bdf8;">WHR ${escapeHtml(bA.whr)}</span>
-                <span style="color:#fb7185;">WHR ${escapeHtml(bB.whr)}</span>
+            <div class="ss-modal-section">
+              <div class="ss-modal-label">Golden Waist-to-Hip Ratio (WHR)</div>
+              <div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; font-family:var(--ui-font-mono, monospace); font-variant-numeric:tabular-nums;">
+                <span style="color:var(--ui-info, #38bdf8);">WHR ${escapeHtml(bA.whr)}</span>
+                <span style="color:var(--ui-danger, #fb7185);">WHR ${escapeHtml(bB.whr)}</span>
               </div>
-              <div style="font-size:11.5px; color:#cbd5e1; margin-top:4px;">Classical 0.70 Hourglass Closeness: <strong>${escapeHtml(Math.abs(bA.whr - 0.7) <= Math.abs(bB.whr - 0.7) ? pA.name : pB.name)}</strong></div>
+              <div style="font-size:11.5px; color:var(--ui-text-muted, #94a3b8); margin-top:4px;">Classical 0.70 Hourglass Closeness: <strong style="color:var(--ui-text);">${escapeHtml(Math.abs(bA.whr - 0.7) <= Math.abs(bB.whr - 0.7) ? pA.name : pB.name)}</strong></div>
             </div>
 
-            <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
-              <div style="font-size:11px; color:#94a3b8; text-transform:uppercase; font-weight:700; margin-bottom:6px;">Studio Vault Presence</div>
-              <div style="font-size:12px; color:#38bdf8; margin-bottom:4px;"><strong>${escapeHtml(pA.name)}:</strong> ${escapeHtml((pA.studios || []).map(s => s.name).join(', '))}</div>
-              <div style="font-size:12px; color:#fb7185;"><strong>${escapeHtml(pB.name)}:</strong> ${escapeHtml((pB.studios || []).map(s => s.name).join(', '))}</div>
+            <div class="ss-modal-section">
+              <div class="ss-modal-label">Studio Vault Presence</div>
+              <div style="font-size:12px; color:var(--ui-text); margin-bottom:4px;"><strong style="color:var(--ui-info, #38bdf8);">${escapeHtml(pA.name)}:</strong> ${escapeHtml((pA.studios || []).map(s => s.name).join(', '))}</div>
+              <div style="font-size:12px; color:var(--ui-text);"><strong style="color:var(--ui-danger, #fb7185);">${escapeHtml(pB.name)}:</strong> ${escapeHtml((pB.studios || []).map(s => s.name).join(', '))}</div>
             </div>
           </div>
         </div>
@@ -728,13 +820,13 @@
 
     modal.innerHTML = `
       <div class="ss-modal-card" style="max-width:1040px;" onclick="event.stopPropagation()">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:12px;">
+        <div class="ss-modal-header">
           <div>
-            <h3 style="margin:0; font-size:19px; font-weight:800; color:#fff;">🤖 Local LLM &amp; Multimodal Vision Keyframe/Cover Studio</h3>
-            <p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Dynamic Ollama &amp; OpenAI-Compatible Model Auto-Discovery • 9 Studio Aesthetic Personas • Base64 Cover &amp; Keyframe Inspection</p>
+            <h3 class="ss-modal-title">🤖 Local LLM &amp; Multimodal Vision Keyframe/Cover Studio</h3>
+            <p class="ss-modal-subtitle">Dynamic Ollama &amp; OpenAI-Compatible Model Auto-Discovery • 9 Studio Aesthetic Personas • Base64 Cover &amp; Keyframe Inspection</p>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
-            <span id="ssAiOnlineBadge" style="font-size:11.5px; font-weight:600; color:${modelsPayload?.online ? '#34d399' : '#fbbf24'};">
+            <span id="ssAiOnlineBadge" style="font-size:11.5px; font-weight:600; color:${modelsPayload?.online ? 'var(--ui-success, #10b981)' : 'var(--ui-warning, #f59e0b)'};">
               ${modelsPayload?.online ? `🟢 ${modelsPayload.provider === 'openai-compatible' ? 'OpenAI Endpoint' : 'Ollama'} Online (${(modelsPayload.models || []).length} models)` : '✨ Smart Studio Synthesizer Active (Endpoint Offline)'}
             </span>
             <button type="button" class="ss-eco-btn" onclick="document.getElementById('ssAiVisionStudioModal').remove()">✕ Close</button>
@@ -743,61 +835,61 @@
 
         <!-- 1. Endpoint & Dynamic Model Auto-Discovery -->
         <div style="display:grid; grid-template-columns: 1.15fr 1.35fr; gap:14px; margin-bottom:14px;">
-          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:12px 14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <label style="font-size:11px; font-weight:800; text-transform:uppercase; color:#38bdf8;">1. Local LLM Endpoint (Ollama / OpenAI v1)</label>
+          <div class="ss-modal-section">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+              <label class="ss-modal-label" for="ssAiEndpointInput" style="margin-bottom:0;">1. Local LLM Endpoint (Ollama / OpenAI v1)</label>
               <div style="display:flex; gap:4px;">
-                <button type="button" class="ss-eco-btn" style="padding:2px 7px; font-size:10px;" data-ep="http://localhost:11434">Ollama :11434</button>
-                <button type="button" class="ss-eco-btn" style="padding:2px 7px; font-size:10px;" data-ep="http://localhost:1234/v1">LM Studio :1234</button>
-                <button type="button" class="ss-eco-btn" style="padding:2px 7px; font-size:10px;" data-ep="http://localhost:8000/v1">vLLM :8000</button>
+                <button type="button" class="ss-eco-btn" style="min-height:24px; padding:2px 7px; font-size:10.5px;" data-ep="http://localhost:11434">Ollama :11434</button>
+                <button type="button" class="ss-eco-btn" style="min-height:24px; padding:2px 7px; font-size:10.5px;" data-ep="http://localhost:1234/v1">LM Studio :1234</button>
+                <button type="button" class="ss-eco-btn" style="min-height:24px; padding:2px 7px; font-size:10.5px;" data-ep="http://localhost:8000/v1">vLLM :8000</button>
               </div>
             </div>
             <div style="display:flex; gap:8px;">
-              <input type="text" id="ssAiEndpointInput" value="${escapeHtml(modelsPayload?.url || 'http://localhost:11434')}" style="flex:1; padding:7px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:12.5px; font-family:monospace;"/>
-              <button type="button" class="ss-eco-btn" id="ssAiProbeBtn" style="padding:7px 12px; background:rgba(56,189,248,0.16); border-color:rgba(56,189,248,0.45); color:#38bdf8;">🔄 Auto-Discover</button>
+              <input type="text" id="ssAiEndpointInput" class="ss-modal-input" value="${escapeHtml(modelsPayload?.url || 'http://localhost:11434')}" style="flex:1; font-family:var(--ui-font-mono, monospace);"/>
+              <button type="button" class="ss-eco-btn ss-eco-btn--accent" id="ssAiProbeBtn">🔄 Auto-Discover</button>
             </div>
           </div>
 
-          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:12px 14px;">
+          <div class="ss-modal-section">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-              <label style="font-size:11px; font-weight:800; text-transform:uppercase; color:#c084fc;">2. Standardized Tier 1–4 Vision / LLM Model</label>
-              <button type="button" class="ss-eco-btn" id="ssAiCopyPullBtn" style="padding:2px 8px; font-size:10px;">📋 Copy ollama pull</button>
+              <label class="ss-modal-label" for="ssAiModelSelect" style="margin-bottom:0;">2. Standardized Tier 1–4 Vision / LLM Model</label>
+              <button type="button" class="ss-eco-btn" id="ssAiCopyPullBtn" style="min-height:24px; padding:2px 8px; font-size:10.5px;">📋 Copy ollama pull</button>
             </div>
-            <select id="ssAiModelSelect" style="width:100%; padding:7px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:12.5px;">
+            <select id="ssAiModelSelect" class="ss-modal-select">
               ${renderModelOptionsHtml(modelsPayload?.currentModel || 'llama3.2-vision:11b', modelsPayload?.models || [])}
             </select>
           </div>
         </div>
 
         <!-- 2. Studio Aesthetic Persona Preset Switcher -->
-        <div style="background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.28); border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+        <div class="ss-modal-section" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
             <div>
-              <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:#e9d5ff;">3. Studio-Specific Aesthetic Persona Preset</span>
-              <span id="ssAiPersonaMetaBadge" style="margin-left:8px; font-size:11px; color:#c084fc; font-family:monospace;">temp: ${escapeHtml(defaultPersona.options?.temperature || 0.70)}</span>
+              <span class="ss-modal-label" style="display:inline; margin:0;">3. Studio-Specific Aesthetic Persona Preset</span>
+              <span id="ssAiPersonaMetaBadge" style="margin-left:8px; font-size:11px; color:var(--ui-text-muted, #94a3b8); font-family:var(--ui-font-mono, monospace);">temp: ${escapeHtml(defaultPersona.options?.temperature || 0.70)}</span>
             </div>
-            <button type="button" class="ss-eco-btn" id="ssAiSaveConfigBtn" style="padding:3px 10px; font-size:11px; border-color:rgba(16,185,129,0.45); color:#34d399;">💾 Save Default AI Config for Vault</button>
+            <button type="button" class="ss-eco-btn" id="ssAiSaveConfigBtn">💾 Save Default AI Config for Vault</button>
           </div>
           <div style="display:grid; grid-template-columns: 1fr 1.6fr; gap:12px; align-items:center;">
-            <select id="ssAiPersonaSelect" style="width:100%; padding:8px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.18); border-radius:8px; font-size:12.5px; font-weight:600;">
+            <select id="ssAiPersonaSelect" class="ss-modal-select" style="font-weight:600;">
               ${personaEntries.map(p => `
                 <option value="${escapeHtml(p.folder)}" ${p.folder === defaultPersona.folder ? 'selected' : ''}>
                   🏛️ ${escapeHtml(p.studioName)} — ${escapeHtml(String(p.shortDesc || '').slice(0, 48))} (temp: ${escapeHtml(p.options?.temperature)})
                 </option>
               `).join('')}
             </select>
-            <div id="ssAiPersonaToneBox" style="font-size:12px; color:#cbd5e1; background:rgba(0,0,0,0.35); padding:8px 12px; border-radius:8px; border-left:3px solid #c084fc;">
-              <strong>${escapeHtml(defaultPersona.name)}:</strong> ${escapeHtml(defaultPersona.tone || defaultPersona.shortDesc)}
+            <div id="ssAiPersonaToneBox" class="ss-modal-note">
+              <strong style="color:var(--ui-text);">${escapeHtml(defaultPersona.name)}:</strong> ${escapeHtml(defaultPersona.tone || defaultPersona.shortDesc)}
             </div>
           </div>
         </div>
 
         <!-- 3. Vision Keyframe & Cover Inspection Workbench -->
-        <div style="background:rgba(255,255,255,0.025); border:1px solid rgba(255,255,255,0.09); border-radius:12px; padding:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+        <div class="ss-modal-section" style="padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <div style="flex:1; min-width:260px;">
-              <label style="font-size:11px; font-weight:800; text-transform:uppercase; color:#fbbf24; display:block; margin-bottom:5px;">4. Target Release for Vision Cover &amp; Keyframe Inspection</label>
-              <select id="ssAiReleaseSelect" style="width:100%; padding:8px 10px; background:#070a12; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:8px; font-size:13px;">
+              <label class="ss-modal-label" for="ssAiReleaseSelect">4. Target Release for Vision Cover &amp; Keyframe Inspection</label>
+              <select id="ssAiReleaseSelect" class="ss-modal-select">
                 ${releasesSample.map((r, idx) => `
                   <option value="${idx}" ${idx === selectedRelIdx ? 'selected' : ''}>
                     ${escapeHtml(r.title)} — ${escapeHtml(r.performer)} (${escapeHtml(r.date || 'Vault Release')} • ${escapeHtml(r.resolution || '4K UHD')})
@@ -805,11 +897,11 @@
                 `).join('')}
               </select>
             </div>
-            <div style="display:flex; gap:8px; align-items:flex-end;">
-              <button type="button" class="ss-eco-btn" id="ssAiRunVisionBtn" style="padding:9px 16px; font-size:12.5px; font-weight:800; background:linear-gradient(135deg, rgba(56,189,248,0.25), rgba(168,85,247,0.28)); border-color:#38bdf8; color:#fff;">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="button" class="ss-eco-btn ss-eco-btn--accent" id="ssAiRunVisionBtn" style="min-height:36px; padding:0 14px; font-weight:600;">
                 🔍 Inspect Cover &amp; Keyframes
               </button>
-              <button type="button" class="ss-eco-btn" id="ssAiSaveToDbBtn" style="padding:9px 14px; font-size:12px; font-weight:700; border-color:rgba(16,185,129,0.5); color:#34d399;">
+              <button type="button" class="ss-eco-btn" id="ssAiSaveToDbBtn" style="min-height:36px; padding:0 14px;">
                 💾 Inspect &amp; Save Synopsis to Vault DB
               </button>
             </div>
@@ -934,43 +1026,43 @@
         if (stage) {
           stage.innerHTML = `
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:12px;">
-              <div style="background:rgba(56,189,248,0.06); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:10px 12px;">
-                <div style="font-size:10.5px; font-weight:800; color:#38bdf8; text-transform:uppercase; margin-bottom:4px;">👗 Lingerie, Attire &amp; Fabrics</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.attireAndFabrics || 'Studio couture')}</div>
+              <div class="ss-modal-section">
+                <div class="ss-modal-label">👗 Lingerie, Attire &amp; Fabrics</div>
+                <div style="font-size:12.5px; color:var(--ui-text);">${escapeHtml(va.attireAndFabrics || 'Studio couture')}</div>
               </div>
-              <div style="background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:10px 12px;">
-                <div style="font-size:10.5px; font-weight:800; color:#fbbf24; text-transform:uppercase; margin-bottom:4px;">🏛️ Architectural Setting &amp; Backdrop</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.settingAndArchitecture || 'Private studio set')}</div>
+              <div class="ss-modal-section">
+                <div class="ss-modal-label">🏛️ Architectural Setting &amp; Backdrop</div>
+                <div style="font-size:12.5px; color:var(--ui-text);">${escapeHtml(va.settingAndArchitecture || 'Private studio set')}</div>
               </div>
-              <div style="background:rgba(168,85,247,0.06); border:1px solid rgba(168,85,247,0.25); border-radius:10px; padding:10px 12px;">
-                <div style="font-size:10.5px; font-weight:800; color:#c084fc; text-transform:uppercase; margin-bottom:4px;">💡 Lighting &amp; Cinematography</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.lightingAndColor || 'High-contrast 4K studio key-lighting')}</div>
+              <div class="ss-modal-section">
+                <div class="ss-modal-label">💡 Lighting &amp; Cinematography</div>
+                <div style="font-size:12.5px; color:var(--ui-text);">${escapeHtml(va.lightingAndColor || 'High-contrast 4K studio key-lighting')}</div>
               </div>
-              <div style="background:rgba(244,63,94,0.06); border:1px solid rgba(244,63,94,0.25); border-radius:10px; padding:10px 12px;">
-                <div style="font-size:10.5px; font-weight:800; color:#fb7185; text-transform:uppercase; margin-bottom:4px;">📐 Pose Geometry &amp; Framing</div>
-                <div style="font-size:12.5px; color:#f1f5f9;">${escapeHtml(va.poseAndFraming || 'Expressive close-up portraiture')}</div>
+              <div class="ss-modal-section">
+                <div class="ss-modal-label">📐 Pose Geometry &amp; Framing</div>
+                <div style="font-size:12.5px; color:var(--ui-text);">${escapeHtml(va.poseAndFraming || 'Expressive close-up portraiture')}</div>
               </div>
             </div>
 
-            <div style="background:rgba(16,185,129,0.06); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px 14px;">
+            <div class="ss-modal-section">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-                <span style="font-size:11px; font-weight:800; color:#34d399; text-transform:uppercase;">
+                <span class="ss-modal-label" style="margin:0; color:var(--ui-text);">
                   ✍️ ${escapeHtml(report.persona?.name || 'Studio')} Editorial Synopsis (${escapeHtml(report.modelUsed || 'Synthesizer')})
                 </span>
-                <span style="font-size:11px; color:#94a3b8; font-family:monospace;">
+                <span style="font-size:11px; color:var(--ui-text-muted); font-family:var(--ui-font-mono, monospace);">
                   Frame: ${escapeHtml(tel.format || 'COVER')} ${escapeHtml(tel.width || 1400)}×${escapeHtml(tel.height || 933)} • Scrubber Frames: ${escapeHtml(tel.scrubberKeyframesFound || 0)} ${report.savedToDb ? '• ✅ Saved to SQLite DB' : ''}
                 </span>
               </div>
-              <div style="font-size:13px; line-height:1.55; color:#f8fafc; margin-bottom:8px;">${escapeHtml(va.editorialSynopsis || '')}</div>
+              <div style="font-size:13px; line-height:1.55; color:var(--ui-text); margin-bottom:8px;">${escapeHtml(va.editorialSynopsis || '')}</div>
               <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                ${(va.suggestedTags || []).map(t => `<span style="font-size:11.5px; color:#cbd5e1;">#${escapeHtml(t)}</span>`).join(' <span style="opacity:0.4;">·</span> ')}
+                ${(va.suggestedTags || []).map(t => `<span style="font-size:11.5px; color:var(--ui-text-muted);">#${escapeHtml(t)}</span>`).join(' <span style="opacity:0.4;">·</span> ')}
               </div>
             </div>
           `;
         }
       } catch (err) {
         if (stage) {
-          stage.innerHTML = `<div style="padding:16px; color:#fb7185;">Error running vision inspection: ${escapeHtml(err.message)}</div>`;
+          stage.innerHTML = `<div style="padding:16px; color:var(--ui-danger, #ef4444);">Error running vision inspection: ${escapeHtml(err.message)}</div>`;
         }
       }
     }
@@ -998,27 +1090,27 @@
     modal.className = 'ss-modal-backdrop';
     modal.innerHTML = `
       <div class="ss-modal-card" style="max-width:680px;" onclick="event.stopPropagation()">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:12px;">
-          <h3 style="margin:0; font-size:18px; font-weight:800; color:#fff;">⌨️ StudioSites Unified Keyboard Protocol</h3>
+        <div class="ss-modal-header">
+          <h3 class="ss-modal-title">⌨️ StudioSites Unified Keyboard Protocol</h3>
           <button type="button" class="ss-eco-btn" onclick="document.getElementById('ssKeyboardShortcutsModal').remove()">✕ Close (Esc)</button>
         </div>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:14px; font-size:13px;">
-          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
-            <div style="font-weight:800; color:#38bdf8; margin-bottom:8px; font-size:11.5px; text-transform:uppercase;">Navigation &amp; Ecosystem</div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Focus Global Search</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">/</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>AI Vision &amp; Persona Studio</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + V</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Biometric Comparison Modal</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + C</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>REST API v1 Explorer</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + A</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Top Hub Bar</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Alt + S</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Keyboard Cheat-Sheet</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">?</kbd></div>
+          <div class="ss-modal-section">
+            <div class="ss-modal-label">Navigation &amp; Ecosystem</div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Focus Global Search</span><kbd class="ss-modal-kbd">/</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>AI Vision &amp; Persona Studio</span><kbd class="ss-modal-kbd">Alt + V</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Biometric Comparison Modal</span><kbd class="ss-modal-kbd">Alt + C</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>REST API v1 Explorer</span><kbd class="ss-modal-kbd">Alt + A</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Top Hub Bar</span><kbd class="ss-modal-kbd">Alt + S</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Keyboard Cheat-Sheet</span><kbd class="ss-modal-kbd">?</kbd></div>
           </div>
-          <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
-            <div style="font-weight:800; color:#fb7185; margin-bottom:8px; font-size:11.5px; text-transform:uppercase;">Cinema &amp; Lightbox Playback</div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Play / Pause Active Video</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Space / K</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Rewind / Fast-Forward 10s</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">J / L</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Fullscreen</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">F</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Audio Mute</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">M</kbd></div>
-            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Close Active Modal</span><kbd style="background:#1e293b; padding:2px 7px; border-radius:4px; font-family:monospace;">Esc</kbd></div>
+          <div class="ss-modal-section">
+            <div class="ss-modal-label">Cinema &amp; Lightbox Playback</div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Play / Pause Active Video</span><kbd class="ss-modal-kbd">Space / K</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Rewind / Fast-Forward 10s</span><kbd class="ss-modal-kbd">J / L</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Fullscreen</span><kbd class="ss-modal-kbd">F</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Toggle Audio Mute</span><kbd class="ss-modal-kbd">M</kbd></div>
+            <div style="display:flex; justify-content:space-between; padding:4px 0;"><span>Close Active Modal</span><kbd class="ss-modal-kbd">Esc</kbd></div>
           </div>
         </div>
       </div>
@@ -1107,35 +1199,36 @@
 
       const wrap = document.createElement('div');
       wrap.id = 'firstRunSetupModal';
-      wrap.style.cssText = 'position:fixed;inset:0;z-index:999995;background:rgba(6,8,13,0.92);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-y:auto;';
+      wrap.className = 'ss-modal-backdrop';
+      wrap.style.zIndex = '999995';
       wrap.innerHTML = `
-        <div style="background:linear-gradient(145deg,#131826,#0b0f19);border:1px solid rgba(212,175,55,0.4);border-radius:18px;max-width:540px;width:100%;padding:28px;color:#f1f5f9;box-shadow:0 24px 64px rgba(0,0,0,0.75);position:relative;">
-          <button type="button" id="setupDismissBtn" title="Close Setup Wizard" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.16);color:#cbd5e1;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px;">✕</button>
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-            <span style="font-size:28px;">🎬</span>
+        <div class="ss-modal-card" style="max-width:540px;position:relative;">
+          <button type="button" id="setupDismissBtn" class="ss-eco-btn" title="Close Setup Wizard" style="position:absolute;top:16px;right:16px;">✕</button>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-right:36px;">
+            <span style="font-size:26px;">🎬</span>
             <div>
-              <h2 style="margin:0;font-size:20px;font-weight:700;color:#fff;">${escapeHtml(st.studioName || 'StudioSites')} — Basic Setup</h2>
-              <div style="font-size:12px;color:#94a3b8;">Configure your initial vault preferences (editable anytime in Settings)</div>
+              <h2 class="ss-modal-title">${escapeHtml(st.studioName || 'StudioSites')} — Basic Setup</h2>
+              <div class="ss-modal-subtitle">Configure your initial vault preferences (editable anytime in Settings)</div>
             </div>
           </div>
 
-          <div style="margin-top:18px;display:flex;flex-direction:column;gap:14px;">
+          <div style="margin-top:16px;display:flex;flex-direction:column;gap:12px;">
             <!-- 1. Media Library Folder -->
-            <div style="padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);">
-              <label for="setupMediaPathInput" style="display:block;font-size:12px;font-weight:600;color:#cbd5e1;margin-bottom:6px;">📁 Primary Media Library Folder</label>
+            <div class="ss-modal-section">
+              <label for="setupMediaPathInput" class="ss-modal-label">📁 Primary Media Library Folder</label>
               <div style="display:flex;gap:8px;">
-                <input type="text" id="setupMediaPathInput" value="${String(st.mediaPath || './media').replace(/"/g, '&quot;')}" placeholder="e.g. D:\\Media\\Studio" style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12.5px;font-family:monospace;">
-                <button type="button" id="setupCheckPathBtn" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(0,229,255,0.35);background:rgba(0,229,255,0.12);color:#67e8f9;font-size:12px;font-weight:600;cursor:pointer;">Check</button>
+                <input type="text" id="setupMediaPathInput" class="ss-modal-input" value="${String(st.mediaPath || './media').replace(/"/g, '&quot;')}" placeholder="e.g. D:\\Media\\Studio" style="flex:1;font-family:var(--ui-font-mono, monospace);">
+                <button type="button" id="setupCheckPathBtn" class="ss-eco-btn ss-eco-btn--accent">Check</button>
               </div>
-              <div id="setupPathStatus" style="font-size:11px;color:#94a3b8;margin-top:5px;">Leave default if you haven't mounted local media yet.</div>
+              <div id="setupPathStatus" style="font-size:11.5px;color:var(--ui-text-muted);margin-top:6px;">Leave default if you haven't mounted local media yet.</div>
             </div>
 
             <!-- 2. Demo Showcase Data Checkbox -->
-            <label style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(212,175,55,0.06);border:1px solid rgba(212,175,55,0.28);cursor:pointer;">
-              <input type="checkbox" id="setupDemoDataCheckbox" checked style="margin-top:3px;width:16px;height:16px;accent-color:#d4af37;cursor:pointer;">
+            <label class="ss-modal-section" style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;">
+              <input type="checkbox" id="setupDemoDataCheckbox" checked style="margin-top:3px;width:16px;height:16px;accent-color:var(--ui-accent, #3b82f6);cursor:pointer;">
               <div>
-                <div style="font-size:13px;font-weight:600;color:#fbbf24;margin-bottom:2px;">Enable Demo Showcase Data</div>
-                <div style="font-size:11.5px;color:#94a3b8;line-height:1.4;">
+                <div style="font-size:13px;font-weight:600;color:var(--ui-text);margin-bottom:2px;">Enable Demo Showcase Data</div>
+                <div style="font-size:11.5px;color:var(--ui-text-muted);line-height:1.4;">
                   Pre-populate sample releases, performer profiles, and silhouettes. Uncheck for a clean empty vault.
                 </div>
               </div>
@@ -1144,8 +1237,8 @@
             <!-- 3. Look & Measurements -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div>
-                <label for="setupThemeSelect" style="display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">🎨 Visual Theme</label>
-                <select id="setupThemeSelect" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12.5px;">
+                <label for="setupThemeSelect" class="ss-modal-label">🎨 Visual Theme</label>
+                <select id="setupThemeSelect" class="ss-modal-select">
                   <option value="theme-nexora" ${st.theme === 'theme-nexora' ? 'selected' : ''}>🔮 Nexora Dark</option>
                   <option value="theme-gold" ${st.theme === 'theme-gold' ? 'selected' : ''}>👑 Gold Luxury</option>
                   <option value="theme-ruby" ${st.theme === 'theme-ruby' ? 'selected' : ''}>🌹 Ruby Crimson</option>
@@ -1155,8 +1248,8 @@
                 </select>
               </div>
               <div>
-                <label for="setupUnitsSelect" style="display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">📐 Biometric Units</label>
-                <select id="setupUnitsSelect" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12.5px;">
+                <label for="setupUnitsSelect" class="ss-modal-label">📐 Biometric Units</label>
+                <select id="setupUnitsSelect" class="ss-modal-select">
                   <option value="metric" ${st.biometricUnit !== 'imperial' ? 'selected' : ''}>Metric (cm / kg)</option>
                   <option value="imperial" ${st.biometricUnit === 'imperial' ? 'selected' : ''}>Imperial (in / lbs)</option>
                 </select>
@@ -1164,38 +1257,38 @@
             </div>
 
             <!-- 4. Permalinks & Automation -->
-            <div style="display:grid;grid-template-columns:1fr;gap:8px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);">
+            <div class="ss-modal-section" style="display:grid;grid-template-columns:1fr;gap:8px;">
               <div>
-                <label for="setupPermalinkSelect" style="display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:5px;">🔗 URL Permalink Style</label>
-                <select id="setupPermalinkSelect" style="width:100%;padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);background:#070a12;color:#f8fafc;font-size:12px;">
+                <label for="setupPermalinkSelect" class="ss-modal-label">🔗 URL Permalink Style</label>
+                <select id="setupPermalinkSelect" class="ss-modal-select">
                   <option value="numeric_slug" ${st.permalinkPreset === 'numeric_slug' ? 'selected' : ''}>/scenes/111-performer-name (Recommended)</option>
                   <option value="clean_slug" ${st.permalinkPreset === 'clean_slug' ? 'selected' : ''}>/scenes/performer-name (Clean Slug)</option>
                   <option value="default" ${st.permalinkPreset === 'default' ? 'selected' : ''}>/scenes/111 (Numeric ID)</option>
                 </select>
               </div>
-              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;margin-top:4px;">
-                <input type="checkbox" id="setupAutoWatchCheckbox" ${st.autoWatch !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ui-text-muted);cursor:pointer;margin-top:4px;">
+                <input type="checkbox" id="setupAutoWatchCheckbox" ${st.autoWatch !== false ? 'checked' : ''} style="accent-color:var(--ui-accent, #3b82f6);">
                 <span>Auto-watch media folder for new drops</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="setupAutoSyncCheckbox" ${st.autoSync !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ui-text-muted);cursor:pointer;">
+                <input type="checkbox" id="setupAutoSyncCheckbox" ${st.autoSync !== false ? 'checked' : ''} style="accent-color:var(--ui-accent, #3b82f6);">
                 <span>Auto-sync official metadata &amp; upcoming schedule</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="setupAutostartCheckbox" ${st.autostart ? 'checked' : ''} style="accent-color:#00e5ff;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ui-text-muted);cursor:pointer;">
+                <input type="checkbox" id="setupAutostartCheckbox" ${st.autostart ? 'checked' : ''} style="accent-color:var(--ui-accent, #3b82f6);">
                 <span>🚀 Start automatically on system login (Autostart)</span>
               </label>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
-                  <input type="checkbox" id="setupNotificationsCheckbox" ${st.notificationsEnabled !== false ? 'checked' : ''} style="accent-color:#00e5ff;">
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ui-text-muted);cursor:pointer;">
+                  <input type="checkbox" id="setupNotificationsCheckbox" ${st.notificationsEnabled !== false ? 'checked' : ''} style="accent-color:var(--ui-accent, #3b82f6);">
                   <span>🔔 Enable Desktop Notifications</span>
                 </label>
-                <button type="button" id="setupTestNotifBtn" style="padding:3px 9px;border-radius:6px;border:1px solid rgba(0,229,255,0.35);background:rgba(0,229,255,0.1);color:#67e8f9;font-size:11px;font-weight:600;cursor:pointer;">Test</button>
+                <button type="button" id="setupTestNotifBtn" class="ss-eco-btn" style="min-height:26px;padding:2px 9px;font-size:11px;">Test</button>
               </div>
             </div>
           </div>
 
-          <button type="button" id="setupCompleteBtn" style="margin-top:20px;width:100%;padding:12px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4af37,#b45309);color:#000;font-size:14px;font-weight:700;cursor:pointer;">
+          <button type="button" id="setupCompleteBtn" class="ss-modal-cta" style="margin-top:18px;">
             🚀 Save Basic Config &amp; Enter Vault
           </button>
         </div>
@@ -1340,11 +1433,11 @@
         <div class="ss-hm-playhead" style="position:absolute;top:0;bottom:0;left:0%;width:2px;background:#fbbf24;box-shadow:0 0 6px #fbbf24;pointer-events:none;"></div>
         <div class="ss-hm-loop-band" style="display:none;position:absolute;top:0;bottom:0;background:rgba(251,191,36,0.22);border-left:2px solid #fbbf24;border-right:2px solid #fbbf24;pointer-events:none;"></div>
       </div>
-      <div class="ss-hm-tooltip" style="display:none;position:absolute;bottom:52px;transform:translateX(-50%);background:#070a12;border:1px solid rgba(0,229,255,0.5);border-radius:8px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,0.75);pointer-events:none;z-index:100;">
-        <canvas width="144" height="81" style="display:block;border-radius:5px;background:#05070d;"></canvas>
-        <div class="ss-hm-tip-time" style="text-align:center;font-size:11px;font-weight:700;color:#67e8f9;margin-top:3px;">0:00</div>
+      <div class="ss-hm-tooltip" style="display:none;position:absolute;bottom:52px;transform:translateX(-50%);background:var(--ui-surface-elevated, #0f172a);border:1px solid var(--ui-border-strong, rgba(255,255,255,0.18));border-radius:var(--ui-radius-md, 8px);padding:4px;box-shadow:var(--ui-shadow-panel, 0 10px 28px rgba(0,0,0,0.45));pointer-events:none;z-index:100;">
+        <canvas width="144" height="81" style="display:block;border-radius:var(--ui-radius-xs, 4px);background:var(--ui-surface, #0b1019);"></canvas>
+        <div class="ss-hm-tip-time" style="text-align:center;font-size:11px;font-weight:600;color:var(--ui-text, #f8fafc);font-variant-numeric:tabular-nums;margin-top:3px;">0:00</div>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:11px;color:#94a3b8;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:11px;color:var(--ui-text-muted, #94a3b8);">
         <span>🔥 Engagement Heatmap &amp; Hover Scrubbing Filmstrip (click bar to seek)</span>
         <div style="display:flex;align-items:center;gap:6px;">
           <button type="button" class="ss-eco-btn ss-hm-btn-a" title="Set Loop Start (A)">🔁 Set A</button>
@@ -1525,44 +1618,44 @@
         <h2 class="admin-card-title">🚀 System Autostart &amp; Native Desktop Notifications</h2>
         <span class="admin-badge badge-info" id="adminAutostartPlatformBadge">Loading...</span>
       </div>
-      <div style="padding:16px 0; display:grid; grid-template-columns:1fr 1fr; gap:18px;">
-        <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-          <div style="font-size:13px; font-weight:700; color:#f8fafc; margin-bottom:8px;">System Startup (Autostart)</div>
-          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:12.5px; color:#cbd5e1;">
-            <input type="checkbox" id="adminAutostartChk" style="margin-top:2px; width:16px; height:16px; accent-color:#00e5ff;">
+      <div style="padding:16px 18px; display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="ss-modal-section">
+          <div style="font-size:13px; font-weight:700; color:var(--admin-text-main, var(--ui-text)); margin-bottom:8px;">System Startup (Autostart)</div>
+          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:12.5px; color:var(--admin-text-muted, var(--ui-text-muted));">
+            <input type="checkbox" id="adminAutostartChk" style="margin-top:2px; width:16px; height:16px; accent-color:var(--ui-accent, #3b82f6);">
             <div>
-              <div style="font-weight:600; color:#fff;">Start automatically on system login</div>
-              <div id="adminAutostartHint" style="font-size:11.5px; color:#94a3b8; margin-top:3px;">Checking OS autostart support...</div>
+              <div style="font-weight:600; color:var(--admin-text-main, var(--ui-text));">Start automatically on system login</div>
+              <div id="adminAutostartHint" style="font-size:11.5px; color:var(--admin-text-dim, var(--ui-text-muted)); margin-top:3px;">Checking OS autostart support...</div>
             </div>
           </label>
         </div>
 
-        <div style="padding:14px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
+        <div class="ss-modal-section">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-            <span style="font-size:13px; font-weight:700; color:#f8fafc;">Desktop Notifications</span>
+            <span style="font-size:13px; font-weight:700; color:var(--admin-text-main, var(--ui-text));">Desktop Notifications</span>
             <button type="button" id="adminTestNotifBtn" class="admin-btn-action" style="padding:3px 10px; font-size:11.5px;">🔔 Test Notification</button>
           </div>
-          <div style="display:flex; flex-direction:column; gap:7px; font-size:12px; color:#cbd5e1;">
+          <div style="display:flex; flex-direction:column; gap:7px; font-size:12px; color:var(--admin-text-muted, var(--ui-text-muted));">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="checkbox" id="adminNotifEnabledChk" style="accent-color:#00e5ff;">
-              <strong style="color:#fff;">Enable Native Desktop Notifications</strong>
+              <input type="checkbox" id="adminNotifEnabledChk" style="accent-color:var(--ui-accent, #3b82f6);">
+              <strong style="color:var(--admin-text-main, var(--ui-text));">Enable Native Desktop Notifications</strong>
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-left:18px;">
-              <input type="checkbox" id="adminNotifNewMediaChk" style="accent-color:#00e5ff;">
+              <input type="checkbox" id="adminNotifNewMediaChk" style="accent-color:var(--ui-accent, #3b82f6);">
               <span>Notify on new media drops</span>
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-left:18px;">
-              <input type="checkbox" id="adminNotifBatchAiChk" style="accent-color:#00e5ff;">
+              <input type="checkbox" id="adminNotifBatchAiChk" style="accent-color:var(--ui-accent, #3b82f6);">
               <span>Notify when Batch AI Vision / Silhouette Sync finishes</span>
             </label>
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding-left:18px;">
-              <input type="checkbox" id="adminNotifMetaSyncChk" style="accent-color:#00e5ff;">
+              <input type="checkbox" id="adminNotifMetaSyncChk" style="accent-color:var(--ui-accent, #3b82f6);">
               <span>Notify on metadata sync &amp; upcoming schedule alerts</span>
             </label>
           </div>
         </div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--admin-border, var(--ui-border)); padding:12px 18px;">
         <span id="adminAutostartNotifStatus" style="font-size:12px; color:#94a3b8;">Changes apply immediately to OS startup &amp; notification config.</span>
         <button type="button" id="adminSaveAutostartNotifBtn" class="admin-btn-action admin-btn-accent">💾 Save Autostart &amp; Notifications</button>
       </div>

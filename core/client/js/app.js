@@ -2073,13 +2073,13 @@ function renderFeaturedSpotlightCard(m, rank) {
               <a href="#/models/${safeSlugUrl}" class="btn-primary">
                 View ${safeName}'s Complete Archive &rarr;
               </a>
-              <button class="btn-secondary" style="border-color:rgba(245, 158, 11, 0.5); color:#fbbf24; font-weight:700;" onclick="openPerformerCertificateModal('${safeSlugJs}')" title="Generate Official #${rank} Featured Star Hall of Fame Award Certificate">
+              <button class="btn-secondary" onclick="openPerformerCertificateModal('${safeSlugJs}')" title="Generate Official #${rank} Featured Star Hall of Fame Award Certificate">
                 🏆 #${rank} Award Certificate
               </button>
-              <button class="btn-secondary" style="border-color:rgba(0, 229, 255, 0.35); color:#38bdf8;" onclick="openPerformerIdCardModal('${safeSlugJs}')" title="Generate VIP Studio ID / Work Card">
+              <button class="btn-secondary" onclick="openPerformerIdCardModal('${safeSlugJs}')" title="Generate VIP Studio ID / Work Card">
                 🪪 Studio ID
               </button>
-              <button class="btn-secondary" style="border-color:rgba(244, 63, 94, 0.45); color:#fb7185;" onclick="openPerformerMagazineModal('${safeSlugJs}')" title="Generate Luxury Editorial Magazine Cover">
+              <button class="btn-secondary" onclick="openPerformerMagazineModal('${safeSlugJs}')" title="Generate Luxury Editorial Magazine Cover">
                 📰 Magazine Cover
               </button>
               <button class="btn-secondary" onclick="openPerformerCvModal('${safeSlugJs}', 'comp-card')" title="Generate Talent CV & Comp Card">
@@ -2093,12 +2093,12 @@ function renderFeaturedSpotlightCard(m, rank) {
         </div>
 
         ${mSets.length > 0 ? `
-          <div style="margin-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 18px;">
+          <div style="margin-top: 14px; border-top: 1px solid var(--ui-border, rgba(255,255,255,0.08)); padding-top: 18px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-              <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim);">
-                Recent Spotlight Releases <span style="color: var(--text-secondary); font-weight: 600;">(${Math.min(mSets.length, 16)}${(m.set_count || 0) > 16 ? ` of ${Number(m.set_count)}` : ''})</span>
+              <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.01em; color: var(--ui-text-muted, var(--text-dim));">
+                Recent Spotlight Releases <span style="color: var(--ui-text-subtle, var(--text-secondary)); font-weight: 600;">(${Math.min(mSets.length, 16)}${(m.set_count || 0) > 16 ? ` of ${Number(m.set_count)}` : ''})</span>
               </div>
-              <a href="#/models/${safeSlugUrl}" style="font-size: 11.5px; font-weight: 700; color: var(--accent-cyan, #00e5ff); text-decoration: none;">
+              <a href="#/models/${safeSlugUrl}" style="font-size: 12px; font-weight: 600; color: var(--ui-accent, var(--accent-cyan)); text-decoration: none;">
                 Explore All ${Number(m.set_count || mSets.length)} Releases &rarr;
               </a>
             </div>
@@ -2106,11 +2106,11 @@ function renderFeaturedSpotlightCard(m, rank) {
               ${mSets.slice(0, 16).map(s => {
                 const isRelMissing = Boolean(isMissing || s.is_missing);
                 return `
-                <a href="#/sets/${encodeURIComponent(s.slug || '')}" class="featured-spotlight-release-card${isRelMissing ? ' is-missing' : ''}" style="position:relative; aspect-ratio:16/10; border-radius:var(--radius-sm); overflow:hidden; border:1px solid var(--border-light); background:#0c0d12; display:block; transition:transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;" title="${escapeHtml(s.title || '')}" onmouseover="this.style.borderColor='var(--accent-gold)'; this.style.transform='translateY(-2px) scale(1.03)'; this.style.boxShadow='0 8px 20px rgba(0,0,0,0.55)';" onmouseout="this.style.borderColor='var(--border-light)'; this.style.transform='none'; this.style.boxShadow='none';">
+                <a href="#/sets/${encodeURIComponent(s.slug || '')}" class="featured-spotlight-release-card${isRelMissing ? ' is-missing' : ''}" title="${escapeHtml(s.title || '')}">
                   <img src="${sanitizeHtmlUrl(s.cover_image, '/assets/demo/cover.webp')}" alt="${escapeHtml(s.title || '')}" class="featured-spotlight-release-img${isRelMissing ? ' is-missing' : ''}" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;" loading="lazy">
                   <div style="position:absolute; inset:auto 0 0 0; padding:16px 7px 5px; background:linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 60%, transparent 100%); display:flex; align-items:center; justify-content:space-between; gap:6px; pointer-events:none;">
                     <span style="font-size:10.5px; font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${s.set_number ? '#' + Number(s.set_number) : escapeHtml(s.title || '')}</span>
-                    <span style="background:rgba(0,0,0,0.75); border:1px solid rgba(255,255,255,0.14); font-size:9.5px; font-weight:700; padding:1px 5px; border-radius:3px; color:#fff; flex-shrink:0;">${(s.type === 'video' || s.type === 'hybrid' || s.video_duration > 0) ? '▶ 4K' : ('📷 ' + (Number(s.photo_count) || ''))}</span>
+                    <span style="background:rgba(10,14,22,0.82); border:1px solid rgba(255,255,255,0.16); font-size:9.5px; font-weight:700; padding:1px 5px; border-radius:4px; color:#f8fafc; flex-shrink:0;">${(s.type === 'video' || s.type === 'hybrid' || s.video_duration > 0) ? '▶ 4K' : ('📷 ' + (Number(s.photo_count) || ''))}</span>
                   </div>
                 </a>
               `;
@@ -2183,7 +2183,7 @@ async function renderFeatured(container) {
         <p class="page-subtitle">The top 5 resident studio headliners ranked by exclusive catalog releases, photo stills, and cinema footage.</p>
       </div>
       <div class="header-actions" style="display:flex; gap:10px; align-items:center;">
-        <button type="button" class="btn-secondary" style="padding:8px 16px; font-size:12.5px; font-weight:700; border-color:rgba(245, 158, 11, 0.5); color:#fbbf24;" onclick="openPerformerCertificateModal('${topFive[0]?.slug || ''}')">
+        <button type="button" class="btn-secondary" onclick="openPerformerCertificateModal('${topFive[0]?.slug || ''}')">
           🏆 Top 5 Hall of Fame Certificates
         </button>
         <a href="#/models" class="filter-pill">Alphabetical Directory (${models.length}) &rarr;</a>
@@ -2196,10 +2196,10 @@ async function renderFeatured(container) {
     </div>
 
     <!-- Explore All Performers Callout -->
-    <div style="text-align:center; padding:36px 20px 48px; border-top:1px solid rgba(255,255,255,0.06); margin-top:20px;">
-      <h3 style="font-size:20px; font-weight:800; color:#fff; margin-bottom:8px;">Discover the Complete Resident Roster</h3>
-      <p style="color:var(--text-dim); font-size:14px; margin-bottom:20px;">Explore all ${models.length} resident performers across all studio collections.</p>
-      <a href="#/models" class="btn-primary" style="display:inline-block; padding:12px 28px; font-size:14px;">
+    <div style="text-align:center; padding:36px 20px 48px; border-top:1px solid var(--ui-border, rgba(255,255,255,0.08)); margin-top:20px;">
+      <h3 class="ss-section-heading" style="font-size:20px; margin-bottom:8px;">Discover the Complete Resident Roster</h3>
+      <p style="color:var(--ui-text-muted, var(--text-dim)); font-size:14px; margin-bottom:20px;">Explore all ${models.length} resident performers across all studio collections.</p>
+      <a href="#/models" class="btn-primary" style="display:inline-flex; padding:10px 24px; font-size:14px;">
         Browse All Performers in Directory &rarr;
       </a>
     </div>
@@ -3617,13 +3617,13 @@ async function renderSetDetail(container, slug, urlParams = null) {
               </div>
 
               ${(enrichedClips.length <= 1 && scenesWithTimestamps.length > 0) ? `
-                <div class="set-scenes-container" style="margin-top:16px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.08); border-radius:var(--radius-md); padding:16px;">
+                <div class="set-scenes-container ss-panel-box" style="margin-top:16px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-                    <div style="font-weight:700; font-size:14px; color:#fff; display:flex; align-items:center; gap:8px;">
+                    <div class="ss-section-heading" style="font-size:14px; display:flex; align-items:center; gap:8px;">
                       <span>🎬 Official Studio Scene Breakdown</span>
-                      <span style="font-size:11px; background:rgba(0,229,255,0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px; font-weight:700;">${scenesWithTimestamps.length} Chapters</span>
+                      <span class="ss-count-tag">${scenesWithTimestamps.length} Chapters</span>
                     </div>
-                    <span style="font-size:12px; color:var(--text-dim);">Click any chapter card to jump to timestamp</span>
+                    <span style="font-size:12px; color:var(--ui-text-muted, var(--text-dim));">Click any chapter card to jump to timestamp</span>
                   </div>
                   <div class="set-scenes-grid">
                     ${scenesWithTimestamps.map((sc, scIdx) => {
@@ -3635,7 +3635,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
                             ${sc.length ? `<span class="scene-duration-pill">${formatDuration(sc.length)}</span>` : ''}
                           </div>
                           ${sc.description ? `<p class="scene-desc-text">${escapeHtml(sc.description)}</p>` : ''}
-                          <div class="scene-play-cue" style="font-size:11px; color:var(--accent-cyan); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
+                          <div class="scene-play-cue" style="font-size:11px; color:var(--ui-accent, var(--accent-cyan)); font-weight:600; display:flex; align-items:center; gap:4px; margin-top:2px;">
                             <span>▶ Start at ${formatDuration(sc.startSec)}</span>
                           </div>
                         </div>
@@ -3656,8 +3656,8 @@ async function renderSetDetail(container, slug, urlParams = null) {
         <section>
           <div class="set-controls-bar">
             <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-              <div style="font-size:14px; font-weight:700; color:#fff;">
-                Photo Gallery <span style="color:var(--accent-ruby); font-weight:700;">(${photos.length} Images)</span>
+              <div class="ss-section-heading" style="font-size:14px;">
+                Photo Gallery <span style="color:var(--ui-text-muted, var(--text-dim)); font-weight:600;">(${photos.length} Images)</span>
               </div>
             </div>
             
@@ -3690,7 +3690,7 @@ async function renderSetDetail(container, slug, urlParams = null) {
         <div class="set-desc-header" style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div class="set-desc-title-group" style="display:flex; align-items:center; gap:8px;">
             <span class="set-desc-label">📸 Official Studio Preview Stills</span>
-            <span style="font-size:11px; background:rgba(0,212,255,0.15); color:var(--accent-cyan); padding:2px 8px; border-radius:10px; font-weight:700;">15 Master Stills</span>
+            <span class="ss-count-tag">15 Master Stills</span>
           </div>
           <div class="set-desc-actions-right">
             <button type="button" class="btn-secondary" style="font-size:12px; padding:4px 12px; display:flex; align-items:center; gap:6px;" onclick="openOfficialSamplesLightbox(${Number(set.set_number) || 0})">
@@ -4006,7 +4006,7 @@ window.triggerScanCoStars = async function(setId, slug) {
   container.innerHTML = `
     <div style="display:flex; align-items:center; gap:12px; padding:8px 0;">
       <div class="spinner" style="width:20px; height:20px; border-width:2px;"></div>
-      <span style="font-size:13px; color:#fff;">Analyzing set stills with UltraFace & ArcFace ONNX...</span>
+      <span style="font-size:13px; color:var(--ui-text, var(--text-main));">Analyzing set stills with UltraFace & ArcFace ONNX...</span>
     </div>
   `;
 
@@ -4021,7 +4021,7 @@ window.triggerScanCoStars = async function(setId, slug) {
       container.innerHTML = `
         <div style="display:flex; align-items:center; gap:12px; padding:8px 0;">
           <div class="spinner" style="width:20px; height:20px; border-width:2px;"></div>
-          <span style="font-size:13px; color:#fff;">First-time setup: Enrolling performers for face matching...</span>
+          <span style="font-size:13px; color:var(--ui-text, var(--text-main));">First-time setup: Enrolling performers for face matching...</span>
         </div>
       `;
       await API.enrollAllPerformers(false);
@@ -4039,8 +4039,8 @@ window.triggerScanCoStars = async function(setId, slug) {
       <div class="costars-header">
         <div class="costars-title-wrap">
           <span class="costars-badge">🤖 AI Face Recognition</span>
-          <span style="font-size:14px; font-weight:800; color:#fff;">Performer Identification & Co-Stars</span>
-          <span style="font-size:12px; color:var(--text-dim); margin-left:6px;">(${res.stillsScanned} stills scanned • ${res.totalFacesDetected} faces detected)</span>
+          <span class="ss-section-heading" style="font-size:14px;">Performer Identification & Co-Stars</span>
+          <span style="font-size:12px; color:var(--ui-text-muted, var(--text-dim)); margin-left:6px;">(${res.stillsScanned} stills scanned • ${res.totalFacesDetected} faces detected)</span>
         </div>
         <button class="lb-btn lb-btn-close" style="font-size:16px; padding:2px 8px; cursor:pointer;" onclick="closeCoStarsPanel()" title="Close">&times;</button>
       </div>
@@ -5505,7 +5505,7 @@ function createCollectionsSwitcherHtml(activeId) {
         🏛️ All Collections
       </a>
       ${collections.map(c => `
-        <a href="${c.url}" class="filter-pill ${String(activeId) === c.id ? 'active' : ''}" style="white-space:nowrap; text-decoration:none; font-size:12px; ${String(activeId) === c.id ? 'background:rgba(0,229,255,0.2); border-color:var(--accent-cyan); color:var(--accent-cyan); font-weight:700;' : ''}">
+        <a href="${c.url}" class="filter-pill ${String(activeId) === c.id ? 'active' : ''}" style="white-space:nowrap; text-decoration:none; font-size:12px;">
           ${c.icon} #${c.id} ${c.title}
         </a>
       `).join('')}
@@ -5605,22 +5605,22 @@ async function renderCollectionsHub(container) {
           <div class="col-card-link">Explore Collection #5 &rarr;</div>
         </a>
 
-        <a href="#/collections/6" class="collection-portal-card highlight-col" style="border-color:rgba(0,229,255,0.3); background:linear-gradient(145deg, rgba(0,229,255,0.06), var(--bg-card));">
+        <a href="#/collections/6" class="collection-portal-card highlight-col ss-col-accent-a">
           <div class="col-card-icon">🏝️</div>
-          <div class="col-card-badge" style="color:var(--accent-cyan);">COLLECTION #6</div>
+          <div class="col-card-badge">Collection #6</div>
           <h3 class="col-card-title">Exotic Destinations</h3>
           <p class="col-card-desc">Dedicated showcase of 24 official filming regions worldwide (Mayan Riviera, French Polynesia, Palau, Faroe Islands, Costa Rica, Croatia, New Zealand, etc.).</p>
-          <div class="col-card-stat" style="color:var(--accent-cyan);">${regions.length || 24} Filming Destinations</div>
-          <div class="col-card-link" style="color:var(--accent-cyan);">Explore Collection #6 &rarr;</div>
+          <div class="col-card-stat">${regions.length || 24} Filming Destinations</div>
+          <div class="col-card-link">Explore Collection #6 &rarr;</div>
         </a>
 
-        <a href="#/collections/7" class="collection-portal-card highlight-col" style="border-color:rgba(244,63,94,0.35); background:linear-gradient(145deg, rgba(244,63,94,0.08), var(--bg-card));">
+        <a href="#/collections/7" class="collection-portal-card highlight-col ss-col-accent-b">
           <div class="col-card-icon">👭</div>
-          <div class="col-card-badge" style="color:#fb7185;">COLLECTION #7</div>
+          <div class="col-card-badge">Collection #7</div>
           <h3 class="col-card-title">Lesbian (Multi-Performer)</h3>
           <p class="col-card-desc">Automatically indexed duo and multi-performer releases whenever 2 or more models appear in the same studio shoot.</p>
-          <div class="col-card-stat" style="color:#fb7185;">${stats.lesbianSetCount || 0} Vault Releases (95 Official)</div>
-          <div class="col-card-link" style="color:#fb7185;">Explore Collection #7 &rarr;</div>
+          <div class="col-card-stat">${stats.lesbianSetCount || 0} Vault Releases (95 Official)</div>
+          <div class="col-card-link">Explore Collection #7 &rarr;</div>
         </a>
       </div>
     </div>
@@ -5757,7 +5757,7 @@ async function renderAgeCollection(container, selectedAge = null) {
           <div>
             <div class="nationality-hero-title">
               <span>${activeAge !== 'all' ? `Age ${escapeHtml(activeAge)} Years Old` : 'All Recorded Performer Ages'}</span>
-              ${activeAge !== 'all' ? `<span class="logo-badge" style="background:rgba(255,42,95,0.18); color:var(--accent-ruby); border-color:rgba(255,42,95,0.4);">SELECTED</span>` : ''}
+              ${activeAge !== 'all' ? `<span class="ss-accent-tag">Selected</span>` : ''}
             </div>
             <div class="nationality-hero-desc">
               ${activeAge !== 'all'
@@ -5938,7 +5938,7 @@ async function renderNationalities(container, selectedCountry = null) {
           <div>
             <div class="nationality-hero-title">
               <span>${escapeHtml(countryDisplayName)}</span>
-              ${activeCountry !== 'all' ? `<span class="logo-badge" style="background:rgba(56,189,248,0.18); color:#38bdf8; border-color:rgba(56,189,248,0.4);">SELECTED</span>` : ''}
+              ${activeCountry !== 'all' ? `<span class="ss-accent-tag">Selected</span>` : ''}
             </div>
             <div class="nationality-hero-desc">
               ${activeCountry !== 'all'
@@ -6061,7 +6061,7 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
           <div class="models-title-group">
             <h1>
               <span>Collections #6: Exotic Filming Destinations</span>
-              <span class="logo-badge" style="background:rgba(0, 229, 255, 0.15); color:var(--accent-cyan); border-color:rgba(0, 229, 255, 0.4);">24 REGIONS</span>
+              <span class="ss-accent-tag">24 Regions</span>
             </h1>
             <p class="models-title-desc">
               Discover official InTheCrack filming expeditions across 24 pristine global destinations worldwide: from the Mayan Riviera and French Polynesia to Palau, the Faroe Islands, and Costa Rica.
@@ -6087,13 +6087,13 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
 
       ${activeRegion ? `
         <!-- Active Selected Region Hero Card -->
-        <div class="nationality-hero-card" style="border-color:rgba(0,229,255,0.4); background:linear-gradient(145deg, rgba(0,229,255,0.06), var(--bg-card));">
+        <div class="nationality-hero-card">
           <div class="nationality-hero-left">
             <div class="nationality-hero-flag" style="font-size:36px;">🏝️</div>
             <div>
               <div class="nationality-hero-title">
                 <span>${escapeHtml(activeRegion.name)}</span>
-                <span class="logo-badge" style="background:rgba(0,229,255,0.2); color:var(--accent-cyan); border-color:rgba(0,229,255,0.5);">REGION #${escapeHtml(activeRegion.id)}</span>
+                <span class="ss-accent-tag">Region #${escapeHtml(activeRegion.id)}</span>
               </div>
               <div class="nationality-hero-desc">
                 Official InTheCrack production location. Displaying sets and scenes filmed in <strong>${escapeHtml(activeRegion.name)}</strong>.
@@ -6103,7 +6103,7 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
 
           <div class="nationality-hero-stats">
             <div class="nationality-hero-stat">
-              <div class="num" style="color:var(--accent-cyan);">${regionSets.length}</div>
+              <div class="num">${regionSets.length}</div>
               <div class="lbl">Vault Releases</div>
             </div>
             <a href="#/destinations" class="btn-secondary" style="font-size:12px; padding:8px 14px;">
@@ -6113,9 +6113,9 @@ async function renderDestinationsCollection(container, selectedRegionId = null) 
         </div>
 
         <div style="margin-top:24px;">
-          <h2 style="font-size:18px; font-weight:800; color:#fff; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
+          <h2 class="ss-section-heading" style="font-size:18px; margin-bottom:14px; display:flex; align-items:center; gap:8px;">
             <span>Releases Filmed in ${escapeHtml(activeRegion.name)}</span>
-            <span style="font-size:12px; color:var(--text-dim); font-weight:500;">(${regionSets.length} sets found)</span>
+            <span style="font-size:12px; color:var(--ui-text-muted, var(--text-dim)); font-weight:500;">(${regionSets.length} sets found)</span>
           </h2>
           ${regionSets.length === 0 ? `
             <div class="loader-container">
@@ -6584,7 +6584,7 @@ function renderCareerTimelineHtml(model, milestones, options = {}) {
                         ${isDebut ? '<span class="timeline-badge-debut">🌟 STUDIO DEBUT</span>' : ''}
                         ${isLatest ? '<span class="timeline-badge-latest">🎬 LATEST RELEASE</span>' : ''}
                         ${s.type === 'hybrid' ? '<span class="timeline-badge-flagship">💎 PHOTO + VIDEO</span>' : ''}
-                        ${isDuo ? '<span class="badge-type" style="background:rgba(236, 72, 153, 0.15); color:#f472b6; border:1px solid rgba(236, 72, 153, 0.35); font-size:10px; padding:2px 8px; border-radius:4px;">👯 DUO CO-STAR</span>' : ''}
+                        ${isDuo ? '<span class="ss-accent-tag">👯 Duo Co-Star</span>' : ''}
                       </div>
 
                       ${shootAge !== null ? `
@@ -6945,8 +6945,8 @@ async function renderModelDetail(container, slug, options = {}) {
         <a href="#/models" class="btn-breadcrumb-back">
           &larr; All Performers
         </a>
-        <span style="font-size:12px; color:var(--text-dim);">/</span>
-        <span style="font-size:12px; color:#fff; font-weight:700;">${escapeHtml(model.name)}</span>
+        <span style="font-size:12px; color:var(--ui-text-muted, var(--text-dim));">/</span>
+        <span style="font-size:12px; color:var(--ui-text, var(--text-main)); font-weight:600;">${escapeHtml(model.name)}</span>
         ${(prevPerformer && nextPerformer) ? `
           <div class="vip-performer-seq-nav" title="Step through studio performers">
             <a href="${sanitizeHtmlUrl(window.getCanonicalPerformerHref ? window.getCanonicalPerformerHref(prevPerformer) : ('#/models/' + encodeURIComponent(prevPerformer.slug || '')), '#/models')}" class="vip-seq-nav-btn" title="Previous Performer: ${escapeHtml(prevPerformer.name)} (${prevPerformer.set_count || 0} sets)">
@@ -7086,7 +7086,7 @@ async function renderModelDetail(container, slug, options = {}) {
             </button>
 
             ${firstVideoSet ? `
-              <a href="#/sets/${encodeURIComponent(firstVideoSet.slug || '')}" class="btn-secondary" style="color:var(--accent-cyan); border-color:rgba(0, 229, 255, 0.4);">
+              <a href="#/sets/${encodeURIComponent(firstVideoSet.slug || '')}" class="btn-secondary ss-model-action-btn--accent">
                 ▶ Watch Latest 4K Video
               </a>
             ` : ''}
@@ -7099,15 +7099,15 @@ async function renderModelDetail(container, slug, options = {}) {
               📄 Performer CV / Comp Card
             </button>
 
-            <button class="btn-secondary btn-cv-studio" onclick="openPerformerIdCardModal('${escJsArg(model.slug)}')" title="Generate Dual-Sided Studio VIP ID Card & All-Access Work Pass" style="border-color:rgba(245, 158, 11, 0.4); color:#fbbf24;">
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerIdCardModal('${escJsArg(model.slug)}')" title="Generate Dual-Sided Studio VIP ID Card & All-Access Work Pass">
               🪪 Studio ID / Work Card
             </button>
 
-            <button class="btn-secondary btn-cv-studio" onclick="openPerformerCertificateModal('${escJsArg(model.slug)}')" title="Generate Official Studio Hall of Fame Award Certificate" style="border-color:rgba(251, 191, 36, 0.5); color:#fde047;">
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerCertificateModal('${escJsArg(model.slug)}')" title="Generate Official Studio Hall of Fame Award Certificate">
               🏆 ${modelRank && modelRank <= 5 ? `#${modelRank} Hall of Fame Certificate` : 'Award Certificate'}
             </button>
 
-            <button class="btn-secondary btn-cv-studio" onclick="openPerformerMagazineModal('${escJsArg(model.slug)}')" title="Generate Luxury Editorial Magazine Cover & Inside Feature Spread" style="border-color:rgba(244, 63, 94, 0.45); color:#fb7185;">
+            <button class="btn-secondary btn-cv-studio" onclick="openPerformerMagazineModal('${escJsArg(model.slug)}')" title="Generate Luxury Editorial Magazine Cover & Inside Feature Spread">
               📰 Magazine Cover
             </button>
 
@@ -8085,19 +8085,19 @@ function createSetCardHtml(set, options = {}) {
                     const mpUrl = (window.CollectionLinking && typeof window.CollectionLinking.getCanonicalModelUrl === 'function')
                       ? window.CollectionLinking.getCanonicalModelUrl(mp)
                       : (window.getModelUrl ? window.getModelUrl(mp) : ('#/models/' + encodeURIComponent(mp.slug || '')));
-                    return `<a href="${_sanUrl(mpUrl, '#/models')}" class="card-model-link" style="color:var(--text-muted);">${_esc(mp.name)}</a>`;
+                    return `<a href="${_sanUrl(mpUrl, '#/models')}" class="card-model-link">${_esc(mp.name)}</a>`;
                   }).join('<span class="card-model-sep">&</span>')
-                : `<span class="card-model-link" style="color:var(--text-muted);">Studio Performer</span>`}
+                : `<span class="card-model-link">Studio Performer</span>`}
             </div>
           ` : ''}
-          <a href="${_sanUrl(missingSetUrl, '#/sets')}" class="card-title ${isProfilePage ? 'card-title-profile' : ''}" style="color:#d1d5db;">
+          <a href="${_sanUrl(missingSetUrl, '#/sets')}" class="card-title ${isProfilePage ? 'card-title-profile' : ''}">
             ${_esc(displayTitle)}
           </a>
 
           <div class="card-footer ${isProfilePage ? 'card-footer-profile' : ''}">
             <span class="missing-badge-pill">${isMissingVideoOnly ? "Video Gap" : (isMissingPhotosOnly ? "Photo Gap" : "Unarchived")}</span>
-            <span class="card-released-text" style="color:var(--text-dim);">${formattedDate ? `Released: ${_esc(formattedDate)}` : `Set #${_esc(set.set_number)}`}</span>
-            <span class="card-media-count-text" style="color:var(--text-dim);">${_esc(mediaCount)}</span>
+            <span class="card-released-text">${formattedDate ? `Released: ${_esc(formattedDate)}` : `Set #${_esc(set.set_number)}`}</span>
+            <span class="card-media-count-text">${_esc(mediaCount)}</span>
           </div>
         </div>
       </div>
@@ -8270,7 +8270,7 @@ function createModelCardHtml(m, options = {}) {
         <button class="btn-model-fav ${isFav ? 'active' : ''}" data-id="${escapeHtml(m.id)}" onclick="toggleFavoriteModel('${escJsArg(m.id)}', event)" title="Save Model to Favorites">
           ${isFav ? '★' : '☆'}
         </button>
-        <span class="model-card-badge-vip ${isMissing ? 'badge-missing' : ''}">${isMissing ? 'CATALOG' : 'RESIDENT'}</span>
+        <span class="model-card-badge-vip ${isMissing ? 'badge-missing' : ''}">${isMissing ? 'Catalog' : 'Resident'}</span>
       </div>
 
       <div class="model-card-avatar-wrap lazy-loading ${m.deathdate ? 'deceased' : rankAvatarClass}">
@@ -8314,7 +8314,7 @@ function createModelCardHtml(m, options = {}) {
             <strong>${setsCount}</strong> ${setsCount === 1 ? 'Release' : 'Releases'}
           </span>
           ${m.itc_rating ? `
-            <span class="model-stat-pill" style="color:var(--accent-gold); border-color:rgba(245, 158, 11, 0.35);" title="Official Studio Rating: ${Number(m.itc_rating).toFixed(2)} / 10">
+            <span class="model-stat-pill rating-pill" title="Official Studio Rating: ${Number(m.itc_rating).toFixed(2)} / 10">
               ★ <strong>${Number(m.itc_rating).toFixed(2)}</strong>
             </span>
           ` : ''}
@@ -8342,18 +8342,18 @@ function createModelCardHtml(m, options = {}) {
           </div>
         ` : ''}
 
-        <div style="display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap;">
-          <a href="${sanitizeHtmlUrl(modelCanonicalUrl, '#/models')}" class="btn-model-explore" style="flex:1; margin-top:0;">
+        <div class="model-card-actions">
+          <a href="${sanitizeHtmlUrl(modelCanonicalUrl, '#/models')}" class="btn-model-explore">
             <span>View Archive</span>
             <span class="arrow">&rarr;</span>
           </a>
           <button type="button" class="ds-compare-btn" data-ds-compare-slug="${escapeHtml(m.slug || '')}" aria-pressed="false" onclick="window.DiscoveryStudio && window.DiscoveryStudio.toggleComparePerformer('${escJsArg(m.slug || '')}', event)" title="Compare ${escapeHtml(m.name)} side-by-side">
             + Compare
           </button>
-          <button type="button" class="btn-secondary" style="padding:10px 10px; font-size:12px; font-weight:700; border-radius:8px; display:inline-flex; align-items:center; gap:4px; border-color:rgba(0, 229, 255, 0.3); color:#38bdf8;" onclick="event.preventDefault(); event.stopPropagation(); openPerformerCvModal('${escJsArg(m.slug)}', 'comp-card')" title="Generate Talent CV / Comp Card for ${escapeHtml(m.name)}">
+          <button type="button" class="model-card-util-btn" onclick="event.preventDefault(); event.stopPropagation(); openPerformerCvModal('${escJsArg(m.slug)}', 'comp-card')" title="Generate Talent CV / Comp Card for ${escapeHtml(m.name)}">
             📄 CV
           </button>
-          <button type="button" class="btn-secondary" style="padding:10px 10px; font-size:12px; font-weight:700; border-radius:8px; display:inline-flex; align-items:center; gap:4px; border-color:rgba(245, 158, 11, 0.35); color:#fbbf24;" onclick="event.preventDefault(); event.stopPropagation(); openPerformerIdCardModal('${escJsArg(m.slug)}')" title="Generate VIP Studio ID / Work Pass for ${escapeHtml(m.name)}">
+          <button type="button" class="model-card-util-btn" onclick="event.preventDefault(); event.stopPropagation(); openPerformerIdCardModal('${escJsArg(m.slug)}')" title="Generate VIP Studio ID / Work Pass for ${escapeHtml(m.name)}">
             🪪 ID
           </button>
         </div>
